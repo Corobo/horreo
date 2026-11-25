@@ -6,8 +6,10 @@ file.
 
 ## How skills behave
 
-- **Manifest first.** Read and validate `horreo.toml` before anything else,
-  and update it last. See [manifest.md](manifest.md).
+- **Manifest first.** Read and validate `horreo.toml` before anything else.
+  A skill that changes what the manifest records (the base, an add-on)
+  updates it last; the `generate-*` skills only read it. See
+  [manifest.md](manifest.md).
 - **Idempotent.** If the manifest says the work is already done, stop and
   say so. Never apply an add-on twice.
 - **No improvisation outside the references.** If the manifest's language

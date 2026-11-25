@@ -36,15 +36,23 @@ A service or handler that reads fields, decides, and writes fields back
 is the sign that a rule escaped. Move the decision into a method of the
 aggregate.
 
+One kind of rule cannot live there: a rule about the whole set, such as
+"no two coupons share a code". One aggregate cannot see the others, so
+the use case that creates or renames asks the repository, and a unique
+constraint in the database closes the gap between two simultaneous
+requests.
+
 ### 2. Value objects carry the small rules
 
-Wrap a value in its own type when it has a rule (a quantity above zero,
-a non-blank SKU), when it is an identity (`OrderId`), or when two values
-of the same primitive type could be swapped by mistake. The type
+Wrap a value in its own type when it has a rule of its own (a quantity
+above zero, a percentage within a range), when it is an identity
+(`OrderId`), or when two values of the same primitive type could be
+swapped by mistake. The type
 validates in its constructor, so the rule is written once.
 
 Do not wrap every primitive. A value with no rule and no risk of
-confusion stays a primitive.
+confusion stays a primitive, and so does one whose only rule is that it
+must be present: the aggregate checks that where the value comes in.
 
 ### 3. Aggregates refer to each other by identity
 

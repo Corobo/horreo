@@ -2,8 +2,8 @@
 # Working with `horreo.toml`
 
 `horreo.toml` sits at the project root and records the stack, the
-architecture and the add-ons already applied. Skills read it first and
-update it last.
+architecture and the add-ons already applied. Skills read it first, and
+those that change what it records update it last.
 
 ## Shape
 
