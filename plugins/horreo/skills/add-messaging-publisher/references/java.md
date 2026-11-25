@@ -38,9 +38,14 @@ For RabbitMQ:
 ```xml
 <dependency>
   <groupId>org.springframework.boot</groupId>
-  <artifactId>spring-boot-starter-amqp</artifactId>
+  <artifactId>spring-boot-starter-rabbitmq</artifactId>
 </dependency>
 ```
+
+This is Spring AMQP over the classic AMQP 0-9-1 protocol, with
+`RabbitTemplate`. Do not confuse it with `spring-boot-starter-amqp` and
+`spring-boot-starter-amqp-rabbitmq`, which are the AMQP 1.0 clients in
+Spring Boot 4.2.
 
 For the tests, the broker's Testcontainers module from
 [java/messaging.md](java/messaging.md), and Awaitility (managed by Spring
