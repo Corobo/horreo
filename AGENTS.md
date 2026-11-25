@@ -56,5 +56,25 @@ git config core.hooksPath .githooks
 
 ## Checks
 
-The commands for each check are added to this section as the tooling lands.
-A phase is closed only when all of them pass locally.
+Run everything with one command (Python 3.11 or newer):
+
+```bash
+tools/check.sh
+```
+
+CI runs the same script. It covers:
+
+| Check | Command |
+|---|---|
+| Tool tests | `python3 -m unittest discover -s tools/tests` |
+| Skill format | `python3 tools/validate_skills.py` |
+| Shared files in sync | `python3 tools/sync_shared.py --check` |
+| Catalog consistency | `python3 shared/scripts/horreo_manifest.py check-catalog` |
+| Example manifests | `python3 shared/scripts/horreo_manifest.py validate --manifest examples/<name>/horreo.toml` |
+| Markdown links | `python3 tools/check_links.py` |
+| Commit attribution | `tools/check_no_ai_attribution.sh` |
+
+After editing anything under `shared/` or `catalog/`, run
+`python3 tools/sync_shared.py` and commit the updated copies.
+
+Work is finished only when all checks pass locally.

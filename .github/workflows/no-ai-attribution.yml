@@ -1,0 +1,19 @@
+name: no-ai-attribution
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Reject AI attribution in commit messages
+        run: tools/check_no_ai_attribution.sh

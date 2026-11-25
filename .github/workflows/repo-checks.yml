@@ -1,0 +1,48 @@
+name: repo-checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: repo-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest supported interpreter and the newest one.
+        python: ["3.11", "3.x"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # check.sh scans every commit message for AI attribution.
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run repository checks
+        run: tools/check.sh
+        env:
+          PYTHON: python
+
+  plugin-manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install Claude Code
+        run: npm install --global @anthropic-ai/claude-code
+      - name: Validate marketplace
+        run: claude plugin validate --strict .
+      - name: Validate plugin
+        run: claude plugin validate --strict ./plugins/horreo
