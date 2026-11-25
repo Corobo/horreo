@@ -19,6 +19,7 @@ class ArchitectureTest {
     private static final String REPOSITORY = "io.github.corobo.shop.catalog.repository..";
     private static final String MODEL = "io.github.corobo.shop.catalog.model..";
     private static final String DTO = "io.github.corobo.shop.catalog.dto..";
+    private static final String CONFIG = "io.github.corobo.shop.catalog.config..";
 
     @ArchTest
     static final ArchRule layers_are_only_accessed_from_the_layer_above =
@@ -41,5 +42,17 @@ class ArchitectureTest {
     static final ArchRule repositories_do_not_know_transport_types =
             noClasses().that().resideInAPackage(REPOSITORY)
                     .should().dependOnClassesThat().resideInAPackage(DTO)
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule jpa_is_only_used_by_the_model_and_the_repositories =
+            noClasses().that().resideOutsideOfPackages(MODEL, REPOSITORY, CONFIG)
+                    .should().dependOnClassesThat().resideInAPackage("jakarta.persistence..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule spring_data_is_only_used_by_the_repositories =
+            noClasses().that().resideOutsideOfPackages(REPOSITORY, CONFIG)
+                    .should().dependOnClassesThat().resideInAPackage("org.springframework.data..")
                     .allowEmptyShould(true);
 }

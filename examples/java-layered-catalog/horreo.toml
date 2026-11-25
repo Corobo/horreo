@@ -13,3 +13,7 @@ build = "maven"
 
 [architecture]
 base = "layered"
+
+[addons.persistence]
+database = "postgresql"
+migrations = "flyway"
