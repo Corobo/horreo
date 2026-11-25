@@ -123,6 +123,10 @@ static final ArchRule scheduling_is_only_used_by_jobs =
 
 ## 4. Base `layered`
 
+> Not yet verified by a build in this repository: the verified examples
+> use the `hexagonal` base for this add-on. Follow this section, run the
+> build, and report anything that does not work as written.
+
 | Piece | Package |
 |---|---|
 | `<jobs package>` | `<base package>.scheduling` |

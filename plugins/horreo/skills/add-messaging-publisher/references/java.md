@@ -518,6 +518,10 @@ package.
 
 ## 7. Base `layered`
 
+> Not yet verified by a build in this repository: the verified examples
+> use the `hexagonal` base for this add-on. Follow this section, run the
+> build, and report anything that does not work as written.
+
 | Piece | Package |
 |---|---|
 | `<envelope package>` | `<base package>.messaging` |

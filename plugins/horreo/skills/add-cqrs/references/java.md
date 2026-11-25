@@ -163,6 +163,10 @@ static final ArchRule query_ports_expose_only_views_and_jdk_types =
 
 ## Base `layered`
 
+> Not yet verified by a build in this repository: the verified examples
+> use the `hexagonal` base for this add-on. Follow this section, run the
+> build, and report anything that does not work as written.
+
 | Side | Package |
 |---|---|
 | Command services | `<base package>.service.command` |

@@ -209,6 +209,10 @@ static final ArchRule projection_ports_use_only_jdk_types =
 
 ## 5. Base `layered`
 
+> Not yet verified by a build in this repository: the verified examples
+> use the `hexagonal` base for this add-on. Follow this section, run the
+> build, and report anything that does not work as written.
+
 | Piece | Package |
 |---|---|
 | Projection services (the projector), changes and facts | `<base package>.service.projection` |
