@@ -247,8 +247,9 @@ class OrderEventsListener {
         this.prepareShipment = prepareShipment;
     }
 
-    // the broker-specific annotation goes here, see section 5 or 6
-    void on(String body) {
+    // the broker-specific listener method, see section 5 or 6, calls handle(body)
+
+    void handle(String body) {
         var envelope = reader.envelope(body);
         transaction.executeWithoutResult(status -> {
             if (!inbox.firstDelivery(CONSUMER, envelope)) {
@@ -276,7 +277,9 @@ The listener method:
 
 ```java
 @KafkaListener(topics = Destinations.ORDER_EVENTS, groupId = "${spring.application.name}")
-void on(String body) { … }
+void on(String body) {
+    handle(body);
+}
 ```
 
 Retries and dead letters, in the configuration package, in a class named
@@ -336,8 +339,7 @@ void on(Message message) {
 }
 ```
 
-where `handle` is the body of `on(String)` above, and `Message` is
-`org.springframework.amqp.core.Message`.
+where `Message` is `org.springframework.amqp.core.Message`.
 
 The topology, in `MessagingConfiguration` in the configuration package.
 The queue sends rejected messages to a dead-letter exchange, which routes
@@ -385,7 +387,10 @@ the service start before the producer has ever run. Bind with the
 narrowest routing key that covers the handled types.
 
 Retries are Spring Boot's listener retry. After the last attempt the
-message is rejected without requeue, and the queue dead-letters it. Add
+message is rejected without requeue, and the queue dead-letters it. An
+unreadable message is retried too before it is dead-lettered (a few
+seconds with these settings); that is harmless, because reading it fails
+before the transaction starts. Add
 to `application.yaml`:
 
 ```yaml

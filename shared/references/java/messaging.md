@@ -72,6 +72,19 @@ JSON is read and written with the Jackson 3 `tools.jackson.databind.json.JsonMap
 bean that Spring Boot configures; inject it, never create a second one.
 Instants are written as ISO-8601 strings, as CloudEvents requires.
 
+The broker starters do not bring Jackson. If the project has no web
+starter (which does), add it:
+
+```xml
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-jackson</artifactId>
+</dependency>
+```
+
+Without it the application fails to start with "No qualifying bean of
+type 'tools.jackson.databind.json.JsonMapper'".
+
 ## Names
 
 | What | Rule | Example |
