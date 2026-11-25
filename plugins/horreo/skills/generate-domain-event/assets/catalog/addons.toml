@@ -126,7 +126,7 @@ default = "keycloak"
 
 [addons.observability]
 description = "OpenTelemetry traces and metrics, structured logs and health probes."
-status = "planned"
+status = "stable"
 requires = []
 conflicts = []
 supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
