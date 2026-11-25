@@ -14,3 +14,5 @@ consequences and the alternatives that were considered.
 | [0007](0007-cloudevents-envelope.md) | One CloudEvents-compatible envelope for every broker |
 | [0008](0008-self-contained-skills.md) | Self-contained skills kept in sync from a single source |
 | [0009](0009-ddd-and-event-driven-as-styles.md) | DDD and event-driven architecture are styles, not bases |
+| [0010](0010-modules-are-small-projects.md) | A module of a modular monolith is a small project of its own base |
+| [0011](0011-vertical-slices-by-use-case.md) | A vertical slice is one use case, and the HTTP contract is shared |
