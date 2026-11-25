@@ -94,8 +94,9 @@ not written here: in tests they come from the container, and in each
 environment from its own configuration.
 
 Create the folder `src/main/resources/db/migration/`. If there is
-nothing to persist yet, it stays empty; git does not keep empty folders,
-which is fine because Flyway accepts a missing location.
+nothing to persist yet, it stays empty and git does not keep it. The
+build still passes; Flyway logs "No migrations found" at startup until the
+first migration is added. Say so in the summary.
 
 ## 4. Test database
 
