@@ -18,6 +18,13 @@ What this skill writes on each base:
 | `vertical-slice` | Class in `shared.<concept>` or in a feature | Spring Data interface next to it (only with `persistence`) | The same class mapped with JPA, migration, repository test |
 | `modular-monolith` | As the module's base says, inside the module package | As the module's base says | As the module's base says, with the module's table prefix |
 
+Every base was built with the `persistence` add-on (in a
+`modular-monolith`, inside hexagonal modules).
+
+**Not built yet:** the output without `persistence` on any base; the
+`clean` and `onion` namings; modules whose base is `layered` or
+`vertical-slice`.
+
 ## Before you start
 
 Run the build, make sure it passes, and note how many lines of its
@@ -80,6 +87,12 @@ documentation comment.
 
 **Rules that span several fields** (an end date not before the start
 date) are checked by the root where the fields come in.
+
+**Rules about the whole set** (no two coupons share a code, at most one
+refund per return) cannot be checked by one object. Here they become a
+`unique` constraint in the migration; the check that refuses or skips a
+duplicate is written by `generate-use-case` in the use case that
+creates the aggregate. Say so in the outline and in the summary.
 
 **Other aggregates** are referred to by id. Reuse the id type of an
 aggregate that lives in the same service, or in the same module of a
@@ -599,6 +612,7 @@ class CouponPersistenceAdapterTest {
 }
 ```
 
+Leave the second test out when the aggregate has no operation yet.
 `TestcontainersConfiguration` is the class `add-persistence` created in
 the base package of the test sources. If the aggregate has a field that
 collects pending domain events, add `.ignoringFields("<field>")` to the
