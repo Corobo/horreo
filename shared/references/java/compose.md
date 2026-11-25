@@ -1,0 +1,269 @@
+# Local environment with Docker Compose
+
+How a Java project runs on one machine with everything it needs:
+`compose.yaml` in the project root, configuration files for the services
+in `compose/`, and the image built from the project's `Dockerfile`. One
+section per backing service; each skill that adds a service writes the
+block from here, so every project gets the same one. The reasoning is in
+horreo's ADR 0013.
+
+Images and tags come from the container images table in
+[versions.md](versions.md).
+
+Every password in these listings is a local development value. Say so in
+a comment at the top of `compose.yaml`, and never copy them to a shared
+environment.
+
+## Names
+
+| Placeholder | Value |
+|---|---|
+| `<project>` | `project.name` from the manifest |
+| `<db>` | `project.name` with `-` replaced by `_` |
+| `<realm>` | `project.name` |
+
+## Skeleton
+
+```yaml
+# Runs the service with everything it needs on one machine:
+#   docker compose up --build --wait
+# Every password in this file is a local development value. Never reuse it.
+name: <project>
+
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment: {}
+    depends_on: {}
+```
+
+When the first `environment` or `depends_on` entry is added, replace the
+`{}` with the entries.
+
+Only the application, Keycloak (for tokens) and the collector (for an
+application run outside compose) publish ports to the host. Databases
+and brokers are reached by service name inside the compose network; the
+tests use their own containers.
+
+Adding a service to an existing `compose.yaml` means three edits: the
+service block, the application's `environment` entries and its
+`depends_on` entry. Show them as one diff.
+
+## PostgreSQL (`persistence`)
+
+```yaml
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: <db>
+      POSTGRES_USER: <db>
+      POSTGRES_PASSWORD: <db>
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U <db> -d <db>"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+```
+
+Application:
+
+```yaml
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/<db>
+      SPRING_DATASOURCE_USERNAME: <db>
+      SPRING_DATASOURCE_PASSWORD: <db>
+    depends_on:
+      postgres:
+        condition: service_healthy
+```
+
+## Kafka (messaging add-ons with `broker = "kafka"`)
+
+A single node in KRaft mode, advertised by its service name.
+
+```yaml
+  kafka:
+    image: apache/kafka:4.4.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+```
+
+Application:
+
+```yaml
+    environment:
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      kafka:
+        condition: service_healthy
+```
+
+## RabbitMQ (messaging add-ons with `broker = "rabbitmq"`)
+
+The `guest` user only accepts connections from the broker's own host, so
+compose creates another one.
+
+```yaml
+  rabbitmq:
+    image: rabbitmq:4.4.1-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: <db>
+      RABBITMQ_DEFAULT_PASS: <db>
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+```
+
+Application:
+
+```yaml
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: <db>
+      SPRING_RABBITMQ_PASSWORD: <db>
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+```
+
+## Keycloak (`auth`)
+
+Imports the realm the tests use, from `src/test/resources/keycloak/`.
+`KC_HOSTNAME` fixes the issuer of every token to the address the host
+sees, so a token obtained with `curl` on the host is accepted by the
+application inside the network; the application fetches the signing keys
+through the service name.
+
+```yaml
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    ports:
+      - "8180:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./src/test/resources/keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '\"status\": \"UP\"'"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+```
+
+The image has neither `curl` nor `wget`; the health check talks HTTP
+through bash.
+
+Application:
+
+```yaml
+    environment:
+      AUTH_ISSUER_URI: http://localhost:8180/realms/<realm>
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/<realm>/protocol/openid-connect/certs
+    depends_on:
+      keycloak:
+        condition: service_healthy
+```
+
+A token for a user of the realm, from the host:
+
+```bash
+curl -s http://localhost:8180/realms/<realm>/protocol/openid-connect/token -d grant_type=password -d client_id=<realm>-cli -d username=<user> -d password=<password>
+```
+
+## OpenTelemetry collector (`observability`)
+
+Receives traces and metrics and prints a line for each batch. Create
+`compose/otel-collector.yaml`:
+
+```yaml
+# Receives traces and metrics over OTLP/HTTP and prints a summary of each batch.
+# Replace the debug exporter with the backend you use (Jaeger, Tempo, Prometheus, a vendor).
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+exporters:
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [debug]
+    metrics:
+      receivers: [otlp]
+      exporters: [debug]
+```
+
+```yaml
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./compose/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "4318:4318"
+```
+
+Application, with its health check, which needs the readiness probe of
+the same add-on:
+
+```yaml
+    environment:
+      OTLP_ENDPOINT: http://otel-collector:4318
+    depends_on:
+      otel-collector:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/actuator/health/readiness"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+```
+
+`wget` comes with the Alpine runtime image of the `Dockerfile`. Without
+`observability` the application has no health check, and
+`docker compose up --wait` waits only until its container is running.
+
+`docker compose logs otel-collector` shows the batches arriving: traces
+a few seconds after a request, metrics once a minute.
+
+## Run it
+
+```bash
+docker compose up --build --wait
+```
+
+```bash
+docker compose down -v
+```
+
+`--wait` returns when every service with a health check is healthy. `-v`
+removes the volumes, so the next start has an empty database.
