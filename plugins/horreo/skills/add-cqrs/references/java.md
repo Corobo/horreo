@@ -14,7 +14,7 @@ Run the build and make sure it passes:
 ./mvnw -B verify
 ```
 
-## Conventions for both bases
+## Conventions for every base
 
 **Commands** change state.
 
@@ -216,6 +216,62 @@ static final ArchRule query_services_do_not_depend_on_command_services =
                 .should().dependOnClassesThat().resideInAPackage(COMMAND_SERVICES)
                 .allowEmptyShould(true);
 ```
+
+## Base `vertical-slice`
+A feature is already one use case, so nothing moves to another package.
+The split is made visible, and enforced, in the name of each handler:
+
+| Feature | Handler | Transaction (with `persistence`) |
+|---|---|---|
+| Command | `<Feature>CommandHandler` | `@Transactional` |
+| Query | `<Feature>QueryHandler` | `@Transactional(readOnly = true)` |
+
+- A command handler takes a `<Feature>Command` record, or a few plain
+  arguments, and returns nothing or the id of what it created.
+- A query handler returns a `…View` record of JDK types, declared in the
+  feature. It may read through a repository method that returns the view
+  directly instead of loading entities.
+- A feature that used to answer a command with the changed data is
+  split: the endpoint calls the command handler and builds its response
+  from what the command returns, or a second query feature reads it.
+
+Rename each existing handler as agreed with the user; that changes
+existing code and needs confirmation.
+
+### Architecture rules for `vertical-slice`
+
+Append to `ArchitectureTest`:
+
+```java
+@ArchTest
+static final ArchRule every_handler_is_a_command_or_a_query =
+        classes().that().resideInAPackage(FEATURES).and().haveSimpleNameEndingWith("Handler")
+                .should().haveSimpleNameEndingWith("CommandHandler")
+                .orShould().haveSimpleNameEndingWith("QueryHandler")
+                .allowEmptyShould(true);
+
+@ArchTest
+static final ArchRule query_handlers_do_not_change_state =
+        noClasses().that().haveSimpleNameEndingWith("QueryHandler")
+                .should().callMethodWhere(target(nameMatching("(save|delete|insert|update|remove).*")))
+                .allowEmptyShould(true);
+```
+
+with
+`import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;`
+and
+`import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching;`.
+The second rule is a safety net by method name: it catches a query that
+calls `save` or `delete` on a repository.
+
+## Base `modular-monolith`
+CQRS is applied module by module; a module with simple logic may stay
+without it. Nothing is set up for the project.
+
+For each module the add-on is applied to, follow the section of the
+module's base above with `<base package>.<module>` in place of
+`<base package>`, and append its rules to that module's
+`ArchitectureTest`.
 
 ## Build
 

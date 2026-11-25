@@ -68,6 +68,7 @@ The catalog defines no options for `cqrs`. Ask only:
 | Input | Default | Notes |
 |---|---|---|
 | Classification of existing use cases or services | proposed by you | For each existing one, say whether it is a command (changes state) or a query (only reads), and why |
+| Modules | every module | Only when the base is modular: the modules that get this capability |
 
 A method that both changes state and returns data is a command; it
 returns at most the id of what it created. If one cannot be classified,
@@ -84,6 +85,10 @@ manifest's base:
    the user. Show the list of moves before doing them.
 3. The architecture rules of the section, appended to the existing
    architecture test.
+
+On a modular base (`modular-monolith`), the base section of the reference
+says what is set up once for the project and what is repeated for each
+chosen module; the module's own base decides where its code goes.
 
 ## Safety
 
