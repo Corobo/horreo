@@ -18,13 +18,13 @@ What this skill writes on each base:
 | `modular-monolith` | As the module's base says, inside the module package | As the module's base says | As the module's base says |
 
 Built: commands (creating and changing) on every base, with
-`persistence`; queries in `hexagonal` with `cqrs`; hexagonal modules of
-a `modular-monolith`, without `cqrs`.
+`persistence`; queries in `hexagonal` with `cqrs`; hexagonal and layered
+modules of a `modular-monolith`, without `cqrs`.
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered` and `vertical-slice`; a
 query on those two bases; the `clean` and `onion` namings; modules whose
-base is not `hexagonal`.
+base is `vertical-slice`.
 
 ## Before you start
 
@@ -70,8 +70,7 @@ return coupon.id();
 **Rules about the whole set.** "No two coupons share a code" cannot be
 checked by one coupon. The use case asks the repository before saving
 and raises `<Aggregate>AlreadyExistsException` (or a name that states
-the rule), which lives where the base section puts the not-found
-exception:
+the rule), which lives where the base section says:
 
 ```java
 if (coupons.existsByCode(command.code())) {
@@ -100,7 +99,7 @@ if (coupons.existsByCode(command.code())) {
 
 **Time.** A use case that needs the current time takes a
 `java.time.Clock` in its constructor and passes `clock.instant()` to the
-model. Tests use `Clock.fixed(…)`.
+model (`LocalDate.now(clock)` when the model's rule is about days). Tests use `Clock.fixed(…)`.
 
 **Not found.** Loading by id something that does not exist raises
 `<Aggregate>NotFoundException`, a `RuntimeException` whose message names
@@ -202,7 +201,8 @@ public class RedeemCouponService implements RedeemCouponUseCase {
 }
 ```
 
-**Not found**, in the domain package:
+**Not found**, in the domain package, like the exception of a rule about
+the whole set:
 
 ```java
 package <domain>;
@@ -790,7 +790,8 @@ them all; a hexagonal module without a `naming` uses
   [java/use-case-wiring.md](java/use-case-wiring.md).
 - **The `Clock`** and other beans that belong to no module are declared
   once in `<base package>.shared.config`. Do not declare another in a
-  module.
+  module. If none exists, create `ClockConfiguration` there, from the
+  listing in section 3 with that package.
 - **`@Bean` method names are global.** Search the other modules'
   configuration classes for the name before adding one.
 - **The error handler** to check is the module's own

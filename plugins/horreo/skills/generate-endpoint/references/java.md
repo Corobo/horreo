@@ -19,11 +19,13 @@ What this skill writes on each base:
 | `modular-monolith` | `src/main/resources/openapi/<module>.yaml` | As the module's base says | As the module's base says |
 
 Built: creations and actions on `hexagonal` (with `cqrs`), `layered`,
-`vertical-slice` and a hexagonal module of a `modular-monolith`.
+`vertical-slice`, and hexagonal and layered modules of a
+`modular-monolith`.
 
 **Not built yet:** reads (`GET`) and removals through this skill; `cqrs`
 on `layered` and `vertical-slice`; the `clean` and `onion` namings;
-modules whose base is not `hexagonal`.
+modules whose base is `vertical-slice`; creating the first error handler
+of a module.
 
 ## Before you start
 
@@ -611,7 +613,30 @@ them all; a hexagonal module without a `naming` uses
   `@RestControllerAdvice(basePackages = "<base package>.<module>")`), in
   the package the module's base gives it. The handler in
   `<base package>.shared.web` is for errors no module owns; do not add
-  module exceptions to it.
+  module exceptions to it. If the module has none yet (it had no
+  exceptions when `rest-api` was applied), create it with the first
+  exception to map:
+
+  ```java
+  /**
+   * Turns the errors of the coupons module into RFC 9457 problem details.
+   */
+  @RestControllerAdvice(basePackages = "<base package>.coupons")
+  @Order(Ordered.HIGHEST_PRECEDENCE)
+  class ProblemDetailsHandler {
+
+      @ExceptionHandler(CouponNotFoundException.class)
+      ProblemDetail couponNotFound(CouponNotFoundException exception) {
+          var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+          problem.setTitle("Coupon not found");
+          return problem;
+      }
+  }
+  ```
+
+  `Order` is in `org.springframework.core.annotation` and `Ordered` in
+  `org.springframework.core`. It does not extend
+  `ResponseEntityExceptionHandler`: the shared handler already does.
 - **The controller calls only its own module.** Data of another module
   reaches the response through the use case, never by injecting the
   other module's classes into the controller.
@@ -641,8 +666,36 @@ void redeemsACouponOnce() {
 
 Write the set-up line out in full; the comment above only shortens this
 listing. Keep it to the one flow: the details are in the web test and
-the use case test. If the project has no such test, do not create one
-here; say so in the summary.
+the use case test.
+
+If the project has `persistence` and no such test yet (the API had no
+operation when `rest-api` was applied), create it now, in the base
+package of the test sources, named after the API
+(`<Api>ApiIntegrationTest`):
+
+```java
+/**
+ * Goes through the whole stack: HTTP, the use cases with their transactions, and PostgreSQL.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class CouponsApiIntegrationTest {
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @Test
+    void redeemsACouponOnce() { … }
+}
+```
+
+`AutoConfigureMockMvc` is in
+`org.springframework.boot.webmvc.test.autoconfigure` and `SpringBootTest`
+in `org.springframework.boot.test.context`. It is the only test that
+proves the wiring, the transaction and the mapping to the database
+together. Without `persistence`, do not create one, and say so in the
+summary.
 
 ## 9. Build
 

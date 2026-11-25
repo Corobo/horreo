@@ -18,12 +18,11 @@ What this skill writes on each base:
 | `vertical-slice` | Class in `shared.<concept>` or in a feature | Spring Data interface next to it (only with `persistence`) | The same class mapped with JPA, migration, repository test |
 | `modular-monolith` | As the module's base says, inside the module package | As the module's base says | As the module's base says, with the module's table prefix |
 
-Every base was built with the `persistence` add-on (in a
-`modular-monolith`, inside hexagonal modules).
+Every base was built with the `persistence` add-on; in a
+`modular-monolith`, inside hexagonal and layered modules.
 
 **Not built yet:** the output without `persistence` on any base; the
-`clean` and `onion` namings; modules whose base is `layered` or
-`vertical-slice`.
+`clean` and `onion` namings; modules whose base is `vertical-slice`.
 
 ## Before you start
 
@@ -105,8 +104,9 @@ compact constructor like any value object, with their own test class
 when they have rules.
 
 **State.** Two states are a `boolean` (`closed`), or a nullable instant
-when the moment matters (`redeemedAt`). Three or more are an enum named
-`<Aggregate>Status`, next to the root. Say in the outline which state a
+when the moment matters (`redeemedAt`). Three or more, or any state the
+user calls a status, are an enum named `<Aggregate>Status`, next to the
+root. Say in the outline which state a
 new aggregate starts in.
 
 **Normalising.** When a rule says how a value is stored (in upper case,
@@ -121,7 +121,7 @@ operation.
 **Time is passed in.** A method that needs the current time takes an
 `Instant now` argument. The model never calls `Instant.now()`, so its
 tests need no clock. A method that neither checks nor stores a time
-takes none.
+takes none. A rule about days takes a `LocalDate today` instead.
 
 **Collections** are copied on the way in (`List.copyOf`) and never
 exposed in a modifiable form.
@@ -893,7 +893,9 @@ in place of `<base package>`. A hexagonal module without a `naming` uses
   An outbound port and a Spring Data interface in another module with
   the same simple name do not clash; two Spring Data interfaces do, and
   so do two `@Entity` classes. On a clash, prefix the new ones with the
-  module name. Check the other new class names against the module too.
+  module name. In a layered or vertical-slice module the root class is
+  itself the `@Entity`, so search for its name as well. Check the other
+  new class names against the module too.
 - **One migration history** for the project, in
   `src/main/resources/db/migration/`.
 - **`TestcontainersConfiguration` is in the base package** of the test
