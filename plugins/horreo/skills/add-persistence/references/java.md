@@ -429,7 +429,7 @@ For each table, one **migration** following
 **Integration test.** One `@DataJpaTest` per entity, in the test package
 that matches the entity's package, as in section 5: it proves the mapping
 against the migrations. The handlers are covered by the feature's tests
-(a `@SpringBootTest` with `TestcontainersConfiguration`, or the
+(a test of the handler against the container database, and the
 end-to-end test of `rest-api`).
 
 ### Architecture rules for `vertical-slice`
@@ -549,8 +549,9 @@ change.
 ./mvnw -B verify
 ```
 
-Expected: the build passes with no warnings, Flyway applies every
-migration in the container database, and the repository or adapter tests,
+Expected: the build passes with no warnings (while there is no
+migration yet, Flyway's "No migrations found" line is the one
+exception), Flyway applies every migration in the container database, and the repository or adapter tests,
 `ApplicationTests` and `ArchitectureTest` pass.
 
 If Testcontainers reports that it cannot find a Docker environment, the
