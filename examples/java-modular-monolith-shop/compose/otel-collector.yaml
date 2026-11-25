@@ -1,0 +1,20 @@
+# Receives traces and metrics over OTLP/HTTP and prints a summary of each batch.
+# Replace the debug exporter with the backend you use (Jaeger, Tempo, Prometheus, a vendor).
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+exporters:
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [debug]
+    metrics:
+      receivers: [otlp]
+      exporters: [debug]

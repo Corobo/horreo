@@ -1,8 +1,9 @@
 # shop
 
 Orders, inventory and payments of the shop in one deployable, built on
-the `modular-monolith` base with the `persistence` and `rest-api`
-add-ons. Each module is internally hexagonal. The domain model, ports,
+the `modular-monolith` base with the `persistence`, `rest-api`, `auth`
+and `observability` add-ons, an image and a local environment from
+`add-container-setup`, and CI from `add-github-actions`. Each module is internally hexagonal. The domain model, ports,
 use cases and the code that connects the modules were written by hand;
 everything else was produced by following the horreo skills.
 
@@ -12,7 +13,11 @@ everything else was produced by following the horreo skills.
 | Public API of each module | The module's own package: `orders.OrderPlaced`, `inventory.Inventory` |
 | Internals of each module | `<module>.domain`, `<module>.application`, `<module>.infrastructure` |
 | HTTP contract of each module | [`src/main/resources/openapi/`](src/main/resources/openapi) |
-| What belongs to no module | `shared`: clock, transaction helper, errors nobody claims |
+| What belongs to no module | `shared`: clock, transaction helper, errors nobody claims, security, observability |
+| Security of the API | `shared.security`, and `@PreAuthorize` on the controller methods that need a role |
+| Local realm (users, roles, client) | [`src/test/resources/keycloak/`](src/test/resources/keycloak) |
+| Image and local environment | [`Dockerfile`](Dockerfile), [`compose.yaml`](compose.yaml), [`compose/`](compose) |
+| CI that a project of its own would run | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | Boundaries between modules | `src/test/java/.../ModularityTest.java` (Spring Modulith) |
 | Rules inside each module | `src/test/java/.../<module>/ArchitectureTest.java` (ArchUnit) |
 
@@ -48,10 +53,29 @@ dependencies between modules form a cycle.
 Each table belongs to one module and carries its name as a prefix
 (`orders_order`, `inventory_stock_item`, `payments_payment`).
 
+## Security
+
+Every request needs a JWT issued by Keycloak; recording a stock count
+also needs the `inventory-manager` role. Missing or invalid tokens are
+answered 401 and missing roles 403, both as problem details. The health
+probes are public.
+
+The realm in `src/test/resources/keycloak/` is for local use only: the
+users `user` and `inventory-manager` have their username as password.
+The web tests use mocked JWTs; `ApiSecurityIntegrationTest` and
+`ShopApiIntegrationTest` get real tokens from Keycloak in a container.
+
+## Observability
+
+Traces and metrics are exported over OTLP to `OTLP_ENDPOINT`
+(`http://localhost:4318` by default), logs are JSON lines with the trace
+id of the request, and the actuator serves
+`/actuator/health/liveness` and `/actuator/health/readiness`.
+
 ## Build and test
 
-Requires JDK 25 and a container runtime (the tests start PostgreSQL).
-Maven is provided by the wrapper.
+Requires JDK 25 and a container runtime (the tests start PostgreSQL and
+Keycloak). Maven is provided by the wrapper.
 
 ```bash
 ./mvnw verify
@@ -59,7 +83,28 @@ Maven is provided by the wrapper.
 
 ## Run
 
-Starts the application with PostgreSQL in a container:
+Everything in containers: the application, PostgreSQL, Keycloak and an
+OpenTelemetry collector.
+
+```bash
+docker compose up --build --wait
+```
+
+Get a token and call the API:
+
+```bash
+TOKEN=$(curl -s http://localhost:8180/realms/shop/protocol/openid-connect/token -d grant_type=password -d client_id=shop-cli -d username=inventory-manager -d password=inventory-manager | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+```
+
+```bash
+curl -s -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"onHand": 5}' http://localhost:8080/stock/MUG-1
+```
+
+`docker compose logs otel-collector` shows the traces arriving.
+`docker compose down -v` stops everything.
+
+Or from the build, with PostgreSQL and Keycloak in containers started by
+the tests' configuration:
 
 ```bash
 ./mvnw spring-boot:test-run
