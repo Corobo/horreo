@@ -19,6 +19,10 @@ class ArchitectureTest {
     private static final String USE_CASES = "io.github.corobo.shop.orders.application.usecase..";
     private static final String ADAPTERS_IN = "io.github.corobo.shop.orders.infrastructure.adapter.in..";
     private static final String ADAPTERS_OUT = "io.github.corobo.shop.orders.infrastructure.adapter.out..";
+    private static final String COMMAND_SIDE_IN = "io.github.corobo.shop.orders.application.port.in.command..";
+    private static final String QUERY_SIDE_IN = "io.github.corobo.shop.orders.application.port.in.query..";
+    private static final String COMMAND_HANDLERS = "io.github.corobo.shop.orders.application.usecase.command..";
+    private static final String QUERY_HANDLERS = "io.github.corobo.shop.orders.application.usecase.query..";
 
     @ArchTest
     static final ArchRule domain_depends_only_on_itself_and_the_jdk =
@@ -48,5 +52,23 @@ class ArchitectureTest {
     static final ArchRule outbound_adapters_do_not_depend_on_inbound_adapters =
             noClasses().that().resideInAPackage(ADAPTERS_OUT)
                     .should().dependOnClassesThat().resideInAPackage(ADAPTERS_IN)
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule command_handlers_do_not_depend_on_the_query_side =
+            noClasses().that().resideInAPackage(COMMAND_HANDLERS)
+                    .should().dependOnClassesThat().resideInAnyPackage(QUERY_SIDE_IN, QUERY_HANDLERS)
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule query_handlers_do_not_depend_on_the_command_side =
+            noClasses().that().resideInAPackage(QUERY_HANDLERS)
+                    .should().dependOnClassesThat().resideInAnyPackage(COMMAND_SIDE_IN, COMMAND_HANDLERS)
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule query_ports_expose_only_views_and_jdk_types =
+            classes().that().resideInAPackage(QUERY_SIDE_IN)
+                    .should().onlyDependOnClassesThat().resideInAnyPackage(QUERY_SIDE_IN, "java..")
                     .allowEmptyShould(true);
 }
