@@ -65,6 +65,7 @@ Ask in one round, offering the defaults.
 | Style | `contract-first` | The only value in the catalog today |
 | API title | the project name in words, for example "Orders API" | Goes into the OpenAPI `info` |
 | Operations to expose | none | List the existing services or inbound ports and let the user pick; for each, agree the method, path, request and response |
+| Modules | every module | Only when the base is modular: the modules that get this capability |
 
 Propose resource-oriented paths (`POST /orders`, `GET /orders/{id}`) and
 status codes (201 with `Location` for creation, 404 for a missing
@@ -87,6 +88,10 @@ Load `references/<language>.md` and follow, in order:
    problem details, and a web test.
 5. The architecture rules of the section, appended to the existing
    architecture test.
+
+On a modular base (`modular-monolith`), the base section of the reference
+says what is set up once for the project and what is repeated for each
+chosen module; the module's own base decides where its code goes.
 
 ## Safety
 

@@ -408,7 +408,167 @@ static final ArchRule spring_web_is_only_used_by_the_rest_adapter =
                 .allowEmptyShould(true);
 ```
 
-## 7. End-to-end test
+## 7. Base `vertical-slice`
+| Piece | Package |
+|---|---|
+| `<api package>` | `<base package>.shared.api` |
+| `<model package>` | `<base package>.shared.api.model` |
+| Endpoints | `<base package>.features.<feature>` |
+| `ProblemDetailsHandler` | `<base package>.shared.web` |
+
+The contract stays one document, so the types generated from it are
+shared; each feature owns the mapping (see horreo's ADR 0011).
+
+**One tag per operation, named after the feature.** In the contract of
+section 3, give each operation exactly one tag with the feature name in
+PascalCase and list those tags at the top. The generator then produces
+one interface per feature:
+
+```yaml
+tags:
+  - name: CountStock
+  - name: GetStock
+paths:
+  /stock/{sku}:
+    put:
+      tags: [CountStock]
+      operationId: countStock
+```
+
+**Endpoint.** `<Feature>Endpoint` implements the generated interface of
+its feature, calls the handler and maps between the generated records
+and the handler's input and output. Handlers never see HTTP types.
+
+```java
+@RestController
+class CountStockEndpoint implements CountStockApi {
+
+    private final CountStockHandler handler;
+
+    CountStockEndpoint(CountStockHandler handler) {
+        this.handler = handler;
+    }
+
+    @Override
+    public ResponseEntity<StockResponse> countStock(String sku, StockCountRequest request) {
+        var stock = handler.count(sku, request.onHand());
+        return ResponseEntity.ok(new StockResponse(stock.sku(), stock.onHand(), stock.reserved()));
+    }
+}
+```
+
+**Errors.** `ProblemDetailsHandler` maps the exceptions several features
+raise, which live in `shared`. An exception only one feature raises
+stays in that feature and is mapped by an `@ExceptionHandler` method in
+its endpoint, returning a `ProblemDetail` the same way.
+
+**Web test** in the feature's test package, one per endpoint, with the
+handler mocked, as in the layered example of section 5:
+`@WebMvcTest(CountStockEndpoint.class)` and a `@MockitoBean` of the
+handler. Cover the success path and every error status of the operation,
+including a 400 for an invalid body.
+
+### Architecture rules for `vertical-slice`
+
+Append to `ArchitectureTest`, with these constants:
+
+```java
+private static final String HTTP_API = "<base package>.shared.api..";
+private static final String WEB = "<base package>.shared.web..";
+```
+
+```java
+@ArchTest
+static final ArchRule the_http_model_is_only_used_by_endpoints =
+        noClasses().that().resideOutsideOfPackage(HTTP_API).and().haveSimpleNameNotEndingWith("Endpoint")
+                .should().dependOnClassesThat().resideInAPackage(HTTP_API)
+                .allowEmptyShould(true);
+
+@ArchTest
+static final ArchRule spring_web_is_only_used_by_endpoints =
+        noClasses().that().resideOutsideOfPackages(HTTP_API, WEB).and().haveSimpleNameNotEndingWith("Endpoint")
+                .should().dependOnClassesThat().resideInAPackage("org.springframework.web..")
+                .allowEmptyShould(true);
+```
+
+## 8. Base `modular-monolith`
+Each module has its own contract and its own generated code; the project
+has one web layer. See [java/layouts.md](java/layouts.md).
+
+**Once for the project:**
+
+1. Section 1 as it is.
+2. The plugin of section 2, with **one execution per module** instead of
+   one for the project. Each execution has an `<id>`, reads the module's
+   contract and writes to the packages the module's base section gives
+   (5, 6 or 7), with `<base package>.<module>` in place of
+   `<base package>`:
+
+   ```xml
+   <execution>
+     <id>openapi-orders</id>
+     <goals>
+       <goal>generate</goal>
+     </goals>
+     <configuration>
+       <inputSpec>${project.basedir}/src/main/resources/openapi/orders.yaml</inputSpec>
+       <generatorName>spring</generatorName>
+       <apiPackage><api package of the module></apiPackage>
+       <modelPackage><model package of the module></modelPackage>
+       <!-- the rest of the configuration of section 2, unchanged -->
+     </configuration>
+   </execution>
+   ```
+
+   When a module gets its API later, add one more execution.
+3. A `ProblemDetailsHandler` as in section 4, in
+   `<base package>.shared.web`, mapping only `IllegalArgumentException`.
+   It also turns malformed requests, failed validation and unknown paths
+   into problem details for every module.
+
+**For each module the add-on is applied to:**
+
+- **Contract** in `src/main/resources/openapi/<module>.yaml`, written as
+  section 3 says, with its own `components` (the `Problem` schema and
+  the error responses are repeated in each document). Paths of different
+  modules must not overlap.
+- **Controllers and web tests** as the module's base section says.
+- **The module's errors.** In the package where the module's base puts
+  `ProblemDetailsHandler`, create one that maps only the module's own
+  exceptions, applies only to the module's controllers and goes before
+  the shared one:
+
+  ```java
+  @RestControllerAdvice(basePackages = "<base package>.<module>")
+  @Order(Ordered.HIGHEST_PRECEDENCE)
+  class ProblemDetailsHandler {
+
+      @ExceptionHandler(OrderNotFoundException.class)
+      ProblemDetail notFound(OrderNotFoundException exception) {
+          var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+          problem.setTitle("Order not found");
+          return problem;
+      }
+  }
+  ```
+
+  It does not extend `ResponseEntityExceptionHandler`: the shared
+  handler already does. `Order` is
+  `org.springframework.core.annotation.Order`.
+
+The end-to-end test of the next section goes in the base package of the
+test sources when a flow crosses modules, and in the module's test
+package otherwise. A flow that continues in another module through
+an event finishes after the response: wait for its effect with
+Awaitility (`org.awaitility:awaitility`, test scope, managed by Spring
+Boot) instead of asserting right away.
+
+### Architecture rules for `modular-monolith`
+
+Append the rules of the module's base section to the `ArchitectureTest`
+of each module, with the module's packages.
+
+## 9. End-to-end test
 
 When the `persistence` add-on is present, add one test that goes through
 the whole stack for the main flow of the API, in
@@ -434,7 +594,7 @@ It proves what the web tests with mocks cannot: the wiring, the
 transactions and the mapping to the database. Keep it to one or two flows;
 the details belong in the focused tests.
 
-## 8. Build
+## 10. Build
 
 ```bash
 ./mvnw -B verify
