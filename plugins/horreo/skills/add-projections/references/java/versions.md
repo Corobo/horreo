@@ -16,6 +16,7 @@ Last verified: 2026-11-25
 | ArchUnit | 1.5.1 | `archunit-junit5` |
 | OpenAPI Generator | 7.27.0 | `openapi-generator-maven-plugin`, `spring` generator |
 | ShedLock | 7.12.0 | `shedlock-spring` and `shedlock-provider-jdbc-template` |
+| Spring Modulith | 2.2.0 | Only in the `modular-monolith` base; imported with `spring-modulith-bom` |
 
 Dependencies managed by Spring Boot take their version from the parent and
 are declared **without** one. That includes JUnit, Mockito, AssertJ, the

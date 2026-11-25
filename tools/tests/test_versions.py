@@ -16,6 +16,7 @@ WRAPPER_RE = re.compile(r"wrapperVersion=([\d.]+)")
 PROPERTY_RES = {
     "OpenAPI Generator": re.compile(r"<openapi-generator.version>([^<]+)</openapi-generator.version>"),
     "ShedLock": re.compile(r"<shedlock.version>([^<]+)</shedlock.version>"),
+    "Spring Modulith": re.compile(r"<spring-modulith.version>([^<]+)</spring-modulith.version>"),
 }
 IMAGE_RE = re.compile(r'"((?:postgres|apache/kafka|rabbitmq)):([^"]+)"')
 SKILLS = REPO_ROOT / "plugins/horreo/skills"
