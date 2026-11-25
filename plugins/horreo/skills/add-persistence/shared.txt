@@ -4,6 +4,7 @@ shared/references/manifest.md
 shared/references/java/versions.md
 shared/references/java/layouts.md
 shared/references/java/migrations.md
+shared/references/java/use-case-wiring.md
 shared/scripts/horreo_manifest.py
 catalog/bases.toml
 catalog/addons.toml

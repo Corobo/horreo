@@ -350,84 +350,12 @@ If there are no use cases yet, skip this part: the first use case
 generated later creates `UseCaseTransactions` and its configuration.
 
 Use cases carry no annotations; their transaction boundary is applied in
-the configuration package (see the project's ADR on wiring, or horreo's
-ADR 0005). Create `UseCaseTransactions` in the configuration package:
-
-```java
-package <configuration package>;
-
-import org.springframework.aop.framework.ProxyFactory;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionManager;
-import org.springframework.transaction.interceptor.DefaultTransactionAttribute;
-import org.springframework.transaction.interceptor.MatchAlwaysTransactionAttributeSource;
-import org.springframework.transaction.interceptor.TransactionInterceptor;
-
-/**
- * Gives framework-free use cases their transaction boundary. Every call through the returned port runs in one
- * transaction, rolled back on any runtime exception.
- */
-final class UseCaseTransactions {
-
-    private UseCaseTransactions() {
-    }
-
-    static <T> T readWrite(Class<T> port, T useCase, PlatformTransactionManager transactions) {
-        return proxy(port, useCase, transactions, false);
-    }
-
-    static <T> T readOnly(Class<T> port, T useCase, PlatformTransactionManager transactions) {
-        return proxy(port, useCase, transactions, true);
-    }
-
-    private static <T> T proxy(Class<T> port, T useCase, PlatformTransactionManager transactions, boolean readOnly) {
-        var attribute = new DefaultTransactionAttribute();
-        attribute.setReadOnly(readOnly);
-        var source = new MatchAlwaysTransactionAttributeSource();
-        source.setTransactionAttribute(attribute);
-        var factory = new ProxyFactory(useCase);
-        factory.setInterfaces(port);
-        // Typed as TransactionManager: the constructor taking a PlatformTransactionManager is deprecated.
-        factory.addAdvice(new TransactionInterceptor((TransactionManager) transactions, source));
-        return port.cast(factory.getProxy());
-    }
-}
-```
-
-Use cases are declared as beans in a configuration class in the same
-package, typed as their inbound port. If such a class exists, wrap the
-existing bean methods; otherwise create `UseCaseConfiguration`:
-
-```java
-@Configuration(proxyBeanMethods = false)
-class UseCaseConfiguration {
-
-    @Bean
-    PlaceOrderUseCase placeOrderUseCase(OrderRepository orders, PlatformTransactionManager transactions) {
-        return UseCaseTransactions.readWrite(PlaceOrderUseCase.class, new PlaceOrderService(orders), transactions);
-    }
-
-    @Bean
-    GetOrderQuery getOrderQuery(OrderRepository orders, PlatformTransactionManager transactions) {
-        return UseCaseTransactions.readOnly(GetOrderQuery.class, new GetOrderService(orders), transactions);
-    }
-}
-```
-
-Commands use `readWrite`; queries use `readOnly` (with the `cqrs`
-add-on, everything under the command and query sub-packages
-respectively).
-
-Constructor arguments of a use case that are not ports are provided by
-the same class: a `java.time.Clock` bean (`Clock.systemUTC()`) if a use
-case takes one, and settings such as a `Duration` bound with
-`@Value("${<project prefix>.<setting>:<default>}")`, with the default
-also written in `application.yaml`.
-
-If use cases are
-already registered some other way (for example with `@Service` in the
-application ring, which breaks the base's rules), stop and tell the user
-instead of mixing both styles.
+the configuration package. Follow
+[java/use-case-wiring.md](java/use-case-wiring.md): create
+`UseCaseTransactions`, and wrap every use case bean with `readWrite` or
+`readOnly`. If `UseCaseConfiguration` already declares the beans without
+a transaction (the project had use cases before it had a database), wrap
+the existing bean methods and show the diff.
 
 ### Architecture rules for `hexagonal`
 
@@ -587,10 +515,11 @@ project; the mappings and repositories belong to each module. See
    reference was verified; republishing after a restart was not
    exercised.
 
-3. For hexagonal modules, `UseCaseTransactions` from section 6, created
-   once in `<base package>.shared.transaction` as a `public` class with
-   `public` methods. Each module's configuration class imports it.
-   Beans that are not specific to a module, such as a `Clock`, go in a
+3. For hexagonal modules, `UseCaseTransactions` from
+   [java/use-case-wiring.md](java/use-case-wiring.md), created once in
+   `<base package>.shared.transaction` as a `public` class with `public`
+   methods. Each module's configuration class imports it. Beans that
+   are not specific to a module, such as a `Clock`, go in a
    configuration class in `<base package>.shared.config`.
 
 **For each module the add-on is applied to**, follow the section of the
