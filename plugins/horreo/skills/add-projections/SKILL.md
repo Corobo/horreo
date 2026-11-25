@@ -71,6 +71,7 @@ The catalog defines no options for `projections`. Ask:
 |---|---|---|
 | Projections | none | For each: its name (for example "order summary"), the events that feed it, and the fields each event contributes |
 | Queries | one lookup by id per projection | What callers need to ask the projection |
+| Modules | every module | Only when the base is modular: the modules that get this capability |
 
 For each field, agree whether it is a **fact** (set once by one event,
 such as the customer of an order) or **state** (changed by later events,
@@ -86,6 +87,10 @@ Load `references/<language>.md` and follow, in order:
 2. For each projection: the migration, the store with its guarded upsert,
    the query, and the dispatch of its events in the existing listener.
 3. The tests and the architecture rules of the reference.
+
+On a modular base (`modular-monolith`), the base section of the reference
+says what is set up once for the project and what is repeated for each
+chosen module; the module's own base decides where its code goes.
 
 ## Safety
 

@@ -68,7 +68,7 @@ public record OrderSummaryChange(UUID orderId, Instant eventTime, UUID customerI
 }
 ```
 
-The adapter, in the persistence package of the base (section 4 or 5):
+The adapter, in the package the base section gives (sections 4 to 7):
 
 ```java
 @Component
@@ -238,7 +238,58 @@ static final ArchRule command_services_do_not_depend_on_projections =
                 .allowEmptyShould(true);
 ```
 
-## 6. Build
+## 6. Base `vertical-slice`
+A projection is written by one feature and read by others, so its table
+access is shared:
+
+| Piece | Package |
+|---|---|
+| Store with the upsert and the read queries (a class using `JdbcClient`), the change record and the views | `<base package>.shared.<projection>`, for example `shared.ordersummary` |
+| The feature that keeps the projection up to date: `<Feature>Listener` and `<Feature>Projector` | `<base package>.features.<feature>`, for example `features.trackordersummary` |
+| Each query over the projection | Its own feature, with a query handler |
+
+One feature keeps one projection: its listener has one `case` per event
+type that feeds it, and calls the projector inside the inbox
+transaction. The projector is the handler of section 3 as a `@Component`
+whose methods are `@Transactional`; it is named `…Projector`, not
+`…Handler`, so that the `cqrs` rule about handlers does not apply to it.
+Its facts are records in the same feature.
+
+The listener follows the `vertical-slice` section of the consumer's
+reference: its own consumer name and its own consumer group or queue.
+
+### Architecture rules for `vertical-slice`
+
+Append to `ArchitectureTest`:
+
+```java
+@ArchTest
+static final ArchRule command_handlers_do_not_read_projections =
+        noClasses().that().haveSimpleNameEndingWith("CommandHandler")
+                .should().dependOnClassesThat().haveSimpleNameEndingWith("Store")
+                .allowEmptyShould(true);
+```
+
+It relies on the store being named `<Projection>Store`.
+
+## 7. Base `modular-monolith`
+Projections are applied module by module: a projection, its table and
+its queries belong to one module. Nothing is set up for the project.
+
+For each module that gets a projection, follow the section of the
+module's base above with `<base package>.<module>` in place of
+`<base package>`, name the table with the module prefix, and append the
+rules to that module's `ArchitectureTest`.
+
+A projection can also be fed by the public events of **another module**
+instead of a broker. Then there is no listener of `messaging-consumer`
+and no inbox: an inbound method annotated with
+`@ApplicationModuleListener` builds the fact and calls the projection
+port or service. The public event must carry the time it happened, which
+becomes `last_event_at`. Spring Modulith may deliver an event again
+after a restart; the upsert already tolerates that.
+
+## 8. Build
 
 ```bash
 ./mvnw -B verify
