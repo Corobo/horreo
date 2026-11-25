@@ -20,3 +20,6 @@ naming = "ports-and-adapters"
 [addons.persistence]
 database = "postgresql"
 migrations = "flyway"
+
+[addons.rest-api]
+style = "contract-first"

@@ -19,6 +19,7 @@ class ArchitectureTest {
     private static final String USE_CASES = "io.github.corobo.shop.orders.application.usecase..";
     private static final String ADAPTERS_IN = "io.github.corobo.shop.orders.infrastructure.adapter.in..";
     private static final String ADAPTERS_OUT = "io.github.corobo.shop.orders.infrastructure.adapter.out..";
+    private static final String REST_ADAPTER = "io.github.corobo.shop.orders.infrastructure.adapter.in.rest..";
     private static final String PERSISTENCE_ADAPTER = "io.github.corobo.shop.orders.infrastructure.adapter.out.persistence..";
     private static final String CONFIG = "io.github.corobo.shop.orders.infrastructure.config..";
     private static final String COMMAND_SIDE_IN = "io.github.corobo.shop.orders.application.port.in.command..";
@@ -78,5 +79,17 @@ class ArchitectureTest {
     static final ArchRule jpa_is_only_used_by_the_persistence_adapter =
             noClasses().that().resideOutsideOfPackages(PERSISTENCE_ADAPTER, CONFIG)
                     .should().dependOnClassesThat().resideInAnyPackage("jakarta.persistence..", "org.springframework.data..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule the_http_model_is_only_used_by_the_rest_adapter =
+            noClasses().that().resideOutsideOfPackage(REST_ADAPTER)
+                    .should().dependOnClassesThat().resideInAPackage(REST_ADAPTER)
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule spring_web_is_only_used_by_the_rest_adapter =
+            noClasses().that().resideOutsideOfPackages(REST_ADAPTER, CONFIG)
+                    .should().dependOnClassesThat().resideInAPackage("org.springframework.web..")
                     .allowEmptyShould(true);
 }

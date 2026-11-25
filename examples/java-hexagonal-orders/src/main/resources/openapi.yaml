@@ -1,0 +1,122 @@
+openapi: 3.0.3
+info:
+  title: Orders API
+  version: 1.0.0
+tags:
+  - name: Orders
+paths:
+  /orders:
+    post:
+      tags: [Orders]
+      operationId: placeOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOrderRequest'
+      responses:
+        '201':
+          description: The order was placed and waits for payment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /orders/{id}:
+    get:
+      tags: [Orders]
+      operationId: getOrder
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: The order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /orders/{id}/cancellation:
+    post:
+      tags: [Orders]
+      operationId: cancelOrder
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '204':
+          description: The order was cancelled.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  parameters:
+    OrderId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    BadRequest:
+      description: The request is not valid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: The resource does not exist.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: The request breaks a business rule.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      description: RFC 9457 problem details.
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri }
+    PlaceOrderRequest:
+      type: object
+      required: [customerId, lines]
+      properties:
+        customerId: { type: string, format: uuid }
+        lines:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/OrderLine'
+    OrderLine:
+      type: object
+      required: [sku, quantity, unitPriceCents]
+      properties:
+        sku: { type: string, minLength: 1, maxLength: 64 }
+        quantity: { type: integer, format: int32, minimum: 1 }
+        unitPriceCents: { type: integer, format: int64, minimum: 0 }
+    OrderResponse:
+      type: object
+      required: [id, customerId, status, totalCents, placedAt, lines]
+      properties:
+        id: { type: string, format: uuid }
+        customerId: { type: string, format: uuid }
+        status:
+          type: string
+          enum: [PENDING, CANCELLED]
+        totalCents: { type: integer, format: int64 }
+        placedAt: { type: string, format: date-time }
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLine'
