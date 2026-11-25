@@ -80,12 +80,43 @@ the model.
 6. Dogfood it (below), then set the catalog `status`.
 7. Add two or three cases under `evals/add-<name>/`.
 
+## Adding a generator skill
+
+A generator (`generate-*`) adds one piece of ordinary code, many times
+over the life of a project. The decisions are in ADR 0012; use
+`plugins/horreo/skills/generate-aggregate` as the model.
+
+1. It **reads the manifest and never writes it**: no `add-addon`, and
+   *Finish* says the manifest is unchanged.
+2. *Preconditions* run `has-addon` for each add-on that shapes the
+   output. A missing optional add-on shrinks the output and is said up
+   front; a missing required one stops the skill and names the `add-*`
+   skill that provides it.
+3. Idempotency is "the target already exists": the skill looks for the
+   class, operation or event and stops if it is there.
+4. `references/<language>.md` opens with a table of what the generator
+   means on each base, then one section per base. A `modular-monolith`
+   section asks for the module and defers to the section of the
+   module's base, listing only the differences.
+5. Each generator does one thing and names the next one in its summary.
+   It creates a piece owned by another generator only when it cannot
+   compile without it.
+6. Listings leave out the imports of the project's own classes and say
+   so once; where the project already has code of the same kind, its
+   habits win over the listing.
+7. Tests of the layer being written are part of the output.
+8. Dogfood it **cold**: give a fresh agent only a copy of the skill
+   folder, a scratch copy of an example and a user-style request, on at
+   least two bases, and ask it to report every point where it had to
+   guess. Rebuild its result yourself; its report is not verification.
+
 ## Adding a base or a language
 
 - **Base:** add it to `catalog/bases.toml`, document the layout and rules
   in `shared/references/<language>/layouts.md`, add its templates and
   architecture test to `scaffold-project`, then add a section for it to the
-  reference of every add-on that lists it in `supported_bases`. A base
+  reference of every add-on that lists it in `supported_bases` and of
+  every generator. A base
   that modules of a `modular-monolith` may use (`module_bases`) must
   render correctly with the module package passed as `basePackage`.
 - **Language:** add it under `[languages]` in `catalog/bases.toml`, create
