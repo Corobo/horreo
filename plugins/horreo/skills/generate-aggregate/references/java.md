@@ -1,0 +1,909 @@
+# Generating an aggregate in a Java project
+
+How the model of [domain.md](domain.md) is written in Java, and where
+each piece goes in each base. Package layouts are in
+[java/layouts.md](java/layouts.md); migration rules in
+[java/migrations.md](java/migrations.md).
+
+`<base package>` is `project.base-package` from the manifest and
+`<base package path>` the same with `/` instead of `.`. The examples use
+a `Coupon` that takes a percentage off, expires and can be redeemed once.
+
+What this skill writes on each base:
+
+| Base | Model | Repository | With `persistence` |
+|---|---|---|---|
+| `hexagonal` | Framework-free root, id and value objects in the domain | Outbound port | Separate JPA entity and adapter, migration, adapter test |
+| `layered` | Class in `model` that keeps its rules | Spring Data interface (only with `persistence`) | The same class mapped with JPA, migration, repository test |
+| `vertical-slice` | Class in `shared.<concept>` or in a feature | Spring Data interface next to it (only with `persistence`) | The same class mapped with JPA, migration, repository test |
+| `modular-monolith` | As the module's base says, inside the module package | As the module's base says | As the module's base says, with the module's table prefix |
+
+## Before you start
+
+Run the build, make sure it passes, and note how many lines of its
+output contain `WARN`, to compare at the end:
+
+```bash
+./mvnw -B verify
+```
+
+## 1. Conventions for every base
+
+**Listings.** The listings below leave out the imports of the project's
+own classes (`Coupon`, `CouponRepository` and so on); add them.
+`TestcontainersConfiguration` is in the base package of the test
+sources, so every integration test in another package imports it. Where the project already has code of the same
+kind, its habits win over the listings in everything that is not a rule
+of this reference: documentation comments, explicit `@Column` names,
+the name of an order column, the visibility of mapping classes. Two
+styles in one package are worse than either.
+
+**Out of scope.** No domain events are written here, even if the user
+mentions them: `generate-domain-event` adds them to the aggregate later.
+The `cqrs` add-on changes nothing for this skill.
+
+**Names.** The root is the business noun (`Coupon`). Exceptions say which
+rule was broken (`CouponAlreadyRedeemedException`,
+`CouponExpiredException`) and extend `RuntimeException`. An argument that
+is simply invalid (a blank code, a negative amount) raises
+`IllegalArgumentException` with a message that states the rule.
+
+**Value objects** are records that validate in the compact constructor:
+
+```java
+/**
+ * A percentage taken off a price: between 1 and 100.
+ */
+public record Discount(int percent) {
+
+    public Discount {
+        if (percent < 1 || percent > 100) {
+            throw new IllegalArgumentException("A discount is between 1 and 100 percent");
+        }
+    }
+}
+```
+
+Create one only for a value with a rule, an identity, or a real risk of
+being confused with another value of the same type. A rule that is only
+"not null" or "not blank" on a single field does not need a type: check
+it where the aggregate is created. Name the type after the concept, not
+after the aggregate (`Discount`, `Money`, `Quantity`), and use the
+primitive the project already uses for that kind of value (`long` for
+amounts in minor units).
+
+**Creation.** The factory is named after what happens in the business
+(`issue`, `place`, `request`). If the user did not say how the thing
+comes to exist, ask for the verb with the other inputs. Where creation
+is a public constructor (sections 3 and 4), the verb goes in its
+documentation comment.
+
+**Rules that span several fields** (an end date not before the start
+date) are checked by the root where the fields come in.
+
+**Other aggregates** are referred to by id. Reuse the id type of an
+aggregate that lives in the same service, or in the same module of a
+`modular-monolith` (`OrderId`); for something owned by another service
+or module, hold the plain key. Several of them are a list of ids.
+
+**Parts** of the aggregate (the lines of an order) are records named
+after what they are (`OrderLine`, `ReturnLine`), validated in their
+compact constructor like any value object, with their own test class
+when they have rules.
+
+**State.** Two states are a `boolean` (`closed`), or a nullable instant
+when the moment matters (`redeemedAt`). Three or more are an enum named
+`<Aggregate>Status`, next to the root. Say in the outline which state a
+new aggregate starts in.
+
+**Normalising.** When a rule says how a value is stored (in upper case,
+without surrounding spaces), the model applies it where the value comes
+in, and a test shows the stored form. Do not normalise anything the user
+did not ask for.
+
+**Exceptions for a rule shared by several operations** are one class
+named after the rule (`RefundNotRequestedException`), not one per
+operation.
+
+**Time is passed in.** A method that needs the current time takes an
+`Instant now` argument. The model never calls `Instant.now()`, so its
+tests need no clock. A method that neither checks nor stores a time
+takes none.
+
+**Collections** are copied on the way in (`List.copyOf`) and never
+exposed in a modifiable form.
+
+**No setters.** State changes through the operations the user listed.
+
+**Unit tests** are plain JUnit with AssertJ, in the test package that
+matches the class, named `<Class>Test`. One test per rule, named as a
+sentence (`aRedeemedCouponCannotBeRedeemedAgain`). They build the
+aggregate through its public factory or constructor, like any caller.
+
+**Tables.** Singular, lowercase snake case, named after the root
+(`coupon`); parts are `<root>_<part>` with a foreign key to the root. If
+the name is an SQL reserved word, prefix it (`customer_order`). Columns
+are the snake-case form of the field names: Spring Boot maps
+`percentOff` to `percent_off` on its own, so no `@Column` is needed for
+that. The migration declares `not null` for what is required, a `check`
+for numeric ranges, for comparisons between columns
+(`check (ends_on >= starts_on)`) and for the values of an enum, and
+`unique` where the model promises uniqueness. Rules about the content of a text (not blank,
+a format) stay in the model only.
+
+A column that holds the id of another aggregate has **no foreign key**:
+aggregates are stored and removed independently. Foreign keys are for
+the parts of an aggregate, pointing at their root.
+
+A collection gets its own table, `<root>_<part>` (`order_line`) or, for
+a list of ids of another aggregate, `<root>_<other>`
+(`promotion_product`):
+
+```sql
+create table promotion_product (
+    promotion_id uuid    not null references promotion (id),
+    position     integer not null,
+    product_id   uuid    not null,
+    primary key (promotion_id, position)
+);
+```
+
+The first column is `<root>_id`; the second is the order column, named
+as the project's other collections name theirs, or `position`; then the
+columns of the part, with their checks. The primary key is the root id
+and the order column.
+
+**Java to SQL:**
+
+| Java | PostgreSQL |
+|---|---|
+| `UUID` | `uuid` |
+| `String` | `text`, or `varchar(n)` only when the model limits the length to `n` |
+| `int` / `long` | `integer` / `bigint` |
+| `boolean` | `boolean` |
+| `Instant` | `timestamp with time zone` |
+| `LocalDate` | `date` |
+| `BigDecimal` | `numeric(p, s)` |
+| enum, mapped with `@Enumerated(EnumType.STRING)` | `varchar(32)` with a `check (… in (…))` |
+
+PostgreSQL keeps instants to the microsecond. Truncate them in test data
+(`Instant.now().truncatedTo(ChronoUnit.MICROS)`) or a stored value will
+not equal the original.
+
+## 2. Base `hexagonal`
+
+Package names depend on the manifest's `naming`; use the table in
+[java/layouts.md](java/layouts.md). Below, *domain*, *outbound ports* and
+*outbound adapters* are the roles in that table.
+
+### The model
+
+In the domain package, importing nothing but the JDK.
+
+**Identity.** A record wrapping the key, so that ids of different
+aggregates cannot be swapped:
+
+```java
+package <domain>;
+
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * Identity of a coupon.
+ */
+public record CouponId(UUID value) {
+
+    public CouponId {
+        Objects.requireNonNull(value, "value");
+    }
+
+    public static CouponId newId() {
+        return new CouponId(UUID.randomUUID());
+    }
+}
+```
+
+With a natural key, wrap that instead (`record Sku(String value)`) and
+leave out `newId`.
+
+**Root.** A final class with a private constructor, a factory named after
+what happens in the business, a `restore` factory, the operations, and
+accessors named like record components:
+
+```java
+package <domain>;
+
+import java.time.Instant;
+import java.util.Objects;
+
+/**
+ * Aggregate root: a coupon that takes a percentage off one order. It can be redeemed once, before it expires.
+ */
+public final class Coupon {
+
+    private final CouponId id;
+    private final String code;
+    private final Discount discount;
+    private final Instant expiresAt;
+    private Instant redeemedAt;
+
+    private Coupon(CouponId id, String code, Discount discount, Instant expiresAt, Instant redeemedAt) {
+        this.id = Objects.requireNonNull(id, "id");
+        this.code = Objects.requireNonNull(code, "code");
+        this.discount = Objects.requireNonNull(discount, "discount");
+        this.expiresAt = Objects.requireNonNull(expiresAt, "expiresAt");
+        this.redeemedAt = redeemedAt;
+    }
+
+    /**
+     * Issues a new coupon. Its code is not blank and it expires in the future.
+     */
+    public static Coupon issue(CouponId id, String code, Discount discount, Instant expiresAt, Instant now) {
+        if (code == null || code.isBlank()) {
+            throw new IllegalArgumentException("A coupon needs a code");
+        }
+        if (!expiresAt.isAfter(now)) {
+            throw new IllegalArgumentException("A coupon must expire in the future");
+        }
+        return new Coupon(id, code, discount, expiresAt, null);
+    }
+
+    /**
+     * Rebuilds a coupon from stored state. No rule is checked again.
+     */
+    public static Coupon restore(CouponId id, String code, Discount discount, Instant expiresAt, Instant redeemedAt) {
+        return new Coupon(id, code, discount, expiresAt, redeemedAt);
+    }
+
+    public void redeem(Instant now) {
+        if (redeemedAt != null) {
+            throw new CouponAlreadyRedeemedException(id);
+        }
+        if (!now.isBefore(expiresAt)) {
+            throw new CouponExpiredException(id);
+        }
+        redeemedAt = now;
+    }
+
+    public boolean redeemed() {
+        return redeemedAt != null;
+    }
+
+    public CouponId id() {
+        return id;
+    }
+
+    public String code() {
+        return code;
+    }
+
+    public Discount discount() {
+        return discount;
+    }
+
+    public Instant expiresAt() {
+        return expiresAt;
+    }
+
+    /**
+     * When the coupon was redeemed, or {@code null} if it has not been.
+     */
+    public Instant redeemedAt() {
+        return redeemedAt;
+    }
+}
+```
+
+- Fields that never change are `final`.
+- The private constructor only checks for nulls; business rules are in
+  the factory and the operations, so `restore` can skip them.
+- Parts of the aggregate (lines, items) are records or small classes in
+  the same package, held in a `List` copied with `List.copyOf`.
+
+**Exceptions**, in the domain package:
+
+```java
+package <domain>;
+
+/**
+ * Raised when a coupon that was already redeemed is redeemed again.
+ */
+public class CouponAlreadyRedeemedException extends RuntimeException {
+
+    public CouponAlreadyRedeemedException(CouponId id) {
+        super("Coupon " + id.value() + " was already redeemed");
+    }
+}
+```
+
+Do not create a `…NotFoundException` here: the first use case that loads
+the aggregate adds it.
+
+**Unit test**, in the test package of the domain:
+
+```java
+package <domain>;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.time.Duration;
+import java.time.Instant;
+import org.junit.jupiter.api.Test;
+
+class CouponTest {
+
+    private static final Instant NOW = Instant.parse("2026-01-10T10:00:00Z");
+    private static final Instant NEXT_WEEK = NOW.plus(Duration.ofDays(7));
+
+    @Test
+    void aCouponIsIssuedUnredeemed() {
+        var coupon = Coupon.issue(CouponId.newId(), "WELCOME", new Discount(10), NEXT_WEEK, NOW);
+
+        assertThat(coupon.redeemed()).isFalse();
+    }
+
+    @Test
+    void aCouponMustExpireInTheFuture() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Coupon.issue(CouponId.newId(), "WELCOME", new Discount(10), NOW, NOW));
+    }
+
+    @Test
+    void aRedeemedCouponCannotBeRedeemedAgain() {
+        var coupon = Coupon.issue(CouponId.newId(), "WELCOME", new Discount(10), NEXT_WEEK, NOW);
+        coupon.redeem(NOW);
+
+        assertThatThrownBy(() -> coupon.redeem(NOW)).isInstanceOf(CouponAlreadyRedeemedException.class);
+    }
+
+    @Test
+    void anExpiredCouponCannotBeRedeemed() {
+        var coupon = Coupon.issue(CouponId.newId(), "WELCOME", new Discount(10), NEXT_WEEK, NOW);
+
+        assertThatThrownBy(() -> coupon.redeem(NEXT_WEEK)).isInstanceOf(CouponExpiredException.class);
+    }
+}
+```
+
+A value object with a rule gets its own test class (`DiscountTest`).
+
+### The repository port
+
+In the outbound ports package, in domain types only:
+
+```java
+package <outbound ports>;
+
+import java.util.Optional;
+
+/**
+ * Stores and loads coupon aggregates.
+ */
+public interface CouponRepository {
+
+    void save(Coupon coupon);
+
+    Optional<Coupon> findById(CouponId id);
+}
+```
+
+The port stays in the outbound ports package with or without `cqrs`;
+its `query` sub-package is for read ports that return views.
+
+Without `persistence`, stop here: nothing implements the port yet. The
+in-memory fake that use case tests need is written by
+`generate-use-case`, with the first use case that uses the port.
+
+### Storage (with `persistence`)
+
+Four files in `<outbound adapters>.persistence`, all package-private, and
+one migration. JPA never reaches the domain.
+
+**Entity**, named `<Aggregate>Entity`, mirroring the stored state:
+
+```java
+package <outbound adapters>.persistence;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.UUID;
+
+@Entity
+@Table(name = "coupon")
+class CouponEntity {
+
+    @Id
+    private UUID id;
+
+    private String code;
+
+    private int percentOff;
+
+    private Instant expiresAt;
+
+    private Instant redeemedAt;
+
+    public CouponEntity() {
+        // for JPA
+    }
+
+    UUID getId() {
+        return id;
+    }
+
+    void setId(UUID id) {
+        this.id = id;
+    }
+
+    // a getter and a setter for every other field, both package-private
+}
+```
+
+Write every getter and setter out; the comment above only shortens this
+listing. Value objects are stored as their plain values (`Discount` as
+`percentOff`). An enum of the domain is used as it is, imported from the
+domain package:
+
+```java
+@Enumerated(EnumType.STRING)
+private RefundStatus status;
+```
+
+Parts of the aggregate are an `@ElementCollection` of an `@Embeddable`
+class in the same package:
+
+```java
+@ElementCollection
+@CollectionTable(name = "order_line", joinColumns = @JoinColumn(name = "order_id"))
+@OrderColumn(name = "line_number")
+private List<OrderLineEmbeddable> lines = new ArrayList<>();
+```
+
+with a getter, and a `replaceLines(List<OrderLineEmbeddable> newLines)`
+method that clears the list and adds the new elements, instead of a
+setter. The embeddable is one more file in the package. A list of ids of
+another aggregate is mapped the same way, without an embeddable:
+
+```java
+@ElementCollection
+@CollectionTable(name = "promotion_product", joinColumns = @JoinColumn(name = "promotion_id"))
+@OrderColumn(name = "position")
+@Column(name = "product_id")
+private List<UUID> productIds = new ArrayList<>();
+```
+
+**Spring Data repository**:
+
+```java
+package <outbound adapters>.persistence;
+
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+interface CouponJpaRepository extends JpaRepository<CouponEntity, UUID> {
+}
+```
+
+**Adapter** implementing the port. It maps both ways and never lets an
+entity out:
+
+```java
+package <outbound adapters>.persistence;
+
+import java.util.Optional;
+import org.springframework.stereotype.Component;
+
+/**
+ * Stores coupons in the database, mapping the aggregate to its JPA entity and back.
+ */
+@Component
+class CouponPersistenceAdapter implements CouponRepository {
+
+    private final CouponJpaRepository coupons;
+
+    CouponPersistenceAdapter(CouponJpaRepository coupons) {
+        this.coupons = coupons;
+    }
+
+    @Override
+    public void save(Coupon coupon) {
+        var entity = coupons.findById(coupon.id().value()).orElseGet(CouponEntity::new);
+        entity.setId(coupon.id().value());
+        entity.setCode(coupon.code());
+        entity.setPercentOff(coupon.discount().percent());
+        entity.setExpiresAt(coupon.expiresAt());
+        entity.setRedeemedAt(coupon.redeemedAt());
+        coupons.save(entity);
+    }
+
+    @Override
+    public Optional<Coupon> findById(CouponId id) {
+        return coupons.findById(id.value()).map(CouponPersistenceAdapter::toDomain);
+    }
+
+    private static Coupon toDomain(CouponEntity entity) {
+        return Coupon.restore(new CouponId(entity.getId()), entity.getCode(), new Discount(entity.getPercentOff()),
+                entity.getExpiresAt(), entity.getRedeemedAt());
+    }
+}
+```
+
+Loading the existing entity before copying keeps inserts and updates on
+the same path.
+
+**Migration**, numbered as [java/migrations.md](java/migrations.md) says:
+
+```sql
+create table coupon (
+    id          uuid                     primary key,
+    code        text                     not null,
+    percent_off integer                  not null check (percent_off between 1 and 100),
+    expires_at  timestamp with time zone not null,
+    redeemed_at timestamp with time zone
+);
+```
+
+**Integration test**, in the matching test package. It works through the
+port and compares the restored aggregate with the saved one:
+
+```java
+package <outbound adapters>.persistence;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.context.annotation.Import;
+
+@DataJpaTest
+@Import({TestcontainersConfiguration.class, CouponPersistenceAdapter.class})
+class CouponPersistenceAdapterTest {
+
+    private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MICROS);
+
+    @Autowired
+    CouponRepository coupons;
+
+    @Test
+    void storesAndRestoresACoupon() {
+        var coupon = newCoupon();
+
+        coupons.save(coupon);
+
+        assertThat(coupons.findById(coupon.id())).get().usingRecursiveComparison().isEqualTo(coupon);
+    }
+
+    @Test
+    void savingAgainUpdatesTheStoredCoupon() {
+        var coupon = newCoupon();
+        coupons.save(coupon);
+
+        coupon.redeem(NOW);
+        coupons.save(coupon);
+
+        assertThat(coupons.findById(coupon.id())).get().extracting(Coupon::redeemedAt).isEqualTo(NOW);
+    }
+
+    private static Coupon newCoupon() {
+        return Coupon.issue(CouponId.newId(), "WELCOME", new Discount(10), NOW.plus(Duration.ofDays(7)), NOW);
+    }
+}
+```
+
+`TestcontainersConfiguration` is the class `add-persistence` created in
+the base package of the test sources. If the aggregate has a field that
+collects pending domain events, add `.ignoringFields("<field>")` to the
+comparison.
+
+## 3. Base `layered`
+
+The model class is also the JPA entity, so one class holds the rules and
+the mapping.
+
+| Piece | Package |
+|---|---|
+| Root, value objects, exceptions for broken rules | `model` |
+| Repository (with `persistence`) | `repository` |
+
+`model` depends on nothing else in the project, so the exceptions its
+classes throw live in `model` too. The `exception` package is for
+application exceptions such as a `…NotFoundException`, which the first
+service method that loads the aggregate adds.
+
+**Root.** The id is the key type itself, not a wrapper: `UUID`, or the
+type of the natural key (a `String` code, with its rules checked in the
+constructor, a `JpaRepository<Warehouse, String>` and exceptions that
+take the `String`). Accessors are getters, because JPA and the mappers of the upper layers
+expect them:
+
+```java
+package <base package>.model;
+
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * A coupon that takes a percentage off one order. It can be redeemed once, before it expires.
+ */
+@Entity
+@Table(name = "coupon")
+public class Coupon {
+
+    @Id
+    private UUID id;
+
+    private String code;
+
+    @Embedded
+    private Discount discount;
+
+    private Instant expiresAt;
+
+    private Instant redeemedAt;
+
+    protected Coupon() {
+        // for JPA
+    }
+
+    public Coupon(UUID id, String code, Discount discount, Instant expiresAt, Instant now) {
+        if (code == null || code.isBlank()) {
+            throw new IllegalArgumentException("A coupon needs a code");
+        }
+        if (!expiresAt.isAfter(now)) {
+            throw new IllegalArgumentException("A coupon must expire in the future");
+        }
+        this.id = Objects.requireNonNull(id, "id");
+        this.code = code;
+        this.discount = Objects.requireNonNull(discount, "discount");
+        this.expiresAt = expiresAt;
+    }
+
+    public void redeem(Instant now) {
+        if (redeemedAt != null) {
+            throw new CouponAlreadyRedeemedException(id);
+        }
+        if (!now.isBefore(expiresAt)) {
+            throw new CouponExpiredException(id);
+        }
+        redeemedAt = now;
+    }
+
+    public boolean isRedeemed() {
+        return redeemedAt != null;
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public String getCode() {
+        return code;
+    }
+
+    public Discount getDiscount() {
+        return discount;
+    }
+
+    public Instant getExpiresAt() {
+        return expiresAt;
+    }
+
+    public Instant getRedeemedAt() {
+        return redeemedAt;
+    }
+}
+```
+
+The protected constructor is how JPA rebuilds the object, so no
+`restore` factory is needed.
+
+**Value objects** are records, annotated with `@Embeddable` when the
+project has `persistence`. A record with one component names its column
+with `@Column`, after what the value means in the root (`percent_off`,
+`capacity`), because the component name alone (`percent`, `units`) says
+too little in a table:
+
+```java
+package <base package>.model;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+
+/**
+ * A percentage taken off a price: between 1 and 100.
+ */
+@Embeddable
+public record Discount(@Column(name = "percent_off") int percent) {
+
+    public Discount {
+        if (percent < 1 || percent > 100) {
+            throw new IllegalArgumentException("A discount is between 1 and 100 percent");
+        }
+    }
+}
+```
+
+Parts of the aggregate are `@Embeddable` records in an
+`@ElementCollection`, and a list of ids of another aggregate is an
+`@ElementCollection` of `UUID`, both as shown in section 2. The
+constructor copies the list in (`List.copyOf`) and the getter hands out
+a copy (`List.copyOf(productIds)`): after loading, the field holds
+Hibernate's own collection. The repository test asserts the collection
+too, in order.
+
+**Without `persistence`**, write the same classes without the
+`jakarta.persistence` annotations and without the protected constructor,
+and no repository. `add-persistence` maps them later.
+
+**Unit test** in the `model` test package, as in section 2, building the
+object with its public constructor.
+
+**Repository** (with `persistence`):
+
+```java
+package <base package>.repository;
+
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface CouponRepository extends JpaRepository<Coupon, UUID> {
+}
+```
+
+**Migration** as in section 2.
+
+**Integration test** in the `repository` test package:
+
+```java
+package <base package>.repository;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.context.annotation.Import;
+
+@DataJpaTest
+@Import(TestcontainersConfiguration.class)
+class CouponRepositoryTest {
+
+    private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MICROS);
+
+    @Autowired
+    CouponRepository coupons;
+
+    @Autowired
+    TestEntityManager entityManager;
+
+    @Test
+    void storesAndLoadsACoupon() {
+        var coupon = new Coupon(UUID.randomUUID(), "WELCOME", new Discount(10), NOW.plus(Duration.ofDays(7)), NOW);
+        coupon.redeem(NOW);
+        coupons.saveAndFlush(coupon);
+        entityManager.clear();
+
+        assertThat(coupons.findById(coupon.getId())).get().satisfies(loaded -> {
+            assertThat(loaded.getDiscount()).isEqualTo(new Discount(10));
+            assertThat(loaded.getRedeemedAt()).isEqualTo(NOW);
+        });
+    }
+}
+```
+
+Clearing the entity manager makes `findById` read the row back instead
+of returning the instance the persistence context already holds, so the
+test exercises the mapping in both directions.
+
+## 4. Base `vertical-slice`
+
+The model class is the JPA entity: the root, its value objects and the
+natural-key and `persistence` notes of section 3 apply as written. What
+changes is where everything lives, exceptions included:
+
+| Where | When | Visibility |
+|---|---|---|
+| `<base package>.shared.<concept>` | Default. Several features will use it (creating it and reading it are already two) | Public class, public repository |
+| `<base package>.features.<feature>` | The user says only one feature will ever touch it | Package-private |
+
+`<concept>` is the aggregate's name in lowercase (`shared.coupon`). The
+root, its value objects, its exceptions and its repository all go in that
+one package. A new `shared.<concept>` package gets a `package-info.java`:
+
+```java
+/**
+ * Coupons: the model, its rules and its repository, shared by the features that work with coupons.
+ */
+package <base package>.shared.coupon;
+```
+
+```java
+package <base package>.shared.coupon;
+
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface CouponRepository extends JpaRepository<Coupon, UUID> {
+}
+```
+
+The unit test and the `@DataJpaTest` of section 3 go in the test package
+that matches the entity's package.
+
+No handler, endpoint or listener is written here: each of those is a
+feature, added with `generate-use-case`, `generate-endpoint` or
+`generate-event-handler`.
+
+## 5. Base `modular-monolith`
+
+Ask which module the aggregate belongs to, read that module's `base` in
+the manifest's `[[modules]]` (`horreo_manifest.py get modules` prints
+them all), and follow section 2, 3 or 4 with `<base package>.<module>`
+in place of `<base package>`. A hexagonal module without a `naming` uses
+`ports-and-adapters`. The differences:
+
+- **The aggregate is internal to the module.** It goes in the module's
+  domain or model package, never in the module package itself, which is
+  the public API. Other modules refer to it by id, as a plain `UUID` (or
+  the natural key) in the interfaces and events they see.
+- **Tables carry the module name as a prefix**: `orders_coupon`,
+  `orders_coupon_line`.
+- **JPA entity and Spring Data repository names are unique in the
+  project**, whatever their package. Before writing them, search all
+  modules for the names:
+
+  ```bash
+  grep -rlE "(class|interface) (CouponEntity|CouponJpaRepository|CouponRepository)\b" src/main/java
+  ```
+
+  An outbound port and a Spring Data interface in another module with
+  the same simple name do not clash; two Spring Data interfaces do, and
+  so do two `@Entity` classes. On a clash, prefix the new ones with the
+  module name. Check the other new class names against the module too.
+- **One migration history** for the project, in
+  `src/main/resources/db/migration/`.
+- **`TestcontainersConfiguration` is in the base package** of the test
+  sources; the module's tests import it from there.
+
+## 6. Build
+
+```bash
+./mvnw -B verify
+```
+
+Expected: the build passes and its output has no line containing `WARN`
+that was not there before; the new unit tests, the
+integration test (with `persistence`) and `ArchitectureTest` pass, and
+Flyway applies the new migration in the container database.
+
+If Hibernate reports a schema-validation error at startup, the mapping
+and the migration disagree: compare column names and types, and fix
+whichever is wrong. Do not change `ddl-auto`.
+
+If Testcontainers reports that it cannot find a Docker environment, the
+problem is the machine, not the project: tell the user that a container
+runtime is needed for the integration tests.
+
+## Without Python
+
+Only reading the manifest uses Python; follow [manifest.md](manifest.md)
+to read it by hand.
