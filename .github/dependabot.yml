@@ -6,3 +6,18 @@ updates:
       interval: weekly
     commit-message:
       prefix: ci
+
+  # The examples build with the versions the skills generate. When one of
+  # these updates is merged, update the skill templates and
+  # shared/references/java/versions.md to match.
+  - package-ecosystem: maven
+    directories:
+      - /examples/*
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+    groups:
+      examples:
+        patterns:
+          - "*"

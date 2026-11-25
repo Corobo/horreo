@@ -46,3 +46,18 @@ jobs:
         run: claude plugin validate --strict .
       - name: Validate plugin
         run: claude plugin validate --strict ./plugins/horreo
+
+  agent-skills-spec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - name: Install the reference validator
+        run: pip install "git+https://github.com/agentskills/agentskills.git#subdirectory=skills-ref"
+      - name: Validate skills against the Agent Skills specification
+        run: |
+          for skill in plugins/horreo/skills/*/; do
+            skills-ref validate "$skill"
+          done
