@@ -1,0 +1,105 @@
+<!-- synced from shared/references/java/shedlock.md; do not edit -->
+# Distributed lock with ShedLock
+
+Scheduled work must run on one instance at a time. ShedLock keeps a lock
+row per task in the service's own database. It is used by the outbox relay
+of `messaging-publisher` and by every job of `scheduled-jobs`.
+
+## Already set up?
+
+ShedLock is set up once per project. Check before adding anything:
+
+- the `pom.xml` declares `shedlock-spring`, and
+- a migration creates the `shedlock` table, and
+- a configuration class is annotated with `@EnableSchedulerLock`.
+
+If all three exist, skip this file. If only some exist, add the missing
+ones and tell the user what was incomplete.
+
+## Dependencies
+
+Versions come from [versions.md](versions.md). Add the property and the two
+dependencies:
+
+```xml
+<shedlock.version>7.12.0</shedlock.version>
+```
+
+```xml
+<dependency>
+  <groupId>net.javacrumbs.shedlock</groupId>
+  <artifactId>shedlock-spring</artifactId>
+  <version>${shedlock.version}</version>
+</dependency>
+<dependency>
+  <groupId>net.javacrumbs.shedlock</groupId>
+  <artifactId>shedlock-provider-jdbc-template</artifactId>
+  <version>${shedlock.version}</version>
+</dependency>
+```
+
+## Table
+
+A new migration (see [migrations.md](migrations.md) for the number):
+
+```sql
+create table shedlock (
+    name       varchar(64)              primary key,
+    lock_until timestamp with time zone not null,
+    locked_at  timestamp with time zone not null,
+    locked_by  varchar(255)             not null
+);
+```
+
+## Configuration
+
+One class in the configuration package (`config` in `layered`, the
+configuration package of the naming variant in `hexagonal`):
+
+```java
+package <configuration package>;
+
+import javax.sql.DataSource;
+import net.javacrumbs.shedlock.core.LockProvider;
+import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;
+import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.EnableScheduling;
+
+/**
+ * Scheduling with a distributed lock: a task annotated with {@code @SchedulerLock} runs on one instance at a time.
+ */
+@Configuration(proxyBeanMethods = false)
+@EnableScheduling
+@EnableSchedulerLock(defaultLockAtMostFor = "PT10M")
+class SchedulingConfiguration {
+
+    @Bean
+    LockProvider lockProvider(DataSource dataSource) {
+        return new JdbcTemplateLockProvider(JdbcTemplateLockProvider.Configuration.builder()
+                .withJdbcTemplate(new JdbcTemplate(dataSource))
+                .usingDbTime()
+                .build());
+    }
+}
+```
+
+`usingDbTime()` takes the time from the database, so clock drift between
+instances does not break the lock.
+
+## Using it
+
+Each scheduled method has both annotations. The lock name is unique in the
+service; `lockAtMostFor` is longer than the slowest expected run, so a
+crashed instance releases the lock in the end.
+
+```java
+@Scheduled(fixedDelayString = "${<prefix>.fixed-delay:PT1M}")
+@SchedulerLock(name = "<unique-task-name>", lockAtMostFor = "PT5M")
+public void run() { … }
+```
+
+Tests that do not exercise scheduling can disable it with the property of
+each task; the lock table is still created by the migrations.

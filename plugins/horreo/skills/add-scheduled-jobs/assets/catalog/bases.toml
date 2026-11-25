@@ -1,0 +1,42 @@
+# synced from catalog/bases.toml; do not edit
+# Bases: the architecture a project (or a module) is built on.
+# Languages: what each supported language allows in the [stack] table.
+#
+# status: "stable" | "experimental" | "planned"
+# A "planned" entry is part of the design but has no skill support yet;
+# manifests that use it are rejected by `horreo_manifest.py validate`.
+
+schema = 1
+
+[languages.java]
+status = "stable"
+frameworks = ["spring-boot"]
+builds = ["maven"]
+# Key in [stack] that holds the language version, and the versions accepted.
+version_key = "java"
+versions = [25]
+
+[bases.layered]
+description = "Controller, service and repository layers over a shared model."
+status = "stable"
+languages = ["java"]
+
+[bases.hexagonal]
+description = "Domain and application isolated from infrastructure behind ports."
+status = "stable"
+languages = ["java"]
+# Naming variants change package names only; the dependency rule is the same.
+namings = ["ports-and-adapters", "clean", "onion"]
+default_naming = "ports-and-adapters"
+
+[bases.vertical-slice]
+description = "One package per feature holding its endpoint, handler and persistence."
+status = "planned"
+languages = ["java"]
+
+[bases.modular-monolith]
+description = "One deployable split into modules with verified boundaries."
+status = "planned"
+languages = ["java"]
+# Each [[modules]] entry picks its own internal base from this list.
+module_bases = ["layered", "hexagonal", "vertical-slice"]
