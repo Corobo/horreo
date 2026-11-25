@@ -95,7 +95,7 @@ logging:
 | `observations.enable.spring.security` | Without it Spring Security records a span per filter of every request. Harmless without `auth` |
 | `sampling.probability` | Every request is traced. Lower it per environment with `MANAGEMENT_TRACING_SAMPLING_PROBABILITY` |
 | `OTLP_ENDPOINT` | One variable for both signals; the default is the collector of compose, published on the host |
-| `console: ecs` | One JSON object per line in Elastic Common Schema, with the trace and span ids of the request from the logging context |
+| `console: ecs` | One JSON object per line in Elastic Common Schema; lines written during a request carry its `traceId` and `spanId` |
 
 Only `health` is exposed over HTTP, which is Spring Boot's default; do
 not add `management.endpoints.web.exposure.include`. Logs are not sent
