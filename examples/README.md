@@ -14,10 +14,17 @@ write it; everything else comes from the skills.
 | [java-layered-catalog](java-layered-catalog) | `layered` | `persistence`, `rest-api` |
 | [java-hexagonal-orders](java-hexagonal-orders) | `hexagonal` (ports and adapters) | `cqrs`, `persistence`, `rest-api`, `messaging-publisher` (Kafka, outbox), `scheduled-jobs` |
 | [java-hexagonal-shipping](java-hexagonal-shipping) | `hexagonal` (ports and adapters) | `cqrs`, `persistence`, `messaging-consumer` (RabbitMQ, inbox), `projections` |
+| [java-vertical-slice-inventory](java-vertical-slice-inventory) | `vertical-slice` | `persistence`, `rest-api`, `messaging-consumer` (Kafka, inbox) |
+| [java-modular-monolith-shop](java-modular-monolith-shop) | `modular-monolith` (orders, inventory and payments modules, each hexagonal) | `persistence`, `rest-api` |
 
 The orders service publishes to Kafka and the shipping service consumes
 from RabbitMQ on purpose: together they exercise both brokers with the
-same envelope. They are not wired to each other.
+same envelope. The inventory service consumes the events of the orders
+service from Kafka. The services are not wired to each other; each
+example builds and tests on its own.
+
+The modular monolith holds orders, inventory and payments in one
+deployable, to show the same contexts as modules instead of services.
 
 ## Building an example
 
