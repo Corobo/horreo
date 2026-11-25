@@ -110,6 +110,24 @@ over the life of a project. The decisions are in ADR 0012; use
    least two bases, and ask it to report every point where it had to
    guess. Rebuild its result yourself; its report is not verification.
 
+## Adding a delivery skill
+
+A delivery skill (`add-container-setup`, `add-github-actions`) prepares
+a project to be run or shipped. The decisions are in ADR 0013.
+
+1. Like a generator, it **reads the manifest and never writes it**, and
+   it is not in the catalog. The files it writes are the record that it
+   ran; idempotency is "the file already exists".
+2. What it writes follows the add-ons in the manifest. Listings that
+   several skills may write (a compose service) live once in `shared/`
+   (`java/compose.md`), so an add-on applied later writes the same block.
+3. An add-on that needs something from a delivery skill adds it only if
+   the delivery file exists, and otherwise names the delivery skill in
+   its summary. Both orders of application must work.
+4. Verify by running it (`docker build`, `docker compose up --wait`, the
+   CI commands locally). What cannot run locally, such as a workflow on
+   GitHub, is marked `**Not built yet:**` in the reference.
+
 ## Adding a base or a language
 
 - **Base:** add it to `catalog/bases.toml`, document the layout and rules
