@@ -409,6 +409,7 @@ static final ArchRule spring_web_is_only_used_by_the_rest_adapter =
 ```
 
 ## 7. Base `vertical-slice`
+
 | Piece | Package |
 |---|---|
 | `<api package>` | `<base package>.shared.api` |
@@ -492,6 +493,10 @@ static final ArchRule spring_web_is_only_used_by_endpoints =
 ```
 
 ## 8. Base `modular-monolith`
+
+**Not built yet:** a module whose base is `vertical-slice`. Hexagonal
+and layered modules were built with this section.
+
 Each module has its own contract and its own generated code; the project
 has one web layer. See [java/layouts.md](java/layouts.md).
 

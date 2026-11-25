@@ -502,6 +502,10 @@ static final ArchRule listeners_do_not_use_repositories =
 ```
 
 ## 9. Base `vertical-slice`
+
+**Not built yet:** RabbitMQ on this base, with its queue per feature.
+It was built with Kafka.
+
 | Piece | Package |
 |---|---|
 | `<envelope package>` | `<base package>.shared.messaging` |
@@ -561,6 +565,10 @@ static final ArchRule the_inbox_is_only_used_by_listeners =
 ```
 
 ## 10. Base `modular-monolith`
+
+**Not built yet.** This section follows the same split as the publisher,
+which was built: shared pieces once, the listener inside the module.
+
 This add-on is for events that come from outside the application. A
 module that reacts to another module of the same application listens to
 its public events instead (see [java/layouts.md](java/layouts.md)); no

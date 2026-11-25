@@ -575,6 +575,10 @@ static final ArchRule broker_apis_are_only_used_by_messaging =
 If the rule already exists, leave it.
 
 ## 8. Base `vertical-slice`
+
+**Not built yet:** RabbitMQ on this base. It was built with Kafka; the
+sender is the same class as in the other bases.
+
 | Piece | Package |
 |---|---|
 | `<envelope package>` | `<base package>.shared.messaging` |
@@ -611,6 +615,10 @@ static final ArchRule broker_apis_are_only_used_by_listeners_and_shared_messagin
 ```
 
 ## 9. Base `modular-monolith`
+
+**Not built yet:** RabbitMQ, and modules whose base is not `hexagonal`.
+It was built with Kafka, publishing from a hexagonal module.
+
 These add-ons are for events that leave the application. Events between
 modules of the same application use the modules' public API instead (see
 [java/layouts.md](java/layouts.md)); no broker is involved.

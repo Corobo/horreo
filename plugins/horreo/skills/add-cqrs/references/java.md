@@ -218,6 +218,7 @@ static final ArchRule query_services_do_not_depend_on_command_services =
 ```
 
 ## Base `vertical-slice`
+
 A feature is already one use case, so nothing moves to another package.
 The split is made visible, and enforced, in the name of each handler:
 
@@ -265,6 +266,7 @@ The second rule is a safety net by method name: it catches a query that
 calls `save` or `delete` on a repository.
 
 ## Base `modular-monolith`
+
 CQRS is applied module by module; a module with simple logic may stay
 without it. Nothing is set up for the project.
 

@@ -239,6 +239,10 @@ static final ArchRule command_services_do_not_depend_on_projections =
 ```
 
 ## 6. Base `vertical-slice`
+
+**Not built yet.** The pieces are the ones built on the other bases; only
+their packages and names are specific to this base.
+
 A projection is written by one feature and read by others, so its table
 access is shared:
 
@@ -273,6 +277,9 @@ static final ArchRule command_handlers_do_not_read_projections =
 It relies on the store being named `<Projection>Store`.
 
 ## 7. Base `modular-monolith`
+
+**Not built yet,** neither fed by a broker nor by module events.
+
 Projections are applied module by module: a projection, its table and
 its queries belong to one module. Nothing is set up for the project.
 

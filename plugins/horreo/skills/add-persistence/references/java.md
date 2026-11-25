@@ -446,6 +446,7 @@ static final ArchRule jpa_is_only_used_by_the_persistence_adapter =
 ```
 
 ## 7. Base `vertical-slice`
+
 Model classes are JPA entities that keep their own invariants, as in
 `layered`: annotate them as section 5 shows. What changes is where they
 live (see [java/layouts.md](java/layouts.md)):
@@ -519,6 +520,10 @@ static final ArchRule endpoints_do_not_access_data =
 `Repository` is `org.springframework.data.repository.Repository`.
 
 ## 8. Base `modular-monolith`
+
+**Not built yet:** a module whose base is `vertical-slice`. Hexagonal
+and layered modules were built with this section.
+
 The database, the migrations and the test container belong to the
 project; the mappings and repositories belong to each module. See
 [java/layouts.md](java/layouts.md) and horreo's ADR 0010.

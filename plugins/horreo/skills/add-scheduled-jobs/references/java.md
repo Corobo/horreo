@@ -152,6 +152,7 @@ static final ArchRule jobs_do_not_use_repositories =
 ```
 
 ## 5. Base `vertical-slice`
+
 | Piece | Package |
 |---|---|
 | `<jobs package>` | `<base package>.features.<feature>` |
@@ -178,6 +179,10 @@ static final ArchRule scheduling_is_only_used_by_jobs =
 ```
 
 ## 6. Base `modular-monolith`
+
+**Not built yet:** a job inside a module. The shared ShedLock
+configuration was built, driving the outbox relay.
+
 The lock is set up once for the project; each job belongs to a module.
 
 **Once for the project:** section 1, with `SchedulingConfiguration` in
