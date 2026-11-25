@@ -5,6 +5,15 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  kafka:
+    producer:
+      acks: all
 
 orders:
   payment-window: PT30M
+
+outbox:
+  relay:
+    fixed-delay: PT1S
+    batch-size: 100
+  retention: P7D

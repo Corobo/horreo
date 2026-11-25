@@ -19,6 +19,8 @@ class ArchitectureTest {
     private static final String USE_CASES = "io.github.corobo.shop.orders.application.usecase..";
     private static final String ADAPTERS_IN = "io.github.corobo.shop.orders.infrastructure.adapter.in..";
     private static final String ADAPTERS_OUT = "io.github.corobo.shop.orders.infrastructure.adapter.out..";
+    private static final String MESSAGING_IN = "io.github.corobo.shop.orders.infrastructure.adapter.in.messaging..";
+    private static final String MESSAGING_OUT = "io.github.corobo.shop.orders.infrastructure.adapter.out.messaging..";
     private static final String REST_ADAPTER = "io.github.corobo.shop.orders.infrastructure.adapter.in.rest..";
     private static final String PERSISTENCE_ADAPTER = "io.github.corobo.shop.orders.infrastructure.adapter.out.persistence..";
     private static final String CONFIG = "io.github.corobo.shop.orders.infrastructure.config..";
@@ -91,5 +93,19 @@ class ArchitectureTest {
     static final ArchRule spring_web_is_only_used_by_the_rest_adapter =
             noClasses().that().resideOutsideOfPackages(REST_ADAPTER, CONFIG)
                     .should().dependOnClassesThat().resideInAPackage("org.springframework.web..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule broker_apis_are_only_used_by_the_messaging_adapters =
+            noClasses().that().resideOutsideOfPackages(MESSAGING_IN, MESSAGING_OUT, CONFIG)
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            "org.springframework.kafka..", "org.apache.kafka..",
+                            "org.springframework.amqp..", "com.rabbitmq..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule the_outbox_is_only_used_by_the_outbound_messaging_adapter =
+            noClasses().that().resideOutsideOfPackage(MESSAGING_OUT)
+                    .should().dependOnClassesThat().resideInAPackage(MESSAGING_OUT)
                     .allowEmptyShould(true);
 }

@@ -1,0 +1,86 @@
+asyncapi: 3.1.0
+info:
+  title: orders-service events
+  version: 1.0.0
+  description: Integration events of orders-service, in a CloudEvents 1.0 envelope (structured mode).
+defaultContentType: application/cloudevents+json
+channels:
+  orderEvents:
+    address: orders.order-events
+    description: Kafka topic. Record key is the order id, so the events of one order keep their order.
+    messages:
+      orderPlacedV1:
+        $ref: '#/components/messages/orderPlacedV1'
+      orderCancelledV1:
+        $ref: '#/components/messages/orderCancelledV1'
+operations:
+  publishOrderEvents:
+    action: send
+    channel:
+      $ref: '#/channels/orderEvents'
+    messages:
+      - $ref: '#/channels/orderEvents/messages/orderPlacedV1'
+      - $ref: '#/channels/orderEvents/messages/orderCancelledV1'
+components:
+  messages:
+    orderPlacedV1:
+      name: io.github.corobo.shop.orders.order-placed.v1
+      title: Order placed (v1)
+      summary: An order was placed and waits for payment.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/orderPlacedV1'
+    orderCancelledV1:
+      name: io.github.corobo.shop.orders.order-cancelled.v1
+      title: Order cancelled (v1)
+      summary: An order was cancelled by the customer or because its payment window expired.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/orderCancelledV1'
+  schemas:
+    envelope:
+      type: object
+      required: [specversion, id, source, type, subject, time, data]
+      properties:
+        specversion: { type: string, const: '1.0' }
+        id: { type: string }
+        source: { type: string, const: /orders-service }
+        type: { type: string }
+        subject: { type: string, description: The order id. }
+        time: { type: string, format: date-time }
+        datacontenttype: { type: string, const: application/json }
+        data: { type: object }
+    orderPlacedV1:
+      type: object
+      required: [orderId, customerId, totalCents, placedAt, lines]
+      properties:
+        orderId: { type: string, format: uuid }
+        customerId: { type: string, format: uuid }
+        totalCents: { type: integer, format: int64 }
+        placedAt: { type: string, format: date-time }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [sku, quantity, unitPriceCents]
+            properties:
+              sku: { type: string }
+              quantity: { type: integer, format: int32 }
+              unitPriceCents: { type: integer, format: int64 }
+    orderCancelledV1:
+      type: object
+      required: [orderId, reason, cancelledAt]
+      properties:
+        orderId: { type: string, format: uuid }
+        reason:
+          type: string
+          enum: [CUSTOMER_REQUEST, PAYMENT_WINDOW_EXPIRED]
+        cancelledAt: { type: string, format: date-time }

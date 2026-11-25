@@ -23,3 +23,7 @@ migrations = "flyway"
 
 [addons.rest-api]
 style = "contract-first"
+
+[addons.messaging-publisher]
+broker = "kafka"
+outbox = true

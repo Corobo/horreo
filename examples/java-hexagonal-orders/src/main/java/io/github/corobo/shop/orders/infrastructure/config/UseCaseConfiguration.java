@@ -4,6 +4,7 @@ import io.github.corobo.shop.orders.application.port.in.command.CancelOrderUseCa
 import io.github.corobo.shop.orders.application.port.in.command.ExpirePendingOrdersUseCase;
 import io.github.corobo.shop.orders.application.port.in.command.PlaceOrderUseCase;
 import io.github.corobo.shop.orders.application.port.in.query.GetOrderQuery;
+import io.github.corobo.shop.orders.application.port.out.OrderEventPublisher;
 import io.github.corobo.shop.orders.application.port.out.OrderRepository;
 import io.github.corobo.shop.orders.application.port.out.query.OrderViews;
 import io.github.corobo.shop.orders.application.usecase.command.CancelOrderService;
@@ -29,22 +30,25 @@ class UseCaseConfiguration {
     }
 
     @Bean
-    PlaceOrderUseCase placeOrderUseCase(OrderRepository orders, Clock clock, PlatformTransactionManager transactions) {
-        return UseCaseTransactions.readWrite(PlaceOrderUseCase.class, new PlaceOrderService(orders, clock), transactions);
-    }
-
-    @Bean
-    CancelOrderUseCase cancelOrderUseCase(OrderRepository orders, Clock clock,
+    PlaceOrderUseCase placeOrderUseCase(OrderRepository orders, OrderEventPublisher events, Clock clock,
             PlatformTransactionManager transactions) {
-        return UseCaseTransactions.readWrite(CancelOrderUseCase.class, new CancelOrderService(orders, clock),
+        return UseCaseTransactions.readWrite(PlaceOrderUseCase.class, new PlaceOrderService(orders, events, clock),
                 transactions);
     }
 
     @Bean
-    ExpirePendingOrdersUseCase expirePendingOrdersUseCase(OrderRepository orders, Clock clock,
-            @Value("${orders.payment-window:PT30M}") Duration paymentWindow, PlatformTransactionManager transactions) {
+    CancelOrderUseCase cancelOrderUseCase(OrderRepository orders, OrderEventPublisher events, Clock clock,
+            PlatformTransactionManager transactions) {
+        return UseCaseTransactions.readWrite(CancelOrderUseCase.class, new CancelOrderService(orders, events, clock),
+                transactions);
+    }
+
+    @Bean
+    ExpirePendingOrdersUseCase expirePendingOrdersUseCase(OrderRepository orders, OrderEventPublisher events,
+            Clock clock, @Value("${orders.payment-window:PT30M}") Duration paymentWindow,
+            PlatformTransactionManager transactions) {
         return UseCaseTransactions.readWrite(ExpirePendingOrdersUseCase.class,
-                new ExpirePendingOrdersService(orders, clock, paymentWindow), transactions);
+                new ExpirePendingOrdersService(orders, events, clock, paymentWindow), transactions);
     }
 
     @Bean
