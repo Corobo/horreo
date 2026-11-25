@@ -17,6 +17,10 @@ state described, give it the prompt, and go through the checklist.
 | [add-messaging-consumer](add-messaging-consumer) | 3 |
 | [add-projections](add-projections) | 2 |
 | [add-scheduled-jobs](add-scheduled-jobs) | 2 |
+| [add-auth](add-auth) | 3 |
+| [add-observability](add-observability) | 2 |
+| [add-container-setup](add-container-setup) | 3 |
+| [add-github-actions](add-github-actions) | 2 |
 | [generate-aggregate](generate-aggregate) | 3 |
 | [generate-use-case](generate-use-case) | 3 |
 | [generate-endpoint](generate-endpoint) | 3 |
