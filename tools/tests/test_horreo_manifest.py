@@ -273,6 +273,13 @@ class QueriesTest(ManifestTestCase):
         data["addons"] = {"publisher": {"broker": "kafka"}, "rest-api": {}, "persistence": {}}
         self.assertEqual(hm.ordered_addons(data, self.catalog), ["rest-api", "persistence", "publisher"])
 
+    def test_application_order_adds_required_addons(self):
+        ordered, added = hm.application_order(["publisher", "rest-api"], self.catalog)
+        self.assertEqual(ordered, ["rest-api", "persistence", "publisher"])
+        self.assertEqual(added, ["persistence"])
+        with self.assertRaises(hm.ManifestError):
+            hm.application_order(["teleport"], self.catalog)
+
     def test_lookup(self):
         self.assertEqual(hm.lookup(self.manifest(), "architecture.base"), "hexagonal")
         with self.assertRaises(KeyError):
@@ -407,6 +414,12 @@ class CommandLineTest(ManifestTestCase):
         code, _, err = self.run_cli("add-addon", "cqrs", *self.common())
         self.assertEqual(code, 1)
         self.assertIn("already in the manifest", err)
+
+    def test_order(self):
+        code, out, err = self.run_cli("order", "publisher", "--catalog", str(self.catalog_dir))
+        self.assertEqual((code, out.split()), (0, ["persistence", "publisher"]))
+        self.assertIn("added because required: persistence", err)
+        self.assertEqual(self.run_cli("order", "teleport", "--catalog", str(self.catalog_dir))[0], 2)
 
     def test_check_catalog(self):
         code, out, _ = self.run_cli("check-catalog", "--catalog", str(self.catalog_dir))

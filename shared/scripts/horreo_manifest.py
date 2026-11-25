@@ -5,6 +5,7 @@ Usage:
     horreo_manifest.py validate      [--manifest PATH] [--catalog DIR] [--json]
     horreo_manifest.py get KEY       [--manifest PATH]
     horreo_manifest.py addons        [--manifest PATH] [--catalog DIR]
+    horreo_manifest.py order NAME... [--catalog DIR]
     horreo_manifest.py has-addon NAME [--manifest PATH]
     horreo_manifest.py add-addon NAME [--set KEY=VALUE ...] [--manifest PATH] [--catalog DIR]
     horreo_manifest.py check-catalog [--catalog DIR]
@@ -486,6 +487,22 @@ def ordered_addons(data: dict, catalog: Catalog) -> list[str]:
     return ordered
 
 
+def application_order(names: list[str], catalog: Catalog) -> tuple[list[str], list[str]]:
+    """Order in which to apply the given add-ons, plus the ones added.
+
+    Add-ons required by the given ones are included, each before the add-ons
+    that need it. Returns (ordered names, names added because required).
+    """
+    unknown = [name for name in names if name not in catalog.addons]
+    if unknown:
+        raise ManifestError(f"unknown add-on(s): {', '.join(unknown)} (known: {', '.join(catalog.addons)})")
+    wanted = set(names)
+    for name in names:
+        wanted |= _requires_closure(name, catalog.addons)
+    ordered = ordered_addons({"addons": dict.fromkeys(wanted, {})}, catalog)
+    return ordered, [name for name in ordered if name not in names]
+
+
 def lookup(data: dict, dotted_key: str):
     current = data
     for part in dotted_key.split("."):
@@ -579,6 +596,8 @@ def build_parser() -> argparse.ArgumentParser:
     get = command("get", "print one value, for example architecture.base", catalog=False)
     get.add_argument("key")
     command("addons", "list the applied add-ons in dependency order")
+    order = command("order", "print the order in which to apply add-ons, adding required ones", manifest=False)
+    order.add_argument("names", nargs="+", metavar="NAME")
     has_addon = command("has-addon", "exit 0 if the add-on is in the manifest, 1 otherwise", catalog=False)
     has_addon.add_argument("name")
     add = command("add-addon", "append an add-on table after validating the result")
@@ -593,6 +612,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "check-catalog":
             return _report(check_catalog(load_catalog(args.catalog)), "catalog")
+
+        if args.command == "order":
+            ordered, added = application_order(args.names, load_catalog(args.catalog))
+            for name in ordered:
+                print(name)
+            if added:
+                print(f"added because required: {', '.join(added)}", file=sys.stderr)
+            return 0
 
         if args.command == "get":
             try:

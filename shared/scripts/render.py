@@ -2,17 +2,24 @@
 """Render a template file or directory into a project.
 
 Usage:
-    render.py SOURCE DEST [--manifest PATH] [--var NAME=VALUE ...]
-                          [--dry-run] [--force]
+    render.py SOURCE DEST [--manifest PATH] [--vars-file FILE[:TABLE]]
+                          [--var NAME=VALUE ...] [--dry-run] [--force]
 
 SOURCE is a template file or a directory of templates; DEST is the target
 file or directory. `{{name}}` placeholders are replaced in file contents and
 in file and directory names.
 
 Variables come from the manifest (projectName, group, basePackage and the
-language version, for example javaVersion) and from --var. Every variable
-holding a dotted package also gets a `<name>Path` twin with slashes, so
-`{{basePackagePath}}` in a directory name expands to `com/acme/orders`.
+language version, for example javaVersion), from --vars-file and from
+--var. On a name clash --var wins, then the vars file, then the manifest.
+A vars file is TOML with string values; `FILE:TABLE` reads one table of it.
+Its values may use placeholders for manifest and --var variables and for
+entries defined before them, for example
+`domainPackage = "{{basePackage}}.domain"`.
+
+Every variable holding a dotted package also gets a `<name>Path` twin with
+slashes, so `{{basePackagePath}}` in a directory name expands to
+`com/acme/orders`. File permissions of the templates are kept.
 
 Safety:
 - Existing files are never overwritten unless --force is given; they are
@@ -31,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -88,7 +96,7 @@ def substitute(text: str, variables: dict[str, str], missing: set[str]) -> str:
 def plan(source: Path, dest: Path, variables: dict[str, str]):
     """Return (operations, unknown placeholders by template).
 
-    An operation is (target path, content as bytes).
+    An operation is (template path, target path, content as bytes).
     """
     if source.is_file():
         templates = [(source, None)]
@@ -97,7 +105,7 @@ def plan(source: Path, dest: Path, variables: dict[str, str]):
     else:
         raise RenderError(f"{source}: template not found")
 
-    operations: list[tuple[Path, bytes]] = []
+    operations: list[tuple[Path, Path, bytes]] = []
     unknown: dict[str, set[str]] = {}
     for template, relative in templates:
         missing: set[str] = set()
@@ -109,7 +117,7 @@ def plan(source: Path, dest: Path, variables: dict[str, str]):
             content = raw  # binary files are copied as they are
         if missing:
             unknown[str(template)] = missing
-        operations.append((target, content))
+        operations.append((template, target, content))
     return operations, unknown
 
 
@@ -125,15 +133,41 @@ def render(source: Path, dest: Path, variables: dict[str, str], force: bool = Fa
 
     created: list[Path] = []
     skipped: list[Path] = []
-    for target, content in operations:
+    for template, target, content in operations:
         if target.exists() and not force:
             skipped.append(target)
             continue
         if not dry_run:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content)
+            shutil.copymode(template, target)
         created.append(target)
     return created, skipped
+
+
+def file_variables(spec: str, variables: dict[str, str]) -> dict[str, str]:
+    """Read variables from `FILE` or `FILE:TABLE`, resolving placeholders in order."""
+    file_name, _, table = spec.partition(":")
+    try:
+        with open(file_name, "rb") as handle:
+            data = tomllib.load(handle)
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        raise RenderError(f"{file_name}: {error}") from None
+    if table:
+        if not isinstance(data.get(table), dict):
+            raise RenderError(f"{file_name}: no table '{table}' (found: {', '.join(data) or 'none'})")
+        data = data[table]
+
+    known = dict(variables)
+    loaded: dict[str, str] = {}
+    for name, value in data.items():
+        if not VAR_NAME_RE.match(name) or not isinstance(value, str):
+            raise RenderError(f"{file_name}: '{name}' must be an alphanumeric name with a string value")
+        missing: set[str] = set()
+        loaded[name] = known[name] = substitute(value, with_path_twins(known), missing)
+        if missing:
+            raise RenderError(f"{file_name}: '{name}' uses unknown variables: {', '.join(sorted(missing))}")
+    return loaded
 
 
 def parse_variables(assignments: list[str]) -> dict[str, str]:
@@ -151,6 +185,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("source", type=Path)
     parser.add_argument("dest", type=Path)
     parser.add_argument("--manifest", type=Path, help="horreo.toml to take variables from")
+    parser.add_argument("--vars-file", metavar="FILE[:TABLE]", help="TOML file (or one table of it) with variables")
     parser.add_argument("--var", action="append", default=[], metavar="NAME=VALUE", dest="assignments")
     parser.add_argument("--dry-run", action="store_true", help="report what would be written")
     parser.add_argument("--force", action="store_true", help="overwrite existing files")
@@ -164,7 +199,11 @@ def main(argv: list[str] | None = None) -> int:
                     variables.update(manifest_variables(tomllib.load(handle)))
             except (OSError, tomllib.TOMLDecodeError) as error:
                 raise RenderError(f"{args.manifest}: {error}") from None
-        variables.update(parse_variables(args.assignments))
+        explicit = parse_variables(args.assignments)
+        variables.update(explicit)
+        if args.vars_file:
+            variables.update(file_variables(args.vars_file, variables))
+            variables.update(explicit)
         variables = with_path_twins(variables)
         created, skipped = render(args.source, args.dest, variables, args.force, args.dry_run)
     except UnknownPlaceholders as error:

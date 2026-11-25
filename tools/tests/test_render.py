@@ -1,5 +1,6 @@
 import contextlib
 import io
+import os
 import unittest
 
 from support import TempDirTestCase, write
@@ -92,6 +93,37 @@ class RenderTest(TempDirTestCase):
         render.render(self.templates, self.dest, self.variables)
         self.assertEqual((self.dest / "wrapper.jar").read_bytes(), payload)
 
+    def test_file_mode_is_kept(self):
+        script = write(self.templates / "mvnw", "#!/bin/sh\n")
+        os.chmod(script, 0o755)
+        render.render(self.templates, self.dest, self.variables)
+        self.assertTrue(os.access(self.dest / "mvnw", os.X_OK))
+
+    def test_vars_file_resolves_earlier_variables(self):
+        vars_file = write(
+            self.tmp / "namings.toml",
+            """
+            [clean]
+            applicationPackage = "{{basePackage}}.usecase"
+            portInPackage = "{{applicationPackage}}.port.in"
+            """,
+        )
+        loaded = render.file_variables(f"{vars_file}:clean", {"basePackage": "com.acme.orders"})
+        self.assertEqual(
+            loaded,
+            {
+                "applicationPackage": "com.acme.orders.usecase",
+                "portInPackage": "com.acme.orders.usecase.port.in",
+            },
+        )
+
+    def test_vars_file_errors(self):
+        vars_file = write(self.tmp / "vars.toml", '[a]\nx = "{{nope}}"\n[b]\ny = 1\n')
+        for spec in (f"{vars_file}:a", f"{vars_file}:b", f"{vars_file}:missing", str(self.tmp / "none.toml")):
+            with self.subTest(spec=spec):
+                with self.assertRaises(render.RenderError):
+                    render.file_variables(spec, {})
+
     def test_dry_run_reports_without_writing(self):
         write(self.templates / "a.txt", "x\n")
         created, _ = render.render(self.templates, self.dest, self.variables, dry_run=True)
@@ -118,6 +150,15 @@ class CommandLineTest(TempDirTestCase):
         self.assertIn("created", out)
         rendered = self.tmp / "out/com/acme/orders/Order.java"
         self.assertEqual(rendered.read_text(encoding="utf-8"), "package com.acme.orders; // Java 25\n")
+
+    def test_vars_file_option(self):
+        vars_file = write(self.tmp / "vars.toml", '[x]\ndomainPackage = "{{basePackage}}.domain"\n')
+        write(self.tmp / "t/{{domainPackagePath}}/package-info.java", "package {{domainPackage}};\n")
+        code, _, _ = self.run_cli(
+            self.tmp / "t", self.tmp / "out", "--var", "basePackage=com.acme", "--vars-file", f"{vars_file}:x"
+        )
+        self.assertEqual(code, 0)
+        self.assertTrue((self.tmp / "out/com/acme/domain/package-info.java").is_file())
 
     def test_exit_codes(self):
         write(self.tmp / "t/a.txt", "{{mystery}}\n")
