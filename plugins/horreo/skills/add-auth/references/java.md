@@ -1,0 +1,682 @@
+# Auth for Java projects
+
+Spring Security as an OAuth2 resource server validating JWTs, Keycloak
+with an imported realm for tests and local development, and security
+tests at two levels. Versions come from
+[java/versions.md](java/versions.md): declare Spring Boot managed
+dependencies without a version. Package layouts are in
+[java/layouts.md](java/layouts.md); the compose service is in
+[java/compose.md](java/compose.md). The reasoning is in horreo's ADR 0015.
+
+`<base package>` is `project.base-package` from the manifest,
+`<base package path>` the same with `/` instead of `.`, `<project>` is
+`project.name` and `<security package>` is the package the base section
+gives for the security configuration.
+
+Listings leave out the imports of the project's own classes.
+
+## Before you start
+
+Run the build and make sure it passes:
+
+```bash
+./mvnw -B verify
+```
+
+## 1. Dependencies
+
+Add to the `<dependencies>` of `pom.xml`:
+
+```xml
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+</dependency>
+```
+
+And for the tests:
+
+```xml
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-security-oauth2-resource-server-test</artifactId>
+  <scope>test</scope>
+</dependency>
+```
+
+The test starter brings `spring-security-test`. Use these two artifacts:
+`spring-boot-starter-oauth2-resource-server` still exists in Spring Boot
+4 but is deprecated. If `persistence` is not applied, also add
+`spring-boot-testcontainers` and `org.testcontainers:testcontainers`
+(test scope, managed by Spring Boot) for the Keycloak container.
+
+## 2. Issuer
+
+Add to `src/main/resources/application.yaml`, merging with what is there:
+
+```yaml
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${AUTH_ISSUER_URI:http://localhost:8180/realms/<project>}
+```
+
+The default is the Keycloak of compose. The decoder reads the issuer's
+metadata on the first token it validates, not at startup, so tests that
+send no real token start without Keycloak. Where the signing keys are
+reached at another address than the issuer (inside compose), also set
+`spring.security.oauth2.resourceserver.jwt.jwk-set-uri`; the issuer is
+still checked against the `iss` claim.
+
+## 3. Security configuration
+
+Two classes in `<security package>`. The configuration class is
+`public`: the web tests of every package import it.
+
+`SecurityConfiguration.java`:
+
+```java
+package <security package>;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.convert.converter.Converter;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.web.SecurityFilterChain;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * The HTTP API is a stateless OAuth2 resource server: every request needs a valid JWT, roles come from the token
+ * and each operation states the role it needs with {@code @PreAuthorize}.
+ */
+@Configuration(proxyBeanMethods = false)
+@EnableMethodSecurity(proxyTargetClass = true)
+public class SecurityConfiguration {
+
+    @Bean
+    SecurityFilterChain apiSecurity(HttpSecurity http, JsonMapper json) throws Exception {
+        var problems = new ProblemDetailsSecurityHandler(json);
+        http.authorizeHttpRequests(requests -> requests
+                        .requestMatchers("/actuator/health/**").permitAll()
+                        .anyRequest().authenticated())
+                .oauth2ResourceServer(server -> server
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(rolesFromRealmAccess()))
+                        .authenticationEntryPoint(problems)
+                        .accessDeniedHandler(problems))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(csrf -> csrf.disable());
+        return http.build();
+    }
+
+    private static Converter<Jwt, AbstractAuthenticationToken> rolesFromRealmAccess() {
+        var converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(SecurityConfiguration::realmRoles);
+        return converter;
+    }
+
+    private static Collection<GrantedAuthority> realmRoles(Jwt jwt) {
+        Map<String, Object> realmAccess = jwt.getClaimAsMap("realm_access");
+        if (realmAccess == null || !(realmAccess.get("roles") instanceof List<?> roles)) {
+            return List.of();
+        }
+        return roles.stream().map(role -> (GrantedAuthority) new SimpleGrantedAuthority("ROLE_" + role)).toList();
+    }
+}
+```
+
+- The health probes are public whether or not `observability` is applied
+  yet, so the two add-ons work in either order. Nothing else is.
+- CSRF protection is off because no cookie carries the identity; every
+  request brings its own token.
+- `proxyTargetClass = true` is required. Controllers implement the
+  interfaces generated from the contract, and an interface-based proxy
+  would hide their mappings: the web slice tests would answer 404.
+- The `@Bean` method name `apiSecurity` is global. Keep one filter chain
+  in the project.
+
+`ProblemDetailsSecurityHandler.java`, package-private:
+
+```java
+package <security package>;
+
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.net.URI;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
+import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Answers a missing or invalid token (401) and a missing role (403) as RFC 9457 problem details, keeping the
+ * {@code WWW-Authenticate} header that the bearer token handlers set.
+ */
+class ProblemDetailsSecurityHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
+
+    private final AuthenticationEntryPoint bearerEntryPoint = new BearerTokenAuthenticationEntryPoint();
+    private final AccessDeniedHandler bearerAccessDenied = new BearerTokenAccessDeniedHandler();
+    private final JsonMapper json;
+
+    ProblemDetailsSecurityHandler(JsonMapper json) {
+        this.json = json;
+    }
+
+    @Override
+    public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException exception)
+            throws IOException, ServletException {
+        bearerEntryPoint.commence(request, response, exception);
+        write(request, response, HttpStatus.UNAUTHORIZED, "Unauthorized", "A valid bearer token is required.");
+    }
+
+    @Override
+    public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException exception)
+            throws IOException, ServletException {
+        bearerAccessDenied.handle(request, response, exception);
+        write(request, response, HttpStatus.FORBIDDEN, "Forbidden", "The token does not grant this operation.");
+    }
+
+    private void write(HttpServletRequest request, HttpServletResponse response, HttpStatus status, String title,
+            String detail) throws IOException {
+        var problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setTitle(title);
+        problem.setInstance(URI.create(request.getRequestURI()));
+        response.setStatus(status.value());
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        json.writeValue(response.getOutputStream(), problem);
+    }
+}
+```
+
+The details never say why a token was rejected; that stays in the logs.
+Spring Security 7 adds a `resource_metadata` parameter to the
+`WWW-Authenticate` header, so tests check that the header starts with
+`Bearer` rather than comparing it whole.
+
+## 4. Realm
+
+Create `src/test/resources/keycloak/<project>-realm.json`. It is the one
+realm of the project: the end-to-end tests import it into their
+container and compose mounts the same folder.
+
+- Realm `<project>`, with one realm role per role the user chose.
+- A public client `<project>-cli` with direct access grants, so tests and
+  `curl` can get a token with a username and password. It exists only
+  for local use.
+- A user `user` with no role, and one user per role, named after the
+  role. Each password is the username.
+
+```json
+{
+  "realm": "<project>",
+  "enabled": true,
+  "sslRequired": "none",
+  "roles": {
+    "realm": [
+      { "name": "inventory-manager", "description": "May record stock counts." }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "<project>-cli",
+      "name": "Local development and tests only",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "user",
+      "enabled": true,
+      "email": "user@example.com",
+      "emailVerified": true,
+      "firstName": "Local",
+      "lastName": "User",
+      "credentials": [{ "type": "password", "value": "user", "temporary": false }]
+    },
+    {
+      "username": "inventory-manager",
+      "enabled": true,
+      "email": "inventory-manager@example.com",
+      "emailVerified": true,
+      "firstName": "Local",
+      "lastName": "Manager",
+      "credentials": [{ "type": "password", "value": "inventory-manager", "temporary": false }],
+      "realmRoles": ["inventory-manager"]
+    }
+  ]
+}
+```
+
+Keycloak refuses the password grant to a user whose profile is
+incomplete: keep the email, the first and last name and
+`emailVerified`. With no roles, leave `roles.realm` empty and keep only
+`user`.
+
+## 5. Role checks
+
+For each operation that needs a role, annotate its method in the
+controller or endpoint (the class that implements the generated
+interface) with:
+
+```java
+@Override
+@PreAuthorize("hasRole('inventory-manager')")
+public ResponseEntity<StockResponse> countStock(String sku, StockCountRequest request) {
+```
+
+`PreAuthorize` is `org.springframework.security.access.prepost.PreAuthorize`.
+The role check stays on the HTTP side: services, handlers and use cases
+never see Spring Security. Do not catch `AccessDeniedException` in an
+exception handler: it must reach the security handler of section 3.
+
+## 6. Contract
+
+In each OpenAPI document, require the scheme for every operation, at the
+top level:
+
+```yaml
+security:
+  - bearerAuth: []
+```
+
+add the scheme and the responses to `components` (`Forbidden` only in a
+document with an operation that needs a role):
+
+```yaml
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Unauthorized:
+      description: The request has no valid bearer token.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: The token does not grant this operation.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+```
+
+and list them in each operation's `responses`: `'401'` on every
+operation, `'403'` on those that need a role:
+
+```yaml
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+```
+
+With the generator configuration of `add-rest-api`, this changes only the
+Javadoc of the generated interfaces.
+
+## 7. Tests
+
+### Web tests
+
+Every existing web test (`@WebMvcTest`) now runs behind the security
+configuration. A slice test does not load it by itself, so without the
+import it gets Spring Boot's default security (CSRF on, every POST
+answered 403). For each web test class:
+
+1. Import the configuration:
+
+   ```java
+   @WebMvcTest(StockController.class)
+   @Import(SecurityConfiguration.class)
+   class StockControllerTest {
+   ```
+
+2. Give every request a token with `.with(jwt())`, and the role where the
+   operation needs one:
+
+   ```java
+   private static final SimpleGrantedAuthority MANAGER = new SimpleGrantedAuthority("ROLE_inventory-manager");
+
+   @Test
+   void recordsACountAndAnswersWithTheStock() {
+       given(getStock.get("MUG-1")).willReturn(StockItem.restore("MUG-1", 5, 2));
+
+       assertThat(mvc.put().uri("/stock/MUG-1").with(jwt().authorities(MANAGER))
+               .contentType(MediaType.APPLICATION_JSON).content("{\"onHand\": 5}"))
+               .hasStatusOk();
+   }
+   ```
+
+3. Add the security cases: one request without a token per class, and,
+   for each operation that needs a role, one with a token without it:
+
+   ```java
+   @Test
+   void refusesACountWithoutTheManagerRole() {
+       assertThat(mvc.put().uri("/stock/MUG-1").with(jwt())
+               .contentType(MediaType.APPLICATION_JSON).content("{\"onHand\": 5}"))
+               .hasStatus(HttpStatus.FORBIDDEN).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+       then(countStock).shouldHaveNoInteractions();
+   }
+
+   @Test
+   void refusesARequestWithoutAToken() {
+       var result = mvc.get().uri("/stock/MUG-1").exchange();
+
+       assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+       assertThat(result.getResponse().getHeader("WWW-Authenticate")).startsWith("Bearer");
+   }
+   ```
+
+`jwt()` is a static import from
+`org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors`;
+`SimpleGrantedAuthority` is in
+`org.springframework.security.core.authority`. A `jwt()` without
+authorities is a valid token with no role.
+
+### Keycloak in the tests
+
+Create `src/test/java/<base package path>/KeycloakTestConfiguration.java`.
+It is separate from `TestcontainersConfiguration` so that only the tests
+that send real tokens start Keycloak:
+
+```java
+package <base package>;
+
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.test.context.DynamicPropertyRegistrar;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.utility.MountableFile;
+
+/**
+ * Keycloak with the realm of {@code src/test/resources/keycloak}, the same one compose imports. The application
+ * validates tokens against it. Only tests that send real tokens import this class.
+ */
+@TestConfiguration(proxyBeanMethods = false)
+public class KeycloakTestConfiguration {
+
+    static final String REALM = "<project>";
+
+    @Bean
+    GenericContainer<?> keycloak() {
+        return new GenericContainer<>("quay.io/keycloak/keycloak:26.8.2")
+                .withCommand("start-dev", "--import-realm")
+                .withCopyFileToContainer(MountableFile.forClasspathResource("keycloak/" + REALM + "-realm.json"),
+                        "/opt/keycloak/data/import/" + REALM + "-realm.json")
+                .withExposedPorts(8080)
+                .waitingFor(Wait.forHttp("/realms/" + REALM));
+    }
+
+    @Bean
+    DynamicPropertyRegistrar keycloakIssuer(GenericContainer<?> keycloak) {
+        return registry -> registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri",
+                () -> issuerUri(keycloak));
+    }
+
+    static String issuerUri(GenericContainer<?> keycloak) {
+        return "http://%s:%d/realms/%s".formatted(keycloak.getHost(), keycloak.getMappedPort(8080), REALM);
+    }
+}
+```
+
+Take the image tag from the container images table in
+[java/versions.md](java/versions.md). The `testcontainers-keycloak`
+library is not needed: the realm import does the setup.
+
+Create `AccessTokens.java` in the same package:
+
+```java
+package <base package>;
+
+import org.springframework.http.MediaType;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.web.client.RestClient;
+import org.testcontainers.containers.GenericContainer;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * Gets access tokens from the Keycloak test container for the users of the test realm.
+ */
+final class AccessTokens {
+
+    private final RestClient client;
+
+    AccessTokens(GenericContainer<?> keycloak) {
+        this.client = RestClient.create(KeycloakTestConfiguration.issuerUri(keycloak));
+    }
+
+    /** The user's password is the username, as in the realm file. */
+    String bearer(String username) {
+        var form = new LinkedMultiValueMap<String, String>();
+        form.add("grant_type", "password");
+        form.add("client_id", KeycloakTestConfiguration.REALM + "-cli");
+        form.add("username", username);
+        form.add("password", username);
+        var token = client.post().uri("/protocol/openid-connect/token")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve().body(JsonNode.class);
+        return "Bearer " + token.get("access_token").asString();
+    }
+}
+```
+
+If `TestApplication` exists (it comes with `persistence`), add the
+configuration to it so a local run validates tokens too:
+
+```java
+SpringApplication.from(Application::main)
+        .with(TestcontainersConfiguration.class, KeycloakTestConfiguration.class).run(args);
+```
+
+### End-to-end tests
+
+Every `@SpringBootTest` that calls the API (the end-to-end test of
+`add-rest-api`) now needs real tokens:
+
+```java
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import({TestcontainersConfiguration.class, KeycloakTestConfiguration.class})
+class ShopApiIntegrationTest {
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @Autowired
+    GenericContainer<?> keycloak;
+
+    private String manager;
+    private String user;
+
+    @BeforeEach
+    void getTokens() {
+        var tokens = new AccessTokens(keycloak);
+        manager = tokens.bearer("inventory-manager");
+        user = tokens.bearer("user");
+    }
+```
+
+and each request sends one with
+`.header(HttpHeaders.AUTHORIZATION, user)`, the role's user where the
+operation needs a role. Without `persistence`, import only
+`KeycloakTestConfiguration`.
+
+Add `ApiSecurityIntegrationTest` next to it, with the same annotations,
+fields and `@BeforeEach`, so the context and the tokens are shared:
+
+```java
+@Test
+void theApiNeedsAValidToken() {
+    assertThat(mvc.get().uri("/stock/{sku}", "MUG-1")).hasStatus(HttpStatus.UNAUTHORIZED)
+            .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    assertThat(mvc.get().uri("/stock/{sku}", "MUG-1").header(HttpHeaders.AUTHORIZATION, "Bearer not-a-token"))
+            .hasStatus(HttpStatus.UNAUTHORIZED);
+}
+
+@Test
+void anOperationThatNeedsARoleRefusesATokenWithoutIt() {
+    assertThat(mvc.put().uri("/stock/{sku}", "MUG-1").header(HttpHeaders.AUTHORIZATION, user)
+            .contentType(MediaType.APPLICATION_JSON).content("{\"onHand\": 5}"))
+            .hasStatus(HttpStatus.FORBIDDEN).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    assertThat(mvc.put().uri("/stock/{sku}", "MUG-1").header(HttpHeaders.AUTHORIZATION, manager)
+            .contentType(MediaType.APPLICATION_JSON).content("{\"onHand\": 5}"))
+            .hasStatusOk();
+}
+```
+
+Use one real operation of the contract in each test. With no roles,
+leave the second test out. With `observability`, add a test that the
+health probes answer without a token (see that add-on's reference).
+
+This is the only test that proves the issuer, the signature and the
+claim mapping; the web tests trust `jwt()`.
+
+## 8. Base `layered`
+
+| Piece | Package |
+|---|---|
+| `<security package>` | `<base package>.config` |
+| Role checks | Controller methods in `<base package>.controller` |
+| Web tests | `src/test/java/<base package path>/controller/` |
+
+Append to `ArchitectureTest`, reusing its constants:
+
+```java
+@ArchTest
+static final ArchRule spring_security_is_only_used_by_controllers_and_configuration =
+        noClasses().that().resideOutsideOfPackages(CONTROLLER, CONFIG)
+                .should().dependOnClassesThat().resideInAPackage("org.springframework.security..")
+                .allowEmptyShould(true);
+```
+
+## 9. Base `hexagonal`
+
+Package names depend on the manifest's `naming`; use the table in
+[java/layouts.md](java/layouts.md).
+
+| Piece | Package |
+|---|---|
+| `<security package>` | `<configuration package>` |
+| Role checks | Controller methods in `<inbound adapters>.rest` |
+| Web tests | The matching test package of the REST adapter |
+
+The domain and the application ring stay free of Spring Security: a use
+case never checks a role. Append to `ArchitectureTest`, reusing its
+`REST_ADAPTER` and `CONFIG` constants:
+
+```java
+@ArchTest
+static final ArchRule spring_security_is_only_used_by_the_rest_adapter_and_configuration =
+        noClasses().that().resideOutsideOfPackages(REST_ADAPTER, CONFIG)
+                .should().dependOnClassesThat().resideInAPackage("org.springframework.security..")
+                .allowEmptyShould(true);
+```
+
+## 10. Base `vertical-slice`
+
+| Piece | Package |
+|---|---|
+| `<security package>` | `<base package>.shared.security` |
+| Role checks | `<Feature>Endpoint` methods |
+| Web tests | The feature's test package |
+
+Append to `ArchitectureTest`, with a constant
+`SECURITY = "<base package>.shared.security.."`:
+
+```java
+@ArchTest
+static final ArchRule spring_security_is_only_used_by_endpoints =
+        noClasses().that().resideOutsideOfPackage(SECURITY).and().haveSimpleNameNotEndingWith("Endpoint")
+                .should().dependOnClassesThat().resideInAPackage("org.springframework.security..")
+                .allowEmptyShould(true);
+```
+
+Handlers never check roles: the endpoint does, before calling them.
+
+## 11. Base `modular-monolith`
+
+**Not built yet:** a module whose base is `layered` or
+`vertical-slice`. Hexagonal modules were built with this section.
+
+The project has one filter chain; each module states the roles of its
+own operations. See [java/layouts.md](java/layouts.md) and horreo's
+ADR 0010.
+
+**Once for the project:**
+
+1. Sections 1, 2 and 4 as they are.
+2. Section 3 in `<base package>.shared.security`, with a
+   `package-info.java` describing it. The shared module is open, so
+   every module's tests may import `SecurityConfiguration`.
+3. `KeycloakTestConfiguration`, `AccessTokens` and
+   `ApiSecurityIntegrationTest` in the base package of the test sources.
+   The end-to-end test that crosses modules gets tokens as section 7
+   says.
+
+**For each module the add-on is applied to:**
+
+- Section 6 on the module's contract (`openapi/<module>.yaml`).
+- Section 5 on the module's controllers or endpoints, with the realm
+  roles that module needs.
+- Section 7's web test changes in the module's test package.
+- The architecture rule of the module's base section, appended to the
+  module's `ArchitectureTest` with the module's packages. In a hexagonal
+  module, Spring Security is used only by its REST adapter: the
+  configuration lives in `shared`.
+
+Role names are global to the realm. Prefix them with the module when
+two modules could mean different things by the same word
+(`inventory-manager`, not `manager`).
+
+## 12. Compose
+
+If `compose.yaml` exists, add the Keycloak service, the application's
+environment entries and its `depends_on` entry from the Keycloak section
+of [java/compose.md](java/compose.md), as one diff. If it does not
+exist, write nothing; `add-container-setup` adds Keycloak when it reads
+the manifest.
+
+## 13. Build
+
+```bash
+./mvnw -B verify
+```
+
+Expected: the build passes with no warnings; the web tests assert 401
+and 403 as problem details; the end-to-end tests get real tokens from
+Keycloak in a container; `ArchitectureTest` passes with the new rule.
+
+If Testcontainers reports that it cannot find a Docker environment, the
+problem is the machine, not the project: tell the user that a container
+runtime is needed for the end-to-end tests.
+
+## Without Python
+
+Only the manifest steps use Python; follow
+[manifest.md](manifest.md) to validate and record the add-on by hand.

@@ -1,0 +1,151 @@
+# synced from catalog/addons.toml; do not edit
+# Add-ons: capabilities applied on top of a base.
+#
+# status:              "stable" | "experimental" | "planned" (see bases.toml)
+# requires:            add-ons that must also be present in the manifest
+# conflicts:           add-ons that cannot be present at the same time
+# supported_bases:     bases the add-on can be applied to
+# supported_languages: languages with a reference for the add-on
+# options:             keys allowed in the [addons.<name>] manifest table.
+#                      An option has either `values` (allowed strings) or
+#                      `type` ("boolean" | "integer" | "string"), and may
+#                      have a `default`. Options without a default are
+#                      required.
+#
+# Entries are listed in the order add-ons are applied when no `requires`
+# says otherwise: structural add-ons (cqrs) first, then persistence, then
+# the adapters that build on them.
+
+schema = 1
+
+[addons.cqrs]
+description = "Separate command and query paths; the read side may skip the domain."
+status = "stable"
+requires = []
+conflicts = []
+supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
+supported_languages = ["java"]
+
+
+[addons.persistence]
+description = "Repositories, Flyway migrations and PostgreSQL with Testcontainers."
+status = "stable"
+requires = []
+conflicts = []
+supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
+supported_languages = ["java"]
+
+[addons.persistence.options.database]
+values = ["postgresql"]
+default = "postgresql"
+
+[addons.persistence.options.migrations]
+values = ["flyway"]
+default = "flyway"
+
+
+[addons.rest-api]
+description = "Contract-first OpenAPI, generated interfaces and RFC 9457 errors."
+status = "stable"
+requires = []
+conflicts = []
+supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
+supported_languages = ["java"]
+
+[addons.rest-api.options.style]
+values = ["contract-first"]
+default = "contract-first"
+
+
+[addons.messaging-publisher]
+description = "Outbound messaging port and adapter with a transactional outbox and relay."
+status = "stable"
+requires = ["persistence"]
+conflicts = []
+supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
+supported_languages = ["java"]
+
+[addons.messaging-publisher.options.broker]
+values = ["kafka", "rabbitmq"]
+
+[addons.messaging-publisher.options.outbox]
+type = "boolean"
+default = true
+
+
+[addons.messaging-consumer]
+description = "Inbound messaging adapter with inbox idempotency, retries and dead letters."
+status = "stable"
+requires = ["persistence"]
+conflicts = []
+supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
+supported_languages = ["java"]
+
+[addons.messaging-consumer.options.broker]
+values = ["kafka", "rabbitmq"]
+
+[addons.messaging-consumer.options.idempotency]
+values = ["inbox"]
+default = "inbox"
+
+
+[addons.projections]
+description = "Read models fed by events from other services, idempotent and order-tolerant."
+status = "stable"
+requires = ["cqrs", "messaging-consumer", "persistence"]
+conflicts = []
+supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
+supported_languages = ["java"]
+
+
+[addons.scheduled-jobs]
+description = "Scheduled jobs guarded by a distributed lock."
+status = "stable"
+requires = ["persistence"]
+conflicts = []
+supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
+supported_languages = ["java"]
+
+[addons.scheduled-jobs.options.lock]
+values = ["shedlock"]
+default = "shedlock"
+
+
+[addons.auth]
+description = "OAuth2 resource server with JWT, and Keycloak for local development."
+status = "stable"
+requires = ["rest-api"]
+conflicts = []
+supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
+supported_languages = ["java"]
+
+[addons.auth.options.provider]
+values = ["keycloak"]
+default = "keycloak"
+
+
+[addons.observability]
+description = "OpenTelemetry traces and metrics, structured logs and health probes."
+status = "planned"
+requires = []
+conflicts = []
+supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
+supported_languages = ["java"]
+
+
+[addons.event-sourcing]
+description = "Event store, aggregate rehydration and optional snapshots."
+status = "planned"
+requires = ["cqrs", "persistence"]
+conflicts = []
+supported_bases = ["hexagonal", "modular-monolith"]
+supported_languages = ["java"]
+
+
+[addons.saga]
+description = "Process manager that orchestrates steps with compensations."
+status = "planned"
+requires = ["messaging-consumer", "messaging-publisher"]
+conflicts = []
+supported_bases = ["hexagonal", "modular-monolith"]
+supported_languages = ["java"]
