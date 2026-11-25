@@ -22,6 +22,17 @@ Run the build and make sure it passes:
 ./mvnw -B verify
 ```
 
+## When there are no events yet
+
+On a new project (for example when `scaffold-project` applies this
+add-on), do every step except the event-specific ones: no outbound port,
+no adapter, no payload records, no topic or exchange bean and no
+integration test. Create the envelope, `Destinations` with a private
+constructor only, the outbox, the relay and the sender, and an
+`asyncapi.yaml` with `info`, `defaultContentType` and empty `channels`
+and `operations` (`{}`). The relay then runs and finds nothing to send.
+`generate-domain-event` adds the first event later.
+
 ## 1. Dependencies
 
 For Kafka:
@@ -517,10 +528,6 @@ needs only the `Destinations` constants, which live in the envelope
 package.
 
 ## 7. Base `layered`
-
-> Not yet verified by a build in this repository: the verified examples
-> use the `hexagonal` base for this add-on. Follow this section, run the
-> build, and report anything that does not work as written.
 
 | Piece | Package |
 |---|---|

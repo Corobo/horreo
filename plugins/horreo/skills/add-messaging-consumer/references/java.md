@@ -24,6 +24,19 @@ Run the build and make sure it passes:
 ./mvnw -B verify
 ```
 
+## When there is nothing to consume yet
+
+On a new project, do every step except the source-specific ones: no
+listener, no payload records, no subscription or dead-letter destination
+and no integration test. Create the inbox table, `Inbox`, `EventReader`,
+`InvalidEventException`, the envelope and the retry configuration, and an
+`asyncapi.yaml` with empty `channels` and `operations` if none exists.
+`generate-event-handler` adds the first listener later.
+
+For RabbitMQ, the listener retry settings apply as soon as the first
+listener exists. For Kafka, add the error handler bean now and its
+dead-letter topic with the first listener.
+
 ## 1. Dependencies
 
 For Kafka, `spring-boot-starter-kafka`. For RabbitMQ,
@@ -455,10 +468,6 @@ static final ArchRule the_inbox_is_only_used_by_the_inbound_messaging_adapter =
 ```
 
 ## 8. Base `layered`
-
-> Not yet verified by a build in this repository: the verified examples
-> use the `hexagonal` base for this add-on. Follow this section, run the
-> build, and report anything that does not work as written.
 
 | Piece | Package |
 |---|---|

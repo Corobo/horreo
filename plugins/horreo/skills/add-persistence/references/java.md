@@ -93,7 +93,9 @@ match the migrations. The connection settings (`spring.datasource.*`) are
 not written here: in tests they come from the container, and in each
 environment from its own configuration.
 
-Create the folder `src/main/resources/db/migration/`.
+Create the folder `src/main/resources/db/migration/`. If there is
+nothing to persist yet, it stays empty; git does not keep empty folders,
+which is fine because Flyway accepts a missing location.
 
 ## 4. Test database
 
@@ -342,6 +344,9 @@ query result and mapping them straight to the view, without building the
 aggregate. Cover it in the same integration test.
 
 ### Transactions in `hexagonal`
+
+If there are no use cases yet, skip this part: the first use case
+generated later creates `UseCaseTransactions` and its configuration.
 
 Use cases carry no annotations; their transaction boundary is applied in
 the configuration package (see the project's ADR on wiring, or horreo's

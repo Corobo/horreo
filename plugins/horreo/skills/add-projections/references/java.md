@@ -36,6 +36,12 @@ The event `time` is the producer's clock; events of one aggregate come
 from one producer, so they are comparable. Two events with exactly the
 same time keep the state of the one applied first.
 
+## When there are no projections yet
+
+On a new project, create only the packages of the base section with
+their `package-info.java` files and the architecture rules. The first
+projection is added later with this reference's sections 1 to 3.
+
 ## 1. Migration
 
 One table per projection, keyed by the id of what it describes:
@@ -208,10 +214,6 @@ static final ArchRule projection_ports_use_only_jdk_types =
 ```
 
 ## 5. Base `layered`
-
-> Not yet verified by a build in this repository: the verified examples
-> use the `hexagonal` base for this add-on. Follow this section, run the
-> build, and report anything that does not work as written.
 
 | Piece | Package |
 |---|---|

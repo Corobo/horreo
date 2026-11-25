@@ -204,7 +204,9 @@ Rules for the document:
   does not use them yet.
 
 If nothing is exposed yet, write `info`, `tags: []`, `paths: {}` and the
-`components` block; the build then generates no interface.
+`components` block; the build then generates no interface, and the
+`ProblemDetailsHandler` maps only `IllegalArgumentException` until there
+are application exceptions.
 
 ## 4. Errors as problem details
 
