@@ -358,6 +358,7 @@ package <configuration package>;
 
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionManager;
 import org.springframework.transaction.interceptor.DefaultTransactionAttribute;
 import org.springframework.transaction.interceptor.MatchAlwaysTransactionAttributeSource;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
@@ -386,7 +387,8 @@ final class UseCaseTransactions {
         source.setTransactionAttribute(attribute);
         var factory = new ProxyFactory(useCase);
         factory.setInterfaces(port);
-        factory.addAdvice(new TransactionInterceptor(transactions, source));
+        // Typed as TransactionManager: the constructor taking a PlatformTransactionManager is deprecated.
+        factory.addAdvice(new TransactionInterceptor((TransactionManager) transactions, source));
         return port.cast(factory.getProxy());
     }
 }
