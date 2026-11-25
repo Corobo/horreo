@@ -100,7 +100,7 @@ supported_languages = ["java"]
 
 [addons.scheduled-jobs]
 description = "Scheduled jobs guarded by a distributed lock."
-status = "planned"
+status = "stable"
 requires = ["persistence"]
 conflicts = []
 supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
