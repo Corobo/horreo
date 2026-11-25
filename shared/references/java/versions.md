@@ -27,7 +27,7 @@ Used by Testcontainers in the tests. Pin the exact tag.
 
 | Image | Tag | Used by |
 |---|---|---|
-| `postgres` | `19.0-alpine` | `persistence` |
+| `postgres` | `18.7-alpine` | `persistence`; Flyway 12.11 is verified up to PostgreSQL 18 |
 | `apache/kafka` | `4.4.0` | messaging add-ons with `broker = "kafka"` |
 | `rabbitmq` | `4.4.1-alpine` | messaging add-ons with `broker = "rabbitmq"` |
 
