@@ -17,3 +17,7 @@ consequences and the alternatives that were considered.
 | [0010](0010-modules-are-small-projects.md) | A module of a modular monolith is a small project of its own base |
 | [0011](0011-vertical-slices-by-use-case.md) | A vertical slice is one use case, and the HTTP contract is shared |
 | [0012](0012-generators-follow-the-manifest.md) | Generators follow the manifest and never change it |
+| [0013](0013-delivery-skills-read-the-manifest.md) | Delivery skills read the manifest and never change it |
+| [0014](0014-container-image-from-a-dockerfile.md) | The container image is built from a multi-stage Dockerfile |
+| [0015](0015-jwt-resource-server-and-how-security-is-tested.md) | The API is a JWT resource server, and security is tested at two levels |
+| [0016](0016-what-observability-instruments.md) | Traces and metrics over OTLP, structured logs on the console |
