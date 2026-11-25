@@ -371,6 +371,15 @@ class OrderController implements OrdersApi {
 The exceptions mapped by `ProblemDetailsHandler` are the domain's and the
 application's own exceptions.
 
+- With the `cqrs` add-on, a command returns at most an id. To answer a
+  creation with the created resource, call the matching query port after
+  the command, and raise the domain's not-found exception if it returns
+  nothing.
+- A generated record may have the same simple name as a domain type (an
+  `OrderLine` schema and an `OrderLine` value object). Import the
+  generated one and write the domain one with its full name, or rename
+  the schema in the contract; do not rename domain types for HTTP.
+
 **Web test** in the matching test package, one per controller, with the
 ports replaced by mocks (`@MockitoBean`) exactly as in the layered
 example above. The use cases have their own tests with fakes; this test
@@ -397,7 +406,33 @@ static final ArchRule spring_web_is_only_used_by_the_rest_adapter =
                 .allowEmptyShould(true);
 ```
 
-## 7. Build
+## 7. End-to-end test
+
+When the `persistence` add-on is present, add one test that goes through
+the whole stack for the main flow of the API, in
+`src/test/java/<base package path>/`:
+
+```java
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class OrdersApiIntegrationTest {
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @Test
+    void placesReadsAndCancelsAnOrder() { … }
+}
+```
+
+`@AutoConfigureMockMvc` is
+`org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc`.
+It proves what the web tests with mocks cannot: the wiring, the
+transactions and the mapping to the database. Keep it to one or two flows;
+the details belong in the focused tests.
+
+## 8. Build
 
 ```bash
 ./mvnw -B verify
