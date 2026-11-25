@@ -1,0 +1,120 @@
+---
+name: author-horreo-skill
+description: Internal guide for working on the horreo repository itself. Use when adding a new skill, extending a skill to another base or language, adding a base or an add-on to the catalog, or changing shared references, scripts or templates. Not distributed with the plugin.
+---
+
+# Author a horreo skill
+
+How to add or extend skills in this repository so they stay consistent,
+self-contained and verified. Read `AGENTS.md` first; its rules apply.
+
+## Model in one paragraph
+
+A project has a **base** (where code lives) and **add-ons** (capabilities),
+recorded in `horreo.toml`. The catalog in `catalog/` says what exists and
+what is compatible; `shared/scripts/horreo_manifest.py` enforces it. Skills
+are folders under `plugins/horreo/skills/`. The reasoning is in
+`docs/adr/`.
+
+## Anatomy of a skill
+
+```
+plugins/horreo/skills/<name>/
+├── SKILL.md              # language-agnostic flow, under 500 lines
+├── shared.txt            # shared files this skill needs (one path per line)
+├── references/
+│   ├── <language>.md     # own: language-specific steps
+│   └── …                 # synced copies; never edit these
+├── assets/<language>/    # own: templates with {{placeholders}}
+├── assets/catalog/       # synced
+└── scripts/              # synced
+```
+
+`SKILL.md` frontmatter: `name` (equal to the folder), `description` (what
+it does **and when to use it**, with the words a user would type, at most
+1024 characters, on one line), `license: Apache-2.0`,
+`metadata.version` (quoted, for example `"0.1.0"`).
+
+`SKILL.md` body, in this order: *When to use / when not to use*,
+*Preconditions*, *Inputs to ask the user*, *Steps*, *Safety*,
+*Verification*, *Finish*. Use `plugins/horreo/skills/scaffold-project` as
+the model.
+
+## Rules that are easy to break
+
+- **Self-contained.** A skill never links outside its folder. To share a
+  file, put it in `shared/` (or `catalog/`), list it in the skill's
+  `shared.txt` and run `python3 tools/sync_shared.py`.
+- **Language-agnostic flow.** `SKILL.md` says *what* to do; anything
+  specific goes in `references/<language>.md`, loaded on demand. The skill
+  must tell the agent to stop if that reference does not exist.
+- **Scripts only for deterministic work.** Validation, ordering and
+  rendering are scripted. Code that depends on the project is written by
+  the agent from the reference. See ADR 0003.
+- **Templates have no logic.** One `{{name}}` syntax, no conditionals. If a
+  template needs a branch, split it into folders or move the content to the
+  reference. Variants that differ only in names use a vars file (see
+  `hexagonal-namings.toml`).
+- **Versions are looked up, never remembered.** Check the official release
+  metadata, then update `shared/references/java/versions.md`, the templates
+  and the examples together.
+- **Catalog status tells the truth.** An entry is `planned` until its skill
+  exists and an example verifies it. Only then change it to `stable` or
+  `experimental`.
+
+## Adding an add-on skill
+
+1. Check the catalog entry in `catalog/addons.toml`: `requires`,
+   `conflicts`, `supported_bases`, options and defaults.
+2. Create `plugins/horreo/skills/add-<name>/` with `SKILL.md` and
+   `shared.txt` (at least `conventions.md`, `manifest.md`, the language's
+   `versions.md` and `layouts.md`, `horreo_manifest.py`, and the catalog
+   files).
+3. In *Preconditions*: validate the manifest; stop if `has-addon <name>`
+   succeeds; stop if the base or language is not supported, explaining why.
+4. Write `references/<language>.md` with **one section per supported
+   base**, stating exactly where each piece goes in that base, the
+   dependencies to add, the configuration, the tests and any architecture
+   rule to append to `ArchitectureTest`.
+5. In *Finish*: record the add-on with `horreo_manifest.py add-addon`.
+6. Dogfood it (below), then set the catalog `status`.
+7. Add two or three cases under `evals/add-<name>/`.
+
+## Adding a base or a language
+
+- **Base:** add it to `catalog/bases.toml`, document the layout and rules
+  in `shared/references/<language>/layouts.md`, add its templates and
+  architecture test to `scaffold-project`, then add a section for it to the
+  reference of every add-on that lists it in `supported_bases`.
+- **Language:** add it under `[languages]` in `catalog/bases.toml`, create
+  `shared/references/<language>/`, and add `references/<language>.md` and
+  `assets/<language>/` to each skill. A skill without that reference
+  refuses the language, so languages can be rolled out skill by skill.
+
+## Dogfooding
+
+Every skill is proven by using it, not by reading it.
+
+1. Copy the skill folder alone to a temporary directory and work from that
+   copy. This proves it is self-contained.
+2. Follow `SKILL.md` literally on an example under `examples/`, as an agent
+   that knows nothing else would.
+3. Each ambiguity, wrong order or missing piece of information is a defect
+   in the skill. Fix the skill first, in its own commit, then continue.
+4. Run the example's build. Add the example to the matrix in
+   `.github/workflows/examples.yml` if it is new.
+5. Prove that architecture rules can fail: add a violating class
+   temporarily and confirm the build breaks.
+
+## Before committing
+
+```bash
+python3 tools/sync_shared.py
+```
+
+```bash
+tools/check.sh
+```
+
+Commit in small steps with Conventional Commits: the shared change, the
+skill, the example and the catalog status are separate commits.
