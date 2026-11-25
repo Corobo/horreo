@@ -11,20 +11,21 @@
 #                      `type` ("boolean" | "integer" | "string"), and may
 #                      have a `default`. Options without a default are
 #                      required.
+#
+# Entries are listed in the order add-ons are applied when no `requires`
+# says otherwise: structural add-ons (cqrs) first, then persistence, then
+# the adapters that build on them.
 
 schema = 1
 
-[addons.rest-api]
-description = "Contract-first OpenAPI, generated interfaces and RFC 9457 errors."
+[addons.cqrs]
+description = "Separate command and query paths; the read side may skip the domain."
 status = "planned"
 requires = []
 conflicts = []
 supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
 supported_languages = ["java"]
 
-[addons.rest-api.options.style]
-values = ["contract-first"]
-default = "contract-first"
 
 [addons.persistence]
 description = "Repositories, Flyway migrations and PostgreSQL with Testcontainers."
@@ -42,20 +43,19 @@ default = "postgresql"
 values = ["flyway"]
 default = "flyway"
 
-[addons.messaging-consumer]
-description = "Inbound messaging adapter with inbox idempotency, retries and dead letters."
+
+[addons.rest-api]
+description = "Contract-first OpenAPI, generated interfaces and RFC 9457 errors."
 status = "planned"
 requires = []
 conflicts = []
 supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
 supported_languages = ["java"]
 
-[addons.messaging-consumer.options.broker]
-values = ["kafka", "rabbitmq"]
+[addons.rest-api.options.style]
+values = ["contract-first"]
+default = "contract-first"
 
-[addons.messaging-consumer.options.idempotency]
-values = ["inbox"]
-default = "inbox"
 
 [addons.messaging-publisher]
 description = "Outbound messaging port and adapter with a transactional outbox and relay."
@@ -72,13 +72,22 @@ values = ["kafka", "rabbitmq"]
 type = "boolean"
 default = true
 
-[addons.cqrs]
-description = "Separate command and query paths; the read side may skip the domain."
+
+[addons.messaging-consumer]
+description = "Inbound messaging adapter with inbox idempotency, retries and dead letters."
 status = "planned"
-requires = []
+requires = ["persistence"]
 conflicts = []
 supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
 supported_languages = ["java"]
+
+[addons.messaging-consumer.options.broker]
+values = ["kafka", "rabbitmq"]
+
+[addons.messaging-consumer.options.idempotency]
+values = ["inbox"]
+default = "inbox"
+
 
 [addons.projections]
 description = "Read models fed by events from other services, idempotent and order-tolerant."
@@ -87,6 +96,7 @@ requires = ["cqrs", "messaging-consumer", "persistence"]
 conflicts = []
 supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
 supported_languages = ["java"]
+
 
 [addons.scheduled-jobs]
 description = "Scheduled jobs guarded by a distributed lock."
@@ -100,6 +110,7 @@ supported_languages = ["java"]
 values = ["shedlock"]
 default = "shedlock"
 
+
 [addons.auth]
 description = "OAuth2 resource server with JWT, and Keycloak for local development."
 status = "planned"
@@ -112,6 +123,7 @@ supported_languages = ["java"]
 values = ["keycloak"]
 default = "keycloak"
 
+
 [addons.observability]
 description = "OpenTelemetry traces and metrics, structured logs and health probes."
 status = "planned"
@@ -120,6 +132,7 @@ conflicts = []
 supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
 supported_languages = ["java"]
 
+
 [addons.event-sourcing]
 description = "Event store, aggregate rehydration and optional snapshots."
 status = "planned"
@@ -127,6 +140,7 @@ requires = ["cqrs", "persistence"]
 conflicts = []
 supported_bases = ["hexagonal", "modular-monolith"]
 supported_languages = ["java"]
+
 
 [addons.saga]
 description = "Process manager that orchestrates steps with compensations."
