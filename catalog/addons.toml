@@ -19,7 +19,7 @@ schema = 1
 
 [addons.cqrs]
 description = "Separate command and query paths; the read side may skip the domain."
-status = "planned"
+status = "stable"
 requires = []
 conflicts = []
 supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
