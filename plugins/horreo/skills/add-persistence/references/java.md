@@ -445,7 +445,167 @@ static final ArchRule jpa_is_only_used_by_the_persistence_adapter =
                 .allowEmptyShould(true);
 ```
 
-## 7. Build
+## 7. Base `vertical-slice`
+Model classes are JPA entities that keep their own invariants, as in
+`layered`: annotate them as section 5 shows. What changes is where they
+live (see [java/layouts.md](java/layouts.md)):
+
+| Piece | Package |
+|---|---|
+| Entity and repository used by one feature | `<base package>.features.<feature>`, package-private |
+| Entity, repository and exceptions used by several features | `<base package>.shared.<concept>`, public |
+
+Start in the feature. When a second feature needs the entity, move it
+with its repository to `shared.<concept>` and show the move as a diff.
+
+```java
+package <base package>.shared.stock;
+
+public interface StockItemRepository extends JpaRepository<StockItem, String> {
+}
+```
+
+**Transactions.** The handler of each feature owns the transaction: its
+method is annotated with `@Transactional`, or with
+`@Transactional(readOnly = true)` when it only reads
+(`org.springframework.transaction.annotation.Transactional`). Endpoints,
+listeners and jobs never touch a repository; they call the handler.
+
+```java
+@Component
+class CountStockHandler {
+
+    private final StockItemRepository items;
+
+    CountStockHandler(StockItemRepository items) {
+        this.items = items;
+    }
+
+    @Transactional
+    CountedStock count(String sku, int unitsOnHand) {
+        var item = items.findById(sku).orElseGet(() -> new StockItem(sku));
+        item.count(unitsOnHand);
+        items.save(item);
+        return new CountedStock(item.getSku(), item.getOnHand(), item.getReserved());
+    }
+}
+```
+
+A handler returns a record of the feature (or nothing), never the
+entity: the entity stays inside the transaction.
+
+For each table, one **migration** following
+[java/migrations.md](java/migrations.md).
+
+**Integration test.** One `@DataJpaTest` per entity, in the test package
+that matches the entity's package, as in section 5: it proves the mapping
+against the migrations. The handlers are covered by the feature's tests
+(a `@SpringBootTest` with `TestcontainersConfiguration`, or the
+end-to-end test of `rest-api`).
+
+### Architecture rules for `vertical-slice`
+
+Append to `ArchitectureTest`:
+
+```java
+@ArchTest
+static final ArchRule endpoints_do_not_access_data =
+        noClasses().that().haveSimpleNameEndingWith("Endpoint")
+                .should().dependOnClassesThat().areAssignableTo(Repository.class)
+                .orShould().dependOnClassesThat().resideInAPackage("jakarta.persistence..")
+                .allowEmptyShould(true);
+```
+
+`Repository` is `org.springframework.data.repository.Repository`.
+
+## 8. Base `modular-monolith`
+The database, the migrations and the test container belong to the
+project; the mappings and repositories belong to each module. See
+[java/layouts.md](java/layouts.md) and horreo's ADR 0010.
+
+**Once for the project:**
+
+1. Sections 1 to 4 as they are. `TestcontainersConfiguration` and
+   `TestApplication` go in the base package of the test sources; the
+   tests of every module import the same class.
+2. The event publication registry of Spring Modulith, which stores the
+   events published between modules in the publisher's transaction and
+   marks them complete when their listener succeeds. Add the dependency
+   (its version comes from the Spring Modulith bill of materials that
+   `scaffold-project` added):
+
+   ```xml
+   <dependency>
+     <groupId>org.springframework.modulith</groupId>
+     <artifactId>spring-modulith-starter-jdbc</artifactId>
+   </dependency>
+   ```
+
+   and its table, in the first migration
+   (`V1__create_event_publication.sql`):
+
+   ```sql
+   create table event_publication (
+       id                     uuid                     primary key,
+       listener_id            text                     not null,
+       event_type             text                     not null,
+       serialized_event       text                     not null,
+       publication_date       timestamp with time zone not null,
+       completion_date        timestamp with time zone,
+       status                 text,
+       completion_attempts    integer,
+       last_resubmission_date timestamp with time zone
+   );
+
+   create index event_publication_serialized_event_hash_idx on event_publication using hash (serialized_event);
+   create index event_publication_by_completion_date_idx on event_publication (completion_date);
+   ```
+
+   Add to `application.yaml`:
+
+   ```yaml
+   spring:
+     modulith:
+       events:
+         completion-mode: delete
+         republish-outstanding-events-on-restart: true
+   ```
+
+   `delete` removes a publication once its listener has succeeded, so
+   the table holds only what is pending. Republishing on restart
+   delivers what a stopped instance left unfinished; module listeners
+   must therefore tolerate receiving an event twice. With several
+   instances, leave that property out and resubmit from a job instead:
+   every instance would republish the same events.
+
+3. For hexagonal modules, `UseCaseTransactions` from section 6, created
+   once in `<base package>.shared.transaction` as a `public` class with
+   `public` methods. Each module's configuration class imports it.
+   Beans that are not specific to a module, such as a `Clock`, go in a
+   configuration class in `<base package>.shared.config`.
+
+**For each module the add-on is applied to**, follow the section of the
+module's base (5, 6 or 7) with `<base package>.<module>` in place of
+`<base package>`, and with these differences:
+
+- **One migration history.** All migrations stay in
+  `src/main/resources/db/migration/`, numbered in one sequence.
+- **Each table belongs to one module** and its name starts with the
+  module name: `orders_order`, `inventory_stock_item`. A module never
+  reads or joins another module's tables; it asks through the other
+  module's API.
+- **Entity and repository names are unique in the project.** JPA and
+  Spring Data name them by class, whatever the package.
+- Tests go in the module's test package and import
+  `TestcontainersConfiguration` from the base package.
+
+### Architecture rules for `modular-monolith`
+
+Append the rules of the module's base section to the `ArchitectureTest`
+of each module, with the module's packages. `ModularityTest` needs no
+change.
+
+## 9. Build
 
 ```bash
 ./mvnw -B verify

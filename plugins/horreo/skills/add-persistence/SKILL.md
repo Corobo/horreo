@@ -66,6 +66,7 @@ Ask in one round, offering the defaults.
 | Database | `postgresql` | The only value in the catalog today |
 | Migrations | `flyway` | The only value in the catalog today |
 | What to persist | every aggregate or entity that has no storage yet | List what you found in the code and let the user remove items |
+| Modules | every module | Only when the base is modular: the modules that get this capability |
 
 If the project has no model yet, say that only the infrastructure will be
 added and that `generate-aggregate` creates persisted aggregates later.
@@ -83,6 +84,10 @@ Load `references/<language>.md` and follow, in order:
    database.
 4. The architecture rules of the section, appended to the existing
    architecture test.
+
+On a modular base (`modular-monolith`), the base section of the reference
+says what is set up once for the project and what is repeated for each
+chosen module; the module's own base decides where its code goes.
 
 ## Safety
 
