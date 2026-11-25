@@ -46,9 +46,16 @@ Do not use it when:
 4. Stop if `.github/workflows/ci.yml` exists, and say so. If other
    workflows exist, read them and say which steps they already cover
    before writing a new one.
-5. Note whether a `Dockerfile` exists. Without one the workflow only
+5. The project must be the root of its git repository: GitHub runs
+   workflows only from the root's `.github/workflows/`. If it is not, or
+   there is no repository yet, say so; the files are still written, and
+   they take effect once the project is pushed as a repository of its
+   own. `mvnw` must be committed as executable
+   (`git update-index --chmod=+x mvnw` if `git ls-files -s mvnw` does not
+   show `100755`).
+6. Note whether a `Dockerfile` exists. Without one the workflow only
    builds and tests; suggest `add-container-setup` in the summary.
-6. Read `stack.language` with `horreo_manifest.py get`. If
+7. Read `stack.language` with `horreo_manifest.py get`. If
    `references/<language>.md` does not exist, say the language is not
    supported by this skill yet and stop. Do not improvise.
 
