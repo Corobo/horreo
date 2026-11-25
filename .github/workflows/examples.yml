@@ -33,6 +33,8 @@ jobs:
           - java-layered-catalog
           - java-hexagonal-orders
           - java-hexagonal-shipping
+          - java-vertical-slice-inventory
+          - java-modular-monolith-shop
     defaults:
       run:
         working-directory: examples/${{ matrix.example }}
