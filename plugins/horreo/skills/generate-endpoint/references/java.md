@@ -476,18 +476,8 @@ class CouponController implements CouponsApi {
 `ResponseEntity` in `org.springframework.http`. Add the method to the
 controller of the tag if it exists.
 
-```java
-// kept for reference: an operation that answers with the changed resource
-@Override
-public ResponseEntity<CouponResponse> redeemCoupon(UUID id) {
-    return ResponseEntity.ok(toResponse(coupons.redeem(id)));
-}
-
-private static CouponResponse toResponse(Coupon coupon) {
-    return new CouponResponse(coupon.getId(), coupon.getCode(), coupon.getDiscount().percent(),
-            coupon.getExpiresAt().atOffset(ZoneOffset.UTC), coupon.isRedeemed());
-}
-```
+An operation that answers with the changed resource returns
+`ResponseEntity.ok(toResponse(coupons.redeem(id)))` instead.
 
 - The controller calls one service and never a repository.
 - It passes plain values to the service and maps the model object the

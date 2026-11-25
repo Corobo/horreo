@@ -142,7 +142,8 @@ that. The migration declares `not null` for what is required, a `check`
 for numeric ranges, for comparisons between columns
 (`check (ends_on >= starts_on)`) and for the values of an enum, and
 `unique` where the model promises uniqueness. Rules about the content of a text (not blank,
-a format) stay in the model only.
+a format) stay in the model, unless the user asks for the database to
+hold them too.
 
 A column that holds the id of another aggregate has **no foreign key**:
 aggregates are stored and removed independently. Foreign keys are for

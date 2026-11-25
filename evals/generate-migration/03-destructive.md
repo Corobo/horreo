@@ -2,7 +2,8 @@
 
 ## Starting state
 
-Any example with `persistence`.
+A project with `persistence` and a `refund` table that has a `reason`
+column.
 
 ## Prompt
 
