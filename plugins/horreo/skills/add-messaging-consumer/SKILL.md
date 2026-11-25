@@ -73,6 +73,7 @@ Ask in one round.
 | Source | none | The topic (Kafka) or exchange (RabbitMQ) the events come from, as the producer documents it |
 | Events to handle | none | For each: its type (for example `io.github.corobo.shop.orders.order-placed.v1`), the payload fields needed, and what it triggers (an existing or new use case or service) |
 | Retries | 3 attempts, back-off from 1 s doubling | Attempts before the message is dead-lettered |
+| Modules | every module | Only when the base is modular: the modules that get this capability |
 
 Ask for the producer's AsyncAPI document if there is one: payload records
 must match it. Only the fields the consumer needs are mapped; unknown
@@ -91,6 +92,10 @@ Load `references/<language>.md` and follow, in order:
 4. For each event: the payload record, the mapping to the use case's
    input, and its entry in the AsyncAPI document.
 5. The tests and the architecture rules of the reference.
+
+On a modular base (`modular-monolith`), the base section of the reference
+says what is set up once for the project and what is repeated for each
+chosen module; the module's own base decides where its code goes.
 
 ## Safety
 

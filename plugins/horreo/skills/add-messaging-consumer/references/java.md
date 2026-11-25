@@ -12,7 +12,7 @@ Read first, from this skill's references:
 
 `<base package>` is `project.base-package` and `<base package path>` the
 same with `/` instead of `.`. `<consumer package>` and
-`<envelope package>` are given per base in sections 7 and 8.
+`<envelope package>` are given per base in sections 7 to 10.
 `<service>` is `project.name` without a `-service` suffix, for example
 `shipping`.
 
@@ -501,7 +501,108 @@ static final ArchRule listeners_do_not_use_repositories =
                 .allowEmptyShould(true);
 ```
 
-## 9. AsyncAPI document
+## 9. Base `vertical-slice`
+| Piece | Package |
+|---|---|
+| `<envelope package>` | `<base package>.shared.messaging` |
+| `Inbox`, `EventReader`, `InvalidEventException` | `<base package>.shared.messaging`, as `public` classes with `public` methods |
+| `MessagingConfiguration` | `<base package>.shared.messaging` |
+| Listener and payload records | `<base package>.features.<feature>` |
+
+**One listener per feature**, not one per source (see horreo's ADR
+0011). `<Feature>Listener` has the shape of the listener in section 4,
+with one handled type, and calls `<Feature>Handler` inside the inbox
+transaction; the handler's `@Transactional` method joins it. Each
+feature is a consumer of its own:
+
+- `CONSUMER` is the feature name in kebab case (`reserve-stock`).
+- **Kafka:** its own consumer group, so every feature receives every
+  record:
+
+  ```java
+  @KafkaListener(topics = Destinations.ORDER_EVENTS, groupId = "${spring.application.name}." + CONSUMER)
+  void on(String body) {
+      handle(body);
+  }
+  ```
+
+  Dead letters of all features share the topic
+  `<source topic>.<service>.dlt`.
+- **RabbitMQ:** its own queue `<service>.<feature>` bound to the
+  source exchange, with its own dead-letter queue
+  `<service>.<feature>.dlq`; declare both in `MessagingConfiguration`
+  and add their names to `Destinations`.
+
+Two features that react to the same event each process it once: the
+inbox key includes the consumer.
+
+### Architecture rules for `vertical-slice`
+
+Append to `ArchitectureTest`, with a constant
+`MESSAGING = "<base package>.shared.messaging.."`. If the broker rule
+already exists (the publisher adds the same one), leave it:
+
+```java
+@ArchTest
+static final ArchRule broker_apis_are_only_used_by_listeners_and_shared_messaging =
+        noClasses().that().resideOutsideOfPackage(MESSAGING).and().haveSimpleNameNotEndingWith("Listener")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "org.springframework.kafka..", "org.apache.kafka..",
+                        "org.springframework.amqp..", "com.rabbitmq..")
+                .allowEmptyShould(true);
+```
+
+```java
+@ArchTest
+static final ArchRule the_inbox_is_only_used_by_listeners =
+        noClasses().that().resideOutsideOfPackage(MESSAGING).and().haveSimpleNameNotEndingWith("Listener")
+                .should().dependOnClassesThat().haveFullyQualifiedName("<base package>.shared.messaging.Inbox")
+                .allowEmptyShould(true);
+```
+
+## 10. Base `modular-monolith`
+This add-on is for events that come from outside the application. A
+module that reacts to another module of the same application listens to
+its public events instead (see [java/layouts.md](java/layouts.md)); no
+broker and no inbox are involved.
+
+**Once for the project:** sections 1 to 3, `InvalidEventException`,
+`Inbox` and `EventReader` from section 4, and the broker configuration
+of section 5 or 6, with these packages:
+
+| Piece | Package |
+|---|---|
+| `<envelope package>` | `<base package>.shared.messaging` |
+| `Inbox`, `EventReader`, `InvalidEventException` | `<base package>.shared.messaging`, as `public` classes with `public` methods |
+| `MessagingConfiguration` | `<base package>.shared.messaging` |
+
+There is one inbox table for all modules.
+
+**For each module that consumes**, follow the section of the module's
+base (7, 8 or 9) for the listener and the payload records, with
+`<base package>.<module>` in place of `<base package>`. Each module is a
+consumer of its own, so that two modules can react to the same event:
+
+- `CONSUMER` starts with the module name (`shipping-order-events`).
+- Kafka: the group id is `"${spring.application.name}.<module>"`.
+- RabbitMQ: the module has its own queue, `<service>.<module>.<source>`,
+  and its own dead-letter queue.
+
+### Architecture rules for `modular-monolith`
+
+In the `ArchitectureTest` of each module that consumes, append the
+broker rule of the module's base section. For a hexagonal module, write
+the inbox rule against the shared class:
+
+```java
+@ArchTest
+static final ArchRule the_inbox_is_only_used_by_the_inbound_messaging_adapter =
+        noClasses().that().resideOutsideOfPackage(MESSAGING_IN)
+                .should().dependOnClassesThat().haveFullyQualifiedName("<base package>.shared.messaging.Inbox")
+                .allowEmptyShould(true);
+```
+
+## 11. AsyncAPI document
 
 Write or extend `src/main/resources/asyncapi.yaml` as
 [java/messaging.md](java/messaging.md) describes, with a `receive`
@@ -509,7 +610,7 @@ operation on the producer's channel and one message per handled type.
 Payload schemas list only the fields this service reads. Describe the
 dead-letter destination in the channel's description.
 
-## 10. Tests
+## 12. Tests
 
 **Unit.** The use cases behind the ports have their own tests with
 in-memory fakes. The reader can be tested without Spring: an unreadable
@@ -549,12 +650,16 @@ class OrderEventsConsumingIntegrationTest {
 - Kafka: send with `KafkaTemplate.send(topic, key, body)` and read the
   dead letter with a consumer from `ConsumerFactory`, subscribed to the
   dead-letter topic.
+  The source topic belongs to the publisher, so in the tests nobody
+  creates it: declare it as a `NewTopic` bean in
+  `TestcontainersConfiguration`, or the listener starts against a
+  missing topic and the client logs warnings until the first send.
 
 To check "once", count the rows the work created, or the inbox rows for
 the event id, after the second message has certainly been processed: send
 a third, different event and wait for its effect first.
 
-## 11. Build
+## 13. Build
 
 ```bash
 ./mvnw -B verify
