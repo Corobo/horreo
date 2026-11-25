@@ -1,6 +1,6 @@
 ---
 name: scaffold-project
-description: Create a new backend project from scratch by interviewing the user about architecture and capabilities. Use when the user wants to start, bootstrap, scaffold or generate a new service or microservice, for example a Spring Boot project with hexagonal, clean, onion or layered architecture, DDD, CQRS, or an event-driven service with Kafka or RabbitMQ. Writes the horreo.toml manifest, generates the base structure with architecture tests, applies the chosen add-ons in dependency order and runs the build.
+description: Create a new backend project from scratch by interviewing the user about architecture and capabilities. Use when the user wants to start, bootstrap, scaffold or generate a new service, microservice or modular monolith, for example a Spring Boot project with hexagonal, clean, onion, layered or vertical slice architecture, Spring Modulith modules, DDD, CQRS, or an event-driven service with Kafka or RabbitMQ. Writes the horreo.toml manifest, generates the base structure with architecture tests, applies the chosen add-ons in dependency order and runs the build.
 license: Apache-2.0
 metadata:
   version: "0.1.0"
@@ -52,7 +52,7 @@ recommend an option when the user is unsure; do not just list the choices.
 | Base package | group + project name without hyphens or a `-service` suffix | For example `com.acme.orders` |
 | Starting point | none | A preset from `assets/catalog/presets.toml`, or a base chosen directly |
 | Naming | the base's `default_naming` | Only for a base with naming variants |
-| Modules | none | Only for a modular base: name and base of each module |
+| Modules | none | Only for a modular base: the name of each module (lowercase letters and digits, one per bounded context), its base from the catalog's `module_bases`, and its naming if that base has variants |
 | Add-ons | the preset's, or none | The user may add to or remove from the preset |
 | Add-on options | catalog defaults | Ask for options that have no default, such as the broker |
 
@@ -108,7 +108,9 @@ requires. If the command reports that it added an add-on because another
 one requires it, tell the user.
 
 For each add-on, in that order, use the skill named `add-<addon>` (for
-example `add-persistence`), passing the options the user chose. Each of
+example `add-persistence`), passing the options the user chose and, for
+a modular base, the modules it applies to (all of them unless the user
+said otherwise). Each of
 those skills validates compatibility, generates its code, runs the build
 and records itself in the manifest.
 
@@ -149,7 +151,8 @@ and its output. Never present a project with a failing build as done.
 The manifest is already up to date: this skill wrote the base and each
 add-on recorded itself. Summarise in three to five lines:
 
-- the base, naming and add-ons applied, and any add-on that was skipped,
+- the base, naming, modules and add-ons applied, and any add-on that was
+  skipped,
 - where the code lives (the main packages),
 - how to build and run the project,
 - a suggested next step, for example generating the first aggregate.

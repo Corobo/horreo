@@ -64,6 +64,106 @@ manifest does not set it. This creates the seven packages of the variant
 (see the table in [java/layouts.md](java/layouts.md)) and `ArchitectureTest`
 with the package names of that variant.
 
+### `vertical-slice`
+
+```bash
+python3 <skill>/scripts/render.py <skill>/assets/java/vertical-slice . --manifest horreo.toml
+```
+
+Creates the `features` and `shared` packages and `ArchitectureTest`.
+Feature packages are created later, one per use case, by the add-ons and
+the `generate-*` skills.
+
+### `modular-monolith`
+
+A module is a small project of its own base, rooted at
+`<base package>.<module>` (see [java/layouts.md](java/layouts.md)). The
+same templates are rendered once per module.
+
+1. Render the `shared` module and `ModularityTest`:
+
+   ```bash
+   python3 <skill>/scripts/render.py <skill>/assets/java/modular-monolith . --manifest horreo.toml
+   ```
+
+2. For **each** `[[modules]]` entry of the manifest, render the module
+   package and then the templates of the module's base, both with the
+   module package as `basePackage`:
+
+   ```bash
+   python3 <skill>/scripts/render.py <skill>/assets/java/module . --manifest horreo.toml \
+     --var basePackage=<base package>.<module> --var moduleName=<module>
+   ```
+
+   ```bash
+   python3 <skill>/scripts/render.py <skill>/assets/java/<module base> . --manifest horreo.toml \
+     --var basePackage=<base package>.<module>
+   ```
+
+   For a `hexagonal` module add
+   `--vars-file <skill>/assets/java/hexagonal-namings.toml:<naming>` to
+   the second command, with the module's `naming` or
+   `ports-and-adapters`.
+
+   Each module gets its packages and its own `ArchitectureTest` in
+   `src/test/java/<base package path>/<module>/`.
+
+3. Add Spring Modulith to `pom.xml`. The version property, next to the
+   others:
+
+   ```xml
+   <spring-modulith.version>2.2.0</spring-modulith.version>
+   ```
+
+   The bill of materials, before `<dependencies>`:
+
+   ```xml
+   <dependencyManagement>
+     <dependencies>
+       <dependency>
+         <groupId>org.springframework.modulith</groupId>
+         <artifactId>spring-modulith-bom</artifactId>
+         <version>${spring-modulith.version}</version>
+         <type>pom</type>
+         <scope>import</scope>
+       </dependency>
+     </dependencies>
+   </dependencyManagement>
+   ```
+
+   And two dependencies, the second one with the other test
+   dependencies:
+
+   ```xml
+   <dependency>
+     <groupId>org.springframework.modulith</groupId>
+     <artifactId>spring-modulith-starter-core</artifactId>
+   </dependency>
+   ```
+
+   ```xml
+   <dependency>
+     <groupId>org.springframework.modulith</groupId>
+     <artifactId>spring-modulith-starter-test</artifactId>
+     <scope>test</scope>
+   </dependency>
+   ```
+
+4. Make bean names fully qualified in `Application.java`, so that
+   components of different modules may share a class name:
+
+   ```java
+   @SpringBootApplication(nameGenerator = FullyQualifiedAnnotationBeanNameGenerator.class)
+   public class Application {
+   ```
+
+   with
+   `import org.springframework.context.annotation.FullyQualifiedAnnotationBeanNameGenerator;`.
+
+`ModularityTest` verifies the boundaries between modules with Spring
+Modulith; each module's `ArchitectureTest` verifies the rules of its own
+base. Both pass on empty modules.
+
 ### Other bases
 
 If the manifest's base has no section above, this skill cannot generate it
@@ -85,8 +185,9 @@ code.
 ```
 
 Expected: the build succeeds, `ApplicationTests` passes and every rule in
-`ArchitectureTest` passes. The architecture rules pass on empty packages
-and start applying as code is added.
+`ArchitectureTest` passes (in a `modular-monolith`, `ModularityTest` and
+the `ArchitectureTest` of each module). The architecture rules pass on
+empty packages and start applying as code is added.
 
 If the wrapper cannot download Maven, the problem is network access, not
 the project. Report it; do not replace the wrapper with a local Maven.
@@ -97,7 +198,11 @@ The templates are plain files with `{{name}}` placeholders in their
 contents and in their paths:
 
 1. Copy every file under `assets/java/base/` and under the base's folder
-   into the project, keeping the directory structure.
+   into the project, keeping the directory structure. For a
+   `modular-monolith`, also copy `assets/java/module/` and the folder of
+   the module's base once per module, replacing `{{basePackage}}` with
+   the module package and `{{moduleName}}` with the module name in those
+   copies.
 2. Replace the placeholders: `{{projectName}}`, `{{group}}`,
    `{{basePackage}}` and `{{javaVersion}}` come from the manifest;
    `{{basePackagePath}}` is the base package with `/` instead of `.`.
