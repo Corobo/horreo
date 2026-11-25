@@ -29,7 +29,7 @@ supported_languages = ["java"]
 
 [addons.persistence]
 description = "Repositories, Flyway migrations and PostgreSQL with Testcontainers."
-status = "planned"
+status = "stable"
 requires = []
 conflicts = []
 supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
