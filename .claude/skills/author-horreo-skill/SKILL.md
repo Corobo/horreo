@@ -85,7 +85,9 @@ the model.
 - **Base:** add it to `catalog/bases.toml`, document the layout and rules
   in `shared/references/<language>/layouts.md`, add its templates and
   architecture test to `scaffold-project`, then add a section for it to the
-  reference of every add-on that lists it in `supported_bases`.
+  reference of every add-on that lists it in `supported_bases`. A base
+  that modules of a `modular-monolith` may use (`module_bases`) must
+  render correctly with the module package passed as `basePackage`.
 - **Language:** add it under `[languages]` in `catalog/bases.toml`, create
   `shared/references/<language>/`, and add `references/<language>.md` and
   `assets/<language>/` to each skill. A skill without that reference
@@ -122,6 +124,19 @@ reference:
 - Spring Boot 4 renamed or split several starters. Look the artifact up in
   the `spring-boot-dependencies` POM of the pinned version; do not trust
   the name from memory.
+- In a `modular-monolith` every direct sub-package of the application is
+  a module for Spring Modulith. Anything project-wide goes in the open
+  `shared` module, and code that modules would otherwise each copy (an
+  outbox, a relay, a lock configuration) must exist once there: two
+  copies would both act on the same table.
+- Bean names from `@Bean` methods, JPA entity names and Spring Data
+  repository names are global even with fully qualified component names.
+  Build two modules with the same class names to find clashes.
+- A consumer test must create the publisher's topic itself; otherwise
+  the Kafka client logs warnings that look like a broken build.
+- Rules that select classes by name suffix (`…Endpoint`, `…Handler`)
+  also match shared classes such as `ProblemDetailsHandler`. Scope them
+  to the package they are meant for.
 - Catalog `status` is per add-on. Flip it to `stable` locally before
   dogfooding (the manifest validator rejects `planned`) and commit the
   change just before the example that uses it.
