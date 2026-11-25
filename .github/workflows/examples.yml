@@ -48,3 +48,6 @@ jobs:
           cache-dependency-path: examples/${{ matrix.example }}/pom.xml
       - name: Build and test
         run: ./mvnw -B verify
+      - name: Build the image
+        if: hashFiles(format('examples/{0}/Dockerfile', matrix.example)) != ''
+        run: docker build -t ${{ matrix.example }}:ci .
