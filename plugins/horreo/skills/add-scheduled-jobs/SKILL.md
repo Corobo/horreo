@@ -69,6 +69,7 @@ Ask in one round, offering the defaults.
 |---|---|---|
 | Lock | `shedlock` | The only value in the catalog today |
 | Jobs | none | For each: what it starts (an existing use case or service, or a new one to agree), its schedule (fixed delay or cron) and the longest it may hold the lock |
+| Modules | every module | Only when the base is modular: the modules that get this capability |
 
 A job's work must be safe to run twice, because a lock that expires on a
 slow run lets another instance start. Check that with the user for each
@@ -85,6 +86,10 @@ Load `references/<language>.md` and follow, in order:
 3. For each job: the job class, its configurable schedule and its test.
 4. The architecture rules of the section, appended to the existing
    architecture test.
+
+On a modular base (`modular-monolith`), the base section of the reference
+says what is set up once for the project and what is repeated for each
+chosen module; the module's own base decides where its code goes.
 
 ## Safety
 
