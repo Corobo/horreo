@@ -207,9 +207,9 @@ class ObservabilityIntegrationTest {
   exporter off; without it the test logs an `ERROR` for every batch it
   cannot send to `localhost:4318`. The probes are reached without a
   token, so with `auth` the first test also proves they are public.
-- Call one real path of the API in the second test. The answer does not
-  matter (a 401 with `auth`, a 404 for an unknown id): the request is
-  traced either way, and the probe is not.
+- Call one real path of the API in the second test, or `/no-such-resource`
+  if there is none yet. The answer does not matter (a 401 with `auth`, a
+  404): the request is traced either way, and the probe is not.
 - Without `persistence`, drop `TestcontainersConfiguration` from
   `@Import`.
 

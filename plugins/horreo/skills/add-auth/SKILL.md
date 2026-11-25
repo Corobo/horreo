@@ -128,9 +128,10 @@ container runtime for the end-to-end tests with Keycloak; if none is
 available, say so and report those tests as not run instead of skipping
 them silently.
 
-The work is finished only when the build passes, including the 401 and
-403 tests, the end-to-end tests with real tokens and the architecture
-tests.
+The work is finished only when the build passes, including the 401
+tests (and 403 tests when there are roles), the end-to-end tests with
+real tokens and the architecture tests. An API with no operation yet has
+no web tests to change; the end-to-end security test still runs.
 
 ## Finish
 

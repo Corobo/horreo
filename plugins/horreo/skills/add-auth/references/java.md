@@ -567,7 +567,11 @@ void anOperationThatNeedsARoleRefusesATokenWithoutIt() {
 ```
 
 Use one real operation of the contract in each test. With no roles,
-leave the second test out. The health probes need no token; the test of
+replace the second test with one that sends `user`'s token to an
+operation and gets past security (any status but 401 and 403), so a
+real token is proven to be accepted. If the contract has no operation
+yet, use a path that does not exist, such as `/no-such-resource`: 401
+without a token, 404 with one. The health probes need no token; the test of
 the `observability` add-on proves it.
 
 This is the only test that proves the issuer, the signature and the
