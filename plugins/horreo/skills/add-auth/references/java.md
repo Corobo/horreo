@@ -551,8 +551,8 @@ void anOperationThatNeedsARoleRefusesATokenWithoutIt() {
 ```
 
 Use one real operation of the contract in each test. With no roles,
-leave the second test out. With `observability`, add a test that the
-health probes answer without a token (see that add-on's reference).
+leave the second test out. The health probes need no token; the test of
+the `observability` add-on proves it.
 
 This is the only test that proves the issuer, the signature and the
 claim mapping; the web tests trust `jwt()`.
