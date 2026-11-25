@@ -18,7 +18,10 @@ PROPERTY_RES = {
     "ShedLock": re.compile(r"<shedlock.version>([^<]+)</shedlock.version>"),
     "Spring Modulith": re.compile(r"<spring-modulith.version>([^<]+)</spring-modulith.version>"),
 }
-IMAGE_RE = re.compile(r'"((?:postgres|apache/kafka|rabbitmq)):([^"]+)"')
+IMAGES = r"postgres|apache/kafka|rabbitmq|quay\.io/keycloak/keycloak|otel/opentelemetry-collector-contrib|eclipse-temurin"
+# Quoted in Java and listings, or after `image:` and `FROM` in compose files and Dockerfiles.
+IMAGE_RE = re.compile(rf'(?:"|image:\s*|FROM\s+)({IMAGES}):([\w.-]+)')
+ACTION_RE = re.compile(r"uses:\s*([\w-]+/[\w-]+)@([\w.-]+)")
 SKILLS = REPO_ROOT / "plugins/horreo/skills"
 
 
@@ -27,9 +30,17 @@ def versions_table() -> dict[str, str]:
     return dict(re.findall(r"^\| ([^|]+?) \| ([^|]+?) \|", text, flags=re.MULTILINE))
 
 
-def image_tags() -> dict[str, str]:
+def image_tag_set() -> dict[str, set[str]]:
     text = VERSIONS.read_text(encoding="utf-8")
-    return dict(re.findall(r"^\| `([^`]+)` \| `([^`]+)` \|", text, flags=re.MULTILINE))
+    tags: dict[str, set[str]] = {}
+    for image, tag in re.findall(r"^\| `([^`]+)` \| `([^`]+)` \|", text, flags=re.MULTILINE):
+        tags.setdefault(image, set()).add(tag)
+    return tags
+
+
+def action_versions() -> dict[str, str]:
+    text = VERSIONS.read_text(encoding="utf-8").split("## GitHub Actions", 1)[1]
+    return dict(re.findall(r"^\| `([^`]+)` \| `([^`]+)` \|$", text, flags=re.MULTILINE))
 
 
 def find(pattern: re.Pattern, path) -> str:
@@ -71,14 +82,34 @@ class VersionsTest(unittest.TestCase):
                         self.assertEqual(found, table[component])
 
     def test_container_images_match_the_table(self):
-        tags = image_tags()
+        tags = image_tag_set()
         self.assertTrue(tags, "no container images in versions.md")
-        files = sorted((REPO_ROOT / "examples").rglob("*.java")) + sorted(SKILLS.glob("*/references/*.md"))
+        examples = REPO_ROOT / "examples"
+        files = sorted(examples.rglob("*.java")) + sorted(examples.glob("*/compose.yaml"))
+        files += sorted(examples.glob("*/Dockerfile")) + sorted(SKILLS.glob("*/references/*.md"))
         files += sorted((REPO_ROOT / "shared/references").rglob("*.md"))
         for path in files:
             for image, tag in IMAGE_RE.findall(path.read_text(encoding="utf-8")):
                 with self.subTest(file=str(path.relative_to(REPO_ROOT)), image=image):
-                    self.assertEqual(tag, tags[image])
+                    self.assertIn(tag, tags[image])
+
+    def test_actions_in_generated_workflows_match_the_table(self):
+        actions = action_versions()
+        self.assertTrue(actions, "no GitHub Actions in versions.md")
+        files = sorted((REPO_ROOT / "examples").glob("*/.github/workflows/*.yml"))
+        files += sorted(SKILLS.glob("*/references/*.md"))
+        for path in files:
+            for action, version in ACTION_RE.findall(path.read_text(encoding="utf-8")):
+                with self.subTest(file=str(path.relative_to(REPO_ROOT)), action=action):
+                    self.assertEqual(version, actions[action])
+
+    def test_repository_workflows_use_the_same_actions(self):
+        actions = action_versions()
+        for path in sorted((REPO_ROOT / ".github/workflows").glob("*.yml")):
+            for action, version in ACTION_RE.findall(path.read_text(encoding="utf-8")):
+                if action in actions:
+                    with self.subTest(file=str(path.relative_to(REPO_ROOT)), action=action):
+                        self.assertEqual(version, actions[action])
 
 
 if __name__ == "__main__":
