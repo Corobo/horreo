@@ -1,0 +1,8 @@
+# Shared files copied into this skill by tools/sync_shared.py.
+shared/references/conventions.md
+shared/references/manifest.md
+shared/references/java/versions.md
+shared/references/java/compose.md
+shared/scripts/horreo_manifest.py
+catalog/bases.toml
+catalog/addons.toml

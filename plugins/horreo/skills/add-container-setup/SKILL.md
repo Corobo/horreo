@@ -1,0 +1,124 @@
+---
+name: add-container-setup
+description: Containerise an existing horreo project and run it locally with everything it needs. Use when the user wants a Dockerfile, a Docker or OCI image, a multi-stage build, docker compose or a compose.yaml, a local environment with PostgreSQL, Kafka, RabbitMQ, Keycloak or an OpenTelemetry collector, or to run the service on their machine. Writes a multi-stage Dockerfile with a layered Spring Boot jar and a non-root JRE image, and a compose.yaml whose services follow the add-ons in horreo.toml; a second run adds the services of add-ons applied since. Reads the horreo.toml manifest and never changes it.
+license: Apache-2.0
+metadata:
+  version: "0.1.0"
+---
+
+# Add container setup
+
+Builds an image of the service and a local environment around it: a
+`Dockerfile` and a `compose.yaml` with the backing services the
+manifest's add-ons need. It is a delivery skill: it reads `horreo.toml`
+and never writes it (horreo's ADR 0013). The image decision is in
+ADR 0014.
+
+`<skill>` stands for this skill's folder; `references/…` is relative to
+it. Commands run from the project root.
+
+## When to use / when not to use
+
+Use it when a horreo project needs an image or a way to run it locally
+with its database, broker, identity provider or collector.
+
+Do not use it when:
+
+- There is no `horreo.toml`. Offer `scaffold-project` for a new project or
+  `adopt-project` for an existing one.
+- The user wants to deploy to a cluster (Kubernetes manifests, Helm). That
+  is not covered; the image and the health probes are what a deployment
+  would use.
+
+## Preconditions
+
+1. Read [references/conventions.md](references/conventions.md). It applies
+   to everything this skill writes.
+2. Check that Python 3.11 or newer is available (`python3 --version`). If
+   it is not, read the manifest by hand as described in
+   [references/manifest.md](references/manifest.md), and say so in the
+   summary.
+3. Validate the manifest and stop on any problem:
+
+   ```bash
+   python3 <skill>/scripts/horreo_manifest.py validate
+   ```
+
+4. List the add-ons:
+
+   ```bash
+   python3 <skill>/scripts/horreo_manifest.py addons
+   ```
+
+   and read the brokers with
+   `horreo_manifest.py get addons.messaging-publisher.broker` and
+   `addons.messaging-consumer.broker` when those add-ons are present.
+5. Look for `Dockerfile`, `.dockerignore` and `compose.yaml`. Each one
+   that exists is kept: the skill only proposes what is missing from it.
+   Stop when all three exist and `compose.yaml` already has a service for
+   every add-on that needs one, and say so.
+6. Read `stack.language` with `horreo_manifest.py get`. If
+   `references/<language>.md` does not exist, say the language is not
+   supported by this skill yet and stop. Do not improvise.
+7. Check that a container runtime is available (`docker info`). Without
+   one the files can be written but not verified; say so before starting.
+
+## Inputs to ask the user
+
+Ask in one round, offering the defaults.
+
+| Input | Default | Notes |
+|---|---|---|
+| Host port of the application | `8080` | The port published by compose |
+
+The services come from the manifest, not from the user: list them back
+before writing.
+
+| Add-on in the manifest | Service |
+|---|---|
+| `persistence` | PostgreSQL |
+| `messaging-publisher` or `messaging-consumer` with `broker = "kafka"` | Kafka |
+| `messaging-publisher` or `messaging-consumer` with `broker = "rabbitmq"` | RabbitMQ |
+| `auth` | Keycloak, with the realm of the tests |
+| `observability` | OpenTelemetry collector, and the application's health check |
+
+## Steps
+
+Load `references/<language>.md` and follow, in order:
+
+1. The `Dockerfile` and `.dockerignore`, unless they exist.
+2. `compose.yaml`: the skeleton and one service per row of the table
+   above that applies, each with the application's environment and
+   `depends_on` entries, from
+   [references/java/compose.md](references/java/compose.md). When the
+   file exists, add only the missing services.
+3. The verification run of the reference: build the image, start
+   everything, call the application, stop it.
+
+## Safety
+
+- Never overwrite an existing `Dockerfile` or `compose.yaml`. Show the
+  services to add as a diff and get confirmation.
+- Write only local development credentials, and keep the comment that
+  says so at the top of `compose.yaml`.
+- Do not change the application's configuration to suit compose:
+  compose passes its addresses through environment variables.
+- Stop what you started: leave no containers or volumes running after
+  the verification.
+
+## Verification
+
+Run the verification of the language reference: the image builds,
+`docker compose up --build --wait` reports every service healthy or
+running, the application answers, and `docker compose down -v` removes
+it all. Report each step that could not be run and why.
+
+## Finish
+
+The manifest is unchanged: this skill only reads it.
+
+Summarise in three to five lines: the image and how it is built, the
+services in `compose.yaml`, the command to start and stop it, how to call
+the application (with a token from Keycloak when `auth` is applied), and
+a suggested next step, such as `add-github-actions` to build the image
+in CI.
