@@ -72,7 +72,9 @@ Do the same checks by reading the files:
    `supported_languages`; everything in `requires` is also in the manifest;
    nothing in `conflicts` is; every key is a known option with an allowed
    value; every option without a `default` is present.
-4. To apply several add-ons, apply the ones listed in `requires` first.
+4. To apply several add-ons, apply the ones listed in `requires` first;
+   otherwise keep the order in which `addons.toml` lists them
+   (structural add-ons such as `cqrs` come first).
 5. To record an add-on, append its `[addons.<name>]` table at the end of
    the file with its options, then repeat the checks.
 
