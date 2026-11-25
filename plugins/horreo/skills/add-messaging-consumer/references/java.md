@@ -515,8 +515,8 @@ It was built with Kafka.
 
 **One listener per feature**, not one per source (see horreo's ADR
 0011). `<Feature>Listener` has the shape of the listener in section 4,
-with one handled type, and calls `<Feature>Handler` inside the inbox
-transaction; the handler's `@Transactional` method joins it. Each
+with a `case` only for the event types its feature handles (usually
+one), and calls `<Feature>Handler` inside the inbox transaction; the handler's `@Transactional` method joins it. Each
 feature is a consumer of its own:
 
 - `CONSUMER` is the feature name in kebab case (`reserve-stock`).

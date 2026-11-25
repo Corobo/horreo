@@ -583,6 +583,10 @@ project; the mappings and repositories belong to each module. See
    instances, leave that property out and resubmit from a job instead:
    every instance would republish the same events.
 
+   Storing a publication and completing it were observed when this
+   reference was verified; republishing after a restart was not
+   exercised.
+
 3. For hexagonal modules, `UseCaseTransactions` from section 6, created
    once in `<base package>.shared.transaction` as a `public` class with
    `public` methods. Each module's configuration class imports it.
