@@ -236,6 +236,34 @@ files.
 If the IDE or the compiler still shows the old interface, run the
 command again; the generator only runs as part of the build.
 
+## With `auth`
+
+**Not built yet:** this section follows the tests of the `auth` add-on;
+no endpoint has been generated through it.
+
+When the `auth` add-on is applied, every operation is secured; in every
+base:
+
+- **Contract.** List `'401'` with the `Unauthorized` response among the
+  operation's responses. If it needs a role, also `'403'` with
+  `Forbidden`, and add that response to `components` if the document
+  does not have it yet (the `auth` reference has the listing). The
+  global `security` requirement already covers the new operation.
+- **Implementation.** An operation that needs a role carries
+  `@PreAuthorize("hasRole('<role>')")` on its method, next to
+  `@Override`. If the role is new, add it, with a user that has it, to
+  the realm file in `src/test/resources/keycloak/`.
+- **Web test.** The class imports `SecurityConfiguration`
+  (`@Import(SecurityConfiguration.class)`) and every request carries
+  `.with(jwt())`, or `.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_<role>")))`
+  for an operation with a role. Add a request without a role answered
+  `403` when the operation has one. `jwt()` is in
+  `org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors`.
+- **End-to-end test.** Requests send a real token,
+  `.header(HttpHeaders.AUTHORIZATION, user)`, from the tokens the test
+  class already gets with `AccessTokens`; a new class imports
+  `KeycloakTestConfiguration` as the existing ones do.
+
 ## 4. Base `hexagonal`
 
 Package names depend on the manifest's `naming`; use the table in

@@ -332,6 +332,39 @@ invalid body answered with `400`.
 returns is stubbed with `given(mock.method(…)).willReturn(…)` or
 `.willThrow(…)`; a void one with `willThrow(…).given(mock).method(…)`.
 
+### With `auth`
+
+**Not built yet** through this skill; the listing is the one the `auth`
+add-on's web tests use.
+
+The API is behind the security configuration of the `auth` add-on, and
+a slice test does not load it by itself: import it and give every
+request a token.
+
+```java
+@WebMvcTest(CouponController.class)
+@Import(SecurityConfiguration.class)
+class CouponControllerTest {
+
+    @Test
+    void answersConflictWhenTheCouponWasAlreadyRedeemed() {
+        …
+        assertThat(mvc.post().uri("/coupons/{id}/redemption", id.value()).with(jwt()))
+                .hasStatus(HttpStatus.CONFLICT);
+    }
+}
+```
+
+`jwt()` comes from
+`org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors`;
+`SecurityConfiguration` is in the configuration package (or
+`shared.security`). An operation with `@PreAuthorize` gets
+`jwt().authorities(new SimpleGrantedAuthority("ROLE_<role>"))`, and one
+more test with a plain `jwt()` answered `403`. Cover also one request
+without a token answered `401`. A test that fails with `403` on a `POST`
+without a role check lacks the `@Import`: the default security of the
+slice is checking CSRF.
+
 ## 6. Tests with the broker
 
 `@SpringBootTest` with `TestcontainersConfiguration`, in the base

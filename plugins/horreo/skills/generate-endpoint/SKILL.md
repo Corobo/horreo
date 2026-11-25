@@ -57,8 +57,8 @@ Do not use it when:
    say the language is not supported by this skill yet and stop. If that
    reference has no section for the base, say the base is not supported
    yet and stop. Do not improvise.
-6. Check `has-addon cqrs` and `has-addon persistence` the same way; the
-   reference says what changes with each.
+6. Check `has-addon cqrs`, `has-addon persistence` and `has-addon auth`
+   the same way; the reference says what changes with each.
 7. The build must pass before anything changes. Run it as the language
    reference says.
 
@@ -75,6 +75,7 @@ use case.
 | Request | the input of the use case | Path parameters, query parameters and body fields, with their constraints |
 | Response | the result of the use case | Status code and body |
 | Errors | every exception the use case can raise | The status each one maps to |
+| Role | none | Only with `auth`: the realm role the operation needs, if any; every operation needs a valid token |
 
 Stop if the contract already has an operation with that method and path,
 or with that operation id: say where it is.
