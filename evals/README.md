@@ -17,3 +17,10 @@ state described, give it the prompt, and go through the checklist.
 | [add-messaging-consumer](add-messaging-consumer) | 3 |
 | [add-projections](add-projections) | 2 |
 | [add-scheduled-jobs](add-scheduled-jobs) | 2 |
+| [generate-aggregate](generate-aggregate) | 3 |
+| [generate-use-case](generate-use-case) | 3 |
+| [generate-endpoint](generate-endpoint) | 3 |
+| [generate-domain-event](generate-domain-event) | 3 |
+| [generate-event-handler](generate-event-handler) | 3 |
+| [generate-migration](generate-migration) | 3 |
+| [generate-tests](generate-tests) | 3 |
