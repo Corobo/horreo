@@ -59,7 +59,7 @@ default = "contract-first"
 
 [addons.messaging-publisher]
 description = "Outbound messaging port and adapter with a transactional outbox and relay."
-status = "planned"
+status = "stable"
 requires = ["persistence"]
 conflicts = []
 supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
