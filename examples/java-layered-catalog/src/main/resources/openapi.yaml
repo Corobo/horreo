@@ -1,0 +1,118 @@
+openapi: 3.0.3
+info:
+  title: Catalog API
+  version: 1.0.0
+tags:
+  - name: Products
+paths:
+  /products:
+    post:
+      tags: [Products]
+      operationId: createProduct
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequest'
+      responses:
+        '201':
+          description: The product was created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /products/{id}:
+    get:
+      tags: [Products]
+      operationId: getProduct
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: The product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /products/{id}/price:
+    put:
+      tags: [Products]
+      operationId: changePrice
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePriceRequest'
+      responses:
+        '200':
+          description: The product with its new price.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  parameters:
+    ProductId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    BadRequest:
+      description: The request is not valid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: The resource does not exist.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: The request breaks a business rule.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      description: RFC 9457 problem details.
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri }
+    CreateProductRequest:
+      type: object
+      required: [name, priceCents]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        priceCents: { type: integer, format: int64, minimum: 0 }
+    ChangePriceRequest:
+      type: object
+      required: [priceCents]
+      properties:
+        priceCents: { type: integer, format: int64, minimum: 0 }
+    ProductResponse:
+      type: object
+      required: [id, name, priceCents]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        priceCents: { type: integer, format: int64 }

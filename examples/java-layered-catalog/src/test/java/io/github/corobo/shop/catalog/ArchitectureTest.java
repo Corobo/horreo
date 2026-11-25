@@ -55,4 +55,10 @@ class ArchitectureTest {
             noClasses().that().resideOutsideOfPackages(REPOSITORY, CONFIG)
                     .should().dependOnClassesThat().resideInAPackage("org.springframework.data..")
                     .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule spring_web_is_only_used_by_the_controllers =
+            noClasses().that().resideOutsideOfPackages(CONTROLLER, CONFIG)
+                    .should().dependOnClassesThat().resideInAPackage("org.springframework.web..")
+                    .allowEmptyShould(true);
 }

@@ -17,3 +17,6 @@ base = "layered"
 [addons.persistence]
 database = "postgresql"
 migrations = "flyway"
+
+[addons.rest-api]
+style = "contract-first"
