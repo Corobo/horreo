@@ -1,0 +1,130 @@
+---
+name: generate-migration
+description: Generate a database migration in an existing horreo project and keep the model in step with it. Use when the user wants to change the schema, add a column, field, index, unique or check constraint, table, rename or drop a column, or backfill data, for example "add a notes column to orders", "index orders by customer" or "make the coupon code unique". Writes the next versioned Flyway migration for PostgreSQL, updates the JPA mapping (and the domain model when a field is added), and extends the integration test that proves mapping and schema agree. Requires a horreo.toml manifest with the persistence add-on.
+license: Apache-2.0
+metadata:
+  version: "0.1.0"
+---
+
+# Generate migration
+
+Changes the database schema by one step: a new migration, the matching
+change in the mapping, and a test that fails if the two disagree. The
+manifest is read, never changed.
+
+`<skill>` stands for this skill's folder; `references/…` and `assets/…`
+are relative to it. Commands run from the project root.
+
+## When to use / when not to use
+
+Use it when the stored shape of something that already exists must
+change, or when the database needs an index or a constraint.
+
+Do not use it when:
+
+- There is no `horreo.toml`. Offer `scaffold-project` for a new project or
+  `adopt-project` for an existing one.
+- The project has no `persistence` add-on. Offer `add-persistence`.
+- A new business concept needs its table. Use `generate-aggregate`, which
+  writes the model, the mapping and the migration together.
+- The table belongs to an add-on (the outbox, the inbox, the lock table,
+  the event publication registry). Those are owned by their add-ons; say
+  so and stop unless the user insists.
+
+## Preconditions
+
+1. Read [references/conventions.md](references/conventions.md).
+2. Check that Python 3.11 or newer is available (`python3 --version`). If
+   it is not, read the manifest by hand as described in
+   [references/manifest.md](references/manifest.md), and say so in the
+   summary.
+3. Validate the manifest and stop on any problem:
+
+   ```bash
+   python3 <skill>/scripts/horreo_manifest.py validate
+   ```
+
+4. Stop if `persistence` is not applied, and offer `add-persistence`:
+
+   ```bash
+   python3 <skill>/scripts/horreo_manifest.py has-addon persistence
+   ```
+
+   Exit code 0 means it is applied.
+5. Read `stack.language` and `architecture.base` with
+   `horreo_manifest.py get`. If `references/<language>.md` does not exist,
+   say the language is not supported by this skill yet and stop. If that
+   reference has no section for the base, say the base is not supported
+   yet and stop. Do not improvise.
+6. The build must pass before anything changes. Run it as the language
+   reference says.
+
+## Inputs to ask the user
+
+Ask in one round, offering the defaults.
+
+| Input | Default | Notes |
+|---|---|---|
+| The change | none | In the user's words: what is added, changed or removed, and on what |
+| Module | none | Only when the base is modular: the module that owns the table |
+| Existing rows | none | Only when the change adds something required, tightens a rule or removes data: what value existing rows get, or what happens to those that break the new rule |
+| Deployed together? | no | Whether old code may still run against the new schema while a release rolls out. It decides if a rename or a removal is one step or several |
+
+Read the existing migrations and the mapping before asking: most answers
+are there.
+
+Before writing, show the SQL and the list of classes that will change,
+and get confirmation. If the change destroys data (dropping a column or
+a table, narrowing a type), say so in those words and wait for an
+explicit yes.
+
+## Steps
+
+Load `references/<language>.md` and follow it, in this order:
+
+1. **Classify the change** with the reference's table. It tells whether
+   one migration is enough and what else must change.
+2. **Write the migration** with the next version number, following the
+   reference's rules for the kind of change.
+3. **Change the mapping** so it matches the new schema, in the place the
+   base keeps it. If the change adds or removes something the model
+   holds, change the model too, through its own rules.
+4. **Extend the test** that stores and loads through that mapping so it
+   covers the change. A new constraint gets a test that breaks it.
+5. **Follow the change outwards** only as far as the build demands:
+   whatever no longer compiles. Anything beyond that (exposing a new
+   field over HTTP, publishing it) is named in the summary, not done.
+
+## Safety
+
+- Never edit, rename or renumber an existing migration. Every change is
+  a new file.
+- Never write a migration that fails on existing rows: a required column
+  comes with a value for them.
+- Never destroy data without the explicit yes described above.
+- Do not change `ddl-auto` or disable schema validation to make the
+  build pass.
+- Changing the model, the mapping and their tests changes existing
+  files: show the diff and get confirmation.
+
+## Verification
+
+Run the full build as the language reference describes. It needs a
+container runtime; if none is available, say so: a migration that was
+never applied to a real database is not verified.
+
+The work is finished only when the build passes: every migration applied
+from the first one on an empty database, the mapping validated against
+the result, and the tests green.
+
+Say in the summary that the migration was verified on an empty database
+only. How it behaves on the data and the size of the real tables is for
+the user to judge; point out anything that locks or rewrites a large
+table.
+
+## Finish
+
+The manifest is not changed. Summarise in three to five lines: the
+migration file and what it does, the classes changed, what existing rows
+get, the test that covers it, and what was left for the user to decide
+or do next.
