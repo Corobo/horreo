@@ -35,3 +35,5 @@ style = "contract-first"
 
 [addons.auth]
 provider = "keycloak"
+
+[addons.observability]
