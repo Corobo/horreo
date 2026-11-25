@@ -12,7 +12,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
-import org.testcontainers.containers.GenericContainer;
 
 /**
  * Proves the security of the API with real tokens from Keycloak: issuer, signature and the mapping of realm roles.
@@ -26,14 +25,13 @@ class ApiSecurityIntegrationTest {
     MockMvcTester mvc;
 
     @Autowired
-    GenericContainer<?> keycloak;
+    AccessTokens tokens;
 
     private String manager;
     private String user;
 
     @BeforeEach
     void getTokens() {
-        var tokens = new AccessTokens(keycloak);
         manager = tokens.bearer("inventory-manager");
         user = tokens.bearer("user");
     }

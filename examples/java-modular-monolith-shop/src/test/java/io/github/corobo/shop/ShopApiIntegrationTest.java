@@ -15,7 +15,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
-import org.testcontainers.containers.GenericContainer;
 
 /**
  * Goes through the three modules: HTTP, use cases with their transactions, events between modules and PostgreSQL.
@@ -29,14 +28,13 @@ class ShopApiIntegrationTest {
     MockMvcTester mvc;
 
     @Autowired
-    GenericContainer<?> keycloak;
+    AccessTokens tokens;
 
     private String manager;
     private String user;
 
     @BeforeEach
     void getTokens() {
-        var tokens = new AccessTokens(keycloak);
         manager = tokens.bearer("inventory-manager");
         user = tokens.bearer("user");
     }

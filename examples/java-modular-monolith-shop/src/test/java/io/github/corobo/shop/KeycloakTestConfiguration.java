@@ -1,5 +1,6 @@
 package io.github.corobo.shop;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
@@ -27,9 +28,14 @@ public class KeycloakTestConfiguration {
     }
 
     @Bean
-    DynamicPropertyRegistrar keycloakIssuer(GenericContainer<?> keycloak) {
+    DynamicPropertyRegistrar keycloakIssuer(@Qualifier("keycloak") GenericContainer<?> keycloak) {
         return registry -> registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri",
                 () -> issuerUri(keycloak));
+    }
+
+    @Bean
+    AccessTokens accessTokens(@Qualifier("keycloak") GenericContainer<?> keycloak) {
+        return new AccessTokens(keycloak);
     }
 
     static String issuerUri(GenericContainer<?> keycloak) {
