@@ -16,3 +16,4 @@ consequences and the alternatives that were considered.
 | [0009](0009-ddd-and-event-driven-as-styles.md) | DDD and event-driven architecture are styles, not bases |
 | [0010](0010-modules-are-small-projects.md) | A module of a modular monolith is a small project of its own base |
 | [0011](0011-vertical-slices-by-use-case.md) | A vertical slice is one use case, and the HTTP contract is shared |
+| [0012](0012-generators-follow-the-manifest.md) | Generators follow the manifest and never change it |
