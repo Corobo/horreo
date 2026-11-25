@@ -113,7 +113,7 @@ default = "shedlock"
 
 [addons.auth]
 description = "OAuth2 resource server with JWT, and Keycloak for local development."
-status = "planned"
+status = "stable"
 requires = ["rest-api"]
 conflicts = []
 supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
