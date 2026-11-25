@@ -106,7 +106,8 @@ once a minute. When the application runs alone, start the collector of
 compose (`docker compose up -d otel-collector`) or set
 `MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=false`. Tests export nothing:
 Spring Boot disables tracing and metric export in tests unless a test
-asks for it.
+asks for it with `@AutoConfigureTracing`, as the test of section 4 does;
+that test turns the OTLP exporter off itself.
 
 ## 3. Keeping the probes out of the traces
 
@@ -158,9 +159,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /**
- * The probes answer without a token, requests are traced and the probes are not.
+ * The probes answer, requests are traced and the probes are not.
  */
-@SpringBootTest
+@SpringBootTest(properties = "management.tracing.export.otlp.enabled=false")
 @AutoConfigureMockMvc
 @AutoConfigureTracing
 @Import({TestcontainersConfiguration.class, ObservabilityIntegrationTest.Spans.class})
@@ -173,7 +174,7 @@ class ObservabilityIntegrationTest {
     InMemorySpanExporter spans;
 
     @Test
-    void healthProbesAnswerWithoutAToken() {
+    void healthProbesAnswer() {
         assertThat(mvc.get().uri("/actuator/health/liveness")).hasStatusOk();
         assertThat(mvc.get().uri("/actuator/health/readiness")).hasStatusOk();
     }
@@ -202,12 +203,15 @@ class ObservabilityIntegrationTest {
 - `@AutoConfigureTracing` turns tracing back on for this test, and the
   in-memory exporter collects what would have gone to the collector.
   Spans are exported in batches, so the test waits for them.
+- `management.tracing.export.otlp.enabled=false` keeps the real OTLP
+  exporter off; without it the test logs an `ERROR` for every batch it
+  cannot send to `localhost:4318`. The probes are reached without a
+  token, so with `auth` the first test also proves they are public.
 - Call one real path of the API in the second test. The answer does not
   matter (a 401 with `auth`, a 404 for an unknown id): the request is
   traced either way, and the probe is not.
 - Without `persistence`, drop `TestcontainersConfiguration` from
-  `@Import`. Without `auth`, name the first test
-  `healthProbesAnswer`.
+  `@Import`.
 
 ## 5. Base `layered`
 
@@ -225,8 +229,9 @@ goes in an adapter.
 
 ## 7. Base `vertical-slice`
 
-`<config package>` is `<base package>.shared.config`. No new
-architecture rule.
+`<config package>` is `<base package>.shared.config`; if the package is
+new, give it a `package-info.java` like the other `shared` packages. No
+new architecture rule.
 
 ## 8. Base `modular-monolith`
 
@@ -255,8 +260,8 @@ seconds and a `Metrics` line within a minute.
 ./mvnw -B verify
 ```
 
-Expected: the build passes with no warnings, `ObservabilityIntegrationTest`
-passes, and the test logs are JSON lines.
+Expected: the build passes with no `WARN` or `ERROR` lines,
+`ObservabilityIntegrationTest` passes, and the test logs are JSON lines.
 
 ## Without Python
 

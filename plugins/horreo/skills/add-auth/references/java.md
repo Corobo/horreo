@@ -13,7 +13,9 @@ dependencies without a version. Package layouts are in
 `project.name` and `<security package>` is the package the base section
 gives for the security configuration.
 
-Listings leave out the imports of the project's own classes.
+Listings leave out the imports of the project's own classes. They use
+the shop's `inventory-manager` role and `/stock` operations: use the
+project's roles, paths and mock names instead.
 
 ## Before you start
 
@@ -616,7 +618,7 @@ static final ArchRule spring_security_is_only_used_by_the_rest_adapter_and_confi
 
 | Piece | Package |
 |---|---|
-| `<security package>` | `<base package>.shared.security` |
+| `<security package>` | `<base package>.shared.security`, with a `package-info.java` |
 | Role checks | `<Feature>Endpoint` methods |
 | Web tests | The feature's test package |
 

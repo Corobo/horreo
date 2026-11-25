@@ -82,7 +82,7 @@ Ask in one round, offering the defaults.
 | Input | Default | Notes |
 |---|---|---|
 | Provider | `keycloak` | The only value in the catalog today |
-| Roles | none | Realm roles and the operations each one guards. List the operations found in the contracts; with no roles, every operation needs only a valid token |
+| Roles | none | Realm roles and the operations each one guards. List the operations found in the contracts; with no roles, every operation needs only a valid token. Roles guard HTTP operations only: if the user names a listener or a job, say that messages and schedules are not secured by this add-on |
 | Modules | every module with an API | Only when the base is modular |
 
 The realm, its client and its users are named from the project and the
