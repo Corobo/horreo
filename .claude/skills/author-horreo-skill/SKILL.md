@@ -105,6 +105,26 @@ Every skill is proven by using it, not by reading it.
    `.github/workflows/examples.yml` if it is new.
 5. Prove that architecture rules can fail: add a violating class
    temporarily and confirm the build breaks.
+6. Cover what the examples do not. When a reference has variants the
+   examples skip (the other broker, another base), apply them to a copy
+   of an example in a scratch directory and build it. If that is not
+   done, say so at the top of the section in the reference instead of
+   leaving it implied.
+
+Traps found while dogfooding the add-ons, worth checking in any new
+reference:
+
+- A `src/test/resources/application.yaml` replaces the main one in tests;
+  put test-only properties on the test class instead.
+- Starters do not always bring what the code needs (Jackson comes with the
+  web starter, not with the broker starters). Build an example without the
+  other add-ons to find out.
+- Spring Boot 4 renamed or split several starters. Look the artifact up in
+  the `spring-boot-dependencies` POM of the pinned version; do not trust
+  the name from memory.
+- Catalog `status` is per add-on. Flip it to `stable` locally before
+  dogfooding (the manifest validator rejects `planned`) and commit the
+  change just before the example that uses it.
 
 ## Before committing
 
