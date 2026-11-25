@@ -155,4 +155,5 @@ add-on recorded itself. Summarise in three to five lines:
   skipped,
 - where the code lives (the main packages),
 - how to build and run the project,
-- a suggested next step, for example generating the first aggregate.
+- a suggested next step, for example generating the first aggregate, or
+  `add-container-setup` to run it locally with its services.
