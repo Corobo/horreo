@@ -30,12 +30,12 @@ default_naming = "ports-and-adapters"
 
 [bases.vertical-slice]
 description = "One package per feature holding its endpoint, handler and persistence."
-status = "planned"
+status = "stable"
 languages = ["java"]
 
 [bases.modular-monolith]
 description = "One deployable split into modules with verified boundaries."
-status = "planned"
+status = "stable"
 languages = ["java"]
 # Each [[modules]] entry picks its own internal base from this list.
 module_bases = ["layered", "hexagonal", "vertical-slice"]
