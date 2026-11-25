@@ -32,6 +32,7 @@ jobs:
         example:
           - java-layered-catalog
           - java-hexagonal-orders
+          - java-hexagonal-shipping
     defaults:
       run:
         working-directory: examples/${{ matrix.example }}
