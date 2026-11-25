@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: shop
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  modulith:
+    events:
+      completion-mode: delete
+      republish-outstanding-events-on-restart: true
