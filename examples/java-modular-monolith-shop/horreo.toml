@@ -32,3 +32,6 @@ migrations = "flyway"
 
 [addons.rest-api]
 style = "contract-first"
+
+[addons.auth]
+provider = "keycloak"

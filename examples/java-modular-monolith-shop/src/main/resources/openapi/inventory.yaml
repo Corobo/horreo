@@ -2,6 +2,8 @@ openapi: 3.0.3
 info:
   title: Shop API - inventory
   version: 1.0.0
+security:
+  - bearerAuth: []
 tags:
   - name: Stock
 paths:
@@ -29,6 +31,10 @@ paths:
                 $ref: '#/components/schemas/StockResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     get:
       tags: [Stock]
       operationId: getStock
@@ -39,10 +45,29 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StockResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   responses:
+    Unauthorized:
+      description: The request has no valid bearer token.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: The token does not grant this operation.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     BadRequest:
       description: The request is not valid.
       content:

@@ -7,6 +7,7 @@ import io.github.corobo.shop.inventory.infrastructure.adapter.in.rest.api.StockA
 import io.github.corobo.shop.inventory.infrastructure.adapter.in.rest.model.StockCountRequest;
 import io.github.corobo.shop.inventory.infrastructure.adapter.in.rest.model.StockResponse;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -24,6 +25,7 @@ class StockController implements StockApi {
     }
 
     @Override
+    @PreAuthorize("hasRole('inventory-manager')")
     public ResponseEntity<StockResponse> countStock(String sku, StockCountRequest request) {
         countStock.count(sku, request.onHand());
         return getStock(sku);

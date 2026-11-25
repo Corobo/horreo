@@ -70,4 +70,10 @@ class ArchitectureTest {
             noClasses().that().resideOutsideOfPackages(REST_ADAPTER, CONFIG)
                     .should().dependOnClassesThat().resideInAPackage("org.springframework.web..")
                     .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule spring_security_is_only_used_by_the_rest_adapter_and_configuration =
+            noClasses().that().resideOutsideOfPackages(REST_ADAPTER, CONFIG)
+                    .should().dependOnClassesThat().resideInAPackage("org.springframework.security..")
+                    .allowEmptyShould(true);
 }

@@ -1,0 +1,41 @@
+{
+  "realm": "shop",
+  "enabled": true,
+  "sslRequired": "none",
+    "roles": {
+    "realm": [
+      { "name": "inventory-manager", "description": "May record stock counts." }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "shop-cli",
+      "name": "Local development and tests only",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "inventory-manager",
+      "enabled": true,
+      "email": "inventory-manager@example.com",
+      "emailVerified": true,
+      "firstName": "Local",
+      "lastName": "Manager",
+      "credentials": [{ "type": "password", "value": "inventory-manager", "temporary": false }],
+      "realmRoles": ["inventory-manager"]
+    },
+    {
+      "username": "user",
+      "enabled": true,
+      "email": "user@example.com",
+      "emailVerified": true,
+      "firstName": "Local",
+      "lastName": "User",
+      "credentials": [{ "type": "password", "value": "user", "temporary": false }]
+    }
+  ]
+}
