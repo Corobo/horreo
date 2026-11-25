@@ -1,0 +1,79 @@
+# Conventions
+
+Rules every horreo skill follows, and rules every generated project
+follows. Language-specific detail lives in the language folder next to this
+file.
+
+## How skills behave
+
+- **Manifest first.** Read and validate `horreo.toml` before anything else,
+  and update it last. See [manifest.md](manifest.md).
+- **Idempotent.** If the manifest says the work is already done, stop and
+  say so. Never apply an add-on twice.
+- **No improvisation outside the references.** If the manifest's language
+  has no `references/<language>.md` in the skill, say that the language is
+  not supported yet and stop.
+- **Never overwrite the user's code silently.** Create new files freely.
+  Before changing an existing file, show the diff and get confirmation.
+  Keep changes minimal and local; do not reformat or reorganise code that
+  the task does not touch.
+- **Verify before finishing.** Run the build, the tests and the
+  architecture rules. If something fails, fix it or report it plainly. Work
+  is never reported as done with a failing build.
+- **Short summary.** Finish with three to five lines: what was created,
+  what was changed, what the user should look at next.
+
+## Generated projects
+
+### Structure
+
+- The base decides where code lives and which dependencies are allowed.
+  The layout for each base is in the language folder (`layouts.md`).
+- Architecture rules are executable tests generated from the base and the
+  add-ons. An add-on that introduces a rule appends it to the existing
+  architecture test rather than creating a second one.
+
+### Domain modelling
+
+- Business rules live in the domain model, not in services that move data
+  between anaemic objects. Invariants are enforced inside the aggregate.
+- Aggregates reference each other by identity, not by object reference.
+- One transaction changes one aggregate. Anything else happens through
+  events.
+- A **domain event** is a fact inside the service, expressed in domain
+  types. An **integration event** is the versioned contract published to
+  other services. They are different types, mapped explicitly at the edge.
+
+### Events and messaging
+
+- Integration events use one envelope compatible with the CloudEvents 1.0
+  attributes (`id`, `source`, `type`, `specversion`, `time`, `subject`) and
+  a versioned payload. The envelope is the same for every broker.
+- Delivery is at-least-once. Publishers write to a transactional outbox in
+  the same transaction as the state change, and a relay publishes from it.
+  Consumers are idempotent, backed by an inbox of processed event ids.
+- Event contracts are described in an AsyncAPI document kept next to the
+  code.
+
+### HTTP
+
+- APIs are contract-first: the OpenAPI document is the source and the
+  server interfaces are generated from it.
+- Errors follow RFC 9457 problem details.
+
+### Tests
+
+| What | How |
+|---|---|
+| Domain | Plain unit tests, no framework |
+| Use cases | Unit tests with in-memory fakes of the ports |
+| Adapters | Integration tests against the real technology in containers |
+| Architecture | Rules generated from the base and the add-ons |
+
+### Quality
+
+- The project builds with no avoidable warnings.
+- No dead code, no commented-out code, and no `TODO` without an
+  explanation of what is missing and why.
+- Versions are never guessed. They come from the versions table in the
+  language folder.
