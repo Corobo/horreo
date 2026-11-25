@@ -6,6 +6,13 @@ the layered Spring Boot jar on a JRE, and a `compose.yaml` assembled from
 images table in [java/versions.md](java/versions.md). The reasoning is in
 horreo's ADRs 0013 and 0014.
 
+Built and run with compose: a modular monolith with PostgreSQL, Keycloak
+and the collector (tokens accepted, traces received); a hexagonal Kafka
+publisher (events read from the topic); a hexagonal RabbitMQ consumer
+with no HTTP (messages consumed, duplicates skipped). **Not built yet:**
+a Kafka consumer and a RabbitMQ publisher, which use the same service
+blocks.
+
 ## 1. Dockerfile
 
 Create `Dockerfile` in the project root:
@@ -53,6 +60,7 @@ Create `.dockerignore`:
 ```text
 target/
 .git/
+.github/
 .idea/
 *.iml
 compose.yaml
@@ -78,16 +86,18 @@ the application's `environment` and `depends_on`.
 
 ## 3. Verify
 
-Build the image:
-
-```bash
-docker build -t <project>:local .
-```
-
-Start everything and wait for the health checks:
+Build the image and start everything, waiting for the health checks:
 
 ```bash
 docker compose up --build --wait
+```
+
+Without `observability` the application has no health check, so
+`--wait` returns as soon as its container runs, before Spring Boot has
+started. Wait for the startup line first:
+
+```bash
+until docker compose logs app | grep -q "Started Application"; do sleep 2; done
 ```
 
 Call the application once. With `observability` the probe answers
@@ -103,6 +113,34 @@ first with the command in the Keycloak section of
 `Authorization: Bearer <token>`. With `observability`, check that the
 collector received the request (`docker compose logs otel-collector`,
 a `Traces` line).
+
+With a messaging add-on, exercise the broker too:
+
+- **Publisher, Kafka.** Trigger the event through the API and read the
+  topic from inside the broker:
+
+  ```bash
+  docker compose exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic <topic> --from-beginning --timeout-ms 10000
+  ```
+
+- **Consumer, RabbitMQ.** Check that the application's queues have a
+  consumer:
+
+  ```bash
+  docker compose exec -T rabbitmq rabbitmqctl list_consumers -q
+  ```
+
+  To deliver a test message, the image has no management tools; enable
+  the plugin in the running container
+  (`rabbitmq-plugins enable rabbitmq_management`, gone with `down -v`) and
+  publish an envelope to the exchange through its HTTP API with the
+  container's `wget`.
+- **Consumer, Kafka.** Produce an envelope with
+  `/opt/kafka/bin/kafka-console-producer.sh` inside the `kafka`
+  container.
+
+A service without HTTP (no `rest-api`, no `observability`) is verified
+this way only.
 
 Look at the application's log for warnings and errors:
 

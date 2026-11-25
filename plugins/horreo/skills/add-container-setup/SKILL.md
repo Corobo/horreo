@@ -69,7 +69,7 @@ Ask in one round, offering the defaults.
 
 | Input | Default | Notes |
 |---|---|---|
-| Host port of the application | `8080` | The port published by compose |
+| Host port of the application | `8080` | The port published by compose. Only when the service serves HTTP (`rest-api` or `observability`) |
 
 The services come from the manifest, not from the user: list them back
 before writing.

@@ -40,7 +40,8 @@ services:
 ```
 
 When the first `environment` or `depends_on` entry is added, replace the
-`{}` with the entries.
+`{}` with the entries. Without `rest-api` and `observability` the
+application serves no HTTP: leave the `ports` entry out.
 
 Only the application, Keycloak (for tokens) and the collector (for an
 application run outside compose) publish ports to the host. Databases
