@@ -1,0 +1,26 @@
+schema = 1
+
+[project]
+name = "inventory-service"
+group = "io.github.corobo.shop"
+base-package = "io.github.corobo.shop.inventory"
+
+[stack]
+language = "java"
+java = 25
+framework = "spring-boot"
+build = "maven"
+
+[architecture]
+base = "vertical-slice"
+
+[addons.persistence]
+database = "postgresql"
+migrations = "flyway"
+
+[addons.rest-api]
+style = "contract-first"
+
+[addons.messaging-consumer]
+broker = "kafka"
+idempotency = "inbox"

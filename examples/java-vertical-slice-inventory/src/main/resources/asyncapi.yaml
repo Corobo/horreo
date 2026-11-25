@@ -1,0 +1,63 @@
+asyncapi: 3.1.0
+info:
+  title: inventory-service events
+  version: 1.0.0
+  description: Events inventory-service consumes, in a CloudEvents 1.0 envelope (structured mode).
+defaultContentType: application/cloudevents+json
+channels:
+  orderEvents:
+    address: orders.order-events
+    description: >-
+      Kafka topic of orders-service, keyed by order id. Each feature of this service that reacts to it reads it
+      with its own consumer group, inventory-service.<feature>. Records that cannot be processed after the
+      retries go to the topic orders.order-events.inventory.dlt.
+    messages:
+      orderPlacedV1:
+        $ref: '#/components/messages/orderPlacedV1'
+operations:
+  receiveOrderEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/orderEvents'
+    messages:
+      - $ref: '#/channels/orderEvents/messages/orderPlacedV1'
+components:
+  messages:
+    orderPlacedV1:
+      name: io.github.corobo.shop.orders.order-placed.v1
+      title: Order placed (v1)
+      summary: Reserves the stock of the order's lines, all or nothing.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/orderPlacedV1'
+  schemas:
+    envelope:
+      type: object
+      required: [specversion, id, source, type, subject, time, data]
+      properties:
+        specversion: { type: string, const: '1.0' }
+        id: { type: string }
+        source: { type: string }
+        type: { type: string }
+        subject: { type: string }
+        time: { type: string, format: date-time }
+        datacontenttype: { type: string, const: application/json }
+        data: { type: object }
+    orderPlacedV1:
+      type: object
+      description: Only the fields this service reads; others are ignored.
+      required: [orderId, lines]
+      properties:
+        orderId: { type: string, format: uuid }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [sku, quantity]
+            properties:
+              sku: { type: string }
+              quantity: { type: integer, format: int32 }

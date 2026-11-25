@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: inventory-service
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  kafka:
+    consumer:
+      auto-offset-reset: earliest
+
+messaging:
+  consumer:
+    retries: 2
