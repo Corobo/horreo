@@ -1,0 +1,264 @@
+# Observability for Java projects
+
+Spring Boot's OpenTelemetry starter exports traces and metrics over
+OTLP/HTTP, the console log becomes structured JSON, and the actuator
+serves the health probes. Versions come from
+[java/versions.md](java/versions.md): declare Spring Boot managed
+dependencies without a version. Package layouts are in
+[java/layouts.md](java/layouts.md); the compose services are in
+[java/compose.md](java/compose.md). The reasoning is in horreo's ADR 0016.
+
+`<base package>` is `project.base-package` from the manifest,
+`<base package path>` the same with `/` instead of `.`, and
+`<config package>` is the package the base section gives.
+
+## Before you start
+
+Run the build and make sure it passes:
+
+```bash
+./mvnw -B verify
+```
+
+## 1. Dependencies
+
+Add to the `<dependencies>` of `pom.xml`:
+
+```xml
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-actuator</artifactId>
+</dependency>
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-opentelemetry</artifactId>
+</dependency>
+```
+
+And for the tests:
+
+```xml
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-opentelemetry-test</artifactId>
+  <scope>test</scope>
+</dependency>
+<dependency>
+  <groupId>io.opentelemetry</groupId>
+  <artifactId>opentelemetry-sdk-testing</artifactId>
+  <scope>test</scope>
+</dependency>
+```
+
+The OpenTelemetry starter brings Micrometer, the tracing bridge and the
+OTLP exporters, but not the actuator, which serves the probes. The
+OpenTelemetry versions come from the bill of materials Spring Boot
+imports. Without `rest-api`, also add `spring-boot-starter-webmvc`: the
+probes are HTTP endpoints. Without `messaging-consumer`, add
+`org.awaitility:awaitility` (test scope, managed by Spring Boot) for the
+test of section 4.
+
+## 2. Configuration
+
+Add to `src/main/resources/application.yaml`, merging with what is there:
+
+```yaml
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  observations:
+    enable:
+      spring.security: false
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+  otlp:
+    metrics:
+      export:
+        url: ${OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
+logging:
+  structured:
+    format:
+      console: ecs
+```
+
+| Setting | Why |
+|---|---|
+| `probes.enabled` | `/actuator/health/liveness` and `/actuator/health/readiness`, which an orchestrator polls. Spring Boot enables them only on Kubernetes otherwise |
+| `observations.enable.spring.security` | Without it Spring Security records a span per filter of every request. Harmless without `auth` |
+| `sampling.probability` | Every request is traced. Lower it per environment with `MANAGEMENT_TRACING_SAMPLING_PROBABILITY` |
+| `OTLP_ENDPOINT` | One variable for both signals; the default is the collector of compose, published on the host |
+| `console: ecs` | One JSON object per line in Elastic Common Schema, with the trace and span ids of the request from the logging context |
+
+Only `health` is exposed over HTTP, which is Spring Boot's default; do
+not add `management.endpoints.web.exposure.include`. Logs are not sent
+over OTLP (ADR 0016): the platform collects the console.
+
+Without a collector at the endpoint, the metrics exporter logs a warning
+once a minute. When the application runs alone, start the collector of
+compose (`docker compose up -d otel-collector`) or set
+`MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=false`. Tests export nothing:
+Spring Boot disables tracing and metric export in tests unless a test
+asks for it.
+
+## 3. Keeping the probes out of the traces
+
+Probes run every few seconds and would bury the requests that matter.
+Create `ObservabilityConfiguration.java` in `<config package>`:
+
+```java
+package <config package>;
+
+import io.micrometer.observation.ObservationPredicate;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.server.observation.ServerRequestObservationContext;
+
+/**
+ * Keeps the probes and other actuator calls out of the traces: they would bury the requests that matter.
+ */
+@Configuration(proxyBeanMethods = false)
+class ObservabilityConfiguration {
+
+    @Bean
+    ObservationPredicate noActuatorObservations() {
+        return (name, context) -> !(context instanceof ServerRequestObservationContext request
+                && request.getCarrier().getRequestURI().startsWith("/actuator"));
+    }
+}
+```
+
+## 4. Test
+
+Create `src/test/java/<base package path>/ObservabilityIntegrationTest.java`:
+
+```java
+package <base package>;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
+import java.time.Duration;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.micrometer.tracing.test.autoconfigure.AutoConfigureTracing;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+
+/**
+ * The probes answer without a token, requests are traced and the probes are not.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@AutoConfigureTracing
+@Import({TestcontainersConfiguration.class, ObservabilityIntegrationTest.Spans.class})
+class ObservabilityIntegrationTest {
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @Autowired
+    InMemorySpanExporter spans;
+
+    @Test
+    void healthProbesAnswerWithoutAToken() {
+        assertThat(mvc.get().uri("/actuator/health/liveness")).hasStatusOk();
+        assertThat(mvc.get().uri("/actuator/health/readiness")).hasStatusOk();
+    }
+
+    @Test
+    void requestsAreTracedAndProbesAreNot() {
+        spans.reset();
+        mvc.get().uri("/actuator/health/readiness").exchange();
+        mvc.get().uri("/stock/{sku}", "MUG-1").exchange();
+
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(spans.getFinishedSpanItems())
+                .singleElement().satisfies(span -> assertThat(span.getName()).startsWith("http get")));
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class Spans {
+
+        @Bean
+        InMemorySpanExporter spanExporter() {
+            return InMemorySpanExporter.create();
+        }
+    }
+}
+```
+
+- `@AutoConfigureTracing` turns tracing back on for this test, and the
+  in-memory exporter collects what would have gone to the collector.
+  Spans are exported in batches, so the test waits for them.
+- Call one real path of the API in the second test. The answer does not
+  matter (a 401 with `auth`, a 404 for an unknown id): the request is
+  traced either way, and the probe is not.
+- Without `persistence`, drop `TestcontainersConfiguration` from
+  `@Import`. Without `auth`, name the first test
+  `healthProbesAnswer`.
+
+## 5. Base `layered`
+
+`<config package>` is `<base package>.config`. No new architecture rule:
+observability is cross-cutting, and the base rules already keep
+`model` free of frameworks.
+
+## 6. Base `hexagonal`
+
+`<config package>` is the configuration package of the manifest's
+`naming` (see [java/layouts.md](java/layouts.md)). The domain and the
+application ring stay free of Micrometer and OpenTelemetry; the existing
+rules already enforce it. A custom span or metric, if one is ever needed,
+goes in an adapter.
+
+## 7. Base `vertical-slice`
+
+`<config package>` is `<base package>.shared.config`. No new
+architecture rule.
+
+## 8. Base `modular-monolith`
+
+The add-on is project-wide: one application, one exporter.
+`<config package>` is `<base package>.shared.config` (the open shared
+module). The test goes in the base package of the test sources. Spring
+Modulith records nothing of its own here; events between modules show up
+as spans of the transactions that publish and handle them.
+
+## 9. Compose
+
+If `compose.yaml` exists, add the collector service with its
+configuration file, the application's `OTLP_ENDPOINT` entry, its
+`depends_on` entry and its health check from the collector section of
+[java/compose.md](java/compose.md), as one diff. If it does not exist,
+write nothing; `add-container-setup` adds the collector when it reads the
+manifest.
+
+After `docker compose up --build --wait` and one request to the API,
+`docker compose logs otel-collector` shows a `Traces` line within a few
+seconds and a `Metrics` line within a minute.
+
+## 10. Build
+
+```bash
+./mvnw -B verify
+```
+
+Expected: the build passes with no warnings, `ObservabilityIntegrationTest`
+passes, and the test logs are JSON lines.
+
+## Without Python
+
+Only the manifest steps use Python; follow
+[manifest.md](manifest.md) to validate and record the add-on by hand.
