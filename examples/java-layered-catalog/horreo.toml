@@ -1,0 +1,15 @@
+schema = 1
+
+[project]
+name = "catalog-service"
+group = "io.github.corobo.shop"
+base-package = "io.github.corobo.shop.catalog"
+
+[stack]
+language = "java"
+java = 25
+framework = "spring-boot"
+build = "maven"
+
+[architecture]
+base = "layered"
