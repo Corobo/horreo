@@ -1,0 +1,16 @@
+schema = 1
+
+[project]
+name = "shipping-service"
+group = "io.github.corobo.shop"
+base-package = "io.github.corobo.shop.shipping"
+
+[stack]
+language = "java"
+java = 25
+framework = "spring-boot"
+build = "maven"
+
+[architecture]
+base = "hexagonal"
+naming = "ports-and-adapters"
