@@ -1,0 +1,78 @@
+package io.github.corobo.shop.shipping;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import io.github.corobo.shop.shipping.infrastructure.adapter.messaging.Destinations;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageBuilder;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+/**
+ * Publishes order events to RabbitMQ as orders-service would and checks what the service does with them.
+ */
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class OrderEventsConsumingIntegrationTest {
+
+    private static final String ORDER_PLACED = "io.github.corobo.shop.orders.order-placed.v1";
+
+    @Autowired
+    RabbitTemplate rabbit;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Test
+    void preparesOneShipmentPerOrderEvenWhenTheEventIsDeliveredTwice() {
+        var orderId = UUID.randomUUID();
+        var eventId = UUID.randomUUID().toString();
+        send(ORDER_PLACED, orderPlaced(eventId, orderId));
+        send(ORDER_PLACED, orderPlaced(eventId, orderId));
+        var laterOrderId = UUID.randomUUID();
+        send(ORDER_PLACED, orderPlaced(UUID.randomUUID().toString(), laterOrderId));
+
+        await().atMost(Duration.ofSeconds(30)).until(() -> shipmentsOf(laterOrderId) == 1);
+        assertThat(shipmentsOf(orderId)).isEqualTo(1);
+        assertThat(jdbc.sql("select count(*) from inbox_event where event_id = :id").param("id", eventId)
+                .query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void sendsAnUnreadableMessageToTheDeadLetterQueue() {
+        send(ORDER_PLACED, "not an envelope");
+
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+            Message dead = rabbit.receive(Destinations.ORDER_EVENTS_DEAD_LETTERS, 500);
+            assertThat(dead).isNotNull();
+            assertThat(new String(dead.getBody(), StandardCharsets.UTF_8)).isEqualTo("not an envelope");
+        });
+    }
+
+    private void send(String routingKey, String body) {
+        rabbit.send(Destinations.ORDER_EVENTS, routingKey, MessageBuilder.withBody(body.getBytes(StandardCharsets.UTF_8))
+                .setContentType("application/cloudevents+json")
+                .build());
+    }
+
+    private long shipmentsOf(UUID orderId) {
+        return jdbc.sql("select count(*) from shipment where order_id = :id").param("id", orderId)
+                .query(Long.class).single();
+    }
+
+    private static String orderPlaced(String eventId, UUID orderId) {
+        return """
+                {"specversion": "1.0", "id": "%s", "source": "/orders-service", "type": "%s",
+                 "subject": "%s", "time": "2026-11-25T10:00:00Z", "datacontenttype": "application/json",
+                 "data": {"orderId": "%s", "customerId": "%s", "totalCents": 2400}}
+                """.formatted(eventId, ORDER_PLACED, orderId, orderId, UUID.randomUUID());
+    }
+}

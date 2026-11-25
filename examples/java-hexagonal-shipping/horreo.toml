@@ -20,3 +20,7 @@ naming = "ports-and-adapters"
 [addons.persistence]
 database = "postgresql"
 migrations = "flyway"
+
+[addons.messaging-consumer]
+broker = "rabbitmq"
+idempotency = "inbox"

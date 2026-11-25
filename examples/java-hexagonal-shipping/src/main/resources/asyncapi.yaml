@@ -1,0 +1,55 @@
+asyncapi: 3.1.0
+info:
+  title: shipping-service events
+  version: 1.0.0
+  description: Events shipping-service consumes, in a CloudEvents 1.0 envelope (structured mode).
+defaultContentType: application/cloudevents+json
+channels:
+  orderEvents:
+    address: orders.events
+    description: >-
+      RabbitMQ topic exchange of orders-service, routed by event type. This service reads it through the queue
+      shipping.order-events, bound with io.github.corobo.shop.orders.#. Messages that cannot be processed after
+      the retries go to the queue shipping.order-events.dlq.
+    messages:
+      orderPlacedV1:
+        $ref: '#/components/messages/orderPlacedV1'
+operations:
+  receiveOrderEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/orderEvents'
+    messages:
+      - $ref: '#/channels/orderEvents/messages/orderPlacedV1'
+components:
+  messages:
+    orderPlacedV1:
+      name: io.github.corobo.shop.orders.order-placed.v1
+      title: Order placed (v1)
+      summary: Starts the preparation of the order's shipment.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/orderPlacedV1'
+  schemas:
+    envelope:
+      type: object
+      required: [specversion, id, source, type, subject, time, data]
+      properties:
+        specversion: { type: string, const: '1.0' }
+        id: { type: string }
+        source: { type: string }
+        type: { type: string }
+        subject: { type: string }
+        time: { type: string, format: date-time }
+        datacontenttype: { type: string, const: application/json }
+        data: { type: object }
+    orderPlacedV1:
+      type: object
+      description: Only the fields this service reads; others are ignored.
+      required: [orderId]
+      properties:
+        orderId: { type: string, format: uuid }

@@ -19,6 +19,8 @@ class ArchitectureTest {
     private static final String USE_CASES = "io.github.corobo.shop.shipping.application.usecase..";
     private static final String ADAPTERS_IN = "io.github.corobo.shop.shipping.infrastructure.adapter.in..";
     private static final String ADAPTERS_OUT = "io.github.corobo.shop.shipping.infrastructure.adapter.out..";
+    private static final String MESSAGING_IN = "io.github.corobo.shop.shipping.infrastructure.adapter.in.messaging..";
+    private static final String MESSAGING_OUT = "io.github.corobo.shop.shipping.infrastructure.adapter.out.messaging..";
     private static final String PERSISTENCE_ADAPTER = "io.github.corobo.shop.shipping.infrastructure.adapter.out.persistence..";
     private static final String CONFIG = "io.github.corobo.shop.shipping.infrastructure.config..";
     private static final String COMMAND_SIDE_IN = "io.github.corobo.shop.shipping.application.port.in.command..";
@@ -78,5 +80,19 @@ class ArchitectureTest {
     static final ArchRule jpa_is_only_used_by_the_persistence_adapter =
             noClasses().that().resideOutsideOfPackages(PERSISTENCE_ADAPTER, CONFIG)
                     .should().dependOnClassesThat().resideInAnyPackage("jakarta.persistence..", "org.springframework.data..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule broker_apis_are_only_used_by_the_messaging_adapters =
+            noClasses().that().resideOutsideOfPackages(MESSAGING_IN, MESSAGING_OUT, CONFIG)
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            "org.springframework.kafka..", "org.apache.kafka..",
+                            "org.springframework.amqp..", "com.rabbitmq..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule the_inbox_is_only_used_by_the_inbound_messaging_adapter =
+            noClasses().that().resideOutsideOfPackages(MESSAGING_IN, CONFIG)
+                    .should().dependOnClassesThat().resideInAPackage(MESSAGING_IN)
                     .allowEmptyShould(true);
 }
