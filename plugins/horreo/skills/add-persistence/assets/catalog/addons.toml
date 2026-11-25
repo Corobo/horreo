@@ -46,7 +46,7 @@ default = "flyway"
 
 [addons.rest-api]
 description = "Contract-first OpenAPI, generated interfaces and RFC 9457 errors."
-status = "planned"
+status = "stable"
 requires = []
 conflicts = []
 supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
