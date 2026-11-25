@@ -15,6 +15,8 @@ The reasoning is in horreo's ADRs 0006 (outbox, inbox, at-least-once) and
 |---|---|
 | `layered` | `<base package>.messaging` |
 | `hexagonal` | `<adapters>.messaging`, where `<adapters>` is the parent of the inbound and outbound adapter packages in [layouts.md](layouts.md): `infrastructure.adapter` for `ports-and-adapters`, `adapter` for `clean`, `infrastructure` for `onion` |
+| `vertical-slice` | `<base package>.shared.messaging` |
+| `modular-monolith` | `<base package>.shared.messaging`, one for all modules |
 
 In `hexagonal` this package is neither an inbound nor an outbound
 adapter, so both kinds may use it without breaking the rule that keeps

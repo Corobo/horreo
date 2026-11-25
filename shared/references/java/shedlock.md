@@ -53,7 +53,8 @@ create table shedlock (
 ## Configuration
 
 One class in the configuration package (`config` in `layered`, the
-configuration package of the naming variant in `hexagonal`):
+configuration package of the naming variant in `hexagonal`,
+`shared.config` in `vertical-slice` and in `modular-monolith`):
 
 ```java
 package <configuration package>;
