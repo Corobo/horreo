@@ -17,3 +17,7 @@ outbox:
     fixed-delay: PT1S
     batch-size: 100
   retention: P7D
+
+jobs:
+  expire-pending-orders:
+    fixed-delay: PT1M

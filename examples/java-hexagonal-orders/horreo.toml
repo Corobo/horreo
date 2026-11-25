@@ -27,3 +27,6 @@ style = "contract-first"
 [addons.messaging-publisher]
 broker = "kafka"
 outbox = true
+
+[addons.scheduled-jobs]
+lock = "shedlock"

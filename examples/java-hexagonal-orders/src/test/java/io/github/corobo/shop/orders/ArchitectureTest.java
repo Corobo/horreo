@@ -21,6 +21,7 @@ class ArchitectureTest {
     private static final String ADAPTERS_OUT = "io.github.corobo.shop.orders.infrastructure.adapter.out..";
     private static final String MESSAGING_IN = "io.github.corobo.shop.orders.infrastructure.adapter.in.messaging..";
     private static final String MESSAGING_OUT = "io.github.corobo.shop.orders.infrastructure.adapter.out.messaging..";
+    private static final String SCHEDULING_ADAPTER = "io.github.corobo.shop.orders.infrastructure.adapter.in.scheduling..";
     private static final String REST_ADAPTER = "io.github.corobo.shop.orders.infrastructure.adapter.in.rest..";
     private static final String PERSISTENCE_ADAPTER = "io.github.corobo.shop.orders.infrastructure.adapter.out.persistence..";
     private static final String CONFIG = "io.github.corobo.shop.orders.infrastructure.config..";
@@ -107,5 +108,12 @@ class ArchitectureTest {
     static final ArchRule the_outbox_is_only_used_by_the_outbound_messaging_adapter =
             noClasses().that().resideOutsideOfPackage(MESSAGING_OUT)
                     .should().dependOnClassesThat().resideInAPackage(MESSAGING_OUT)
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule scheduling_is_only_used_by_jobs =
+            noClasses().that().resideOutsideOfPackages(SCHEDULING_ADAPTER, MESSAGING_OUT, CONFIG)
+                    .should().dependOnClassesThat().resideInAnyPackage(
+                            "org.springframework.scheduling..", "net.javacrumbs.shedlock..")
                     .allowEmptyShould(true);
 }
