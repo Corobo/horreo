@@ -1,0 +1,54 @@
+package io.github.corobo.shop.orders.infrastructure.config;
+
+import io.github.corobo.shop.orders.application.port.in.command.CancelOrderUseCase;
+import io.github.corobo.shop.orders.application.port.in.command.ExpirePendingOrdersUseCase;
+import io.github.corobo.shop.orders.application.port.in.command.PlaceOrderUseCase;
+import io.github.corobo.shop.orders.application.port.in.query.GetOrderQuery;
+import io.github.corobo.shop.orders.application.port.out.OrderRepository;
+import io.github.corobo.shop.orders.application.port.out.query.OrderViews;
+import io.github.corobo.shop.orders.application.usecase.command.CancelOrderService;
+import io.github.corobo.shop.orders.application.usecase.command.ExpirePendingOrdersService;
+import io.github.corobo.shop.orders.application.usecase.command.PlaceOrderService;
+import io.github.corobo.shop.orders.application.usecase.query.GetOrderService;
+import java.time.Clock;
+import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.transaction.PlatformTransactionManager;
+
+/**
+ * Registers the use cases as beans, typed as their inbound ports, with their transaction boundaries.
+ */
+@Configuration(proxyBeanMethods = false)
+class UseCaseConfiguration {
+
+    @Bean
+    Clock clock() {
+        return Clock.systemUTC();
+    }
+
+    @Bean
+    PlaceOrderUseCase placeOrderUseCase(OrderRepository orders, Clock clock, PlatformTransactionManager transactions) {
+        return UseCaseTransactions.readWrite(PlaceOrderUseCase.class, new PlaceOrderService(orders, clock), transactions);
+    }
+
+    @Bean
+    CancelOrderUseCase cancelOrderUseCase(OrderRepository orders, Clock clock,
+            PlatformTransactionManager transactions) {
+        return UseCaseTransactions.readWrite(CancelOrderUseCase.class, new CancelOrderService(orders, clock),
+                transactions);
+    }
+
+    @Bean
+    ExpirePendingOrdersUseCase expirePendingOrdersUseCase(OrderRepository orders, Clock clock,
+            @Value("${orders.payment-window:PT30M}") Duration paymentWindow, PlatformTransactionManager transactions) {
+        return UseCaseTransactions.readWrite(ExpirePendingOrdersUseCase.class,
+                new ExpirePendingOrdersService(orders, clock, paymentWindow), transactions);
+    }
+
+    @Bean
+    GetOrderQuery getOrderQuery(OrderViews views, PlatformTransactionManager transactions) {
+        return UseCaseTransactions.readOnly(GetOrderQuery.class, new GetOrderService(views), transactions);
+    }
+}

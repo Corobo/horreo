@@ -19,6 +19,8 @@ class ArchitectureTest {
     private static final String USE_CASES = "io.github.corobo.shop.orders.application.usecase..";
     private static final String ADAPTERS_IN = "io.github.corobo.shop.orders.infrastructure.adapter.in..";
     private static final String ADAPTERS_OUT = "io.github.corobo.shop.orders.infrastructure.adapter.out..";
+    private static final String PERSISTENCE_ADAPTER = "io.github.corobo.shop.orders.infrastructure.adapter.out.persistence..";
+    private static final String CONFIG = "io.github.corobo.shop.orders.infrastructure.config..";
     private static final String COMMAND_SIDE_IN = "io.github.corobo.shop.orders.application.port.in.command..";
     private static final String QUERY_SIDE_IN = "io.github.corobo.shop.orders.application.port.in.query..";
     private static final String COMMAND_HANDLERS = "io.github.corobo.shop.orders.application.usecase.command..";
@@ -70,5 +72,11 @@ class ArchitectureTest {
     static final ArchRule query_ports_expose_only_views_and_jdk_types =
             classes().that().resideInAPackage(QUERY_SIDE_IN)
                     .should().onlyDependOnClassesThat().resideInAnyPackage(QUERY_SIDE_IN, "java..")
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule jpa_is_only_used_by_the_persistence_adapter =
+            noClasses().that().resideOutsideOfPackages(PERSISTENCE_ADAPTER, CONFIG)
+                    .should().dependOnClassesThat().resideInAnyPackage("jakarta.persistence..", "org.springframework.data..")
                     .allowEmptyShould(true);
 }

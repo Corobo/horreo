@@ -1,3 +1,10 @@
 spring:
   application:
     name: orders-service
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+orders:
+  payment-window: PT30M
