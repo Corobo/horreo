@@ -329,7 +329,17 @@ For each aggregate, in `<outbound adapters>.persistence`:
    ```
 
    It works through the port interface and compares the restored
-   aggregate with the saved one.
+   aggregate with the saved one, for example with AssertJ's
+   `usingRecursiveComparison()`, ignoring the field that holds pending
+   domain events if the aggregate has one. Truncate instants to
+   microseconds in the test data: that is PostgreSQL's precision.
+
+**Read ports.** With the `cqrs` add-on, the outbound ports package has a
+`query` sub-package of read ports that return views. Implement each one
+in the same `persistence` package, in its own adapter (for example
+`OrderViewsAdapter implements OrderViews`), reading the entities or a
+query result and mapping them straight to the view, without building the
+aggregate. Cover it in the same integration test.
 
 ### Transactions in `hexagonal`
 
@@ -396,7 +406,17 @@ class UseCaseConfiguration {
 }
 ```
 
-Commands use `readWrite`; queries use `readOnly`. If use cases are
+Commands use `readWrite`; queries use `readOnly` (with the `cqrs`
+add-on, everything under the command and query sub-packages
+respectively).
+
+Constructor arguments of a use case that are not ports are provided by
+the same class: a `java.time.Clock` bean (`Clock.systemUTC()`) if a use
+case takes one, and settings such as a `Duration` bound with
+`@Value("${<project prefix>.<setting>:<default>}")`, with the default
+also written in `application.yaml`.
+
+If use cases are
 already registered some other way (for example with `@Service` in the
 application ring, which breaks the base's rules), stop and tell the user
 instead of mixing both styles.

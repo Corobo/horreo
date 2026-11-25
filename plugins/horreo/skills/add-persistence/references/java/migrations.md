@@ -19,6 +19,8 @@ schema: `spring.jpa.hibernate.ddl-auto` is `validate`.
 ## Content
 
 - Plain SQL for PostgreSQL. Lowercase identifiers, singular table names.
+  Avoid SQL reserved words as names (`order`, `user`, `group`): prefix
+  them instead, for example `customer_order`.
 - Ids are `uuid`. Instants are `timestamp with time zone`.
 - Every constraint that the domain enforces and the database can express
   (`not null`, `check`, `unique`) is declared too.
