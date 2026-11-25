@@ -24,3 +24,5 @@ migrations = "flyway"
 [addons.messaging-consumer]
 broker = "rabbitmq"
 idempotency = "inbox"
+
+[addons.projections]

@@ -3,6 +3,7 @@ package io.github.corobo.shop.shipping;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import io.github.corobo.shop.shipping.application.port.in.query.FindOrderSummaryQuery;
 import io.github.corobo.shop.shipping.infrastructure.adapter.messaging.Destinations;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -24,12 +25,16 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 class OrderEventsConsumingIntegrationTest {
 
     private static final String ORDER_PLACED = "io.github.corobo.shop.orders.order-placed.v1";
+    private static final String ORDER_CANCELLED = "io.github.corobo.shop.orders.order-cancelled.v1";
 
     @Autowired
     RabbitTemplate rabbit;
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    FindOrderSummaryQuery orderSummaries;
 
     @Test
     void preparesOneShipmentPerOrderEvenWhenTheEventIsDeliveredTwice() {
@@ -44,6 +49,23 @@ class OrderEventsConsumingIntegrationTest {
         assertThat(shipmentsOf(orderId)).isEqualTo(1);
         assertThat(jdbc.sql("select count(*) from inbox_event where event_id = :id").param("id", eventId)
                 .query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void keepsTheOrderSummaryCancelledWhenTheCancellationArrivesFirst() {
+        var orderId = UUID.randomUUID();
+        send(ORDER_CANCELLED, """
+                {"specversion": "1.0", "id": "%s", "source": "/orders-service", "type": "%s",
+                 "subject": "%s", "time": "2026-11-25T10:05:00Z", "datacontenttype": "application/json",
+                 "data": {"orderId": "%s", "reason": "CUSTOMER_REQUEST", "cancelledAt": "2026-11-25T10:05:00Z"}}
+                """.formatted(UUID.randomUUID(), ORDER_CANCELLED, orderId, orderId));
+        send(ORDER_PLACED, orderPlaced(UUID.randomUUID().toString(), orderId));
+
+        await().atMost(Duration.ofSeconds(30)).until(() -> shipmentsOf(orderId) == 1);
+        assertThat(orderSummaries.find(orderId)).get().satisfies(summary -> {
+            assertThat(summary.status()).isEqualTo("CANCELLED");
+            assertThat(summary.totalCents()).isEqualTo(2400L);
+        });
     }
 
     @Test

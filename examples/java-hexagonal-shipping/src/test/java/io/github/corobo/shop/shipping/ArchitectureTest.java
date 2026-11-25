@@ -26,6 +26,8 @@ class ArchitectureTest {
     private static final String COMMAND_SIDE_IN = "io.github.corobo.shop.shipping.application.port.in.command..";
     private static final String QUERY_SIDE_IN = "io.github.corobo.shop.shipping.application.port.in.query..";
     private static final String COMMAND_HANDLERS = "io.github.corobo.shop.shipping.application.usecase.command..";
+    private static final String PROJECTION_SIDE_IN = "io.github.corobo.shop.shipping.application.port.in.projection..";
+    private static final String PROJECTION_HANDLERS = "io.github.corobo.shop.shipping.application.usecase.projection..";
     private static final String QUERY_HANDLERS = "io.github.corobo.shop.shipping.application.usecase.query..";
 
     @ArchTest
@@ -94,5 +96,23 @@ class ArchitectureTest {
     static final ArchRule the_inbox_is_only_used_by_the_inbound_messaging_adapter =
             noClasses().that().resideOutsideOfPackages(MESSAGING_IN, CONFIG)
                     .should().dependOnClassesThat().resideInAPackage(MESSAGING_IN)
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule projections_do_not_depend_on_the_command_side =
+            noClasses().that().resideInAPackage(PROJECTION_HANDLERS)
+                    .should().dependOnClassesThat().resideInAnyPackage(COMMAND_SIDE_IN, COMMAND_HANDLERS)
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule the_command_side_does_not_depend_on_projections =
+            noClasses().that().resideInAnyPackage(COMMAND_SIDE_IN, COMMAND_HANDLERS)
+                    .should().dependOnClassesThat().resideInAnyPackage(PROJECTION_SIDE_IN, PROJECTION_HANDLERS)
+                    .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule projection_ports_use_only_jdk_types =
+            classes().that().resideInAPackage(PROJECTION_SIDE_IN)
+                    .should().onlyDependOnClassesThat().resideInAnyPackage(PROJECTION_SIDE_IN, "java..")
                     .allowEmptyShould(true);
 }

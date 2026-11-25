@@ -14,6 +14,8 @@ channels:
     messages:
       orderPlacedV1:
         $ref: '#/components/messages/orderPlacedV1'
+      orderCancelledV1:
+        $ref: '#/components/messages/orderCancelledV1'
 operations:
   receiveOrderEvents:
     action: receive
@@ -21,12 +23,13 @@ operations:
       $ref: '#/channels/orderEvents'
     messages:
       - $ref: '#/channels/orderEvents/messages/orderPlacedV1'
+      - $ref: '#/channels/orderEvents/messages/orderCancelledV1'
 components:
   messages:
     orderPlacedV1:
       name: io.github.corobo.shop.orders.order-placed.v1
       title: Order placed (v1)
-      summary: Starts the preparation of the order's shipment.
+      summary: Starts the preparation of the order's shipment and feeds the order summary read model.
       payload:
         allOf:
           - $ref: '#/components/schemas/envelope'
@@ -34,6 +37,17 @@ components:
             properties:
               data:
                 $ref: '#/components/schemas/orderPlacedV1'
+    orderCancelledV1:
+      name: io.github.corobo.shop.orders.order-cancelled.v1
+      title: Order cancelled (v1)
+      summary: Marks the order as cancelled in the order summary read model.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/orderCancelledV1'
   schemas:
     envelope:
       type: object
@@ -48,6 +62,14 @@ components:
         datacontenttype: { type: string, const: application/json }
         data: { type: object }
     orderPlacedV1:
+      type: object
+      description: Only the fields this service reads; others are ignored.
+      required: [orderId, customerId, totalCents]
+      properties:
+        orderId: { type: string, format: uuid }
+        customerId: { type: string, format: uuid }
+        totalCents: { type: integer, format: int64 }
+    orderCancelledV1:
       type: object
       description: Only the fields this service reads; others are ignored.
       required: [orderId]
