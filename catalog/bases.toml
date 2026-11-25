@@ -17,12 +17,12 @@ versions = [25]
 
 [bases.layered]
 description = "Controller, service and repository layers over a shared model."
-status = "planned"
+status = "stable"
 languages = ["java"]
 
 [bases.hexagonal]
 description = "Domain and application isolated from infrastructure behind ports."
-status = "planned"
+status = "stable"
 languages = ["java"]
 # Naming variants change package names only; the dependency rule is the same.
 namings = ["ports-and-adapters", "clean", "onion"]
