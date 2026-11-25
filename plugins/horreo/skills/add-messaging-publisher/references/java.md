@@ -1,0 +1,643 @@
+# Messaging publisher for Java projects
+
+A transactional outbox written with `JdbcClient` in the business
+transaction, a relay scheduled with ShedLock, and a sender for Spring
+Kafka or Spring AMQP. Read first, from this skill's references:
+
+- [java/messaging.md](java/messaging.md): the envelope, names, broker
+  bindings, the AsyncAPI document and the test containers.
+- [java/shedlock.md](java/shedlock.md): the lock used by the relay.
+- [java/migrations.md](java/migrations.md) and
+  [java/versions.md](java/versions.md).
+
+`<base package>` is `project.base-package` and `<base package path>` the
+same with `/` instead of `.`. The packages named below (`<outbox
+package>`, `<envelope package>`) are given per base in sections 6 and 7.
+
+## Before you start
+
+Run the build and make sure it passes:
+
+```bash
+./mvnw -B verify
+```
+
+## 1. Dependencies
+
+For Kafka:
+
+```xml
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-kafka</artifactId>
+</dependency>
+```
+
+For RabbitMQ:
+
+```xml
+<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-amqp</artifactId>
+</dependency>
+```
+
+For the tests, the broker's Testcontainers module from
+[java/messaging.md](java/messaging.md), and Awaitility (managed by Spring
+Boot):
+
+```xml
+<dependency>
+  <groupId>org.awaitility</groupId>
+  <artifactId>awaitility</artifactId>
+  <scope>test</scope>
+</dependency>
+```
+
+## 2. Lock and scheduling
+
+Follow [java/shedlock.md](java/shedlock.md). It is skipped if ShedLock is
+already set up, for example by `scheduled-jobs`.
+
+## 3. Outbox table
+
+A new migration, numbered as [java/migrations.md](java/migrations.md)
+says, for example `V2__create_outbox_event.sql`:
+
+```sql
+create table outbox_event (
+    id           uuid                     primary key,
+    type         varchar(255)             not null,
+    subject      varchar(255)             not null,
+    destination  varchar(255)             not null,
+    payload      text                     not null,
+    created_at   timestamp with time zone not null,
+    published_at timestamp with time zone
+);
+
+create index outbox_event_unpublished_idx on outbox_event (created_at, id) where published_at is null;
+```
+
+`id` is the envelope's id and `payload` the whole envelope as JSON.
+
+## 4. Configuration
+
+Add to `application.yaml`:
+
+```yaml
+outbox:
+  relay:
+    fixed-delay: PT1S
+    batch-size: 100
+  retention: P7D
+```
+
+For Kafka, also:
+
+```yaml
+spring:
+  kafka:
+    producer:
+      acks: all
+```
+
+For RabbitMQ, also:
+
+```yaml
+spring:
+  rabbitmq:
+    publisher-confirm-type: simple
+```
+
+Connection settings (`spring.kafka.bootstrap-servers`,
+`spring.rabbitmq.host`…) are not written here: tests get them from the
+container and each environment sets its own.
+
+## 5. The outbox, the relay and the sender
+
+All in `<outbox package>`. The envelope comes from
+[java/messaging.md](java/messaging.md) and lives in `<envelope package>`;
+create it there if it does not exist.
+
+**`Destinations`**, in `<envelope package>`: the names of the topics or
+exchanges this service publishes to, as constants.
+
+```java
+package <envelope package>;
+
+/**
+ * Topics and exchanges of this service, as named in the AsyncAPI document.
+ */
+public final class Destinations {
+
+    /** Kafka topic of order events. */
+    public static final String ORDER_EVENTS = "orders.order-events";
+
+    private Destinations() {
+    }
+}
+```
+
+**`OutboxMessage`**, what the relay sends:
+
+```java
+package <outbox package>;
+
+import java.util.UUID;
+
+/**
+ * One row of the outbox: an envelope waiting to be sent to its destination.
+ */
+record OutboxMessage(UUID id, String type, String subject, String destination, String payload) {
+}
+```
+
+**`Outbox`**, which appends envelopes in the caller's transaction:
+
+```java
+package <outbox package>;
+
+import <envelope package>.EventEnvelope;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Appends events to the outbox table. It must join the transaction that changes the state, so the event is stored
+ * if and only if the change is committed.
+ */
+@Component
+public class Outbox {
+
+    private final JdbcClient jdbc;
+    private final JsonMapper json;
+
+    Outbox(JdbcClient jdbc, JsonMapper json) {
+        this.jdbc = jdbc;
+        this.json = json;
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void append(String destination, EventEnvelope envelope) {
+        jdbc.sql("""
+                insert into outbox_event (id, type, subject, destination, payload, created_at)
+                values (:id, :type, :subject, :destination, :payload, :createdAt)
+                """)
+                .param("id", UUID.fromString(envelope.id()))
+                .param("type", envelope.type())
+                .param("subject", envelope.subject())
+                .param("destination", destination)
+                .param("payload", json.writeValueAsString(envelope))
+                .param("createdAt", Timestamp.from(Instant.now()))
+                .update();
+    }
+}
+```
+
+`Propagation.MANDATORY` makes a call outside a transaction fail loudly
+instead of storing an event for a change that may be rolled back.
+
+**`MessageSender`**, the port of the relay to the broker:
+
+```java
+package <outbox package>;
+
+/**
+ * Sends one outbox message to the broker and returns only once the broker has acknowledged it.
+ */
+interface MessageSender {
+
+    void send(OutboxMessage message) throws Exception;
+}
+```
+
+**`OutboxRelay`**, which sends pending rows in order and purges old ones:
+
+```java
+package <outbox package>;
+
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+/**
+ * Sends pending outbox rows to the broker, oldest first, and deletes the ones published long ago. It stops at the
+ * first failure so that events of one aggregate are never sent out of order; the next run retries.
+ */
+@Component
+class OutboxRelay {
+
+    private static final Logger log = LoggerFactory.getLogger(OutboxRelay.class);
+
+    private final JdbcClient jdbc;
+    private final MessageSender sender;
+    private final int batchSize;
+    private final Duration retention;
+
+    OutboxRelay(JdbcClient jdbc, MessageSender sender, @Value("${outbox.relay.batch-size:100}") int batchSize,
+            @Value("${outbox.retention:P7D}") Duration retention) {
+        this.jdbc = jdbc;
+        this.sender = sender;
+        this.batchSize = batchSize;
+        this.retention = retention;
+    }
+
+    @Scheduled(fixedDelayString = "${outbox.relay.fixed-delay:PT1S}")
+    @SchedulerLock(name = "outbox-relay", lockAtMostFor = "PT1M")
+    void relay() {
+        var pending = jdbc.sql("""
+                select id, type, subject, destination, payload from outbox_event
+                where published_at is null order by created_at, id limit :limit
+                """)
+                .param("limit", batchSize)
+                .query(OutboxMessage.class)
+                .list();
+        for (var message : pending) {
+            try {
+                sender.send(message);
+            } catch (Exception exception) {
+                if (exception instanceof InterruptedException) {
+                    Thread.currentThread().interrupt();
+                }
+                log.warn("Could not publish outbox event {}; it will be retried", message.id(), exception);
+                return;
+            }
+            jdbc.sql("update outbox_event set published_at = :now where id = :id")
+                    .param("now", Timestamp.from(Instant.now()))
+                    .param("id", message.id())
+                    .update();
+        }
+    }
+
+    @Scheduled(fixedDelayString = "${outbox.purge.fixed-delay:PT1H}")
+    @SchedulerLock(name = "outbox-purge", lockAtMostFor = "PT10M")
+    void purge() {
+        jdbc.sql("delete from outbox_event where published_at < :limit")
+                .param("limit", Timestamp.from(Instant.now().minus(retention)))
+                .update();
+    }
+}
+```
+
+The relay runs outside any transaction: each `update` commits on its own,
+so a row is marked as published only after the broker acknowledged it. If
+the process stops in between, the row is sent again: that is the
+at-least-once guarantee, and why consumers keep an inbox.
+
+### Kafka sender
+
+```java
+package <outbox package>;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+import <envelope package>.EventEnvelope;
+import java.util.concurrent.TimeUnit;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Component;
+
+/**
+ * Sends outbox messages to Kafka, keyed by subject so that events of one aggregate stay in order.
+ */
+@Component
+class KafkaMessageSender implements MessageSender {
+
+    private final KafkaTemplate<String, String> kafka;
+
+    KafkaMessageSender(KafkaTemplate<String, String> kafka) {
+        this.kafka = kafka;
+    }
+
+    @Override
+    public void send(OutboxMessage message) throws Exception {
+        var record = new ProducerRecord<>(message.destination(), message.subject(), message.payload());
+        record.headers().add("content-type", EventEnvelope.MEDIA_TYPE.getBytes(UTF_8));
+        kafka.send(record).get(10, TimeUnit.SECONDS);
+    }
+}
+```
+
+The topic is declared in the configuration package, in a class named
+`MessagingConfiguration` (create it, or add to it):
+
+```java
+@Bean
+NewTopic orderEventsTopic() {
+    return TopicBuilder.name(Destinations.ORDER_EVENTS).partitions(3).build();
+}
+```
+
+`NewTopic` is `org.apache.kafka.clients.admin.NewTopic` and
+`TopicBuilder` is `org.springframework.kafka.config.TopicBuilder`. Spring
+Boot creates the topic at startup if it does not exist. In production
+topics are often created by the platform instead; then this bean is
+harmless.
+
+### RabbitMQ sender
+
+```java
+package <outbox package>;
+
+import <envelope package>.EventEnvelope;
+import java.nio.charset.StandardCharsets;
+import org.springframework.amqp.core.MessageBuilder;
+import org.springframework.amqp.core.MessageDeliveryMode;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.stereotype.Component;
+
+/**
+ * Sends outbox messages to a topic exchange, routed by event type, and waits for the broker's confirmation.
+ */
+@Component
+class RabbitMessageSender implements MessageSender {
+
+    private final RabbitTemplate rabbit;
+
+    RabbitMessageSender(RabbitTemplate rabbit) {
+        this.rabbit = rabbit;
+    }
+
+    @Override
+    public void send(OutboxMessage message) {
+        var amqpMessage = MessageBuilder.withBody(message.payload().getBytes(StandardCharsets.UTF_8))
+                .setContentType(EventEnvelope.MEDIA_TYPE)
+                .setMessageId(message.id().toString())
+                .setDeliveryMode(MessageDeliveryMode.PERSISTENT)
+                .build();
+        rabbit.invoke(operations -> {
+            operations.send(message.destination(), message.type(), amqpMessage);
+            operations.waitForConfirmsOrDie(10_000);
+            return null;
+        });
+    }
+}
+```
+
+The exchange is declared in `MessagingConfiguration`:
+
+```java
+@Bean
+TopicExchange orderEventsExchange() {
+    return new TopicExchange(Destinations.ORDER_EVENTS, true, false);
+}
+```
+
+`TopicExchange` is `org.springframework.amqp.core.TopicExchange`; Spring
+Boot declares it on the broker when the application connects.
+
+## 6. Base `hexagonal`
+
+Package names depend on the manifest's `naming`; use the table in
+[java/layouts.md](java/layouts.md).
+
+| Piece | Package |
+|---|---|
+| `<envelope package>` | `<adapters>.messaging` (see [java/messaging.md](java/messaging.md)) |
+| `<outbox package>` | `<outbound adapters>.messaging` |
+| Event publisher adapter | `<outbound adapters>.messaging` |
+| Payload records | `<outbound adapters>.messaging` |
+| `MessagingConfiguration` | the configuration package |
+
+**Outbound port.** The application hands events over through a port in
+the outbound ports package, in domain types, one per aggregate:
+
+```java
+public interface OrderEventPublisher {
+
+    void publish(List<OrderEvent> events);
+}
+```
+
+If the aggregate records its events (a `pullEvents()` method or similar),
+each command handler that changes it calls the port right after saving:
+
+```java
+orders.save(order);
+events.publish(order.pullEvents());
+```
+
+Add the port to the constructors of those handlers, to their bean methods
+in the configuration package, and to their tests with an in-memory fake
+that records what was published. Show these changes as one diff. If the
+aggregate does not record events, agree with the user where each event is
+created, and create it in the domain.
+
+**Adapter.** It maps each domain event to its payload record, wraps it in
+an envelope and appends it to the outbox. It runs inside the use case's
+transaction, which the configuration package already gives every
+command handler.
+
+```java
+@Component
+class OrderEventsOutboxAdapter implements OrderEventPublisher {
+
+    private static final String SOURCE = "/orders-service";
+    private static final String TYPE_PREFIX = "io.github.corobo.shop.orders.";
+
+    private final Outbox outbox;
+    private final JsonMapper json;
+
+    OrderEventsOutboxAdapter(Outbox outbox, JsonMapper json) {
+        this.outbox = outbox;
+        this.json = json;
+    }
+
+    @Override
+    public void publish(List<OrderEvent> events) {
+        for (var event : events) {
+            var envelope = switch (event) {
+                case OrderPlaced placed -> envelope("order-placed.v1", placed, OrderPlacedV1.from(placed));
+                case OrderCancelled cancelled -> envelope("order-cancelled.v1", cancelled, OrderCancelledV1.from(cancelled));
+            };
+            outbox.append(Destinations.ORDER_EVENTS, envelope);
+        }
+    }
+
+    private EventEnvelope envelope(String type, OrderEvent event, Object payload) {
+        return EventEnvelope.of(SOURCE, TYPE_PREFIX + type, event.orderId().value().toString(), event.occurredAt(),
+                json.valueToTree(payload));
+    }
+}
+```
+
+A `switch` over a sealed event type fails to compile when a new event is
+added and not mapped. Each payload record has a static `from` method that
+copies the fields consumers need.
+
+### Architecture rules for `hexagonal`
+
+Append to `ArchitectureTest`. Add constants for the messaging packages if
+they are missing:
+
+```java
+private static final String MESSAGING_IN = "<inbound adapters>.messaging..";
+private static final String MESSAGING_OUT = "<outbound adapters>.messaging..";
+```
+
+If a rule named `broker_apis_are_only_used_by_the_messaging_adapters`
+already exists (the consumer adds the same rule), leave it. Otherwise
+append:
+
+```java
+@ArchTest
+static final ArchRule broker_apis_are_only_used_by_the_messaging_adapters =
+        noClasses().that().resideOutsideOfPackages(MESSAGING_IN, MESSAGING_OUT, CONFIG)
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "org.springframework.kafka..", "org.apache.kafka..",
+                        "org.springframework.amqp..", "com.rabbitmq..")
+                .allowEmptyShould(true);
+
+@ArchTest
+static final ArchRule the_outbox_is_only_used_by_the_outbound_messaging_adapter =
+        noClasses().that().resideOutsideOfPackage(MESSAGING_OUT)
+                .should().dependOnClassesThat().resideInAPackage(MESSAGING_OUT)
+                .allowEmptyShould(true);
+```
+
+The second rule allows the configuration package nothing either: it
+needs only the `Destinations` constants, which live in the envelope
+package.
+
+## 7. Base `layered`
+
+| Piece | Package |
+|---|---|
+| `<envelope package>` | `<base package>.messaging` |
+| `<outbox package>` | `<base package>.messaging.outbox` |
+| Event publishers and payload records | `<base package>.messaging.outbox` |
+| `MessagingConfiguration` | `<base package>.config` |
+
+Services publish by calling an event publisher component, one per model
+class, from inside their `@Transactional` methods:
+
+```java
+@Component
+public class ProductEvents {
+
+    private final Outbox outbox;
+    private final JsonMapper json;
+    …
+
+    public void priceChanged(Product product, Instant now) {
+        outbox.append(Destinations.PRODUCT_EVENTS, EventEnvelope.of(SOURCE, TYPE_PREFIX + "price-changed.v1",
+                product.getId().toString(), now, json.valueToTree(PriceChangedV1.from(product))));
+    }
+}
+```
+
+Add the publisher to the constructors of the services that must publish,
+and show the diff. In the tests of those services, mock it.
+
+### Architecture rules for `layered`
+
+Append to `ArchitectureTest`, with a constant
+`MESSAGING = "<base package>.messaging.."`:
+
+```java
+@ArchTest
+static final ArchRule broker_apis_are_only_used_by_messaging =
+        noClasses().that().resideOutsideOfPackages(MESSAGING, CONFIG)
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "org.springframework.kafka..", "org.apache.kafka..",
+                        "org.springframework.amqp..", "com.rabbitmq..")
+                .allowEmptyShould(true);
+```
+
+If the rule already exists, leave it.
+
+## 8. AsyncAPI document
+
+Write or extend `src/main/resources/asyncapi.yaml` as
+[java/messaging.md](java/messaging.md) describes: the channel for the
+destination, one message and one payload schema per event, and a `send`
+operation.
+
+## 9. Tests
+
+**Mapping.** The command handler tests use the in-memory fake of the
+publisher port and assert which domain events were handed over.
+
+**Integration**, in `src/test/java/<base package path>/`, through the
+whole path: change state through an inbound port or service, then read
+the message from the broker. Add the broker container to
+`TestcontainersConfiguration` first.
+
+For Kafka:
+
+```java
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class OrderEventsPublishingIntegrationTest {
+
+    @Autowired
+    PlaceOrderUseCase placeOrder;
+
+    @Autowired
+    ConsumerFactory<String, String> consumers;
+
+    @Autowired
+    JsonMapper json;
+
+    @Test
+    void publishesAnOrderPlacedEventThroughTheOutbox() {
+        try (var consumer = consumers.createConsumer("publishing-test", null)) {
+            consumer.subscribe(List.of(Destinations.ORDER_EVENTS));
+            var id = placeOrder.place(…);
+
+            var received = new ArrayList<ConsumerRecord<String, String>>();
+            await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+                consumer.poll(Duration.ofMillis(500)).forEach(received::add);
+                assertThat(received).anySatisfy(record -> {
+                    assertThat(record.key()).isEqualTo(id.value().toString());
+                    var envelope = json.readValue(record.value(), EventEnvelope.class);
+                    assertThat(envelope.type()).isEqualTo("io.github.corobo.shop.orders.order-placed.v1");
+                });
+            });
+        }
+    }
+}
+```
+
+and in `src/test/resources/application.yaml` (create it if needed):
+
+```yaml
+spring:
+  kafka:
+    consumer:
+      auto-offset-reset: earliest
+```
+
+`ConsumerFactory` is `org.springframework.kafka.core.ConsumerFactory` and
+`await` is `org.awaitility.Awaitility.await`.
+
+For RabbitMQ, declare in the test a queue bound to the exchange with `#`
+through an `AmqpAdmin`, change state, then read with
+`RabbitTemplate.receive(queue, timeout)` and assert the message's routing
+key and envelope.
+
+## 10. Build
+
+```bash
+./mvnw -B verify
+```
+
+Expected: the build passes with no warnings; the integration test starts
+PostgreSQL and the broker, and the event arrives in its envelope.
+
+## Without Python
+
+Only the manifest steps use Python; follow [manifest.md](manifest.md) to
+validate and record the add-on by hand.

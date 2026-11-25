@@ -1,0 +1,221 @@
+# Messaging in Java projects
+
+What every messaging add-on shares: the event envelope, how events are
+named and routed on each broker, the AsyncAPI document and the test
+containers. The publisher, the consumer and the projections each add their
+own pieces on top of this file.
+
+The reasoning is in horreo's ADRs 0006 (outbox, inbox, at-least-once) and
+0007 (CloudEvents envelope).
+
+## Where the shared pieces live
+
+| Base | Envelope package |
+|---|---|
+| `layered` | `<base package>.messaging` |
+| `hexagonal` | `<adapters>.messaging`, where `<adapters>` is the parent of the inbound and outbound adapter packages in [layouts.md](layouts.md): `infrastructure.adapter` for `ports-and-adapters`, `adapter` for `clean`, `infrastructure` for `onion` |
+
+In `hexagonal` this package is neither an inbound nor an outbound
+adapter, so both kinds may use it without breaking the rule that keeps
+them apart. It holds only what both sides share: the envelope and the
+destinations.
+
+## The envelope
+
+Create it once, in the envelope package, if it does not exist yet:
+
+```java
+package <envelope package>;
+
+import java.time.Instant;
+import java.util.Objects;
+import java.util.UUID;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * Envelope of every integration event, with the attributes of CloudEvents 1.0. It is the whole message body
+ * (structured mode) on every broker.
+ *
+ * @param specversion CloudEvents version, always {@value #SPEC_VERSION}
+ * @param id unique id of the event; consumers use it to detect duplicates
+ * @param source the producing service, as {@code /<service name>}
+ * @param type {@code <base package>.<event-name>.v<major>}
+ * @param subject id of the aggregate the event is about
+ * @param time when the change happened
+ * @param datacontenttype media type of {@code data}, always {@code application/json}
+ * @param data the versioned payload
+ */
+public record EventEnvelope(String specversion, String id, String source, String type, String subject, Instant time,
+        String datacontenttype, JsonNode data) {
+
+    public static final String SPEC_VERSION = "1.0";
+    public static final String MEDIA_TYPE = "application/cloudevents+json";
+
+    public EventEnvelope {
+        Objects.requireNonNull(specversion, "specversion");
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(source, "source");
+        Objects.requireNonNull(type, "type");
+        Objects.requireNonNull(subject, "subject");
+        Objects.requireNonNull(time, "time");
+        Objects.requireNonNull(data, "data");
+    }
+
+    public static EventEnvelope of(String source, String type, String subject, Instant time, JsonNode data) {
+        return new EventEnvelope(SPEC_VERSION, UUID.randomUUID().toString(), source, type, subject, time,
+                "application/json", data);
+    }
+}
+```
+
+JSON is read and written with the Jackson 3 `tools.jackson.databind.json.JsonMapper`
+bean that Spring Boot configures; inject it, never create a second one.
+Instants are written as ISO-8601 strings, as CloudEvents requires.
+
+## Names
+
+| What | Rule | Example |
+|---|---|---|
+| Event type | `<base package>.<event-name>.v<major>`, event name in kebab case and past tense | `io.github.corobo.shop.orders.order-placed.v1` |
+| Source | `/` + `project.name` | `/orders-service` |
+| Payload record | event name in camel case + `V<major>` | `OrderPlacedV1` |
+| Kafka topic | `<service short name>.<aggregate>-events` | `orders.order-events` |
+| RabbitMQ exchange | `<service short name>.events`, type `topic`, durable | `orders.events` |
+
+The service short name is `project.name` without a `-service` suffix.
+Topics and exchanges belong to the **publisher**: the consumer only
+subscribes to them.
+
+A payload is a record of JDK types (strings, numbers, `Instant`,
+`UUID`, lists and nested records). Adding an optional field is a
+compatible change; removing or renaming a field, or changing its meaning,
+is a new major version with a new type.
+
+## Broker bindings
+
+The body of every message is the envelope as JSON, on both brokers.
+
+**Kafka**
+
+- Record key: the envelope's `subject`, so events of one aggregate keep
+  their order in one partition.
+- Record value: the envelope JSON as a string.
+- Header `content-type`: `application/cloudevents+json`.
+- Key and value use `StringSerializer` and `StringDeserializer`, the
+  Spring Boot defaults.
+
+**RabbitMQ**
+
+- Exchange: the publisher's topic exchange.
+- Routing key: the envelope's `type`, so consumers can bind to the
+  events they want, for example `io.github.corobo.shop.orders.#`.
+- Message properties: content type `application/cloudevents+json`,
+  message id = the envelope's `id`, persistent delivery.
+
+## AsyncAPI document
+
+Each service describes the events it publishes and consumes in
+`src/main/resources/asyncapi.yaml`, using AsyncAPI 3.1.0. Create the file
+if it does not exist; otherwise add to it. One channel per topic or
+exchange, one message per event type, and one operation per direction
+(`send` for published events, `receive` for consumed ones):
+
+```yaml
+asyncapi: 3.1.0
+info:
+  title: orders-service events
+  version: 1.0.0
+  description: Integration events of orders-service, in a CloudEvents 1.0 envelope (structured mode).
+defaultContentType: application/cloudevents+json
+channels:
+  orderEvents:
+    address: orders.order-events
+    description: Kafka topic. Record key is the order id.
+    messages:
+      orderPlacedV1:
+        $ref: '#/components/messages/orderPlacedV1'
+operations:
+  publishOrderEvents:
+    action: send
+    channel:
+      $ref: '#/channels/orderEvents'
+    messages:
+      - $ref: '#/channels/orderEvents/messages/orderPlacedV1'
+components:
+  messages:
+    orderPlacedV1:
+      name: io.github.corobo.shop.orders.order-placed.v1
+      title: Order placed (v1)
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/orderPlacedV1'
+  schemas:
+    envelope:
+      type: object
+      required: [specversion, id, source, type, subject, time, data]
+      properties:
+        specversion: { type: string, const: '1.0' }
+        id: { type: string }
+        source: { type: string }
+        type: { type: string }
+        subject: { type: string }
+        time: { type: string, format: date-time }
+        datacontenttype: { type: string, const: application/json }
+        data: { type: object }
+    orderPlacedV1:
+      type: object
+      required: [orderId]
+      properties:
+        orderId: { type: string, format: uuid }
+```
+
+The document is the contract other teams read: keep each payload schema
+identical to its record. For RabbitMQ, the channel address is the
+exchange name and the description states the routing key.
+
+## Containers for the tests
+
+Add the broker container to the `TestcontainersConfiguration` class that
+`persistence` created, with the tag from [versions.md](versions.md).
+
+```xml
+<dependency>
+  <groupId>org.testcontainers</groupId>
+  <artifactId>testcontainers-kafka</artifactId>
+  <scope>test</scope>
+</dependency>
+```
+
+```java
+@Bean
+@ServiceConnection
+KafkaContainer kafka() {
+    return new KafkaContainer("apache/kafka:4.4.0");
+}
+```
+
+`KafkaContainer` is `org.testcontainers.kafka.KafkaContainer`.
+
+```xml
+<dependency>
+  <groupId>org.testcontainers</groupId>
+  <artifactId>testcontainers-rabbitmq</artifactId>
+  <scope>test</scope>
+</dependency>
+```
+
+```java
+@Bean
+@ServiceConnection
+RabbitMQContainer rabbit() {
+    return new RabbitMQContainer("rabbitmq:4.4.1-alpine");
+}
+```
+
+`RabbitMQContainer` is `org.testcontainers.rabbitmq.RabbitMQContainer`.
+
+If the class already declares the container, leave it.
