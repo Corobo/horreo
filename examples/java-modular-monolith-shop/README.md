@@ -36,8 +36,9 @@ What happens when an order is placed:
    `event_publication` table in that same transaction.
 3. After the commit, the payments module receives the event in a
    transaction of its own and requests the payment. The publication is
-   deleted when that succeeds, and delivered again after a restart if it
-   did not.
+   deleted when that succeeds; one that did not complete stays in the
+   table, and the application is configured to deliver it again when it
+   restarts.
 
 The domain and the application ring of a module never see another
 module: only adapters do. `ModularityTest` fails if a module uses
