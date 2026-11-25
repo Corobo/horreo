@@ -75,7 +75,7 @@ default = true
 
 [addons.messaging-consumer]
 description = "Inbound messaging adapter with inbox idempotency, retries and dead letters."
-status = "planned"
+status = "stable"
 requires = ["persistence"]
 conflicts = []
 supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
