@@ -626,7 +626,10 @@ that name replaces the main one in the tests instead of adding to it.
 For RabbitMQ, declare in the test a queue bound to the exchange with `#`
 through an `AmqpAdmin`, change state, then read with
 `RabbitTemplate.receive(queue, timeout)` and assert the message's routing
-key and envelope.
+key, content type and envelope. Declare it as `new Queue(name)` (durable,
+not exclusive, not auto-delete): RabbitMQ 4 refuses transient
+non-exclusive queues, and an auto-delete queue disappears after the first
+`receive`.
 
 ## 10. Build
 
