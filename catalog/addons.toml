@@ -90,7 +90,7 @@ default = "inbox"
 
 [addons.projections]
 description = "Read models fed by events from other services, idempotent and order-tolerant."
-status = "planned"
+status = "stable"
 requires = ["cqrs", "messaging-consumer", "persistence"]
 conflicts = []
 supported_bases = ["layered", "hexagonal", "vertical-slice", "modular-monolith"]
