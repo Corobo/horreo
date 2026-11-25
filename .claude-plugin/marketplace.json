@@ -1,0 +1,17 @@
+{
+  "name": "horreo",
+  "owner": {
+    "name": "Adrián Jiménez Villarreal",
+    "url": "https://github.com/Corobo"
+  },
+  "metadata": {
+    "description": "Agent Skills that scaffold backend projects, apply an architecture and add capabilities."
+  },
+  "plugins": [
+    {
+      "name": "horreo",
+      "source": "./plugins/horreo",
+      "description": "Scaffold backend projects on a chosen architecture, add capabilities such as messaging, CQRS or persistence, and generate aggregates, use cases, endpoints and tests."
+    }
+  ]
+}

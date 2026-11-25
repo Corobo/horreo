@@ -1,0 +1,22 @@
+{
+  "name": "horreo",
+  "version": "0.1.0",
+  "description": "Scaffold backend projects on a chosen architecture, add capabilities such as messaging, CQRS or persistence, and generate aggregates, use cases, endpoints and tests.",
+  "author": {
+    "name": "Adrián Jiménez Villarreal",
+    "url": "https://github.com/Corobo"
+  },
+  "homepage": "https://github.com/Corobo/horreo",
+  "repository": "https://github.com/Corobo/horreo",
+  "license": "Apache-2.0",
+  "keywords": [
+    "agent-skills",
+    "scaffolding",
+    "hexagonal-architecture",
+    "ddd",
+    "cqrs",
+    "event-driven",
+    "spring-boot",
+    "java"
+  ]
+}
