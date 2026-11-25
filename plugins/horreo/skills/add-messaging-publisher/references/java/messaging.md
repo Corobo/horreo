@@ -19,7 +19,7 @@ The reasoning is in horreo's ADRs 0006 (outbox, inbox, at-least-once) and
 In `hexagonal` this package is neither an inbound nor an outbound
 adapter, so both kinds may use it without breaking the rule that keeps
 them apart. It holds only what both sides share: the envelope and the
-destinations.
+destinations. When creating it, add a `package-info.java` that says so.
 
 ## The envelope
 

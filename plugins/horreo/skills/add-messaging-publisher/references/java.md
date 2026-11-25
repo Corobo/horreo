@@ -578,7 +578,7 @@ the message from the broker. Add the broker container to
 For Kafka:
 
 ```java
-@SpringBootTest
+@SpringBootTest(properties = "spring.kafka.consumer.auto-offset-reset=earliest")
 @Import(TestcontainersConfiguration.class)
 class OrderEventsPublishingIntegrationTest {
 
@@ -611,14 +611,9 @@ class OrderEventsPublishingIntegrationTest {
 }
 ```
 
-and in `src/test/resources/application.yaml` (create it if needed):
-
-```yaml
-spring:
-  kafka:
-    consumer:
-      auto-offset-reset: earliest
-```
+The consumer reads from the start of the topic, set on the test itself.
+Do not create `src/test/resources/application.yaml` for it: a file with
+that name replaces the main one in the tests instead of adding to it.
 
 `ConsumerFactory` is `org.springframework.kafka.core.ConsumerFactory` and
 `await` is `org.awaitility.Awaitility.await`.
