@@ -139,8 +139,10 @@ the envelope's `time`.
 In the existing listener, add one `case` per event type that calls the
 projection port, inside the same transaction as the inbox. An event may
 feed a projection and trigger a command: call both in the same `case`.
-Add the payload records of new events next to the existing ones, and
-bind the new types if the subscription does not already cover them.
+Add the payload records of new events next to the existing ones, add to
+existing payload records the fields the projection needs (only fields the
+producer's contract has), and bind the new types if the subscription does
+not already cover them.
 
 ## 4. Base `hexagonal`
 
