@@ -1,0 +1,656 @@
+# Generating an event handler in a Java project
+
+How a project reacts to one more event in each base. The inbox table,
+`Inbox`, `EventReader`, `InvalidEventException`, the envelope and the
+retry setup were created by the `messaging-consumer` add-on; this skill
+adds one event to them. Names, the envelope and the contract document
+are described in [java/messaging.md](java/messaging.md); package layouts
+in [java/layouts.md](java/layouts.md).
+
+`<base package>` is `project.base-package` from the manifest. In the
+examples, `coupons-service` reacts to `order-cancelled.v1` from
+`orders-service` by releasing the coupon the order used, through an
+existing `ReleaseCoupon` use case.
+
+What this skill writes on each base, for an event from another service:
+
+| Base | Listener | Calls | Consumer identity |
+|---|---|---|---|
+| `hexagonal` | One per source, `<Source>EventsListener`, in `<inbound adapters>.messaging` | Inbound ports | The source |
+| `layered` | One per source, in `messaging.listener` | Services | The source |
+| `vertical-slice` | One per feature, `<Feature>Listener`, in the feature | The feature's handler | The feature |
+| `modular-monolith` | As the module's base says, inside the module | As the module's base says | Starts with the module |
+
+Section 6 covers the other origin in a `modular-monolith`: a public
+event of another module.
+
+Built: a listener for a new source in `vertical-slice` with Kafka; a
+listener of another module's public event in a hexagonal module.
+
+**Not built yet:** sections 3 (`hexagonal`) and 4 (`layered`), whose
+listener is the one the `messaging-consumer` add-on was verified with;
+the RabbitMQ subscription of section 2; an event from another service
+consumed inside a module.
+
+## Before you start
+
+Run the build, make sure it passes, and note how many lines of its
+output contain `WARN`, to compare at the end:
+
+```bash
+./mvnw -B verify
+```
+
+Then read any listener that already exists and the use case the event
+will trigger and, for an event from another service, `Destinations`,
+`MessagingConfiguration`, `Inbox`, `EventReader`,
+`src/main/resources/asyncapi.yaml` and `TestcontainersConfiguration`. A second listener, or a second event in
+a listener, follows the first one's shape exactly.
+
+## 1. Conventions for every base
+
+**Listings.** The listings below leave out the imports of the project's
+own classes; add them. Where the project already has a listener, match
+its style in what the listings leave open.
+
+**The event is the publisher's.** Its type string, its destination and
+its field names are copied from the publisher's contract, never
+invented. The type string is a constant in the listener:
+
+```java
+static final String ORDER_CANCELLED = "com.acme.orders.order-cancelled.v1";
+```
+
+**Payload record.** Named as the publisher names it (`OrderCancelledV1`),
+with **only the fields this project reads**, in JDK types. Spring Boot's
+`JsonMapper` ignores unknown fields, so the publisher can add fields
+without breaking this consumer:
+
+```java
+/**
+ * The part of {@code order-cancelled.v1} this service reads.
+ */
+record OrderCancelledV1(UUID orderId) {
+}
+```
+
+**The time of the event** is `envelope.time()`, not a payload field and
+not the current time.
+
+**Exactly once.** The listener records the event in the inbox and calls
+the use case in the same transaction. A redelivery finds the inbox row
+and is skipped; a failure rolls the row back with the work, so the retry
+is processed. The use case needs nothing special for this, but it must
+not do anything outside that transaction that cannot be repeated.
+
+**Order is not guaranteed across aggregates** and a redelivery may come
+late. If the reaction depends on something that may be missing, or may
+already be in the target state, ask the user what should happen: fail
+and be retried into the dead letters, or be skipped.
+
+**Skipping is decided by the use case, not by the listener.** When the
+existing use case raises an exception for a case the event should skip
+(it also serves an endpoint that must answer 404 or 409), give the
+reaction its own entry point that treats the case as done: a second
+method or use case such as `closeIfOpen`, written and tested as
+`generate-use-case` describes, which returns without changing anything.
+Show that change as a diff. **Never catch the use case's exception in
+the listener**: the use case joined the listener's transaction and has
+already marked it for rollback, so the commit fails, the inbox row is
+rolled back with it, and the event is retried into the dead letters.
+
+## 2. The subscription (first event from a source)
+
+Skip this section if the project already listens to the source's
+destination. `<source>` is the aggregate or stream in the destination
+name (`order-events` gives the prefix `ORDER_EVENTS`), and `<service>`
+is this project's `project.name` without a `-service` suffix.
+
+### Kafka
+
+Constants in `Destinations`:
+
+```java
+/** Kafka topic of orders-service. */
+public static final String ORDER_EVENTS = "orders.order-events";
+
+/** Where this service leaves the order events it could not process. */
+public static final String ORDER_EVENTS_DEAD_LETTERS = "orders.order-events.coupons.dlt";
+```
+
+The dead-letter topic is `<source topic>.<service>.dlt`, the name the
+error handler bean of the add-on builds. Declare it in
+`MessagingConfiguration`:
+
+```java
+@Bean
+NewTopic orderEventsDeadLetters() {
+    return TopicBuilder.name(Destinations.ORDER_EVENTS_DEAD_LETTERS).partitions(1).build();
+}
+```
+
+If `MessagingConfiguration` has no `DefaultErrorHandler` bean, the
+add-on was not applied completely: stop and tell the user.
+
+The source topic belongs to the publisher, so nobody creates it in the
+tests. Declare it in `TestcontainersConfiguration`, named as the beans already
+there are named, or the listener starts against a missing topic and the
+client fills the log with warnings:
+
+```java
+@Bean
+NewTopic orderEventsTopic() {
+    return TopicBuilder.name(Destinations.ORDER_EVENTS).partitions(1).build();
+}
+```
+
+`NewTopic` is `org.apache.kafka.clients.admin.NewTopic` and
+`TopicBuilder` is `org.springframework.kafka.config.TopicBuilder`.
+
+### RabbitMQ
+
+Constants in `Destinations`:
+
+```java
+/** Exchange of orders-service. */
+public static final String ORDER_EVENTS = "orders.events";
+
+/** Queue where this service receives order events. */
+public static final String ORDER_EVENTS_QUEUE = "coupons.order-events";
+
+/** Queue of the order events this service could not process. */
+public static final String ORDER_EVENTS_DEAD_LETTERS = "coupons.order-events.dlq";
+
+/** Exchange that routes rejected messages to their dead-letter queues. */
+public static final String DEAD_LETTER_EXCHANGE = "coupons.dead-letters";
+```
+
+The topology, in `MessagingConfiguration`. Keep the dead-letter exchange
+if it exists:
+
+```java
+@Bean
+TopicExchange orderEventsExchange() {
+    return new TopicExchange(Destinations.ORDER_EVENTS, true, false);
+}
+
+@Bean
+Queue orderEventsQueue() {
+    return QueueBuilder.durable(Destinations.ORDER_EVENTS_QUEUE)
+            .deadLetterExchange(Destinations.DEAD_LETTER_EXCHANGE)
+            .deadLetterRoutingKey(Destinations.ORDER_EVENTS_DEAD_LETTERS)
+            .build();
+}
+
+@Bean
+Binding orderEventsBinding(Queue orderEventsQueue, TopicExchange orderEventsExchange) {
+    return BindingBuilder.bind(orderEventsQueue).to(orderEventsExchange).with("com.acme.orders.#");
+}
+
+@Bean
+DirectExchange deadLetterExchange() {
+    return new DirectExchange(Destinations.DEAD_LETTER_EXCHANGE, true, false);
+}
+
+@Bean
+Queue orderEventsDeadLetterQueue() {
+    return QueueBuilder.durable(Destinations.ORDER_EVENTS_DEAD_LETTERS).build();
+}
+
+@Bean
+Binding orderEventsDeadLetterBinding(Queue orderEventsDeadLetterQueue, DirectExchange deadLetterExchange) {
+    return BindingBuilder.bind(orderEventsDeadLetterQueue).to(deadLetterExchange)
+            .with(Destinations.ORDER_EVENTS_DEAD_LETTERS);
+}
+```
+
+The types are in `org.springframework.amqp.core`. Declaring the
+publisher's exchange too is harmless and lets this service start before
+the publisher ever ran. Bind with the narrowest routing key that covers
+the handled types; a later event with another prefix needs another
+binding.
+
+## 3. Base `hexagonal`
+
+Package names depend on the manifest's `naming`; use the table in
+[java/layouts.md](java/layouts.md). The listener, the payload records,
+`Inbox` and `EventReader` are in `<inbound adapters>.messaging`.
+
+**One listener per source.** If `<Source>EventsListener` exists, add:
+the type constant, the payload record, the inbound port as a constructor
+parameter and field, and one `case`. Otherwise create it:
+
+```java
+package <inbound adapters>.messaging;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Handles the order events this service reacts to, each exactly once.
+ */
+@Component
+class OrderEventsListener {
+
+    static final String CONSUMER = "order-events-listener";
+    static final String ORDER_CANCELLED = "com.acme.orders.order-cancelled.v1";
+
+    private static final Logger log = LoggerFactory.getLogger(OrderEventsListener.class);
+
+    private final EventReader reader;
+    private final Inbox inbox;
+    private final TransactionTemplate transaction;
+    private final ReleaseCouponUseCase releaseCoupon;
+
+    OrderEventsListener(EventReader reader, Inbox inbox, TransactionTemplate transaction,
+            ReleaseCouponUseCase releaseCoupon) {
+        this.reader = reader;
+        this.inbox = inbox;
+        this.transaction = transaction;
+        this.releaseCoupon = releaseCoupon;
+    }
+
+    @KafkaListener(topics = Destinations.ORDER_EVENTS, groupId = "${spring.application.name}")
+    void on(String body) {
+        handle(body);
+    }
+
+    void handle(String body) {
+        var envelope = reader.envelope(body);
+        transaction.executeWithoutResult(status -> {
+            if (!inbox.firstDelivery(CONSUMER, envelope)) {
+                log.debug("Skipping duplicate event {}", envelope.id());
+                return;
+            }
+            switch (envelope.type()) {
+                case ORDER_CANCELLED -> {
+                    var cancelled = reader.payload(envelope, OrderCancelledV1.class);
+                    releaseCoupon.release(new ReleaseCouponCommand(cancelled.orderId()));
+                }
+                default -> log.debug("Ignoring event type {}", envelope.type());
+            }
+        });
+    }
+}
+```
+
+With RabbitMQ the listener method receives the raw message instead:
+
+```java
+@RabbitListener(queues = Destinations.ORDER_EVENTS_QUEUE)
+void on(Message message) {
+    handle(new String(message.getBody(), StandardCharsets.UTF_8));
+}
+```
+
+where `Message` is `org.springframework.amqp.core.Message` and
+`RabbitListener` is
+`org.springframework.amqp.rabbit.annotation.RabbitListener`.
+
+- `CONSUMER` is the source in kebab case plus `-listener`. It is the
+  inbox key: never change it once deployed, or every retained event is
+  processed again.
+- The listener depends on inbound ports only, never on use case classes.
+  With the `cqrs` add-on those are command ports. It maps the payload to
+  the port's input, building domain value objects there.
+- Reading the envelope happens before the transaction: an unreadable
+  message raises `InvalidEventException` and is dead-lettered without
+  touching the database.
+- The use case bean is transactional and joins the transaction the
+  listener opened.
+- With the `projections` add-on, an event that also feeds a read model
+  calls the projector's port in the same `case`, as the project's
+  existing projection does.
+
+## 4. Base `layered`
+
+The listener, the payload records, `Inbox` and `EventReader` are in
+`<base package>.messaging.listener`. The listener is the class of
+section 3, with a service in the place of the port:
+
+```java
+case ORDER_CANCELLED -> {
+    var cancelled = reader.payload(envelope, OrderCancelledV1.class);
+    coupons.releaseForOrder(cancelled.orderId());
+}
+```
+
+It calls one service method per event and never a repository. The
+service method's `@Transactional` joins the listener's transaction.
+
+## 5. Base `vertical-slice`
+
+**One listener per feature**, not one per source: `<Feature>Listener` in
+`features.<feature>`, next to the handler that `generate-use-case`
+created, with its payload record. `Inbox`, `EventReader` and
+`Destinations` are the public classes in `shared.messaging`.
+
+```java
+package <base package>.features.releasecoupon;
+
+/**
+ * Receives the events that release a coupon and passes each to the handler exactly once.
+ */
+@Component
+class ReleaseCouponListener {
+
+    static final String CONSUMER = "release-coupon";
+    static final String ORDER_CANCELLED = "com.acme.orders.order-cancelled.v1";
+
+    private static final Logger log = LoggerFactory.getLogger(ReleaseCouponListener.class);
+
+    private final EventReader reader;
+    private final Inbox inbox;
+    private final TransactionTemplate transaction;
+    private final ReleaseCouponHandler handler;
+
+    ReleaseCouponListener(EventReader reader, Inbox inbox, TransactionTemplate transaction,
+            ReleaseCouponHandler handler) {
+        this.reader = reader;
+        this.inbox = inbox;
+        this.transaction = transaction;
+        this.handler = handler;
+    }
+
+    @KafkaListener(topics = Destinations.ORDER_EVENTS, groupId = "${spring.application.name}." + CONSUMER)
+    void on(String body) {
+        handle(body);
+    }
+
+    void handle(String body) {
+        var envelope = reader.envelope(body);
+        transaction.executeWithoutResult(status -> {
+            if (!inbox.firstDelivery(CONSUMER, envelope)) {
+                log.debug("Skipping duplicate event {}", envelope.id());
+                return;
+            }
+            switch (envelope.type()) {
+                case ORDER_CANCELLED -> handler.release(reader.payload(envelope, OrderCancelledV1.class).orderId());
+                default -> log.debug("Ignoring event type {}", envelope.type());
+            }
+        });
+    }
+}
+```
+
+with the imports of the listing in section 3.
+
+- `CONSUMER` is the feature name in kebab case. Each feature is a
+  consumer of its own, so two features that react to the same event each
+  process it once.
+- **Kafka:** the group id carries the feature, as above, so every
+  feature receives every record. Dead letters of all features share the
+  topic of section 2.
+- **RabbitMQ:** the feature has its own queue `<service>.<feature>`
+  bound to the source exchange and its own dead-letter queue
+  `<service>.<feature>.dlq`; declare both as in section 2 with those
+  names, and add them to `Destinations`.
+- The handler takes plain values or a record of the feature, never the
+  payload record's envelope. Its `@Transactional` method joins the
+  listener's transaction.
+- With `cqrs` the handler is `<Feature>CommandHandler`.
+
+## 6. Base `modular-monolith`
+
+**Not built yet:** an event from another service consumed inside a
+module. A listener of another module's public event was built in a
+hexagonal module.
+
+First settle the origin with the user:
+
+| The event comes from | What to write |
+|---|---|
+| Another module of this application | A listener of that module's **public event** (below). No add-on, no broker, no inbox |
+| Another service | Follow section 3, 4 or 5 for the module's base, with the differences at the end of this section |
+
+### A public event of another module
+
+The event is a record in the other module's package
+(`<base package>.orders.OrderCancelled`). If it does not exist, it must
+be published first: offer `generate-domain-event` for that module.
+
+Check the direction before writing: module dependencies must not form a
+cycle. If the publishing module already calls or listens to this one,
+stop and tell the user; `ModularityTest` would fail.
+
+**In a hexagonal module**, the listener is an inbound adapter in
+`<inbound adapters>.events` that calls an inbound port:
+
+```java
+package <inbound adapters>.events;
+
+import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.stereotype.Component;
+
+/**
+ * Reacts to what happens in the orders module.
+ */
+@Component
+class OrderEventsListener {
+
+    private final ReleaseCouponUseCase releaseCoupon;
+
+    OrderEventsListener(ReleaseCouponUseCase releaseCoupon) {
+        this.releaseCoupon = releaseCoupon;
+    }
+
+    @ApplicationModuleListener
+    void on(OrderCancelled event) {
+        releaseCoupon.release(new ReleaseCouponCommand(event.orderId()));
+    }
+}
+```
+
+One class per publishing module, one method per event, each named `on`
+and told apart by its parameter. A new `<inbound adapters>.events`
+package gets a `package-info.java`.
+
+**In a layered module** the method goes in a listener class in
+`service`, calling the service; **in a vertical-slice module** it is the
+`<Feature>Listener` of the feature, calling its handler.
+
+What `@ApplicationModuleListener` means for the reaction:
+
+- It runs **after** the publisher's transaction committed, in its own
+  transaction and on another thread. The publisher does not wait and
+  does not see a failure here.
+- With the `persistence` add-on, the event publication registry keeps
+  the event until this method succeeds, and may deliver it again after a
+  restart. The reaction must tolerate a second delivery: make it
+  idempotent by what it does (releasing a coupon that is already
+  released changes nothing), since there is no inbox here.
+
+**Test.** In the base package of the test sources, because the flow
+crosses modules: perform the operation in the publishing module through
+its API or use case, then wait for the effect in this module:
+
+```java
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class OrderCancellationReleasesCouponIntegrationTest {
+
+    @Test
+    void cancellingAnOrderReleasesItsCoupon() {
+        // arrange an order that used a coupon, then cancel it through the orders module
+
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+            // assert through this module's API or port that the coupon is free again
+        });
+    }
+}
+```
+
+Write both comments out as code. Assert through this module's API when
+it has one that shows the effect; otherwise inject the port that reads
+it. `await` is
+`org.awaitility.Awaitility.await`; add `org.awaitility:awaitility` with
+test scope if the project does not have it (Spring Boot manages its
+version). Asserting right after the call would race with the listener.
+`ModularityTest` must still pass.
+
+### An event from another service, in a module
+
+Follow the section of the module's base with `<base package>.<module>`
+in place of `<base package>`, and:
+
+- `Inbox`, `EventReader`, `InvalidEventException`, `Destinations` and
+  `MessagingConfiguration` are the shared, public ones in
+  `<base package>.shared.messaging`.
+- `CONSUMER` starts with the module name (`coupons-order-events`).
+- Kafka: the group id is `"${spring.application.name}.<module>"`.
+- RabbitMQ: the module has its own queue `<service>.<module>.<source>`
+  and its own dead-letter queue.
+
+## 7. Contract document
+
+In `src/main/resources/asyncapi.yaml`, following the document that is
+there and [java/messaging.md](java/messaging.md):
+
+- the publisher's destination as a channel, if missing, with a
+  description that names the consumer group or queue and the
+  dead-letter destination;
+- the message under `components.messages`, with the publisher's type
+  string as its `name` and a `summary` of what this service does with
+  it;
+- a payload schema with only the fields this service reads;
+- a reference to the message in the channel and in the `receive`
+  operation of that channel. Each channel has its own operation: create
+  `receive<Source>Events` with `action: receive` if the channel is new.
+
+## 8. Tests of an event from another service
+
+One integration test per source, `<Source>EventsConsumingIntegrationTest`,
+in the base package of the test sources (the module's test package in a
+`modular-monolith`). It sends messages as the publisher would and checks
+the effect in the database or through a port. If it exists, add a test
+method for the new event.
+
+For Kafka:
+
+```java
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class OrderEventsConsumingIntegrationTest {
+
+    private static final String ORDER_CANCELLED = "com.acme.orders.order-cancelled.v1";
+
+    @Autowired
+    KafkaTemplate<String, String> kafka;
+
+    @Autowired
+    ConsumerFactory<String, String> consumers;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Test
+    void releasesTheCouponOfACancelledOrderOnceEvenWhenTheEventIsDeliveredTwice() {
+        var orderId = UUID.randomUUID();
+        // arrange: a coupon redeemed for orderId, saved through its repository or with jdbc
+        var eventId = UUID.randomUUID().toString();
+
+        send(orderId, orderCancelled(eventId, orderId));
+        send(orderId, orderCancelled(eventId, orderId));
+        var laterOrderId = UUID.randomUUID();
+        // arrange a second coupon for laterOrderId
+        send(laterOrderId, orderCancelled(UUID.randomUUID().toString(), laterOrderId));
+
+        await().atMost(Duration.ofSeconds(30)).until(() -> couponIsFree(laterOrderId));
+        assertThat(couponIsFree(orderId)).isTrue();
+        assertThat(jdbc.sql("select count(*) from inbox_event where event_id = :id").param("id", eventId)
+                .query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void sendsAnUnreadableRecordToTheDeadLetterTopic() {
+        try (var consumer = consumers.createConsumer("dead-letters-test", null)) {
+            consumer.subscribe(List.of(Destinations.ORDER_EVENTS_DEAD_LETTERS));
+            kafka.send(Destinations.ORDER_EVENTS, "some-key", "not an envelope");
+
+            await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+                var dead = consumer.poll(Duration.ofMillis(500));
+                assertThat(dead).extracting(ConsumerRecord::value).contains("not an envelope");
+            });
+        }
+    }
+
+    private void send(UUID orderId, String body) {
+        kafka.send(Destinations.ORDER_EVENTS, orderId.toString(), body);
+    }
+
+    private static String orderCancelled(String eventId, UUID orderId) {
+        return """
+                {"specversion": "1.0", "id": "%s", "source": "/orders-service", "type": "%s",
+                 "subject": "%s", "time": "2026-01-10T10:00:00Z", "datacontenttype": "application/json",
+                 "data": {"orderId": "%s", "reason": "CUSTOMER_REQUEST", "cancelledAt": "2026-01-10T10:00:00Z"}}
+                """.formatted(eventId, ORDER_CANCELLED, orderId, orderId);
+    }
+}
+```
+
+Write the arrange comments and `couponIsFree` out as code.
+
+- **A skipped event** (see section 1) gets a test: send it, then a later
+  event, wait for the later one's effect, and assert that the skipped
+  event has its inbox row. That shows it was accepted, not retried.
+- When the reaction is idempotent by nature, a duplicate cannot show in
+  the effect; the inbox row count is then the only evidence, and the
+  test still documents that redelivery is expected.
+- Each test class uses its own consumer group name for reading dead
+  letters (`"<source>-dead-letters-test"`).
+- **"Once" is proven by ordering.** Send the event twice, then a third,
+  different event, and wait for the third one's effect: by then the
+  duplicate has certainly been seen. Only then assert the first effect
+  and the single inbox row. With one listener per feature or per module
+  there is one inbox row per consumer; add
+  `and consumer = '<CONSUMER>'` to the count.
+- The sample message is the **publisher's full payload**, with the
+  fields this service ignores, so the test also proves they are ignored.
+- The dead-letter test is needed once per source, not per event.
+- `KafkaTemplate` and `ConsumerFactory` are in
+  `org.springframework.kafka.core`, `ConsumerRecord` in
+  `org.apache.kafka.clients.consumer`, `JdbcClient` in
+  `org.springframework.jdbc.core.simple`, and `await` is
+  `org.awaitility.Awaitility.await`.
+
+For RabbitMQ, send with
+
+```java
+rabbit.send(Destinations.ORDER_EVENTS, ORDER_CANCELLED, MessageBuilder
+        .withBody(body.getBytes(StandardCharsets.UTF_8))
+        .setContentType("application/cloudevents+json")
+        .build());
+```
+
+(the routing key is the event type) and read the dead letter with
+`rabbit.receive(Destinations.ORDER_EVENTS_DEAD_LETTERS, 500)` inside an
+`await`. `RabbitTemplate` is in `org.springframework.amqp.rabbit.core`
+and `MessageBuilder` in `org.springframework.amqp.core`.
+
+## 9. Build
+
+```bash
+./mvnw -B verify
+```
+
+Expected: the build passes and its output has no line containing `WARN`
+that was not there before; the consuming test and `ArchitectureTest`
+pass.
+
+- Warnings about an unknown topic or partition in a Kafka test: the
+  source topic is not declared in `TestcontainersConfiguration`
+  (section 2).
+- The consuming test times out: check the type constant against the
+  sample message character by character, then the destination, then the
+  group id or binding.
+- An architecture rule about the inbox or the broker fails: the listener
+  is in the wrong package, or (in `vertical-slice`) its name does not
+  end in `Listener`.
+
+## Without Python
+
+Only reading the manifest uses Python; follow [manifest.md](manifest.md)
+to read it by hand.
