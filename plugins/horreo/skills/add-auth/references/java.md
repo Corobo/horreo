@@ -294,7 +294,7 @@ exception handler: it must reach the security handler of section 3.
 ## 6. Contract
 
 In each OpenAPI document, require the scheme for every operation, at the
-top level:
+top level, right after `info`:
 
 ```yaml
 security:
@@ -326,8 +326,9 @@ components:
             $ref: '#/components/schemas/Problem'
 ```
 
-and list them in each operation's `responses`: `'401'` on every
-operation, `'403'` on those that need a role:
+and list them in each operation's `responses`, in numeric order with the
+others: `'401'` on every operation, `'403'` on those that need a role
+(the `Problem` schema is the one `add-rest-api` wrote):
 
 ```yaml
         '401':
@@ -372,6 +373,9 @@ answered 403). For each web test class:
    }
    ```
 
+   An existing test of an invalid request (a 400) keeps the role the
+   operation needs, so that it still tests validation, not security.
+
 3. Add the security cases: one request without a token per class, and,
    for each operation that needs a role, one with a token without it:
 
@@ -393,6 +397,8 @@ answered 403). For each web test class:
    }
    ```
 
+`then(mock).shouldHaveNoInteractions()` uses the mock of the class
+(the use case, service or handler) and `org.mockito.BDDMockito.then`.
 `jwt()` is a static import from
 `org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors`;
 `SimpleGrantedAuthority` is in
@@ -408,6 +414,7 @@ that send real tokens start Keycloak:
 ```java
 package <base package>;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
@@ -435,9 +442,14 @@ public class KeycloakTestConfiguration {
     }
 
     @Bean
-    DynamicPropertyRegistrar keycloakIssuer(GenericContainer<?> keycloak) {
+    DynamicPropertyRegistrar keycloakIssuer(@Qualifier("keycloak") GenericContainer<?> keycloak) {
         return registry -> registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri",
                 () -> issuerUri(keycloak));
+    }
+
+    @Bean
+    AccessTokens accessTokens(@Qualifier("keycloak") GenericContainer<?> keycloak) {
+        return new AccessTokens(keycloak);
     }
 
     static String issuerUri(GenericContainer<?> keycloak) {
@@ -448,7 +460,10 @@ public class KeycloakTestConfiguration {
 
 Take the image tag from the container images table in
 [java/versions.md](java/versions.md). The `testcontainers-keycloak`
-library is not needed: the realm import does the setup.
+library is not needed: the realm import does the setup. The
+`@Qualifier` matters: the PostgreSQL container of
+`TestcontainersConfiguration` is a `GenericContainer` too, so tests never
+inject the container itself; they inject `AccessTokens`.
 
 Create `AccessTokens.java` in the same package:
 
@@ -509,14 +524,13 @@ class ShopApiIntegrationTest {
     MockMvcTester mvc;
 
     @Autowired
-    GenericContainer<?> keycloak;
+    AccessTokens tokens;
 
     private String manager;
     private String user;
 
     @BeforeEach
     void getTokens() {
-        var tokens = new AccessTokens(keycloak);
         manager = tokens.bearer("inventory-manager");
         user = tokens.bearer("user");
     }
