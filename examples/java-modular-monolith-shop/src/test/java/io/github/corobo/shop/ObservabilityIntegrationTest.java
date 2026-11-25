@@ -16,9 +16,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /**
- * The probes answer without a token, requests are traced and the probes are not.
+ * The probes answer, requests are traced and the probes are not.
  */
-@SpringBootTest
+@SpringBootTest(properties = "management.tracing.export.otlp.enabled=false")
 @AutoConfigureMockMvc
 @AutoConfigureTracing
 @Import({TestcontainersConfiguration.class, ObservabilityIntegrationTest.Spans.class})
@@ -31,7 +31,7 @@ class ObservabilityIntegrationTest {
     InMemorySpanExporter spans;
 
     @Test
-    void healthProbesAnswerWithoutAToken() {
+    void healthProbesAnswer() {
         assertThat(mvc.get().uri("/actuator/health/liveness")).hasStatusOk();
         assertThat(mvc.get().uri("/actuator/health/readiness")).hasStatusOk();
     }
