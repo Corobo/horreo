@@ -12,7 +12,7 @@ Kafka or Spring AMQP. Read first, from this skill's references:
 
 `<base package>` is `project.base-package` and `<base package path>` the
 same with `/` instead of `.`. The packages named below (`<outbox
-package>`, `<envelope package>`) are given per base in sections 6 and 7.
+package>`, `<envelope package>`) are given per base in sections 6 to 9.
 
 ## Before you start
 
@@ -574,14 +574,92 @@ static final ArchRule broker_apis_are_only_used_by_messaging =
 
 If the rule already exists, leave it.
 
-## 8. AsyncAPI document
+## 8. Base `vertical-slice`
+| Piece | Package |
+|---|---|
+| `<envelope package>` | `<base package>.shared.messaging` |
+| `<outbox package>` | `<base package>.shared.messaging.outbox` |
+| `MessagingConfiguration` | `<base package>.shared.messaging` |
+| Event publisher and payload records of one feature | `<base package>.features.<feature>` |
+| Event publisher and payload records several features use | `<base package>.shared.<concept>` |
+
+The handler of a feature publishes by calling an event publisher
+component from inside its `@Transactional` method. The publisher is the
+component shown for `layered` in the previous section: it maps to the
+payload record, wraps it in the envelope and appends it to the outbox.
+It starts in the feature, package-private; when a second feature
+publishes events of the same model class, it moves to that class's
+package in `shared` and becomes public.
+
+`ShedLock`'s `SchedulingConfiguration` goes in
+`<base package>.shared.config`.
+
+### Architecture rules for `vertical-slice`
+
+Append to `ArchitectureTest`, with a constant
+`MESSAGING = "<base package>.shared.messaging.."`. If the rule already
+exists (the consumer adds the same one), leave it:
+
+```java
+@ArchTest
+static final ArchRule broker_apis_are_only_used_by_listeners_and_shared_messaging =
+        noClasses().that().resideOutsideOfPackage(MESSAGING).and().haveSimpleNameNotEndingWith("Listener")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "org.springframework.kafka..", "org.apache.kafka..",
+                        "org.springframework.amqp..", "com.rabbitmq..")
+                .allowEmptyShould(true);
+```
+
+## 9. Base `modular-monolith`
+These add-ons are for events that leave the application. Events between
+modules of the same application use the modules' public API instead (see
+[java/layouts.md](java/layouts.md)); no broker is involved.
+
+**Once for the project:** sections 1 to 5, with these packages:
+
+| Piece | Package |
+|---|---|
+| `<envelope package>` | `<base package>.shared.messaging` |
+| `<outbox package>` | `<base package>.shared.messaging.outbox` |
+| `MessagingConfiguration` | `<base package>.shared.messaging` |
+| `SchedulingConfiguration` (ShedLock) | `<base package>.shared.config` |
+
+There is one outbox table, one relay and one sender for all modules.
+`Destinations` lists the topics or exchanges of every module.
+
+**For each module that publishes**, follow the section of the module's
+base (6, 7 or 8) for the event-specific pieces only: the outbound port,
+the adapter or publisher component, and the payload records, with
+`<base package>.<module>` in place of `<base package>`. They use the
+shared `Outbox`. Event types then carry the module:
+`<base package>.<module>.<event-name>.v<major>`.
+
+### Architecture rules for `modular-monolith`
+
+In the `ArchitectureTest` of each module that publishes, append the
+broker rule of the module's base section. For a hexagonal module, write
+the outbox rule against the shared package:
+
+```java
+private static final String OUTBOX = "<base package>.shared.messaging.outbox..";
+```
+
+```java
+@ArchTest
+static final ArchRule the_outbox_is_only_used_by_the_outbound_messaging_adapter =
+        noClasses().that().resideOutsideOfPackage(MESSAGING_OUT)
+                .should().dependOnClassesThat().resideInAPackage(OUTBOX)
+                .allowEmptyShould(true);
+```
+
+## 10. AsyncAPI document
 
 Write or extend `src/main/resources/asyncapi.yaml` as
 [java/messaging.md](java/messaging.md) describes: the channel for the
 destination, one message and one payload schema per event, and a `send`
 operation.
 
-## 9. Tests
+## 11. Tests
 
 **Mapping.** The command handler tests use the in-memory fake of the
 publisher port and assert which domain events were handed over.
@@ -642,7 +720,7 @@ not exclusive, not auto-delete): RabbitMQ 4 refuses transient
 non-exclusive queues, and an auto-delete queue disappears after the first
 `receive`.
 
-## 10. Build
+## 12. Build
 
 ```bash
 ./mvnw -B verify

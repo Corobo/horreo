@@ -71,6 +71,7 @@ the user is unsure about the broker.
 | Broker | none: always ask | `kafka` or `rabbitmq` |
 | Outbox | `true` | Only `true` is implemented. If the user wants to publish without an outbox, explain that events can then be lost between the commit and the send, and stop if they insist |
 | Events to publish | the domain events that exist, if any | For each: its integration event name and payload fields |
+| Modules | every module | Only when the base is modular: the modules that get this capability |
 
 Events are a public contract. Propose payloads with what consumers need
 (ids, the facts of the change) and nothing internal, and confirm them.
@@ -88,6 +89,10 @@ Load `references/<language>.md` and follow, in order:
 4. For each event: the payload record, its mapping, and its entry in the
    AsyncAPI document.
 5. The tests and the architecture rules of the reference.
+
+On a modular base (`modular-monolith`), the base section of the reference
+says what is set up once for the project and what is repeated for each
+chosen module; the module's own base decides where its code goes.
 
 ## Safety
 
