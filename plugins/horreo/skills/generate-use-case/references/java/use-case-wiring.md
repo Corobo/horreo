@@ -118,7 +118,9 @@ final class UseCaseTransactions {
 
 - `UseCaseTransactions` exists **once for the project**, in
   `<base package>.shared.transaction`, as a `public` class with `public`
-  methods. Never copy it into a module.
+  methods. Never copy it into a module. If it does not exist, create it
+  there from the listing above, with that package and `public` on the
+  class and on `readWrite` and `readOnly`.
 - Each hexagonal module has its own `UseCaseConfiguration` in its
   configuration package, importing that class.
 - Beans that are not specific to a module, such as the `Clock`, are

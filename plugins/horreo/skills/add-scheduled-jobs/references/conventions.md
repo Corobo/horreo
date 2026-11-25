@@ -20,6 +20,9 @@ file.
   Before changing an existing file, show the diff and get confirmation.
   Keep changes minimal and local; do not reformat or reorganise code that
   the task does not touch.
+- **One green build is enough between skills.** When skills run one
+  after another, the build that ended one is the starting build of the
+  next.
 - **Verify before finishing.** Run the build, the tests and the
   architecture rules. If something fails, fix it or report it plainly. Work
   is never reported as done with a failing build.
