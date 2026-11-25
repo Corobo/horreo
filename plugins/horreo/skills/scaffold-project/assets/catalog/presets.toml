@@ -1,0 +1,37 @@
+# synced from catalog/presets.toml; do not edit
+# Presets: named starting points offered by `scaffold-project`.
+#
+# A preset is only a shortcut for a base plus a set of add-ons. It leaves no
+# trace in the manifest: the generated horreo.toml lists the base and the
+# add-ons explicitly. Add-on options not listed here take their defaults or
+# are asked during the interview.
+#
+# Domain-driven design and event-driven architecture are styles composed
+# from a base and add-ons, not bases of their own (see ADR 0009).
+
+schema = 1
+
+[presets.crud-service]
+description = "Simple data-centric service where the model maps closely to the tables."
+base = "layered"
+addons = ["rest-api", "persistence"]
+
+[presets.ddd-service]
+description = "Service with real business rules: rich domain model isolated behind ports."
+base = "hexagonal"
+addons = ["rest-api", "persistence", "cqrs"]
+
+[presets.event-driven-service]
+description = "Service that publishes and reacts to events with at-least-once delivery."
+base = "hexagonal"
+addons = ["rest-api", "persistence", "cqrs", "messaging-publisher", "messaging-consumer"]
+
+[presets.read-model-service]
+description = "Query service that builds its own read model from other services' events."
+base = "hexagonal"
+addons = ["rest-api", "persistence", "cqrs", "messaging-consumer", "projections"]
+
+[presets.modular-monolith]
+description = "Several bounded contexts in one deployable, with verified module boundaries."
+base = "modular-monolith"
+addons = ["rest-api", "persistence"]
