@@ -39,8 +39,14 @@ a reference for the agent instead.
 - Generated projects are not byte-for-byte reproducible. Correctness is
   established by verification instead: every skill ends by running the
   build, the tests and the architecture rules.
-- Two artefacts per add-on have to stay consistent: the templates and the
-  reference. The verified examples are what catches a mismatch.
+- Where a skill has both, its templates and its reference have to stay
+  consistent. The verified examples are what catches a mismatch.
+- The add-on skills ship no templates. Their code is inserted into an
+  existing project (packages that depend on the base and the naming
+  variant, migrations numbered after the existing ones, edits to the
+  build file and the configuration), so it is written by the agent from
+  complete code listings in the reference. The examples and the test of
+  pinned versions keep those listings honest.
 
 ## Alternatives considered
 
