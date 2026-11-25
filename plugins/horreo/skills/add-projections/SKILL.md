@@ -51,6 +51,12 @@ Do not use it when:
    ```
 
    Exit code 0 means it is applied.
+
+   On a modular base (`modular-monolith`) an applied add-on only means
+   that its project-wide part is done. Ask which modules still lack the
+   capability; if there are any, apply only the per-module part of the
+   reference to them and skip the `add-addon` command in *Finish*. Stop
+   only when no module is left.
 5. Check the requirements with `has-addon`: `cqrs`, `messaging-consumer`
    and `persistence`. For each one missing, say why it is needed (the
    query side, the events, the table) and offer to apply it first; stop

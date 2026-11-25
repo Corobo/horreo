@@ -49,6 +49,12 @@ Do not use it when:
    ```
 
    Exit code 0 means it is applied.
+
+   On a modular base (`modular-monolith`) an applied add-on only means
+   that its project-wide part is done. Ask which modules still lack the
+   capability; if there are any, apply only the per-module part of the
+   reference to them and skip the `add-addon` command in *Finish*. Stop
+   only when no module is left.
 5. Read `stack.language` and `architecture.base` with
    `horreo_manifest.py get`. If `references/<language>.md` does not exist,
    say the language is not supported by this skill yet and stop. If that
