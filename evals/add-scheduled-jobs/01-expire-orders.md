@@ -1,0 +1,26 @@
+# add-scheduled-jobs 01: job on a command port
+
+## Starting state
+
+`examples/java-hexagonal-orders` before `scheduled-jobs`, with an
+`ExpirePendingOrdersUseCase` port and the publisher (so ShedLock exists).
+
+## Prompt
+
+> Every minute, cancel orders whose payment window expired.
+
+## Expected result
+
+The agent reuses ShedLock without adding it again and creates
+`ExpirePendingOrdersJob` in `infrastructure.adapter.in.scheduling` with a
+configurable delay and a lock.
+
+## Checklist
+
+- [ ] There is still exactly one `shedlock` migration and one
+      `@EnableSchedulerLock`.
+- [ ] The job's delay comes from `jobs.expire-pending-orders.fixed-delay`
+      with a default in `application.yaml`.
+- [ ] `ExpirePendingOrdersJobTest` passes without Spring.
+- [ ] A `@Scheduled` method in the REST adapter makes
+      `scheduling_is_only_used_by_jobs` fail.
