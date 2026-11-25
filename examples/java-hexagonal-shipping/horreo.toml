@@ -16,3 +16,7 @@ base = "hexagonal"
 naming = "ports-and-adapters"
 
 [addons.cqrs]
+
+[addons.persistence]
+database = "postgresql"
+migrations = "flyway"
