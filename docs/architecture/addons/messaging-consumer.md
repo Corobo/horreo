@@ -39,7 +39,8 @@ rollback-only and lose the inbox row.
 
 Requires `persistence`, because the inbox is a table. A service created
 with nothing to consume yet gets only the shared pieces; the first
-listener comes from `generate-event-handler`.
+listener is meant to come from `generate-event-handler`, a path that is
+described but not built yet.
 
 ## More
 

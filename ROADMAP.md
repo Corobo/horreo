@@ -65,8 +65,9 @@ rest under **Not built yet**. The largest gaps:
 - RabbitMQ was built only on the `hexagonal` base; on the other bases
   and in the generators only Kafka was built.
 - Inside a modular monolith, modules whose base is `layered` or
-  `vertical-slice` were built only for some add-ons; messaging,
-  projections and jobs inside a module were not built.
+  `vertical-slice` were built only for some add-ons; a consumer,
+  projections, a job and RabbitMQ inside a module were not built (a
+  Kafka publisher from a hexagonal module was).
 - The `clean` and `onion` namings have no example.
 - Generators: reads and removals through `generate-endpoint`, events in
   `layered` and `vertical-slice` through `generate-domain-event`, and

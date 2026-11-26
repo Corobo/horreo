@@ -18,7 +18,7 @@ sequenceDiagram
     loop every second, on one instance (ShedLock)
         Relay->>DB: read a batch of unsent events
         Relay->>Broker: send each one
-        Relay->>DB: mark them sent
+        Relay->>DB: mark each one published once the broker acknowledges it
     end
 ```
 
