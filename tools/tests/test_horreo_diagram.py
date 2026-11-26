@@ -48,6 +48,15 @@ class CommandLineTest(TempDirTestCase):
     def test_missing_manifest_exits_1(self):
         self.assertEqual(quiet(diagram_tool.main, ["--root", str(self.tmp), "--catalog", str(REPO_ROOT / "catalog")]), 1)
 
+    def test_code_outside_the_base_is_shown(self):
+        for path in ("product/Product.java", "web/ProductController.java"):
+            package = "com.acme.catalog." + path.split("/")[0]
+            write(self.tmp / "src/main/java/com/acme/catalog" / path, f"package {package};\nclass X {{}}\n")
+        manifest = {"project": {"base-package": "com.acme.catalog"}, "architecture": {"base": "layered"}}
+        lines = diagram_tool.diagram(self.tmp, manifest, CATALOG)
+        self.assertIn('    layers_none["no layers yet"]', lines)
+        self.assertIn('    outside["Outside the base: product, web"]', lines)
+
     def test_empty_hexagonal_project_says_none_yet(self):
         write(self.tmp / "src/main/java/com/acme/orders/domain/package-info.java", "package com.acme.orders.domain;\n")
         manifest = {"project": {"base-package": "com.acme.orders"}, "architecture": {"base": "hexagonal"}}

@@ -16,7 +16,9 @@ base in the manifest, drawn from the packages that exist in the code:
 - modular-monolith: one node per module (with its base) and the shared
   module, with an arrow from a module to each module it imports.
 
-Arrows mean "depends on". Exits 1 if the manifest cannot be read or its
+Packages outside the places the base defines are shown in one node, so
+the diagram does not hide code that does not fit. Arrows mean "depends
+on". Exits 1 if the manifest cannot be read or its
 base is not one of these.
 """
 
@@ -85,7 +87,7 @@ def hexagonal(rel: set[str], naming: str, prefix: str = "", indent: str = "    "
 def layered(rel: set[str], prefix: str = "", indent: str = "    ") -> list[str]:
     p = (prefix + "_") if prefix else ""
     present = [layer for layer in LAYERS if detect_tools._under(rel, layer)]
-    lines = [f'{indent}{p}{layer}["{layer}"]' for layer in present]
+    lines = [f'{indent}{p}{layer}["{layer}"]' for layer in present] or [f'{indent}{p}layers_none["no layers yet"]']
     lines += [f"{indent}{p}{upper} --> {p}{lower}" for upper, lower in zip(present, present[1:])]
     if "service" in present and "model" in present and "repository" in present:
         lines.append(f"{indent}{p}service --> {p}model")
@@ -152,6 +154,10 @@ def diagram(root: Path, manifest: dict, catalog) -> list[str]:
         lines += modular(project, manifest, base_package, catalog)
     else:
         raise ValueError(f"no diagram for base {base!r}")
+    if base != "modular-monolith":
+        stray = detect_tools.stray_packages(rel, base, architecture.get("naming", default))
+        if stray:
+            lines.append(f'    outside["Outside the base: {", ".join(stray)}"]')
     return lines
 
 
