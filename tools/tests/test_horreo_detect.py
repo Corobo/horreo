@@ -152,6 +152,30 @@ class DriftTest(TempDirTestCase):
         self.assertEqual(len(lines), 1)
         self.assertTrue(lines[0].endswith("options: --set broker=kafka --set idempotency=inbox"))
 
+    def test_naming_module_and_option_drift(self):
+        shop = REPO_ROOT / "examples/java-modular-monolith-shop"
+        report = hd.detect(shop, CATALOG)
+        manifest = tomllib.loads((shop / "horreo.toml").read_text(encoding="utf-8"))
+        manifest["modules"] = [
+            {"name": "orders", "base": "hexagonal", "naming": "clean"},
+            {"name": "inventory", "base": "layered"},
+            {"name": "shipping", "base": "hexagonal"},
+        ]
+        manifest["addons"]["auth"] = {"provider": "other"}
+        lines = hd.drift(manifest, report, CATALOG)
+        self.assertIn("modules.shipping: in the manifest, but there is no package shipping", lines)
+        self.assertIn("modules.payments: package payments is not a module in the manifest", lines)
+        self.assertTrue(any(line.startswith("modules.orders.naming: the manifest says clean") for line in lines))
+        self.assertTrue(any(line.startswith("modules.inventory.base: the manifest says layered") for line in lines))
+        self.assertIn("addons.auth.provider: the manifest says 'other', the code uses 'keycloak'", lines)
+
+    def test_project_naming_drift(self):
+        orders = REPO_ROOT / "examples/java-hexagonal-orders"
+        manifest = tomllib.loads((orders / "horreo.toml").read_text(encoding="utf-8"))
+        manifest["architecture"]["naming"] = "onion"
+        lines = hd.drift(manifest, hd.detect(orders, CATALOG), CATALOG)
+        self.assertTrue(any(line.startswith("architecture.naming: the manifest says onion") for line in lines))
+
     def test_dead_letter_recoverer_is_not_a_publisher(self):
         report = hd.detect(REPO_ROOT / "examples/java-vertical-slice-inventory", CATALOG)
         self.assertNotIn("messaging-publisher", report["partial"])
@@ -181,6 +205,10 @@ class DriftTest(TempDirTestCase):
         catalog = str(REPO_ROOT / "catalog")
         self.assertEqual(quiet(hd.main, ["propose", "--root", str(root), "--catalog", catalog]), 1)
         self.assertEqual(quiet(hd.main, ["propose", "--root", str(root), "--catalog", catalog, "--base", "layered"]), 0)
+        report = hd.detect(root, CATALOG)
+        report["architecture"] = {"base": "layered"}
+        proposed = tomllib.loads(hd.to_toml(report, CATALOG))
+        self.assertEqual(hm.validate_manifest(proposed, CATALOG), [])
 
     def test_propose_exits_0_and_validates(self):
         code = quiet(hd.main, ["propose", "--root", str(self.tmp), "--catalog", str(REPO_ROOT / "catalog")])
