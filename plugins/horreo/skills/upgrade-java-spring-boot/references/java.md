@@ -1,0 +1,269 @@
+# Upgrading Java and Spring Boot projects
+
+How to run each step of the upgrade on a Maven project. The versions, the
+recipes and the JDK of each step are in
+[java/versions.md](java/versions.md), section *Upgrade path*; this file
+says how to run them and what they leave to fix.
+
+**Built:** the whole path on a Spring Boot 1.5.22 project on Java 8 with
+the web, JPA (H2), validation and Actuator starters and JUnit 4 tests,
+through every step to Spring Boot 4.2.0 on Java 25, with the same six
+tests green after each step. The fixes listed under each step are the
+ones that project needed, plus the changes the Spring Boot release notes
+of that line require.
+
+**Not built yet:** Spring Security, Spring Cloud, Kafka or RabbitMQ,
+Spring Batch, a project that starts on Java 11, and multi-module builds.
+Their recipes are part of the same OpenRewrite modules, but no project
+has been taken through them; read the diff of those parts with extra
+care.
+
+## 1. Inventory
+
+Read from `pom.xml`:
+
+- the parent `spring-boot-starter-parent` and its version (a project
+  without that parent imports `spring-boot-dependencies`; the recipes
+  handle both),
+- `java.version` (or `maven.compiler.release` / `source`),
+- the dependencies that are not managed by Spring Boot, with their
+  versions: they may need their own upgrade at some step (Lombok,
+  MapStruct, springdoc or springfox, Testcontainers before 1.x, Spring
+  Cloud).
+
+Count what the steps will touch:
+
+```bash
+grep -rlE "import javax\.(persistence|validation|servlet|annotation|transaction)" src | wc -l
+```
+
+```bash
+grep -rl "import org.junit.Test;" src/test | wc -l
+```
+
+The project needs the Maven Wrapper (`mvnw`) so that every step builds
+with the same Maven on any JDK. If it has none, add it first, as its own
+commit, with Maven installed locally:
+
+```bash
+mvn -N wrapper:wrapper -Dtype=only-script -Dmaven=3.10.2
+```
+
+Maven 3.10.2 runs on Java 8 and later, so the same wrapper serves every
+step. If Maven is not installed either, ask the user to add the wrapper.
+
+**Baseline build.** Build on the JDK of the project's current Java
+version (section 2) and note the summary line that Surefire prints at the
+end:
+
+```
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+```
+
+The number of tests run, minus the skipped ones, is the baseline. If the
+project has integration tests run by Failsafe, add its summary too.
+
+## 2. Building on the JDK of a step
+
+Each step names a JDK. Use a local one if it is installed (on macOS
+`/usr/libexec/java_home -V` lists them; elsewhere look at `JAVA_HOME` and
+the package manager), with `JAVA_HOME` set for the command:
+
+```bash
+JAVA_HOME=/path/to/jdk-17 ./mvnw -B verify
+```
+
+Otherwise build in a container with that JDK, mounting the project and
+the local Maven repository. The command runs as the current user, so the
+files Maven writes stay owned by them:
+
+```bash
+JDK_IMAGE="eclipse-temurin:17.0.21_9-jdk-noble"
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD":/project -v "$HOME/.m2":/tmp/.m2 -w /project \
+  "$JDK_IMAGE" ./mvnw -B verify
+```
+
+| Java of the step | Image |
+|---|---|
+| 8 | `"eclipse-temurin:8u512-b09-jdk-noble"` |
+| 17 | `"eclipse-temurin:17.0.21_9-jdk-noble"` |
+| 25 | The JDK that builds horreo projects; a container is rarely needed |
+
+A project whose tests start containers (Testcontainers) needs the Docker
+socket inside that container. Prefer a local JDK for those steps, or ask
+the user.
+
+## 3. Running a recipe
+
+The plugin runs from the command line; nothing is added to the
+`pom.xml`. Spring Boot recipes:
+
+```bash
+./mvnw -B org.openrewrite.maven:rewrite-maven-plugin:6.46.1:run \
+  -Drewrite.recipeArtifactCoordinates=org.openrewrite.recipe:rewrite-spring:6.37.1 \
+  -Drewrite.activeRecipes=<recipe> \
+  -Drewrite.exportDatatables=false
+```
+
+Java recipes use
+`org.openrewrite.recipe:rewrite-migrate-java:3.42.1` instead. The plugin
+runs on Java 8 and later, so it uses the same JDK, local or in a
+container, as the build of the step. It ends with `BUILD SUCCESS` and a
+list of the files it changed; it does not build the project.
+
+Then read the whole diff (`git diff`) before building. Recipes make
+mechanical changes well and miss what needs a decision; the lists below
+say what to expect.
+
+To find renamed or removed configuration properties at a Spring Boot
+step, add `spring-boot-properties-migrator` with `runtime` scope, start
+the application or run the tests, read the report it logs, fix the
+properties and **remove the dependency** before committing.
+
+## 4. The steps
+
+Start at the first step whose *From* matches the project. A Spring Boot
+2.0 to 2.6 project starts at **Boot 2** too: its recipe includes every
+2.x line. Spring Boot 1.x before 1.5 is not covered by the recipes;
+bring it to 1.5 by hand first.
+
+### Boot 2: Spring Boot 1.5 to 2.7, on JDK 8
+
+Recipe: `org.openrewrite.java.spring.boot2.UpgradeSpringBoot_2_7`.
+
+It changes the parent to 2.7.18, adds `spring-boot-starter-validation`
+(no longer part of the web starter), renames `server.context-path` and
+other properties, replaces `WebMvcConfigurerAdapter` with
+`WebMvcConfigurer`, rewrites `@RequestMapping(method = …)` to
+`@GetMapping` and the like, and migrates the tests from JUnit 4 to
+JUnit 5 (`@RunWith(SpringRunner.class)` removed, `@Before` to
+`@BeforeEach`, `@Test(expected = …)` to `assertThrows`).
+
+Fix by hand:
+
+- Spring Data 2: `findOne(id)` became `findById(id)`, which returns an
+  `Optional`; `save(Iterable)` became `saveAll`; `delete(id)` became
+  `deleteById`. The compiler finds them all.
+- Actuator 2: endpoints moved under `/actuator` (`/health` is
+  `/actuator/health`) and only `health` is exposed over HTTP by default.
+  `management.security.*` no longer exists: the recipe comments it out;
+  delete the comment, and secure the endpoints with Spring Security if
+  they were secured before.
+- Tests that called the old endpoint paths.
+- Spring Security 5, if present: the recipe keeps
+  `WebSecurityConfigurerAdapter`, deprecated but working until Boot 3.
+
+Commit message: `build: upgrade to Spring Boot 2.7`.
+
+### Java 17, on JDK 17
+
+Recipe: `org.openrewrite.java.migrate.UpgradeToJava17`.
+
+It sets `java.version` to 17 and replaces APIs removed after Java 8.
+Fix by hand:
+
+- JAXB and other Java EE modules removed from the JDK: add
+  `javax.xml.bind:jaxb-api` and an implementation if the code uses them.
+- Libraries whose old versions fail on Java 17, usually annotation
+  processors and bytecode tools: upgrade Lombok, MapStruct, Mockito
+  agents and Jacoco to versions that support the JDK.
+
+Commit message: `build: move to Java 17`.
+
+### Boot 3: Spring Boot 2.7 to 3.5, on JDK 17
+
+Recipe: `org.openrewrite.java.spring.boot3.UpgradeSpringBoot_3_5`.
+
+It changes the parent to 3.5.16 and moves `javax.persistence`,
+`javax.validation`, `javax.servlet` and `javax.annotation` imports to
+`jakarta`. It also migrates Spring Security to 6 (no
+`WebSecurityConfigurerAdapter`) and renames properties of 3.x.
+
+Fix by hand:
+
+- Hibernate 6 generates ids differently: a plain `@GeneratedValue` now
+  uses one sequence per entity (`<table>_seq`) instead of
+  `hibernate_sequence`. With a schema created by Hibernate nothing
+  breaks; with a real database the migration that creates the new
+  sequences, starting after the current maximum id, is part of this
+  step.
+- URLs no longer match with a trailing slash (`/products/` is not
+  `/products`). Tests or clients that relied on it need the exact path.
+- Dependencies that still use `javax`: upgrade to their Jakarta versions
+  (springfox has none; springdoc-openapi 2 replaces it).
+
+Commit message: `build: upgrade to Spring Boot 3.5`.
+
+### Java 25, on JDK 25
+
+Recipe: `org.openrewrite.java.migrate.UpgradeToJava25`.
+
+It sets `java.version` to 25 and configures Mockito as a Java agent in
+Surefire (`maven-dependency-plugin` `properties` goal plus
+`-javaagent:${org.mockito:mockito-core:jar}`), because the JDK no longer
+lets Mockito attach itself. Fix by hand: annotation processors and
+bytecode tools again, to versions that support Java 25.
+
+Commit message: `build: move to Java 25`.
+
+### Boot 4: Spring Boot 3.5 to 4.0, on JDK 25
+
+Recipe: `org.openrewrite.java.spring.boot4.UpgradeSpringBoot_4_0`.
+
+It changes the parent to 4.0.10 and applies the modular starters:
+`spring-boot-starter-web` becomes `spring-boot-starter-webmvc`, test
+support comes from one test starter per technology
+(`spring-boot-starter-webmvc-test`, `spring-boot-starter-data-jpa-test`)
+and the test slice annotations move packages
+(`org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc`,
+`org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest`).
+
+Check by hand, when the project uses them:
+
+- Jackson 3: `com.fasterxml.jackson.databind` becomes
+  `tools.jackson.databind`, and `ObjectMapper` becomes `JsonMapper` in
+  Spring's configuration. Without the web starter, add
+  `spring-boot-starter-jackson`.
+- Starters renamed in 4: the resource server is
+  `spring-boot-starter-security-oauth2-resource-server`, and RabbitMQ is
+  `spring-boot-starter-rabbitmq` (`spring-boot-starter-amqp` now means
+  AMQP 1.0).
+- Testcontainers 2: modules are `testcontainers-postgresql`,
+  `testcontainers-kafka` and so on, with classes in
+  `org.testcontainers.postgresql` and the like.
+
+Commit message: `build: upgrade to Spring Boot 4.0`.
+
+### Boot 4.2: Spring Boot 4.0 to 4.2, on JDK 25
+
+There is no recipe yet. Change the parent version to 4.2.0 by hand and
+build with deprecation warnings shown:
+
+```bash
+./mvnw -B clean verify -Dmaven.compiler.showDeprecation=true
+```
+
+Replace what the build reports as deprecated in 4.2 when the
+replacement is named in the warning; otherwise list it in the summary.
+
+Commit message: `build: upgrade to Spring Boot 4.2`.
+
+## 5. Checking a step
+
+A step is green when:
+
+- `./mvnw -B verify` passes on the step's JDK,
+- the Surefire summary reports at least the baseline number of tests run
+  and not more skipped ones,
+- `git diff --stat` shows only what the recipe and the fixes changed.
+
+Then commit everything the step changed, and nothing else.
+
+Runtime warnings that the application logged before the upgrade (for
+example `spring.jpa.open-in-view is enabled by default`) are reported in
+the summary, not silenced: changing them changes behaviour.
+
+## Without Python
+
+This skill uses no scripts.
