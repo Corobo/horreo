@@ -368,6 +368,13 @@ def detect_addons(project: Project, contexts: list[Context]) -> tuple[dict, dict
     elif "spring-boot-starter-actuator" in deps:
         partial["observability"] = "Actuator without OpenTelemetry traces and metrics"
 
+    # event-sourcing
+    if "EventStore" in classes and "StoredEvent" in classes:
+        addons["event-sourcing"] = {}
+        evidence["event-sourcing"] = ["classes EventStore and StoredEvent"]
+    elif "axon-spring-boot-starter" in deps:
+        partial["event-sourcing"] = "event sourcing with Axon Framework instead of an EventStore over the database"
+
     return addons, evidence, partial, uncertain
 
 

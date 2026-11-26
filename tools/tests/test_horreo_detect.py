@@ -115,6 +115,26 @@ class DetectTest(TempDirTestCase):
         self.assertEqual(report["addons"]["persistence"], {"database": "postgresql", "migrations": "flyway"})
         self.assertEqual(report["addons"]["scheduled-jobs"], {"lock": "shedlock"})
 
+    def test_event_store_classes_are_the_event_sourcing_fingerprint(self):
+        report = self.project(
+            classes=(
+                "com.acme.orders.domain.Order",
+                "com.acme.orders.application.port.in.PlaceOrderUseCase",
+                "com.acme.orders.infrastructure.adapter.out.eventstore.EventStore",
+                "com.acme.orders.infrastructure.adapter.out.eventstore.StoredEvent",
+            )
+        )
+        self.assertEqual(report["addons"]["event-sourcing"], {})
+        self.assertNotIn("event-sourcing", report["partial"])
+
+    def test_axon_is_partial_event_sourcing(self):
+        report = self.project(
+            pom(dependencies=("axon-spring-boot-starter",)),
+            classes=("com.acme.orders.domain.Order", "com.acme.orders.application.port.in.PlaceOrderUseCase"),
+        )
+        self.assertNotIn("event-sourcing", report["addons"])
+        self.assertIn("Axon", report["partial"]["event-sourcing"])
+
     def test_vertical_slice_cqrs_by_handler_names(self):
         report = self.project(classes=("com.acme.orders.features.placeorder.PlaceOrderCommandHandler",))
         self.assertEqual(report["architecture"], {"base": "vertical-slice"})
