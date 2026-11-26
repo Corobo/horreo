@@ -3,7 +3,7 @@
 The product catalog of the shop, built on the `layered` base with the
 `persistence` and `rest-api` add-ons. Every piece was produced by
 following the horreo skills; the product model and service were written
-by hand, as the generators would write them.
+by hand, before the generator skills existed.
 
 | Piece | Where |
 |---|---|

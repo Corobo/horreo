@@ -6,8 +6,10 @@ built in CI with `./mvnw -B verify`, Testcontainers included.
 
 They share one domain, a small shop, so the same concepts can be compared
 across architectures. The domain code (models, ports and use cases) was
-written by hand following the conventions, as the generator skills will
-write it; everything else comes from the skills.
+written by hand following the conventions, before the generator skills
+existed; everything else comes from the skills. The generators were
+later checked on scratch copies of these examples, which are not
+committed.
 
 | Example | Base | Add-ons |
 |---|---|---|
@@ -15,7 +17,7 @@ write it; everything else comes from the skills.
 | [java-hexagonal-orders](java-hexagonal-orders) | `hexagonal` (ports and adapters) | `cqrs`, `persistence`, `rest-api`, `messaging-publisher` (Kafka, outbox), `scheduled-jobs` |
 | [java-hexagonal-shipping](java-hexagonal-shipping) | `hexagonal` (ports and adapters) | `cqrs`, `persistence`, `messaging-consumer` (RabbitMQ, inbox), `projections` |
 | [java-vertical-slice-inventory](java-vertical-slice-inventory) | `vertical-slice` | `persistence`, `rest-api`, `messaging-consumer` (Kafka, inbox) |
-| [java-modular-monolith-shop](java-modular-monolith-shop) | `modular-monolith` (orders, inventory and payments modules, each hexagonal) | `persistence`, `rest-api` |
+| [java-modular-monolith-shop](java-modular-monolith-shop) | `modular-monolith` (orders, inventory and payments modules, each hexagonal) | `persistence`, `rest-api`, `auth` (Keycloak), `observability`; plus a `Dockerfile`, `compose.yaml` and a CI workflow |
 
 The orders service publishes to Kafka and the shipping service consumes
 from RabbitMQ on purpose: together they exercise both brokers with the
@@ -24,7 +26,14 @@ service from Kafka. The services are not wired to each other; each
 example builds and tests on its own.
 
 The modular monolith holds orders, inventory and payments in one
-deployable, to show the same contexts as modules instead of services.
+deployable, to show the same contexts as modules instead of services. It
+is also the example for the delivery skills: its image, its local
+environment (PostgreSQL, Keycloak and an OpenTelemetry collector) and its
+workflow come from `add-container-setup` and `add-github-actions`.
+
+The experimental add-ons, `event-sourcing` and `saga`, have no example:
+they were built on scratch copies of the orders and shipping examples
+and are not built in CI.
 
 ## Building an example
 
