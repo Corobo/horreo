@@ -1,0 +1,157 @@
+import tomllib
+import unittest
+
+from support import REPO_ROOT, TempDirTestCase, quiet, write
+
+import horreo_detect as hd
+import horreo_manifest as hm
+
+CATALOG = hm.load_catalog(REPO_ROOT / "catalog")
+EXAMPLES = sorted(path.parent for path in (REPO_ROOT / "examples").glob("*/horreo.toml"))
+
+
+def pom(boot="4.2.0", java="25", dependencies=(), plugins=()):
+    deps = "".join(f"<dependency><artifactId>{name}</artifactId></dependency>" for name in dependencies)
+    plugs = "".join(f"<plugin><artifactId>{name}</artifactId></plugin>" for name in plugins)
+    return f"""
+        <project xmlns="http://maven.apache.org/POM/4.0.0">
+            <parent>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-starter-parent</artifactId>
+                <version>{boot}</version>
+            </parent>
+            <groupId>com.acme</groupId>
+            <artifactId>orders-service</artifactId>
+            <properties><java.version>{java}</java.version></properties>
+            <dependencies>{deps}</dependencies>
+            <build><plugins>{plugs}</plugins></build>
+        </project>
+    """
+
+
+def normalised(manifest: dict) -> dict:
+    manifest = dict(manifest)
+    manifest["modules"] = sorted(manifest.get("modules", []), key=lambda module: module["name"])
+    return manifest
+
+
+class ExamplesTest(unittest.TestCase):
+    """Every verified example, read without its manifest, gives that manifest back."""
+
+    def test_examples_found(self):
+        self.assertEqual(len(EXAMPLES), 5)
+
+    def test_proposal_reproduces_the_manifest(self):
+        for example in EXAMPLES:
+            with self.subTest(example=example.name):
+                report = hd.detect(example, CATALOG)
+                self.assertEqual(hd.describable(report), [])
+                proposed = tomllib.loads(hd.to_toml(report, CATALOG))
+                recorded = tomllib.loads((example / "horreo.toml").read_text(encoding="utf-8"))
+                self.assertEqual(normalised(proposed), normalised(recorded))
+                self.assertEqual(hm.validate_manifest(proposed, CATALOG), [])
+
+    def test_examples_have_no_drift(self):
+        for example in EXAMPLES:
+            with self.subTest(example=example.name):
+                recorded = tomllib.loads((example / "horreo.toml").read_text(encoding="utf-8"))
+                self.assertEqual(hd.drift(recorded, hd.detect(example, CATALOG), CATALOG), [])
+
+    def test_examples_have_architecture_tests(self):
+        for example in EXAMPLES:
+            with self.subTest(example=example.name):
+                self.assertTrue(hd.detect(example, CATALOG)["architecture-tests"])
+
+
+class DetectTest(TempDirTestCase):
+    def project(self, pom_text=None, classes=(), files=()):
+        write(self.tmp / "pom.xml", pom_text or pom())
+        write(
+            self.tmp / "src/main/java/com/acme/orders/Application.java",
+            "package com.acme.orders;\n@SpringBootApplication\nclass Application {}\n",
+        )
+        for name in classes:
+            package, _, simple = name.rpartition(".")
+            path = self.tmp / "src/main/java" / package.replace(".", "/") / f"{simple}.java"
+            write(path, f"package {package};\nclass {simple} {{}}\n")
+        for path, text in files:
+            write(self.tmp / path, text)
+        return hd.detect(self.tmp, CATALOG)
+
+    def test_old_stack_is_a_blocker_that_names_the_upgrade(self):
+        report = self.project(pom(boot="1.5.22.RELEASE", java="1.8"))
+        self.assertEqual(len(report["blockers"]), 2)
+        self.assertTrue(all("upgrade-java-spring-boot" in line for line in report["blockers"]))
+        self.assertEqual(report["stack"]["java"], 8)
+
+    def test_without_pom_nothing_is_detected(self):
+        report = hd.detect(self.tmp, CATALOG)
+        self.assertIn("no pom.xml", report["blockers"][0])
+
+    def test_clean_naming_is_recognised(self):
+        report = self.project(classes=("com.acme.orders.entity.Order", "com.acme.orders.usecase.boundary.in.PlaceOrder"))
+        self.assertEqual(report["architecture"], {"base": "hexagonal", "naming": "clean"})
+
+    def test_unknown_layout_cannot_be_described(self):
+        report = self.project(classes=("com.acme.orders.product.Product", "com.acme.orders.web.ProductController"))
+        self.assertEqual(report["architecture"], {})
+        self.assertTrue(any("base could not be recognised" in r for r in hd.describable(report)))
+        self.assertIn("product, web", report["uncertain"][0])
+
+    def test_jpa_without_flyway_is_partial(self):
+        report = self.project(
+            pom(dependencies=("spring-boot-starter-data-jpa", "h2")),
+            classes=("com.acme.orders.service.OrderService", "com.acme.orders.repository.OrderRepository"),
+        )
+        self.assertNotIn("persistence", report["addons"])
+        self.assertIn("Flyway", report["partial"]["persistence"])
+
+    def test_options_take_catalog_defaults(self):
+        report = self.project(
+            pom(dependencies=("spring-boot-starter-flyway", "postgresql", "shedlock-spring")),
+            classes=("com.acme.orders.service.OrderService", "com.acme.orders.model.Order"),
+            files=(("src/main/resources/db/migration/V1__init.sql", "select 1;\n"),),
+        )
+        self.assertEqual(report["addons"]["persistence"], {"database": "postgresql", "migrations": "flyway"})
+        self.assertEqual(report["addons"]["scheduled-jobs"], {"lock": "shedlock"})
+
+    def test_vertical_slice_cqrs_by_handler_names(self):
+        report = self.project(classes=("com.acme.orders.features.placeorder.PlaceOrderCommandHandler",))
+        self.assertEqual(report["architecture"], {"base": "vertical-slice"})
+        self.assertIn("cqrs", report["addons"])
+
+
+class DriftTest(TempDirTestCase):
+    def setUp(self):
+        super().setUp()
+        write(self.tmp / "pom.xml", pom(dependencies=("spring-boot-starter-opentelemetry",)))
+        for path, text in (
+            ("Application.java", "package com.acme.orders;\n@SpringBootApplication\nclass Application {}\n"),
+            ("service/OrderService.java", "package com.acme.orders.service;\nclass OrderService {}\n"),
+            ("model/Order.java", "package com.acme.orders.model;\nclass Order {}\n"),
+            ("util/Strings.java", "package com.acme.orders.util;\nclass Strings {}\n"),
+        ):
+            write(self.tmp / "src/main/java/com/acme/orders" / path, text)
+        self.manifest = {
+            "architecture": {"base": "hexagonal", "naming": "ports-and-adapters"},
+            "addons": {"persistence": {"database": "postgresql", "migrations": "flyway"}},
+        }
+
+    def test_every_kind_of_drift_is_reported(self):
+        lines = hd.drift(self.manifest, hd.detect(self.tmp, CATALOG), CATALOG)
+        self.assertTrue(any(line.startswith("architecture.base:") and "layered" in line for line in lines))
+        self.assertTrue(any(line.startswith("stray packages") and "util" in line for line in lines))
+        self.assertTrue(any(line.startswith("addons.persistence: recorded") for line in lines))
+        self.assertTrue(any(line.startswith("addons.observability: in the code") for line in lines))
+
+    def test_command_exits_1_on_drift(self):
+        write(self.tmp / "horreo.toml", '[architecture]\nbase = "layered"\n')
+        self.assertEqual(quiet(hd.main, ["drift", "--root", str(self.tmp), "--catalog", str(REPO_ROOT / "catalog")]), 1)
+
+    def test_propose_exits_0_and_validates(self):
+        code = quiet(hd.main, ["propose", "--root", str(self.tmp), "--catalog", str(REPO_ROOT / "catalog")])
+        self.assertEqual(code, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
