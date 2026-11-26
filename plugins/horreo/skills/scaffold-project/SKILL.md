@@ -61,7 +61,9 @@ confirmation.
 
 Only offer bases and add-ons whose `status` in the catalog is not
 `planned`. If the user asks for a planned one, say it is not available yet
-and offer the closest alternative.
+and offer the closest alternative. Say which ones are `experimental` when
+offering them: they have been built once, not in a continuously built
+example.
 
 ## Steps
 
