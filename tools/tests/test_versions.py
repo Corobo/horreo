@@ -17,6 +17,9 @@ PROPERTY_RES = {
     "OpenAPI Generator": re.compile(r"<openapi-generator.version>([^<]+)</openapi-generator.version>"),
     "ShedLock": re.compile(r"<shedlock.version>([^<]+)</shedlock.version>"),
     "Spring Modulith": re.compile(r"<spring-modulith.version>([^<]+)</spring-modulith.version>"),
+    "OpenRewrite Maven plugin": re.compile(r"rewrite-maven-plugin:(\d[\w.-]*):run"),
+    "rewrite-spring": re.compile(r"rewrite-spring:(\d[\w.-]*)"),
+    "rewrite-migrate-java": re.compile(r"rewrite-migrate-java:(\d[\w.-]*)"),
 }
 IMAGES = r"postgres|apache/kafka|rabbitmq|quay\.io/keycloak/keycloak|otel/opentelemetry-collector-contrib|eclipse-temurin"
 # Quoted in Java and listings, or after `image:` and `FROM` in compose files and Dockerfiles.
