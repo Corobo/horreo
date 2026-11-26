@@ -133,11 +133,11 @@ supported_languages = ["java"]
 
 
 [addons.event-sourcing]
-description = "Event store, aggregate rehydration and optional snapshots."
-status = "planned"
+description = "Aggregates stored as streams of events in PostgreSQL, rebuilt by replaying them."
+status = "experimental"
 requires = ["cqrs", "persistence"]
 conflicts = []
-supported_bases = ["hexagonal", "modular-monolith"]
+supported_bases = ["hexagonal"]
 supported_languages = ["java"]
 
 
