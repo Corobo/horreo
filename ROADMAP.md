@@ -1,0 +1,78 @@
+# Roadmap
+
+What horreo does not do yet, in rough order of value. Nothing here is
+promised by a date. An entry leaves this page when its skill exists and
+an example in [examples/](examples) verifies it; that is when its
+entry in [catalog/](catalog) becomes `stable`.
+
+## Languages
+
+The flow of every skill is already language-agnostic: the Java detail
+lives in each skill's `references/java.md`, and the catalog lists the
+languages each base and add-on supports. A new language means a
+reference per skill, templates for `scaffold-project` and its own
+verified examples.
+
+| Language | Framework | Notes |
+|---|---|---|
+| Kotlin | Spring Boot (Ktor as an option) | Closest to Java: same layouts and add-ons |
+| .NET | ASP.NET Core | |
+| Python | FastAPI | |
+| Node.js | NestJS | |
+
+## Bases
+
+| Base | What it would be |
+|---|---|
+| Backend for frontend (BFF) | An API shaped for one client, composing other services |
+| gRPC service | Protobuf contract first, like `rest-api` is OpenAPI first |
+| Serverless | Functions instead of a long-running service |
+| Worker | No HTTP at all: only consumers and jobs |
+
+## Frontend
+
+Skills for a frontend that consumes the generated contracts. Not
+designed yet.
+
+## Experimental add-ons to stable
+
+`event-sourcing` and `saga` are `experimental`
+([ADR 0019](docs/adr/0019-event-sourcing-behind-the-repository-port.md),
+[ADR 0020](docs/adr/0020-sagas-are-orchestrated-over-the-outbox-and-inbox.md)).
+They become stable when an example in `examples/` uses them and CI
+builds it, and when these are built:
+
+- Event sourcing: snapshots, upcasting of old event versions,
+  projections that read the store asynchronously, importing rows that
+  already exist, ids that are not UUIDs.
+- Saga: RabbitMQ, timeouts, a success outcome that changes the
+  aggregate, changes to the aggregate while the saga runs, a test of the
+  saga listener's dead letters.
+- Both: the `modular-monolith` base, the `clean` and `onion` namings.
+
+## New skills
+
+- `model-domain`: a guided domain modelling session (aggregates, events,
+  bounded contexts) that feeds the generators. Domain-driven design is a
+  style composed from a base and add-ons today
+  ([ADR 0009](docs/adr/0009-ddd-and-event-driven-as-styles.md)).
+
+## Gaps in what exists
+
+Each skill's `references/java.md` says what was built and lists the
+rest under **Not built yet**. The largest gaps:
+
+- RabbitMQ was built only on the `hexagonal` base; on the other bases
+  and in the generators only Kafka was built.
+- Inside a modular monolith, modules whose base is `layered` or
+  `vertical-slice` were built only for some add-ons; messaging,
+  projections and jobs inside a module were not built.
+- The `clean` and `onion` namings have no example.
+- Generators: reads and removals through `generate-endpoint`, events in
+  `layered` and `vertical-slice` through `generate-domain-event`, and
+  renames, drops and expand/contract changes through
+  `generate-migration`.
+- `upgrade-java-spring-boot`: projects with Spring Security, Spring
+  Cloud or messaging, starting from Java 11, and multi-module builds.
+- `adopt-project` on a modular monolith without a manifest.
+- Gradle builds.
