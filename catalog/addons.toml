@@ -142,9 +142,9 @@ supported_languages = ["java"]
 
 
 [addons.saga]
-description = "Process manager that orchestrates steps with compensations."
-status = "planned"
+description = "Orchestrated saga: a state machine that sends commands and compensations through the outbox."
+status = "experimental"
 requires = ["messaging-consumer", "messaging-publisher"]
 conflicts = []
-supported_bases = ["hexagonal", "modular-monolith"]
+supported_bases = ["hexagonal"]
 supported_languages = ["java"]
