@@ -9,7 +9,7 @@ names.
 It builds on JDK 8 only. Without a local JDK 8:
 
 ```bash
-docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/project -v "$HOME/.m2":/tmp/.m2 -w /project eclipse-temurin:8u512-b09-jdk-noble ./mvnw -B verify
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e MAVEN_OPTS=-Duser.home=/tmp -v "$PWD":/project -v "$HOME/.m2":/tmp/.m2 -w /project eclipse-temurin:8u512-b09-jdk-noble ./mvnw -B verify
 ```
 
 Six tests pass. Copy the folder somewhere else and run `git init` there
