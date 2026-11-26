@@ -29,8 +29,10 @@ real packages or modules>
 <output of horreo_diagram.py>
 ```
 
-Arrows point the way dependencies may go. The rules are checked by
-`ArchitectureTest` on every build.
+Arrows point the way dependencies may go. <which tests check the rules,
+on every build: `ArchitectureTest`; in a modular monolith,
+`ModularityTest` for the boundaries between modules and each module's
+`ArchitectureTest` for its own base>
 
 | Capability | What it adds | Where it lives |
 |---|---|---|
@@ -44,6 +46,11 @@ API: [openapi.yaml](src/main/resources/openapi.yaml)
 
 - The heading level follows the README: if its sections are `##`, the
   section is `##`.
+- In a modular monolith, write a package of a module as
+  `<module>.<package inside the module>`, for example
+  `<module>.infrastructure.adapter.out.persistence`.
+- A hexagonal base or module without `naming` in the manifest uses the
+  default naming, `ports-and-adapters`.
 - Without add-ons, leave the table out and say the project has no
   capabilities beyond its base yet.
 - Link only contracts that exist: `src/main/resources/openapi.yaml`, or
@@ -76,7 +83,7 @@ The packages of each hexagonal naming variant are in
 | `projections` | Read models built from other services' events, tolerant to duplicates and to events out of order | The projection ports and projector (hexagonal), `service.projection` (layered), or a feature with a `…Projector` (vertical slice) |
 | `scheduled-jobs` | Scheduled jobs that run on one instance at a time, under a ShedLock lock | The `…Job` classes in the scheduling adapter, `service` or their features |
 | `auth` | The API as an OAuth2 resource server: JWT validated against the identity provider, roles checked per operation; Keycloak for local development | The security configuration; `@PreAuthorize` on the HTTP adapters |
-| `observability` | Traces and metrics exported over OTLP, structured logs with trace ids, health and readiness probes | Configuration in `application.yaml`; no code in the business packages |
+| `observability` | Traces and metrics exported over OTLP, structured logs with trace ids, health and readiness probes | Configuration in `application.yaml` and an `ObservabilityConfiguration` in the configuration package (`shared.config` in a modular monolith); no code in the business packages |
 
 Fill in the broker from the manifest, and replace the generic place with
 the real package when there is one.
@@ -86,20 +93,26 @@ the real package when there is one.
 One record per choice: the base (with its naming or modules) and each
 add-on. Before writing, list the folder and read the existing records:
 
-- A record this skill wrote carries a marker on its first line after the
-  title: `<!-- horreo:decision base -->` or
+- A record this skill wrote carries a marker between its title and its
+  status: `<!-- horreo:decision base=<base> -->` or
   `<!-- horreo:decision addon=<name> -->`. A choice that already has its
-  marker is not written again.
+  marker is not written again. One record covers the base, with the
+  modules and their bases or the naming; module bases get no record of
+  their own.
 - The next record takes the next free number, with the width the folder
-  uses (`0007`). If the folder has its own template (Status, Date,
-  Deciders…), follow it instead of the one below.
+  uses; in a new folder, four digits starting at `0001`. New records go
+  in order: the base first, then the add-ons in the manifest's order.
+- The file name is the number and the title in lowercase kebab case:
+  `0002-store-data-in-postgresql-with-flyway-migrations.md`.
+- If the folder has its own template (Status, Date, Deciders…), follow
+  it instead of the one below.
 
 Template:
 
 ```markdown
 # <number>. <title>
 
-<!-- horreo:decision <base | addon=name> -->
+<!-- horreo:decision <base=name | addon=name> -->
 
 Status: accepted
 Date: <today, YYYY-MM-DD>
@@ -145,9 +158,13 @@ If a container runtime is available, render the diagram to check its
 syntax:
 
 ```bash
-python3 <skill>/scripts/horreo_diagram.py > /tmp/architecture.mmd
-docker run --rm -u "$(id -u):$(id -g)" -v /tmp:/data "minlag/mermaid-cli:12.0.1" -i /data/architecture.mmd -o /data/architecture.svg
+check=$(mktemp -d)
+python3 <skill>/scripts/horreo_diagram.py > "$check/architecture.mmd"
+docker run --rm -u "$(id -u):$(id -g)" -v "$check":/data "minlag/mermaid-cli:12.0.1" -i /data/architecture.mmd -o /data/architecture.svg
 ```
+
+The block in the README must be that output unchanged; compare them if
+it was edited. Delete the folder afterwards.
 
 The image tag is the one in [java/versions.md](java/versions.md). It
 exits 0 and writes the SVG when the syntax is valid. GitHub renders

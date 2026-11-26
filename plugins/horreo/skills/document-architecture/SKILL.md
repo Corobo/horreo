@@ -74,15 +74,20 @@ Load `references/<language>.md` and follow it:
    ```
 
 2. **Decision records.** Find the ones this skill wrote before (they
-   carry a `horreo:decision` marker) and the next free number. Write one
+   carry a `horreo:decision` marker) and the next free number. A `base`
+   marker naming another base than the manifest's means the base
+   changed: write a new record that supersedes it. Write one
    record for each choice that has none, from the reference's templates,
    with what the project actually uses (broker, modules, packages).
 3. **README section.** Between the markers the reference gives: the
    base in two or three sentences, the diagram, the table of add-ons,
    links to the decision records and to the API contracts. If the
-   markers exist, replace only what is between them. If the README has
-   an architecture section without markers, show the user the new
-   section next to it and ask whether to replace it or add the new one.
+   markers exist, replace only what is between them. Otherwise the
+   section goes right after any architecture text the README already has
+   (a heading with "Architecture", a diagram, a description of the
+   packages or modules), or at the end when there is none. When there is
+   such text, ask whether the new section should replace it; the default
+   is to keep it and add the new section after it.
 4. Show the changes as a diff before writing over anything that exists.
 
 ## Safety
@@ -101,7 +106,12 @@ Load `references/<language>.md` and follow it:
 - Every relative link in the new section resolves.
 - The diagram renders, when a Mermaid renderer is available as the
   reference describes; otherwise say it was not rendered.
-- Running the skill again changes nothing.
+- Running the skill again changes nothing: on a later run, keep the
+  prose of the existing section unless the manifest or the code changed
+  what it says, and regenerate the diagram and the table, which must come
+  out the same.
+
+No build is needed: only documentation changes.
 
 ## Finish
 
