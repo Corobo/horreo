@@ -1,0 +1,36 @@
+# Package names of the hexagonal base for each naming variant.
+# The dependency rule is the same in all of them; only the names change.
+# Used as: render.py ... --vars-file hexagonal-namings.toml:<naming>
+
+[ports-and-adapters]
+domainPackage = "{{basePackage}}.domain"
+applicationPackage = "{{basePackage}}.application"
+portInPackage = "{{applicationPackage}}.port.in"
+portOutPackage = "{{applicationPackage}}.port.out"
+useCasePackage = "{{applicationPackage}}.usecase"
+infrastructurePackage = "{{basePackage}}.infrastructure"
+adapterInPackage = "{{infrastructurePackage}}.adapter.in"
+adapterOutPackage = "{{infrastructurePackage}}.adapter.out"
+configPackage = "{{infrastructurePackage}}.config"
+
+[clean]
+domainPackage = "{{basePackage}}.entity"
+applicationPackage = "{{basePackage}}.usecase"
+portInPackage = "{{applicationPackage}}.boundary.in"
+portOutPackage = "{{applicationPackage}}.boundary.out"
+useCasePackage = "{{applicationPackage}}.interactor"
+infrastructurePackage = "{{basePackage}}.adapter"
+adapterInPackage = "{{infrastructurePackage}}.in"
+adapterOutPackage = "{{infrastructurePackage}}.out"
+configPackage = "{{basePackage}}.framework.config"
+
+[onion]
+domainPackage = "{{basePackage}}.core.domain"
+applicationPackage = "{{basePackage}}.core.application"
+portInPackage = "{{applicationPackage}}.api"
+portOutPackage = "{{applicationPackage}}.spi"
+useCasePackage = "{{applicationPackage}}.service"
+infrastructurePackage = "{{basePackage}}.infrastructure"
+adapterInPackage = "{{infrastructurePackage}}.in"
+adapterOutPackage = "{{infrastructurePackage}}.out"
+configPackage = "{{infrastructurePackage}}.config"
