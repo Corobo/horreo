@@ -1,0 +1,41 @@
+name: legacy-eval
+
+# Builds the Spring Boot 1.5 project that the upgrade-java-spring-boot
+# evals start from, on the JDK it was written for. The upgrade itself is
+# run by an agent following the skill; this only keeps its starting point
+# buildable.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "evals/upgrade-java-spring-boot/legacy-catalog/**"
+      - ".github/workflows/legacy-eval.yml"
+  pull_request:
+    paths:
+      - "evals/upgrade-java-spring-boot/legacy-catalog/**"
+      - ".github/workflows/legacy-eval.yml"
+
+concurrency:
+  group: legacy-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: evals/upgrade-java-spring-boot/legacy-catalog
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 8
+          cache: maven
+          cache-dependency-path: evals/upgrade-java-spring-boot/legacy-catalog/pom.xml
+      - name: Build and test on Java 8
+        run: ./mvnw -B verify
