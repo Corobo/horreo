@@ -1,0 +1,49 @@
+# Add-on `messaging-consumer`
+
+Events consumed from Kafka or RabbitMQ, each one applied exactly once
+even though the broker delivers it at least once: the id of every
+processed event is recorded in an inbox table in the same transaction
+as its effect, so a redelivered event is skipped
+([ADR 0006](../../adr/0006-outbox-inbox-and-at-least-once-delivery.md)).
+
+```mermaid
+flowchart TB
+    broker[["Kafka topic or<br/>RabbitMQ queue"]]
+    listener["Listener<br/>reads the envelope"]
+    inbox{"Event id<br/>already in the inbox?"}
+    skip(["Skip"])
+    work["Use case or service<br/>+ insert into the inbox<br/>(one transaction)"]
+    retry["Retries with back-off"]
+    dlq[["Dead-letter topic<br/>or queue"]]
+    broker --> listener --> inbox
+    inbox -- yes --> skip
+    inbox -- no --> work
+    work -- fails --> retry
+    retry -- still failing --> dlq
+    listener -- "invalid envelope<br/>or payload" --> dlq
+```
+
+A message that is not a valid envelope or payload goes to dead letters
+at once instead of being retried. The listener never catches the
+exceptions of the use case: doing so would mark the transaction
+rollback-only and lose the inbox row.
+
+## Where it lives
+
+| Base | Listeners | Inbox and envelope |
+|---|---|---|
+| `hexagonal` | `<inbound adapters>.messaging`, calling inbound ports | `<adapters>.messaging` |
+| `layered` | `messaging.listener`, calling one service method per event | `messaging` |
+| `vertical-slice` | One `<Feature>Listener` per feature, each with its own consumer group or queue | `shared.messaging` |
+| `modular-monolith` | As the base of each module (described, not built yet) | Once in `shared.messaging` |
+
+Requires `persistence`, because the inbox is a table. A service created
+with nothing to consume yet gets only the shared pieces; the first
+listener comes from `generate-event-handler`.
+
+## More
+
+- Skill: [add-messaging-consumer](../../../plugins/horreo/skills/add-messaging-consumer);
+  new listeners come from [generate-event-handler](../../../plugins/horreo/skills/generate-event-handler)
+- Examples: [java-hexagonal-shipping](../../../examples/java-hexagonal-shipping) (RabbitMQ),
+  [java-vertical-slice-inventory](../../../examples/java-vertical-slice-inventory) (Kafka)
