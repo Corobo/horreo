@@ -5,7 +5,9 @@ The versions every skill uses for Java projects. They were taken from the
 official release metadata on the date below and are the same ones the
 verified examples build with.
 
-Last verified: 2026-11-26
+Last verified: 2026-11-25. Spring Boot and the rows added for the
+upgrade path, OpenRewrite, the Java 8 and 17 images and Mermaid CLI were
+checked again on 2026-11-26.
 
 | Component | Version | Notes |
 |---|---|---|
