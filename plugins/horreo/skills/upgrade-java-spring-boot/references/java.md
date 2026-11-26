@@ -75,20 +75,26 @@ JAVA_HOME=/path/to/jdk-17 ./mvnw -B verify
 
 Otherwise build in a container with that JDK, mounting the project and
 the local Maven repository. The command runs as the current user, so the
-files Maven writes stay owned by them:
+files Maven writes stay owned by them. That user has no home directory in
+the image, so Java's `user.home` must be set too; without it Maven
+creates a folder named `?` inside the project and downloads everything
+there:
 
 ```bash
 JDK_IMAGE="eclipse-temurin:17.0.21_9-jdk-noble"
-docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e MAVEN_OPTS=-Duser.home=/tmp \
   -v "$PWD":/project -v "$HOME/.m2":/tmp/.m2 -w /project \
   "$JDK_IMAGE" ./mvnw -B verify
 ```
+
+The recipe commands of section 3 run the same way, with the recipe
+command in place of `./mvnw -B verify`.
 
 | Java of the step | Image |
 |---|---|
 | 8 | `"eclipse-temurin:8u512-b09-jdk-noble"` |
 | 17 | `"eclipse-temurin:17.0.21_9-jdk-noble"` |
-| 25 | The JDK that builds horreo projects; a container is rarely needed |
+| 25 | A local JDK 25, the one that builds horreo projects. No image is pinned for it |
 
 A project whose tests start containers (Testcontainers) needs the Docker
 socket inside that container. Prefer a local JDK for those steps, or ask
@@ -114,10 +120,13 @@ list of the files it changed; it does not build the project.
 
 Then read the whole diff (`git diff`) before building. Recipes make
 mechanical changes well and miss what needs a decision; the lists below
-say what to expect.
+say what to expect. A simple project may need none of the listed fixes
+at a step.
 
 To find renamed or removed configuration properties at a Spring Boot
-step, add `spring-boot-properties-migrator` with `runtime` scope, start
+step, when the project has configuration the recipe did not change (it
+is optional; the recipes rename the common properties), add
+`spring-boot-properties-migrator` with `runtime` scope, start
 the application or run the tests, read the report it logs, fix the
 properties and **remove the dependency** before committing.
 
@@ -140,6 +149,15 @@ other properties, replaces `WebMvcConfigurerAdapter` with
 JUnit 5 (`@RunWith(SpringRunner.class)` removed, `@Before` to
 `@BeforeEach`, `@Test(expected = …)` to `assertThrows`).
 
+It also makes small changes nobody asked for: it removes `@Autowired`
+from single constructors, replaces Hibernate Validator's `@NotBlank` and
+`@NotEmpty` with the `javax.validation` ones, and leaves blank lines in
+the test imports. They are harmless; mention them in the review.
+
+The baseline build of a 1.5 project may log `repo.spring.io … 401`
+warnings from old POMs that still name that repository. They are
+harmless and disappear with the parent upgrade.
+
 Fix by hand:
 
 - Spring Data 2: `findOne(id)` became `findById(id)`, which returns an
@@ -148,8 +166,11 @@ Fix by hand:
 - Actuator 2: endpoints moved under `/actuator` (`/health` is
   `/actuator/health`) and only `health` is exposed over HTTP by default.
   `management.security.*` no longer exists: the recipe comments it out;
-  delete the comment, and secure the endpoints with Spring Security if
-  they were secured before.
+  delete the comment. If the project exposed other endpoints (in 1.5,
+  `management.security.enabled=false` opened all of them), this is a
+  behaviour change: ask the user whether to expose them again with
+  `management.endpoints.web.exposure.include`, secured with Spring
+  Security if they were secured before, and report the answer.
 - Tests that called the old endpoint paths.
 - Spring Security 5, if present: the recipe keeps
   `WebSecurityConfigurerAdapter`, deprecated but working until Boot 3.
@@ -202,7 +223,8 @@ Recipe: `org.openrewrite.java.migrate.UpgradeToJava25`.
 It sets `java.version` to 25 and configures Mockito as a Java agent in
 Surefire (`maven-dependency-plugin` `properties` goal plus
 `-javaagent:${org.mockito:mockito-core:jar}`), because the JDK no longer
-lets Mockito attach itself. Fix by hand: annotation processors and
+lets Mockito attach itself. It does so even when no test uses Mockito;
+`spring-boot-starter-test` brings Mockito anyway, so keep it. Fix by hand: annotation processors and
 bytecode tools again, to versions that support Java 25.
 
 Commit message: `build: move to Java 25`.
@@ -256,13 +278,15 @@ A step is green when:
 - `./mvnw -B verify` passes on the step's JDK,
 - the Surefire summary reports at least the baseline number of tests run
   and not more skipped ones,
-- `git diff --stat` shows only what the recipe and the fixes changed.
+- `git diff --stat` and `git status --short` show only what the recipe
+  and the fixes changed: no build output or downloaded files.
 
 Then commit everything the step changed, and nothing else.
 
-Runtime warnings that the application logged before the upgrade (for
-example `spring.jpa.open-in-view is enabled by default`) are reported in
-the summary, not silenced: changing them changes behaviour.
+Runtime warnings that appear along the way (for example
+`spring.jpa.open-in-view is enabled by default`, logged from Spring Boot
+2.0 on) are reported in the summary, not silenced: changing them changes
+behaviour.
 
 ## Without Python
 

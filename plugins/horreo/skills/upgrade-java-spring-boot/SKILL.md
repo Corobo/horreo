@@ -32,8 +32,11 @@ Do not use it when:
 
 ## Preconditions
 
-1. Read [references/conventions.md](references/conventions.md); its
-   rules on changing the user's code apply.
+1. Read [references/conventions.md](references/conventions.md). Its
+   rules on changing the user's code and on verifying apply; the rules
+   about the manifest do not, and the architecture rules run only if the
+   project has them. The confirmed plan covers the changes the recipes
+   make; each step's diff is still reviewed and summarised.
 2. The project is a Maven project (`pom.xml` at the root). It does not
    need a `horreo.toml`.
 3. The working tree is clean (`git status`). Each step ends in a commit,
@@ -75,8 +78,9 @@ Load `references/<language>.md` and follow it:
    3. Build on the step's JDK. The step is green when the build passes
       and the number of tests run is not lower than the baseline.
    4. Commit the step alone.
-4. **Last check.** Build once more with deprecation warnings shown, and
-   list the warnings that remain.
+4. **Last check.** Build once more with deprecation warnings shown (the
+   build of the last step counts when it already did), and list the
+   warnings that remain.
 
 If a step cannot be made green, stop there: the previous steps stay
 committed and working. Report the step, the failure and what was tried.
