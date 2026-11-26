@@ -106,7 +106,7 @@ destination.
 
 If this is the project's first listener of all, `add-messaging-consumer`
 was applied with nothing to consume and left some pieces out. Create
-them now:
+them now (**not built yet**: this path has not been run end to end):
 
 - `Destinations`, a final class with a private constructor, in the
   package that holds `EventEnvelope`;

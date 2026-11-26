@@ -8,12 +8,15 @@ says how to run them and what they leave to fix.
 **Built:** the whole path on a Spring Boot 1.5.22 project on Java 8 with
 the web, JPA (H2), validation and Actuator starters and JUnit 4 tests,
 through every step to Spring Boot 4.2.0 on Java 25, with the same six
-tests green after each step. The fixes listed under each step are the
-ones that project needed, plus the changes the Spring Boot release notes
-of that line require.
+tests green after each step, twice: once while writing this reference
+and once by an agent following only this skill. The fixes that project
+needed are the Boot 2 ones on Spring Data, Actuator and the tests; the
+other fixes listed are known changes of each line that it did not
+exercise.
 
 **Not built yet:** Spring Security, Spring Cloud, Kafka or RabbitMQ,
-Spring Batch, a project that starts on Java 11, and multi-module builds.
+Spring Batch, a project that starts on Java 11, multi-module builds, and
+adding the Maven Wrapper with the command in section 1.
 Their recipes are part of the same OpenRewrite modules, but no project
 has been taken through them; read the diff of those parts with extra
 care.

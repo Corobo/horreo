@@ -8,10 +8,11 @@ record template. Package layouts are in
 root. `<base package>` is `project.base-package` from the manifest.
 
 **Built:** the diagram of each of the five verified examples, rendered
-with Mermaid CLI. **Not built yet:** a whole README section and its
-decision records written by an agent from this reference and checked by
-running the skill twice; do that check yourself (*Verification* of the
-skill).
+with Mermaid CLI, and the whole section with five decision records
+written by an agent following only this skill on the modular monolith
+example, run twice with no change the second time. **Not built yet:** a
+folder of existing decision records with its own template, a superseding
+record, and a section on the other bases.
 
 ## The README section
 

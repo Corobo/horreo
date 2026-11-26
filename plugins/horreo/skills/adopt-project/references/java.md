@@ -9,6 +9,13 @@ architecture test. Package layouts and rules are in
 `<skill>` below is this skill's folder. Commands run from the project
 root.
 
+**Built:** by an agent following only this skill, a hexagonal example
+without its manifest (the original manifest came back) and the upgraded
+legacy project of the evals, packages `product` and `web`, adopted as
+`layered` with the architecture test added. The architecture test of the
+other bases was only rendered. **Not built yet:** a modular monolith
+without a manifest, and new rules that fail on the existing code.
+
 ## Requirements
 
 - A JDK of the version in `pom.xml`. If detection reported a Java or

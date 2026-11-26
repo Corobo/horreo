@@ -8,9 +8,12 @@ Package layouts and the rules of each base are in
 root.
 
 **Built:** drift and rule violations introduced on purpose into copies of
-the examples: a controller using a repository and a package outside the
-base (`layered`), and the other kinds listed under *Fixes* through the
-detector's tests. **Not built yet:** checking that the rules an add-on
+the examples and fixed by an agent following only this skill: a
+controller using a repository and a package outside the base
+(`layered`), and an add-on missing from the manifest (`vertical-slice`).
+The other kinds of drift in *Fixes* (base, naming, modules, options) are
+covered by the detector's tests, not by a run of the skill. Adding a
+missing architecture test was only rendered, not built. **Not built yet:** checking that the rules an add-on
 appends to `ArchitectureTest` are present; read the add-on's reference
 when in doubt.
 

@@ -27,6 +27,8 @@ Run the build and make sure it passes:
 ## When there is nothing to consume yet
 
 On a new project, do every step except the source-specific ones.
+**Not built yet:** this split, with the pieces left out added later by
+`generate-event-handler`, has not been run end to end.
 
 Create: the broker starter, the inbox table, `Inbox`, `EventReader`,
 `InvalidEventException`, the envelope, the retry configuration, and an
