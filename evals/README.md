@@ -10,6 +10,9 @@ state described, give it the prompt, and go through the checklist.
 | Skill | Cases |
 |---|---|
 | [scaffold-project](scaffold-project) | 5 |
+| [adopt-project](adopt-project) | 3 |
+| [verify-architecture](verify-architecture) | 3 |
+| [document-architecture](document-architecture) | 2 |
 | [add-persistence](add-persistence) | 4 |
 | [add-rest-api](add-rest-api) | 3 |
 | [add-cqrs](add-cqrs) | 2 |
