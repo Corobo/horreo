@@ -114,8 +114,13 @@ Run the full build as the language reference describes. The code is
 regenerated from the contract on every build, so a contract that does not
 match the controllers fails to compile.
 
+With no operation yet (see the language reference) there are no web
+tests: the build must pass with the generator running on the empty
+contract and the architecture tests green. Say that the tests come with
+the first operation, through `generate-endpoint`.
+
 The work is finished only when the build passes, including the web tests
-and the architecture tests.
+when there are operations, and the architecture tests.
 
 ## Finish
 

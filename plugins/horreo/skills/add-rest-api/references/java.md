@@ -21,6 +21,24 @@ Decide the two packages the generator writes to, from the section of the
 base below: `<api package>` for the interfaces and `<model package>` for
 the request and response types.
 
+## When there are no operations yet
+
+On a new project with no use case yet, do steps 1, 2 and 4 and the base's
+section without its controller, and write the contract with no paths:
+
+```yaml
+openapi: 3.0.3
+info:
+  title: Orders API
+  version: 1.0.0
+paths: {}
+```
+
+The generator accepts it and generates nothing, without warnings. There
+is no controller, no web test and no end-to-end test yet:
+`generate-endpoint` adds the first operation with its controller, its web
+test and, with `persistence`, the end-to-end test.
+
 ## 1. Dependencies
 
 Add to the `<dependencies>` of `pom.xml`:
