@@ -33,8 +33,9 @@ until you remove it."
 
 ## When the packages match no base
 
-Code organised by technical role at the top (`web`, `product`,
-`service`) or by feature without a `features` package matches no base.
+Code organised by technical role at the top (`web`, `service`), by
+business concept (`product`, `order`), or a mix of both, matches no
+base.
 Show the user the top-level packages and what each base would expect,
 then recommend the closest:
 
@@ -44,6 +45,10 @@ then recommend the closest:
 | Business concept, each with its own controller, service and repository | `vertical-slice` | `features.<use case>` and `shared.<concept>` |
 | Domain model kept apart from frameworks | `hexagonal` | `domain`, `application.port.in`, `application.port.out`, `application.usecase`, `infrastructure.…` |
 
+In a mix (a `web` package for HTTP and one package per concept holding
+its service, repository and entity), recommend `layered` when the
+concepts are few and share their data, and `vertical-slice` when each
+concept grows its own operations; say that both need the classes moved.
 Record the base the user chooses. The packages are not moved: the next
 step is `verify-architecture`, which lists every package that is not
 where the base expects it.
@@ -53,9 +58,9 @@ where the base expects it.
 Only when the project has no `ArchitectureTest` (or `ModularityTest` in a
 modular monolith). Show the user the changes below before making them.
 
-1. ArchUnit, if `pom.xml` does not have it: the property and the test
-   dependency, with the version from
-   [java/versions.md](java/versions.md):
+1. ArchUnit, if `pom.xml` does not have it: the property, added to the
+   existing `<properties>` block, and the test dependency, with the
+   version from [java/versions.md](java/versions.md):
 
    ```xml
    <properties>

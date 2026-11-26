@@ -77,10 +77,10 @@ Get the manifest the report implies:
 python3 <skill>/scripts/horreo_detect.py propose
 ```
 
-It exits 1 when the base or a module base is missing; write those
-entries from the user's answers instead, following
-[references/manifest.md](references/manifest.md). Then show the user, in
-one message:
+It exits 1 when the base or a module base is missing. Run it again with
+the user's answers: `--base <base>` (and `--naming <naming>`), and
+`--module <name>=<base>` for each module whose base was asked. Then show
+the user, in one message:
 
 - the manifest text,
 - for each add-on, the evidence the report lists,
@@ -93,7 +93,8 @@ Write nothing until the user confirms.
 
 ### 2. Write and validate
 
-Write `horreo.toml` at the project root and validate it:
+Write the proposed text to `horreo.toml` at the project root (for
+example by redirecting the output of `propose`) and validate it:
 
 ```bash
 python3 <skill>/scripts/horreo_manifest.py validate
@@ -112,7 +113,10 @@ the new rules fail on the existing code, show the violations and ask:
 - **leave it out** (the default): remove the files this step added and
   let `verify-architecture` report the violations.
 
-Never weaken a rule so that it passes.
+Never weaken a rule so that it passes. When the base was chosen for code
+that matches no base, the rules pass without checking anything: they
+constrain packages that do not exist yet. Say so instead of reporting
+the test as a guarantee.
 
 ## Safety
 
@@ -128,9 +132,11 @@ Never weaken a rule so that it passes.
 
 - `python3 <skill>/scripts/horreo_manifest.py validate` passes.
 - `python3 <skill>/scripts/horreo_detect.py drift` prints only what the
-  user knowingly accepted: packages outside a base the user chose, or
-  nothing.
-- The build passes, with the architecture test if it was kept.
+  user knowingly accepted: for a base the user chose, the base mismatch
+  and the packages outside it (the command then exits 1, which is
+  expected), or nothing.
+- The build passes, with the architecture test if it was kept. If only
+  `horreo.toml` was added, the build of the preconditions still counts.
 
 ## Finish
 
@@ -139,6 +145,8 @@ Summarise in three to five lines:
 - the base, modules and add-ons recorded, and how each was recognised,
 - the capabilities found but not recorded, each with the `add-*` skill
   that would bring it to horreo's shape,
-- whether the architecture test was added, and its result,
+- whether the architecture test was added, and its result (passing
+  without checking anything, when the code is not yet in the base's
+  packages),
 - the next step: `verify-architecture` when there is drift, otherwise
   `document-architecture` or the `generate-*` skills.
