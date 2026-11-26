@@ -21,3 +21,5 @@ consequences and the alternatives that were considered.
 | [0014](0014-container-image-from-a-dockerfile.md) | The container image is built from a multi-stage Dockerfile |
 | [0015](0015-jwt-resource-server-and-how-security-is-tested.md) | The API is a JWT resource server, and security is tested at two levels |
 | [0016](0016-what-observability-instruments.md) | Traces and metrics over OTLP, structured logs on the console |
+| [0017](0017-adopted-projects-and-lifecycle-skills.md) | An adopted project records only what horreo would have built |
+| [0018](0018-upgrades-go-one-change-at-a-time.md) | Upgrades change one thing at a time, with recipes, on the JDK of each step |
