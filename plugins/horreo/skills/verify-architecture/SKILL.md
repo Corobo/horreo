@@ -66,12 +66,17 @@ Each line is a finding: the base or a module base differs, packages are
 outside the base, a module exists on one side only, an add-on is
 recorded without its pieces or present without being recorded, an
 option differs. Lines starting with `note:` are not drift but things
-detection could not decide; mention them.
+detection could not decide, or capabilities built in another shape;
+mention them.
+
+If the user asked only whether the manifest is up to date, report these
+findings and stop here, saying the architecture rules were not run.
 
 ### 2. Run the architecture rules
 
-Run the architecture tests as the language reference says and collect
-every violated rule with the classes that break it. If the project has
+Run the architecture tests alone, as the language reference says, and
+collect every violated rule with the classes that break it. The full
+build is for the final verification. If the project has
 no architecture test, that is a finding too.
 
 ### 3. Report

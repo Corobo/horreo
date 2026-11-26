@@ -51,15 +51,15 @@ have run. Say so instead of reporting no violations.
 
 | Finding | Usually right | Fix |
 |---|---|---|
-| A rule is violated | The rule | Move the dependency to the layer or ring that may hold it: a controller calls a service, not a repository; a use case talks to an outbound port, not to an adapter; a feature uses `shared`, not another feature. Show the change as a diff |
+| A rule is violated | The rule | Move the dependency to the layer or ring that may hold it: a controller calls a service, not a repository; a use case talks to an outbound port, not to an adapter; a feature uses `shared`, not another feature. When the allowed layer has no method for what the code needs, add one there that does it, and call that. Show the change as a diff |
 | A module uses another module's internals (`ModularityTest`) | The rule | Call the other module through an interface in its module package, or listen to its public event (see the `modular-monolith` section of the layouts) |
-| `stray packages` | The base | Move each class to the package of its role in the base. Propose a plan, one line per class with its target package; for a large move, suggest doing it in several commits |
+| `stray packages` | The base | Move each class to the package of its role in the base. Propose a plan, one line per class with its target package; for a large move, suggest doing it in several commits. A class nothing uses is dead code: offer to delete it instead |
 | `architecture.base` differs | Depends | Code that follows another base consistently means the manifest is wrong: change `[architecture]`, then run step 2. Code that follows no base was adopted with an intended base: the stray packages are the plan |
 | `architecture.naming` differs | The code | Change `naming` in the manifest; package names are rarely worth moving |
 | `modules.<name>`: in the manifest only | Depends | Create the module package with its `package-info.java` and base packages, or remove the `[[modules]]` entry |
 | `modules.<name>`: package only | The manifest | Add a `[[modules]]` entry with the module's base, or move the package into an existing module or into `shared` |
 | `addons.<name>`: recorded, but its pieces are not in the code | Depends | Restore the pieces from version control if they were deleted by mistake; if the capability was removed on purpose, remove the `[addons.<name>]` table. Never recreate the pieces from memory: the add-on's skill writes them, and it refuses while the table is there, so remove the table and run the skill |
-| `addons.<name>`: in the code, not recorded | The code | Record it with the options detection found: `python3 <skill>/scripts/horreo_manifest.py add-addon <name> --set <key>=<value>` |
+| `addons.<name>`: in the code, not recorded | The code | Record it with the options the drift line ends with: `python3 <skill>/scripts/horreo_manifest.py add-addon <name> --set <key>=<value> …` |
 | `addons.<name>.<option>` differs | The code | Correct the value in the manifest, unless the user says the code is the one to change |
 | No architecture test | The base | Add it as below |
 
@@ -90,8 +90,10 @@ python3 <skill>/scripts/horreo_manifest.py validate
 3. Run the rules. Violations found now are findings like any other.
 
 The rules use `allowEmptyShould(true)`, so they pass on packages that
-have no classes. A base's test passing on code that lives elsewhere is
-the reason the `stray packages` check exists.
+have no classes. Only the `vertical-slice` test also requires every class
+to be in a package of the base; in `layered` and `hexagonal` a class
+outside the base's packages breaks no rule, so a green build is not
+proof. That is what the `stray packages` check covers.
 
 ## Without Python
 
