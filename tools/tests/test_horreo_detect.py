@@ -147,6 +147,18 @@ class DetectTest(TempDirTestCase):
         )
         self.assertNotIn("saga", report["addons"])
 
+    def test_an_event_store_outside_hexagonal_is_partial(self):
+        report = self.project(
+            classes=(
+                "com.acme.orders.service.OrderService",
+                "com.acme.orders.repository.OrderRepository",
+                "com.acme.orders.repository.EventStore",
+                "com.acme.orders.repository.StoredEvent",
+            )
+        )
+        self.assertNotIn("event-sourcing", report["addons"])
+        self.assertIn("hexagonal", report["partial"]["event-sourcing"])
+
     def test_axon_is_partial_event_sourcing(self):
         report = self.project(
             pom(dependencies=("axon-spring-boot-starter",)),

@@ -376,8 +376,11 @@ def detect_addons(project: Project, contexts: list[Context]) -> tuple[dict, dict
 
     # event-sourcing
     if "EventStore" in classes and "StoredEvent" in classes:
-        addons["event-sourcing"] = {}
-        evidence["event-sourcing"] = ["classes EventStore and StoredEvent"]
+        if any(context.base == "hexagonal" for context in contexts):
+            addons["event-sourcing"] = {}
+            evidence["event-sourcing"] = ["classes EventStore and StoredEvent"]
+        else:
+            partial["event-sourcing"] = "an EventStore outside a hexagonal base, which the add-on does not support"
     elif "axon-spring-boot-starter" in deps:
         partial["event-sourcing"] = "event sourcing with Axon Framework instead of an EventStore over the database"
 

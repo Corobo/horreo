@@ -40,7 +40,7 @@ from the `spring-boot-starter-parent` version.
 | `scheduled-jobs` | `shedlock-spring` and a `@Scheduled` method other than the outbox relay's, or ShedLock without a publisher | `@Scheduled` without a lock |
 | `auth` | `spring-boot-starter-security-oauth2-resource-server` | Spring Security set up another way |
 | `observability` | `spring-boot-starter-opentelemetry` | Actuator alone |
-| `event-sourcing` | The `EventStore` and `StoredEvent` classes | An Axon Framework dependency (`axon-spring-boot-starter`) |
+| `event-sourcing` | The `EventStore` and `StoredEvent` classes, in a hexagonal base | Those classes in another base, or an Axon Framework dependency (`axon-spring-boot-starter`) |
 | `saga` | A class named `…Saga` in the domain (hexagonal) | — |
 
 Options not visible in the code take the catalog default.
