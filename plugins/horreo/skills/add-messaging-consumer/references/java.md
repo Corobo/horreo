@@ -26,12 +26,18 @@ Run the build and make sure it passes:
 
 ## When there is nothing to consume yet
 
-On a new project, do every step except the source-specific ones: no
-listener, no payload records, no subscription or dead-letter destination
-and no integration test. Create the inbox table, `Inbox`, `EventReader`,
-`InvalidEventException`, the envelope and the retry configuration, and an
+On a new project, do every step except the source-specific ones.
+
+Create: the broker starter, the inbox table, `Inbox`, `EventReader`,
+`InvalidEventException`, the envelope, the retry configuration, and an
 `asyncapi.yaml` with empty `channels` and `operations` if none exists.
-`generate-event-handler` adds the first listener later.
+
+Leave out: the listener, the payload records, `Destinations` (there is
+no destination to name yet), the dead-letter destination, the broker's
+Testcontainers module, Awaitility, the broker container in
+`TestcontainersConfiguration` and the integration test. Nothing would use
+them. `generate-event-handler` adds them with the first listener and its
+test.
 
 For RabbitMQ, the listener retry settings apply as soon as the first
 listener exists. For Kafka, add the error handler bean now and its

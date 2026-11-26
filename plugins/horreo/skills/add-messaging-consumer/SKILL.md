@@ -78,7 +78,7 @@ Ask in one round.
 | Idempotency | `inbox` | The only value in the catalog today |
 | Source | none | The topic (Kafka) or exchange (RabbitMQ) the events come from, as the producer documents it |
 | Events to handle | none | For each: its type (for example `io.github.corobo.shop.orders.order-placed.v1`), the payload fields needed, and what it triggers (an existing or new use case or service) |
-| Retries | 3 attempts, back-off from 1 s doubling | Attempts before the message is dead-lettered |
+| Retries | 2 retries after the first delivery (3 attempts), back-off from 1 s doubling | Configured as the number of retries; then the message is dead-lettered |
 | Modules | every module | Only when the base is modular: the modules that get this capability |
 
 Ask for the producer's AsyncAPI document if there is one: payload records
@@ -122,8 +122,14 @@ same event twice, and an unreadable message, and checks the effect, the
 deduplication and the dead letter. If no container runtime is available,
 say so and report the test as not run.
 
-The work is finished only when the build passes, including that test and
-the architecture tests.
+With nothing to consume yet (see the language reference), there is no
+listener and no integration test: the build must pass with the inbox
+migration applied, the application context starting and the architecture
+tests green. Say that the integration test comes with the first
+listener, through `generate-event-handler`.
+
+The work is finished only when the build passes, including that test
+when there is a listener, and the architecture tests.
 
 ## Finish
 

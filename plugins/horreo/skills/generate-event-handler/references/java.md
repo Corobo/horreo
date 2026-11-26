@@ -102,7 +102,19 @@ rolled back with it, and the event is retried into the dead letters.
 ## 2. The subscription (first event from a source)
 
 Skip this section if the project already listens to the source's
-destination. `<source>` is the aggregate or stream in the destination
+destination.
+
+If this is the project's first listener of all, `add-messaging-consumer`
+was applied with nothing to consume and left some pieces out. Create
+them now:
+
+- `Destinations`, a final class with a private constructor, in the
+  package that holds `EventEnvelope`;
+- the broker's Testcontainers module and its container bean in
+  `TestcontainersConfiguration`, from *Containers for the tests* in
+  [java/messaging.md](java/messaging.md);
+- `org.awaitility:awaitility` with `test` scope (Spring Boot manages its
+  version). `<source>` is the aggregate or stream in the destination
 name (`order-events` gives the prefix `ORDER_EVENTS`), and `<service>`
 is this project's `project.name` without a `-service` suffix.
 
