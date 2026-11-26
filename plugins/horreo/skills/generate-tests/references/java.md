@@ -15,6 +15,9 @@ and a use case test in a hexagonal module.
 (model, adapters, web, broker, jobs). Their shapes are those of the
 tests the examples already pass with.
 
+**Event sourcing:** not built yet. Tests of event-sourced aggregates and
+of sagas follow the `add-event-sourcing` and `add-saga` references.
+
 ## Before you start
 
 Run the build, make sure it passes, and note the number of tests it

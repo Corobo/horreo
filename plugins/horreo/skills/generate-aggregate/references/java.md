@@ -24,6 +24,9 @@ Every base was built with the `persistence` add-on; in a
 **Not built yet:** the output without `persistence` on any base; the
 `clean` and `onion` namings; modules whose base is `vertical-slice`.
 
+**Event sourcing:** not built yet. A new aggregate is generated as state
+stored and converted with `add-event-sourcing` afterwards.
+
 ## Before you start
 
 Run the build, make sure it passes, and note how many lines of its

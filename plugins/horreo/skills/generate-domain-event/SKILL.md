@@ -73,7 +73,14 @@ Do not use it when:
 
    Exit code 1 from `has-addon` on a base that is not modular means there
    is nowhere to publish: stop and offer `add-messaging-publisher`.
-6. The build must pass before anything changes. Run it as the language
+6. **Event-sourced aggregates.** If `has-addon event-sourcing` gives 0
+   and the aggregate is event sourced (it has `unsavedEvents()` and a
+   `restore` that takes a list of events), this skill does not handle it
+   yet: say so and stop. A new event there also needs its case in
+   `apply`, in the codec with pinned JSON and in the projector, as the
+   `add-event-sourcing` reference shows; publishing an event it already
+   records only needs the outbox mapping of this skill's reference.
+7. The build must pass before anything changes. Run it as the language
    reference says.
 
 ## Inputs to ask the user

@@ -65,7 +65,17 @@ Do not use it when:
    Exit code 0 means applied. `cqrs` decides the packages and names of
    commands and queries; `persistence` decides whether the use case gets
    a transaction boundary and what its tests run against.
-6. The build must pass before anything changes. Run it as the language
+6. **Event-sourced aggregates.** If `has-addon event-sourcing` gives 0,
+   check whether the aggregate the use case changes is event sourced (it
+   has `unsavedEvents()` and a `restore` that takes a list of events).
+   This skill does not handle that yet, and following it would assign
+   state directly, which the repository never stores, with a green
+   build. Say so and stop. The operation needs, written by hand from the
+   `add-event-sourcing` reference: an event recorded through `record`,
+   its case in `apply`, its case in the codec with pinned JSON, and its
+   case in the projector. A query use case is not affected: it reads the
+   view.
+7. The build must pass before anything changes. Run it as the language
    reference says.
 
 ## Inputs to ask the user

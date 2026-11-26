@@ -14,6 +14,9 @@ and a `unique` constraint on `layered`.
 **Not built yet:** the other kinds of change in section 1; the
 three-step rename of section 3; `vertical-slice` and `modular-monolith`.
 
+**Event sourcing:** not built yet. The event store table and the views
+of event-sourced aggregates are changed by hand.
+
 ## Before you start
 
 Run the build, make sure it passes, and note how many lines of its
