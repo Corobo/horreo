@@ -23,6 +23,7 @@ state described, give it the prompt, and go through the checklist.
 | [add-auth](add-auth) | 3 |
 | [add-observability](add-observability) | 2 |
 | [add-event-sourcing](add-event-sourcing) (experimental) | 3 |
+| [add-saga](add-saga) (experimental) | 3 |
 | [add-container-setup](add-container-setup) | 3 |
 | [add-github-actions](add-github-actions) | 2 |
 | [generate-aggregate](generate-aggregate) | 3 |
