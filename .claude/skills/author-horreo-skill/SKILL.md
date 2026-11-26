@@ -128,13 +128,41 @@ a project to be run or shipped. The decisions are in ADR 0013.
    CI commands locally). What cannot run locally, such as a workflow on
    GitHub, is marked `**Not built yet:**` in the reference.
 
+## Lifecycle and upgrade skills
+
+`adopt-project`, `verify-architecture` and `document-architecture` work
+on a project as a whole; `upgrade-java-spring-boot` brings an older one
+to the supported stack. The decisions are in ADR 0017 and ADR 0018.
+
+- None of them is in the catalog. Only `adopt-project` writes the
+  manifest (once, after confirmation); the others read it, and the
+  upgrade works without one.
+- What can be detected is deterministic and lives in
+  `shared/scripts/horreo_detect.py` (base, modules, add-ons, drift) and
+  `horreo_diagram.py` (the Mermaid diagram). Their tests read the five
+  examples: each must give its own manifest back with no drift.
+- **An add-on's fingerprint is part of its contract.** If an add-on
+  changes the dependencies, files, classes or packages it writes, update
+  `horreo_detect.py`, `shared/references/java/detection.md` and the
+  add-ons table of `document-architecture`, and run the detector tests.
+  A new add-on needs a fingerprint before it can be adopted.
+- The architecture test templates of `scaffold-project` are copied into
+  `adopt-project` and `verify-architecture`. Change the scaffold ones
+  first, then copy them; `tools/tests/test_adopt_templates.py` fails
+  while the copies differ.
+- A new step of the upgrade path (a Spring Boot or Java release) goes in
+  the *Upgrade path* table of `versions.md` and in the skill's reference,
+  and is proven on `evals/upgrade-java-spring-boot/legacy-catalog`.
+
 ## Adding a base or a language
 
 - **Base:** add it to `catalog/bases.toml`, document the layout and rules
   in `shared/references/<language>/layouts.md`, add its templates and
-  architecture test to `scaffold-project`, then add a section for it to the
+  architecture test to `scaffold-project` (and the copies), then add a
+  section for it to the
   reference of every add-on that lists it in `supported_bases` and of
-  every generator. A base
+  every generator, and teach `horreo_detect.py` and `horreo_diagram.py`
+  to recognise and draw it. A base
   that modules of a `modular-monolith` may use (`module_bases`) must
   render correctly with the module package passed as `basePackage`.
 - **Language:** add it under `[languages]` in `catalog/bases.toml`, create
