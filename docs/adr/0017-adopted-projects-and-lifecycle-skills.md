@@ -52,7 +52,7 @@ repository's checks.
 | Skill | Manifest | Code |
 |---|---|---|
 | `adopt-project` | Writes it once, after the user confirms | Adds the base's architecture test when there is none; nothing else |
-| `verify-architecture` | Reads it | Runs the build and its architecture tests; changes nothing unless the user picks a fix |
+| `verify-architecture` | Reads it; changes it only for a fix the user picks | Runs the build and its architecture tests; changes nothing unless the user picks a fix |
 | `document-architecture` | Reads it | Writes documentation only |
 
 None of the three is in the catalog: they are not capabilities of a
@@ -70,8 +70,9 @@ older Java or Spring Boot, and names `upgrade-java-spring-boot`.
   add-on.
 - Fingerprints are part of each add-on's contract. Changing what an
   add-on writes may need a change in the detector, and its tests say so.
-- The architecture test templates exist in `scaffold-project` and in
-  `adopt-project`. A repository test keeps the two copies identical.
+- The architecture test templates of `scaffold-project` are copied into
+  `adopt-project` and `verify-architecture`, which add the test when a
+  project has none. A repository test keeps the copies identical.
 
 ## Alternatives considered
 
