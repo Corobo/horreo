@@ -2,6 +2,7 @@
 shared/references/conventions.md
 shared/references/manifest.md
 shared/references/java/layouts.md
+shared/references/java/detection.md
 shared/references/java/versions.md
 shared/scripts/horreo_manifest.py
 shared/scripts/horreo_detect.py
