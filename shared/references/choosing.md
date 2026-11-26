@@ -48,7 +48,8 @@ Event-driven is what results from combining add-ons, on any base:
 | Publish facts reliably | `messaging-publisher` (transactional outbox) |
 | React to other services | `messaging-consumer` (idempotent, with retries and dead letters) |
 | Query data owned elsewhere | `projections` |
-| Coordinate a process across services | `saga` |
+| Keep every change of an aggregate as its history | `event-sourcing` (experimental, `hexagonal` only) |
+| Coordinate a process across services | `saga` (experimental, `hexagonal` and Kafka only) |
 
 Events add operational cost: a broker, eventual consistency, duplicate and
 out-of-order delivery. Recommend them when services must stay decoupled or
