@@ -28,3 +28,4 @@ state described, give it the prompt, and go through the checklist.
 | [generate-event-handler](generate-event-handler) | 3 |
 | [generate-migration](generate-migration) | 3 |
 | [generate-tests](generate-tests) | 3 |
+| [upgrade-java-spring-boot](upgrade-java-spring-boot) | 3, plus the [legacy project](upgrade-java-spring-boot/legacy-catalog) they start from |
