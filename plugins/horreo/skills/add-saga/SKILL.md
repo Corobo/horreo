@@ -35,6 +35,9 @@ Do not use it when:
   and `generate-domain-event` on each side.
 - A step cannot be undone. Say so: a saga cannot compensate it, so it
   must be the last step.
+- The project is being scaffolded and has no event to start the saga
+  yet. Apply it once the starting event is published
+  (`generate-domain-event`).
 
 Tell the user up front that this add-on is **experimental**: it has
 been built and tested once, not in a project that the repository builds

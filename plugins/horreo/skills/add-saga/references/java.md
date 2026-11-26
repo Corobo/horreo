@@ -145,11 +145,14 @@ create table order_fulfilment_saga (
 The `check` lists every step. The table has no foreign key to the
 aggregate's table: the saga refers to it by id only.
 
-Data a later step needs that this service's aggregate already holds
-(the lines of the order, for a command sent after the first reply) is
-**not copied into the saga**: the use case of that reply loads the
-aggregate, as the reply use cases below load the order to cancel it.
-The saga keeps only what nothing else in the service keeps.
+Keep in the saga what later steps and compensations need: here the
+customer and the amount for the payment, copied from the order when the
+saga starts, so a reply needs only the saga's row. A list (the lines of
+the order, for a command sent after the first reply) goes in a child
+table written with the saga's first row; an agent following this
+skill cold did that, and it built green. Loading the aggregate in the
+reply's use case and passing it to the saga's method instead is
+**not built yet**.
 
 ## 3. The domain
 
