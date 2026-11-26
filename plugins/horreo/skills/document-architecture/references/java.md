@@ -86,6 +86,7 @@ The packages of each hexagonal naming variant are in
 | `auth` | The API as an OAuth2 resource server: JWT validated against the identity provider, roles checked per operation; Keycloak for local development | The security configuration; `@PreAuthorize` on the HTTP adapters |
 | `observability` | Traces and metrics exported over OTLP, structured logs with trace ids, health and readiness probes | Configuration in `application.yaml` and an `ObservabilityConfiguration` in the configuration package (`shared.config` in a modular monolith); no code in the business packages |
 | `event-sourcing` | Aggregates stored as streams of events and rebuilt by replaying them, with an optimistic lock on each stream's version and a current-state view kept in the same transaction (experimental) | `EventStore` in the `eventstore` package of the outbound adapters; the codec, projector and event-sourced repository of each aggregate in the persistence adapter |
+| `saga` | A process across services orchestrated by a state machine: commands and compensations sent through the outbox, replies read through the inbox (experimental) | The `…Saga` class and its commands in the domain; its listener, its command sender and the storage of its state in the adapters |
 
 Fill in the broker from the manifest, and replace the generic place with
 the real package when there is one.
@@ -149,6 +150,7 @@ broker, modules, naming, packages>
 | `auth` | Protect the API as an OAuth2 resource server | JWT bearer tokens, roles from the identity provider, checks on each operation |
 | `observability` | Export traces and metrics with OpenTelemetry | OTLP to a collector; logs on the console with the trace id; health probes |
 | `event-sourcing` | Store aggregates as their events | An append-only stream per aggregate in PostgreSQL behind the repository port; versions as the optimistic lock; stored JSON pinned by tests |
+| `saga` | Orchestrate a process across services with compensations | A state machine in the domain started by an event; commands through the outbox, replies through the inbox; a version on its state |
 
 Write the context from the project, not from horreo: why this service
 needed the capability. If the reason is not known, ask the user once;

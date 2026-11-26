@@ -259,6 +259,12 @@ def _projections(project: Project, context: Context) -> bool:
     return False
 
 
+def _saga(project: Project, context: Context) -> bool:
+    if context.base == "hexagonal":
+        return _class_endswith(project, context, "Saga", HEXAGONAL_NAMINGS[context.naming]["domain"])
+    return False
+
+
 def detect_addons(project: Project, contexts: list[Context]) -> tuple[dict, dict, dict, list[str]]:
     """Return (add-ons with options, evidence, partial, uncertain)."""
     addons: dict[str, dict] = {}
@@ -373,6 +379,12 @@ def detect_addons(project: Project, contexts: list[Context]) -> tuple[dict, dict
         evidence["event-sourcing"] = ["classes EventStore and StoredEvent"]
     elif "axon-spring-boot-starter" in deps:
         partial["event-sourcing"] = "event sourcing with Axon Framework instead of an EventStore over the database"
+
+    # saga
+    where = _in_contexts(contexts, lambda c: _saga(project, c))
+    if where:
+        addons["saga"] = {}
+        evidence["saga"] = [f"a …Saga class in the domain of the {w}" for w in where]
 
     return addons, evidence, partial, uncertain
 

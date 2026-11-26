@@ -41,6 +41,7 @@ from the `spring-boot-starter-parent` version.
 | `auth` | `spring-boot-starter-security-oauth2-resource-server` | Spring Security set up another way |
 | `observability` | `spring-boot-starter-opentelemetry` | Actuator alone |
 | `event-sourcing` | The `EventStore` and `StoredEvent` classes | An Axon Framework dependency (`axon-spring-boot-starter`) |
+| `saga` | A class named `…Saga` in the domain (hexagonal) | — |
 
 Options not visible in the code take the catalog default.
 

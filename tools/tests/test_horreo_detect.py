@@ -127,6 +127,26 @@ class DetectTest(TempDirTestCase):
         self.assertEqual(report["addons"]["event-sourcing"], {})
         self.assertNotIn("event-sourcing", report["partial"])
 
+    def test_a_saga_class_in_the_domain_is_the_saga_fingerprint(self):
+        report = self.project(
+            classes=(
+                "com.acme.orders.domain.OrderFulfilmentSaga",
+                "com.acme.orders.application.port.in.PlaceOrderUseCase",
+            )
+        )
+        self.assertEqual(report["addons"]["saga"], {})
+
+    def test_a_saga_class_outside_the_domain_is_not_a_saga(self):
+        report = self.project(
+            classes=(
+                "com.acme.orders.domain.Order",
+                "com.acme.orders.application.port.in.PlaceOrderUseCase",
+                "com.acme.orders.infrastructure.config.SagaConfiguration",
+                "com.acme.orders.infrastructure.adapter.in.messaging.LegacySaga",
+            )
+        )
+        self.assertNotIn("saga", report["addons"])
+
     def test_axon_is_partial_event_sourcing(self):
         report = self.project(
             pom(dependencies=("axon-spring-boot-starter",)),
