@@ -71,10 +71,13 @@ CI runs the same script. It covers:
 | Shared files in sync | `python3 tools/sync_shared.py --check` |
 | Catalog consistency | `python3 shared/scripts/horreo_manifest.py check-catalog` |
 | Example manifests | `python3 shared/scripts/horreo_manifest.py validate --manifest examples/<name>/horreo.toml` |
+| Catalog tables in docs | `python3 tools/catalog_tables.py --check` |
 | Markdown links | `python3 tools/check_links.py` |
 | Commit attribution | `tools/check_no_ai_attribution.sh` |
 
 After editing anything under `shared/` or `catalog/`, run
-`python3 tools/sync_shared.py` and commit the updated copies.
+`python3 tools/sync_shared.py` and commit the updated copies. After
+editing `catalog/`, also run `python3 tools/catalog_tables.py` to
+rewrite the compatibility tables in the documentation.
 
 Work is finished only when all checks pass locally.

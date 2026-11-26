@@ -36,6 +36,9 @@ for manifest in examples/*/horreo.toml; do
   "$PYTHON" shared/scripts/horreo_manifest.py validate --manifest "$manifest"
 done
 
+step "catalog tables in docs"
+"$PYTHON" tools/catalog_tables.py --check
+
 step "markdown links"
 "$PYTHON" tools/check_links.py
 
