@@ -144,9 +144,43 @@ class DriftTest(TempDirTestCase):
         self.assertTrue(any(line.startswith("addons.persistence: recorded") for line in lines))
         self.assertTrue(any(line.startswith("addons.observability: in the code") for line in lines))
 
+    def test_unrecorded_add_on_lists_its_options(self):
+        example = REPO_ROOT / "examples/java-vertical-slice-inventory"
+        manifest = tomllib.loads((example / "horreo.toml").read_text(encoding="utf-8"))
+        del manifest["addons"]["messaging-consumer"]
+        lines = hd.drift(manifest, hd.detect(example, CATALOG), CATALOG)
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0].endswith("options: --set broker=kafka --set idempotency=inbox"))
+
+    def test_dead_letter_recoverer_is_not_a_publisher(self):
+        report = hd.detect(REPO_ROOT / "examples/java-vertical-slice-inventory", CATALOG)
+        self.assertNotIn("messaging-publisher", report["partial"])
+
     def test_command_exits_1_on_drift(self):
         write(self.tmp / "horreo.toml", '[architecture]\nbase = "layered"\n')
         self.assertEqual(quiet(hd.main, ["drift", "--root", str(self.tmp), "--catalog", str(REPO_ROOT / "catalog")]), 1)
+
+    def test_stray_packages_follow_the_base_the_manifest_records(self):
+        root = self.tmp / "legacy"
+        write(root / "pom.xml", pom())
+        for path, text in (
+            ("Application.java", "package com.acme.orders;\n@SpringBootApplication\nclass Application {}\n"),
+            ("product/Product.java", "package com.acme.orders.product;\nclass Product {}\n"),
+            ("web/ProductController.java", "package com.acme.orders.web;\nclass ProductController {}\n"),
+        ):
+            write(root / "src/main/java/com/acme/orders" / path, text)
+        lines = hd.drift({"architecture": {"base": "layered"}}, hd.detect(root, CATALOG), CATALOG)
+        self.assertIn("stray packages in the project: product, web (not part of the base)", lines)
+
+    def test_propose_takes_the_base_from_the_user(self):
+        root = self.tmp / "legacy"
+        write(root / "pom.xml", pom())
+        write(root / "src/main/java/com/acme/orders/Application.java",
+              "package com.acme.orders;\n@SpringBootApplication\nclass Application {}\n")
+        write(root / "src/main/java/com/acme/orders/web/Thing.java", "package com.acme.orders.web;\nclass Thing {}\n")
+        catalog = str(REPO_ROOT / "catalog")
+        self.assertEqual(quiet(hd.main, ["propose", "--root", str(root), "--catalog", catalog]), 1)
+        self.assertEqual(quiet(hd.main, ["propose", "--root", str(root), "--catalog", catalog, "--base", "layered"]), 0)
 
     def test_propose_exits_0_and_validates(self):
         code = quiet(hd.main, ["propose", "--root", str(self.tmp), "--catalog", str(REPO_ROOT / "catalog")])

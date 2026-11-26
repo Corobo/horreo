@@ -3,7 +3,8 @@
 
 Usage:
     horreo_detect.py detect  [--root DIR] [--catalog DIR]
-    horreo_detect.py propose [--root DIR] [--catalog DIR]
+    horreo_detect.py propose [--root DIR] [--catalog DIR] [--base BASE [--naming NAMING]]
+                             [--module NAME=BASE[:NAMING] ...]
     horreo_detect.py drift   [--root DIR] [--manifest PATH] [--catalog DIR]
 
 `detect` prints a JSON report: the project, the stack, the base (and the
@@ -14,12 +15,15 @@ the blockers that prevent a manifest.
 
 `propose` prints the horreo.toml the report implies. It exits 1, writing
 the reasons to standard error, when the project cannot be described: a
-blocker, or a base that the packages do not match.
+blocker, or a base that the packages do not match. `--base`, `--naming`
+and `--module` supply the user's answer for a base or a module base the
+packages do not settle.
 
 `drift` compares the manifest with the report and prints one line per
 difference: base, naming, modules, add-ons recorded without their pieces,
 add-ons present but not recorded, and packages outside the places the
-base defines. It exits 0 when there is no drift and 1 otherwise.
+base the manifest records defines. It exits 0 when there is no drift
+and 1 otherwise.
 
 Detection reads files only and never runs the build. It knows Java
 projects built with Maven on Spring Boot, the only stack in the catalog.
@@ -308,7 +312,12 @@ def detect_addons(project: Project, contexts: list[Context]) -> tuple[dict, dict
         evidence["messaging-publisher"] = [f"class {senders[0]}"] + (["classes Outbox and OutboxRelay"] if has_outbox else [])
     elif len(senders) > 1:
         uncertain.append("messaging-publisher: both a Kafka and a RabbitMQ sender; ask which broker the manifest records")
-    elif project.sources_with("KafkaTemplate") or project.sources_with("RabbitTemplate"):
+    elif [
+        path
+        for path in project.sources_with("KafkaTemplate") + project.sources_with("RabbitTemplate")
+        # A dead-letter recoverer of the consumer sends with the template too; that is not publishing.
+        if "DeadLetterPublishingRecoverer" not in project.sources[path]
+    ]:
         partial["messaging-publisher"] = "messages are sent without a MessageSender port and an outbox"
 
     # messaging-consumer
@@ -380,6 +389,8 @@ def detect(root: Path, catalog) -> dict:
         "uncertain": [],
         "blockers": [],
         "stray": {},
+        "packages": [],
+        "module-packages": {},
         "architecture-tests": [],
     }
     if not project.pom.is_file():
@@ -417,11 +428,13 @@ def detect(root: Path, catalog) -> dict:
         report["uncertain"].append(f"packages outside the base package {base_package}: {', '.join(outside)}")
 
     rel = _relative_packages(project.packages.values(), base_package)
+    report["packages"] = sorted(rel)
     contexts: list[Context] = []
     if any(dep.startswith("spring-modulith") for dep in project.dependencies):
         report["architecture"] = {"base": "modular-monolith"}
         for name in sorted({p.split(".")[0] for p in rel} - {MODULAR_SHARED}):
             module_rel = _relative_packages(_under(rel, name), name)
+            report["module-packages"][name] = sorted(module_rel)
             candidates = detect_base(module_rel)
             entry: dict = {"name": name, "base": None}
             if len(candidates) == 1:
@@ -529,8 +542,21 @@ def drift(manifest: dict, report: dict, catalog) -> list[str]:
                 lines.append(f"modules.{name}.base: the manifest says {want.get('base')}, the packages match {have.get('base') or 'no base'}")
             elif _effective_naming(want, catalog) != _effective_naming(have, catalog):
                 lines.append(f"modules.{name}.naming: the manifest says {want.get('naming')}, the packages use {have.get('naming')}")
-    for where, packages in report["stray"].items():
-        lines.append(f"stray packages in the {where}: {', '.join(packages)} (not part of the base)")
+    # Stray packages are judged against the base the manifest records, which
+    # may be one the user chose for code that matches no base yet.
+    strays: dict[str, list[str]] = {}
+    if recorded.get("base") == "modular-monolith":
+        for module in manifest.get("modules", []):
+            rel = report["module-packages"].get(module["name"])
+            if rel is not None:
+                strays[f"module {module['name']}"] = stray_packages(
+                    set(rel), module.get("base"), _effective_naming(module, catalog)
+                )
+    elif recorded.get("base"):
+        strays["project"] = stray_packages(set(report["packages"]), recorded["base"], _effective_naming(recorded, catalog))
+    for where, packages in strays.items():
+        if packages:
+            lines.append(f"stray packages in the {where}: {', '.join(packages)} (not part of the base)")
 
     recorded_addons = manifest.get("addons", {})
     for name in recorded_addons:
@@ -544,7 +570,11 @@ def drift(manifest: dict, report: dict, catalog) -> list[str]:
                     lines.append(f"addons.{name}.{key}: the manifest says {want!r}, the code uses {have!r}")
     for name in report["addons"]:
         if name not in recorded_addons:
-            lines.append(f"addons.{name}: in the code ({'; '.join(report['evidence'][name])}), not recorded")
+            options = " ".join(f"--set {key}={manifest_tools._toml_value(v).strip(chr(34))}" for key, v in report["addons"][name].items())
+            lines.append(
+                f"addons.{name}: in the code ({'; '.join(report['evidence'][name])}), not recorded"
+                + (f"; options: {options}" if options else "")
+            )
     return lines
 
 
@@ -562,6 +592,13 @@ def build_parser() -> argparse.ArgumentParser:
         command.add_argument("--catalog", type=Path, help="catalog directory (default: next to this script)")
         if name == "drift":
             command.add_argument("--manifest", type=Path, help="manifest (default: <root>/horreo.toml)")
+        if name == "propose":
+            command.add_argument("--base", help="the base, when the packages match none or several")
+            command.add_argument("--naming", help="the naming variant of a hexagonal base")
+            command.add_argument(
+                "--module", action="append", default=[], metavar="NAME=BASE[:NAMING]",
+                help="the base of a module the packages do not settle (repeatable)",
+            )
     return parser
 
 
@@ -578,6 +615,19 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, indent=2))
         return 0
     if args.command == "propose":
+        if args.base:
+            report["architecture"] = {"base": args.base} | ({"naming": args.naming} if args.naming else {})
+        elif args.naming and report["architecture"].get("base"):
+            report["architecture"]["naming"] = args.naming
+        for assignment in args.module:
+            name, _, spec = assignment.partition("=")
+            base, _, naming = spec.partition(":")
+            for module in report["modules"]:
+                if module["name"] == name:
+                    module["base"] = base
+                    module.pop("naming", None)
+                    if naming:
+                        module["naming"] = naming
         reasons = describable(report)
         for line in reasons + report["uncertain"]:
             print(line, file=sys.stderr)
@@ -597,6 +647,9 @@ def main(argv: list[str] | None = None) -> int:
         print(line)
     for line in report["uncertain"]:
         print(f"note: {line}")
+    for name, detail in report["partial"].items():
+        if name not in manifest.get("addons", {}):
+            print(f"note: {name} is partly there ({detail}); not an add-on of horreo's shape")
     if not lines:
         print("drift: none")
     return 1 if lines else 0
