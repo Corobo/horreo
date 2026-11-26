@@ -155,5 +155,8 @@ add-on recorded itself. Summarise in three to five lines:
   skipped,
 - where the code lives (the main packages),
 - how to build and run the project,
-- a suggested next step, for example generating the first aggregate, or
-  `add-container-setup` to run it locally with its services.
+- a suggested next step. A new project has no business code yet, so an
+  API or a consumer applied now is empty: the usual next steps are
+  `generate-aggregate`, `generate-use-case`, then `generate-endpoint`
+  for each operation and `generate-event-handler` for each event to
+  consume. `add-container-setup` runs it locally with its services.
