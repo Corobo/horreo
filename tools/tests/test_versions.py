@@ -22,7 +22,7 @@ PROPERTY_RES = {
     "rewrite-spring": re.compile(r"rewrite-spring:(\d[\w.-]*)"),
     "rewrite-migrate-java": re.compile(r"rewrite-migrate-java:(\d[\w.-]*)"),
 }
-IMAGES = r"postgres|apache/kafka|rabbitmq|quay\.io/keycloak/keycloak|otel/opentelemetry-collector-contrib|eclipse-temurin"
+IMAGES = r"postgres|apache/kafka|rabbitmq|quay\.io/keycloak/keycloak|otel/opentelemetry-collector-contrib|eclipse-temurin|minlag/mermaid-cli"
 # Quoted in Java and listings, or after `image:` and `FROM` in compose files and Dockerfiles.
 IMAGE_RE = re.compile(rf'(?:"|image:\s*|FROM\s+)({IMAGES}):([\w.-]+)')
 ACTION_RE = re.compile(r"uses:\s*([\w-]+/[\w-]+)@([\w.-]+)")

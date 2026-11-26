@@ -57,6 +57,7 @@ Used by Testcontainers in the tests, by `compose.yaml` and by the
 | `eclipse-temurin` | `25.0.5.1_2-jre-alpine` | `add-container-setup`: runtime stage of the `Dockerfile` |
 | `eclipse-temurin` | `8u512-b09-jdk-noble` | `upgrade-java-spring-boot`: builds the steps that run on Java 8 |
 | `eclipse-temurin` | `17.0.21_9-jdk-noble` | `upgrade-java-spring-boot`: builds the steps that run on Java 17 |
+| `minlag/mermaid-cli` | `12.0.1` | `document-architecture`: checks that a diagram renders |
 
 ## GitHub Actions
 
