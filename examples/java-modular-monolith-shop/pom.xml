@@ -19,7 +19,7 @@
     <java.version>25</java.version>
     <archunit.version>1.5.1</archunit.version>
     <spring-modulith.version>2.2.0</spring-modulith.version>
-    <openapi-generator.version>7.27.0</openapi-generator.version>
+    <openapi-generator.version>7.28.0</openapi-generator.version>
   </properties>
 
   <dependencyManagement>
