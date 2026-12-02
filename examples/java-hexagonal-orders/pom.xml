@@ -18,7 +18,7 @@
   <properties>
     <java.version>25</java.version>
     <archunit.version>1.5.1</archunit.version>
-    <openapi-generator.version>7.27.0</openapi-generator.version>
+    <openapi-generator.version>7.28.0</openapi-generator.version>
     <shedlock.version>7.12.0</shedlock.version>
   </properties>
 
