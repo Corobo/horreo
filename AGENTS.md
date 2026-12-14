@@ -16,8 +16,10 @@ agent (or person) changing the repository itself.
    hook and the `no-ai-attribution` CI workflow.
 2. **English only** for everything committed: code, skills, docs and commit
    messages.
-3. **Never change the repository visibility**, never create or rename the
-   remote, and never force-push to `main`.
+3. **Never push to `main`.** Every change goes on a branch and reaches
+   `main` through a pull request with green CI; the owner merges it.
+   Never change the repository visibility, never create or rename the
+   remote, and never force-push.
 4. **Versions are verified, not remembered.** Before pinning any dependency,
    plugin or GitHub Action, look up the latest stable release in its official
    source. Versions live in `shared/references/java/versions.md` and in the
