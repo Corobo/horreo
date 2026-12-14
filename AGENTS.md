@@ -16,8 +16,10 @@ agent (or person) changing the repository itself.
    hook and the `no-ai-attribution` CI workflow.
 2. **English only** for everything committed: code, skills, docs and commit
    messages.
-3. **Never change the repository visibility**, never create or rename the
-   remote, and never force-push to `main`.
+3. **Never push to `main`.** Every change goes on a branch and reaches
+   `main` through a pull request with green CI; the owner merges it.
+   Never change the repository visibility, never create or rename the
+   remote, and never force-push.
 4. **Versions are verified, not remembered.** Before pinning any dependency,
    plugin or GitHub Action, look up the latest stable release in its official
    source. Versions live in `shared/references/java/versions.md` and in the
@@ -79,5 +81,15 @@ After editing anything under `shared/` or `catalog/`, run
 `python3 tools/sync_shared.py` and commit the updated copies. After
 editing `catalog/`, also run `python3 tools/catalog_tables.py` to
 rewrite the compatibility tables in the documentation.
+
+To change a pinned Java version, verify it first (rule 4), then run
+`python3 tools/bump_version.py "<component>" <version>`. It rewrites the
+row in `versions.md`, the templates, the references and the example
+`pom.xml` files in one go, re-syncs the copies and lists any mention in
+prose left to review. A dependency update merged alone fails
+`test_versions.py`.
+
+Every notable change (skills, catalog, manifest, tooling) gets a line under
+`## [Unreleased]` in `CHANGELOG.md`.
 
 Work is finished only when all checks pass locally.

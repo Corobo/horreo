@@ -5,23 +5,14 @@ import unittest
 
 from support import REPO_ROOT
 
-TEMPLATE_POM = REPO_ROOT / "plugins/horreo/skills/scaffold-project/assets/java/base/pom.xml"
-TEMPLATE_WRAPPER = TEMPLATE_POM.parent / ".mvn/wrapper/maven-wrapper.properties"
-VERSIONS = REPO_ROOT / "shared/references/java/versions.md"
+from version_locations import ARCHUNIT_RE, MAVEN_RE, PARENT_RE, PROPERTY_RES, WRAPPER_RE
+from version_locations import TEMPLATE_POM as TEMPLATE_POM_PATH
+from version_locations import VERSIONS as VERSIONS_PATH
 
-PARENT_RE = re.compile(r"<artifactId>spring-boot-starter-parent</artifactId>\s*<version>([^<]+)</version>")
-ARCHUNIT_RE = re.compile(r"<archunit.version>([^<]+)</archunit.version>")
-MAVEN_RE = re.compile(r"apache-maven-([\d.]+)-bin\.zip")
-WRAPPER_RE = re.compile(r"wrapperVersion=([\d.]+)")
-PROPERTY_RES = {
-    "ArchUnit": ARCHUNIT_RE,
-    "OpenAPI Generator": re.compile(r"<openapi-generator.version>([^<]+)</openapi-generator.version>"),
-    "ShedLock": re.compile(r"<shedlock.version>([^<]+)</shedlock.version>"),
-    "Spring Modulith": re.compile(r"<spring-modulith.version>([^<]+)</spring-modulith.version>"),
-    "OpenRewrite Maven plugin": re.compile(r"rewrite-maven-plugin:(\d[\w.-]*):run"),
-    "rewrite-spring": re.compile(r"rewrite-spring:(\d[\w.-]*)"),
-    "rewrite-migrate-java": re.compile(r"rewrite-migrate-java:(\d[\w.-]*)"),
-}
+TEMPLATE_POM = REPO_ROOT / TEMPLATE_POM_PATH
+TEMPLATE_WRAPPER = TEMPLATE_POM.parent / ".mvn/wrapper/maven-wrapper.properties"
+VERSIONS = REPO_ROOT / VERSIONS_PATH
+
 IMAGES = r"postgres|apache/kafka|rabbitmq|quay\.io/keycloak/keycloak|otel/opentelemetry-collector-contrib|eclipse-temurin|minlag/mermaid-cli"
 # Quoted in Java and listings, or after `image:` and `FROM` in compose files and Dockerfiles.
 IMAGE_RE = re.compile(rf'(?:"|image:\s*|FROM\s+)({IMAGES}):([\w.-]+)')
