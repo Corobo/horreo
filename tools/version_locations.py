@@ -30,12 +30,15 @@ PROPERTY_RES = {
     "rewrite-migrate-java": re.compile(r"rewrite-migrate-java:(\d[\w.-]*)"),
 }
 
-# Everything bump_version.py can change.
+# The Maven distribution URL names the version twice: in the directory and in the file.
+MAVEN_DIRECTORY_RE = re.compile(r"apache-maven/([\d.]+)/apache-maven-")
+
+# Everything bump_version.py can change, with every pattern that pins it.
 COMPONENTS = {
-    "Spring Boot": PARENT_RE,
-    "Maven": MAVEN_RE,
-    "Maven Wrapper": WRAPPER_RE,
-    **PROPERTY_RES,
+    "Spring Boot": (PARENT_RE,),
+    "Maven": (MAVEN_RE, MAVEN_DIRECTORY_RE),
+    "Maven Wrapper": (WRAPPER_RE,),
+    **{component: (pattern,) for component, pattern in PROPERTY_RES.items()},
 }
 
 SYNCED_MARKER = "synced from "
