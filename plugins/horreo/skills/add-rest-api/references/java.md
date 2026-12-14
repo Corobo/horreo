@@ -69,7 +69,7 @@ And for the tests:
 Add the version property next to the others:
 
 ```xml
-<openapi-generator.version>7.27.0</openapi-generator.version>
+<openapi-generator.version>7.28.0</openapi-generator.version>
 ```
 
 Add the plugin as the first entry of `<build><plugins>`, replacing the two
