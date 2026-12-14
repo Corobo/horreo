@@ -8,6 +8,12 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Added
+
+- `tools/bump_version.py` changes a pinned Java version in every place
+  that must agree, re-syncs the skill copies and lists mentions in prose
+  left to review.
+
 ## [0.1.0] - 2026-12-15
 
 First release. Java 25 and Spring Boot 4.2 only.

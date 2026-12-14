@@ -82,4 +82,14 @@ After editing anything under `shared/` or `catalog/`, run
 editing `catalog/`, also run `python3 tools/catalog_tables.py` to
 rewrite the compatibility tables in the documentation.
 
+To change a pinned Java version, verify it first (rule 4), then run
+`python3 tools/bump_version.py "<component>" <version>`. It rewrites the
+row in `versions.md`, the templates, the references and the example
+`pom.xml` files in one go, re-syncs the copies and lists any mention in
+prose left to review. A dependency update merged alone fails
+`test_versions.py`.
+
+Every notable change (skills, catalog, manifest, tooling) gets a line under
+`## [Unreleased]` in `CHANGELOG.md`.
+
 Work is finished only when all checks pass locally.
