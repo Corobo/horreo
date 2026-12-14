@@ -7,9 +7,10 @@ updates:
     commit-message:
       prefix: ci
 
-  # The examples build with the versions the skills generate. When one of
-  # these updates is merged, update the skill templates and
-  # shared/references/java/versions.md to match.
+  # The examples build with the versions the skills generate, so these
+  # pull requests fail test_versions.py on their own. Apply the update with
+  # tools/bump_version.py on a branch of its own and close the Dependabot
+  # pull request as superseded.
   - package-ecosystem: maven
     directories:
       - /examples/*
