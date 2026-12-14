@@ -49,10 +49,10 @@ with the same Maven on any JDK. If it has none, add it first, as its own
 commit, with Maven installed locally:
 
 ```bash
-mvn -N wrapper:wrapper -Dtype=only-script -Dmaven=3.10.2
+mvn -N wrapper:wrapper -Dtype=only-script -Dmaven=3.10.3
 ```
 
-Maven 3.10.2 runs on Java 8 and later, so the same wrapper serves every
+Maven 3.10.3 runs on Java 8 and later, so the same wrapper serves every
 step. If Maven is not installed either, ask the user to add the wrapper.
 
 **Baseline build.** Build on the JDK of the project's current Java

@@ -8,6 +8,15 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Changed
+
+- Maven 3.10.3 in the generated wrapper and in the examples.
+
+### Fixed
+
+- `bump_version.py` now changes both versions in the Maven distribution
+  URL.
+
 ## [0.1.0] - 2026-12-15
 
 First release. Java 25 and Spring Boot 4.2 only.
