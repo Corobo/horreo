@@ -8,12 +8,6 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
-### Added
-
-- `tools/bump_version.py` changes a pinned Java version in every place
-  that must agree, re-syncs the skill copies and lists mentions in prose
-  left to review.
-
 ## [0.1.0] - 2026-12-15
 
 First release. Java 25 and Spring Boot 4.2 only.
@@ -39,6 +33,9 @@ First release. Java 25 and Spring Boot 4.2 only.
 - Five example projects built in CI, test cases for every skill under
   `evals/`, architecture pages per base and add-on, and ADRs.
 - Packaging as a Claude Code plugin marketplace.
+- `tools/bump_version.py` changes a pinned Java version in every place
+  that must agree, re-syncs the skill copies and lists mentions in prose
+  left to review.
 
 [Unreleased]: https://github.com/Corobo/horreo/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/Corobo/horreo/releases/tag/v0.1.0
