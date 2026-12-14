@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to horreo are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
+uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The
+version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
+`tools/tests/test_release.py` checks it.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-15
+
+First release. Java 25 and Spring Boot 4.2 only.
+
+### Added
+
+- The `horreo.toml` manifest (schema 1) and a catalog of bases and
+  add-ons with their compatibility rules, validated by
+  `horreo_manifest.py`.
+- Bases: `layered`, `hexagonal` (namings `ports-and-adapters`, `clean`,
+  `onion`), `vertical-slice` and `modular-monolith`.
+- Project skills: `scaffold-project`, `adopt-project`,
+  `verify-architecture`, `document-architecture` and
+  `upgrade-java-spring-boot`.
+- Add-on skills, stable: `add-cqrs`, `add-persistence`, `add-rest-api`,
+  `add-messaging-publisher`, `add-messaging-consumer`,
+  `add-projections`, `add-scheduled-jobs`, `add-auth` and
+  `add-observability`; experimental: `add-event-sourcing` and
+  `add-saga`. Plus `add-container-setup` and `add-github-actions`.
+- Generators: `generate-aggregate`, `generate-use-case`,
+  `generate-endpoint`, `generate-domain-event`,
+  `generate-event-handler`, `generate-migration` and `generate-tests`.
+- Five example projects built in CI, test cases for every skill under
+  `evals/`, architecture pages per base and add-on, and ADRs.
+- Packaging as a Claude Code plugin marketplace.
+
+[Unreleased]: https://github.com/Corobo/horreo/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Corobo/horreo/releases/tag/v0.1.0
