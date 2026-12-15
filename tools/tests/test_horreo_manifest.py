@@ -319,6 +319,38 @@ class AddAddonTest(ManifestTestCase):
         with self.assertRaises(hm.ManifestError):
             hm.parse_assignments(["broker"], {})
 
+    def test_leaves_the_release_alone(self):
+        hm.add_addon(self.manifest_path, "rest-api", {}, self.catalog)
+        self.assertNotIn("horreo-version", self.manifest())
+
+
+class StampTest(ManifestTestCase):
+    def test_adds_the_key_after_schema(self):
+        text = hm.stamp_text("schema = 1\n\n[project]\n", "1.2.3")
+        self.assertEqual(text, 'schema = 1\nhorreo-version = "1.2.3"\n\n[project]\n')
+
+    def test_keeps_a_recorded_release_in_any_spelling(self):
+        for line in ('horreo-version = "0.0.9"', "horreo-version = '0.0.9'  # by hand", 'horreo-version="9.0.0"'):
+            with self.subTest(line=line):
+                text = f"schema = 1\r\n{line}\r\n"
+                self.assertEqual(hm.stamp_text(text, "1.0.0"), text)
+
+    def test_command_line_stamps_the_file_and_keeps_the_rest(self):
+        before = self.manifest_path.read_text(encoding="utf-8")
+        code, out, _ = self.run_cli("stamp", "--manifest", str(self.manifest_path))
+        self.assertEqual(code, 0)
+        self.assertIn(hm.HORREO_VERSION, out)
+        after = self.manifest_path.read_text(encoding="utf-8")
+        self.assertEqual(after.replace(f'horreo-version = "{hm.HORREO_VERSION}"\n', "", 1), before)
+        self.assertEqual(hm.validate_manifest(self.manifest(), self.catalog), [])
+
+    def test_validate_checks_the_format(self):
+        data = self.manifest()
+        data["horreo-version"] = "0.1"
+        self.assertIn("horreo-version: '0.1' is not a release", self.errors(data))
+        data["horreo-version"] = "0.1.0"
+        self.assertEqual(self.errors(data), "")
+
 
 class CheckCatalogTest(ManifestTestCase):
     def test_fixture_catalog_is_consistent(self):
