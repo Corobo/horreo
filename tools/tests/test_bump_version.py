@@ -62,6 +62,15 @@ class BumpVersionTest(TempDirTestCase):
         self.assertIn("<version>4.2.1</version>", self.read("examples/demo/pom.xml"))
         self.assertIn("<version>2.7.18</version>", self.read("examples/legacy/pom.xml"))
 
+    def test_rewrites_both_versions_in_the_maven_distribution_url(self):
+        url = "distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/{0}/apache-maven-{0}-bin.zip\n"
+        write(self.tmp / "examples/demo/.mvn/wrapper/maven-wrapper.properties", url.format("3.10.2"))
+        versions = self.tmp / "shared/references/java/versions.md"
+        versions.write_text(versions.read_text(encoding="utf-8") + "| Maven | 3.10.2 | wrapper |\n", encoding="utf-8")
+        _, leftovers = bump_version.bump(self.tmp, "Maven", "3.10.3", dry_run=False)
+        self.assertEqual(self.read("examples/demo/.mvn/wrapper/maven-wrapper.properties"), url.format("3.10.3"))
+        self.assertEqual(leftovers, [])
+
     def test_dry_run_writes_nothing(self):
         before = self.read("examples/demo/pom.xml")
         changed, _ = bump_version.bump(self.tmp, "Spring Boot", "4.2.1", dry_run=True)

@@ -95,7 +95,9 @@ def bump(root: Path, component: str, new: str, dry_run: bool) -> tuple[list[str]
     edits[versions] = row_pattern(component).sub(rf"\g<1>{new}\g<3>", versions.read_text(encoding="utf-8"), count=1)
     for path in candidate_files(root):
         text = edits.get(path, path.read_text(encoding="utf-8"))
-        updated = replace_pins(text, COMPONENTS[component], old, new)
+        updated = text
+        for pattern in COMPONENTS[component]:
+            updated = replace_pins(updated, pattern, old, new)
         if updated != text:
             edits[path] = updated
 

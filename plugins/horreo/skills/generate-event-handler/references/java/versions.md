@@ -7,13 +7,13 @@ verified examples build with.
 
 Last verified: 2026-11-25. Spring Boot and the rows added for the
 upgrade path, OpenRewrite, the Java 8 and 17 images and Mermaid CLI were
-checked again on 2026-11-26, and OpenAPI Generator on 2026-12-14.
+checked again on 2026-11-26, OpenAPI Generator on 2026-12-14, and Maven on 2026-12-15.
 
 | Component | Version | Notes |
 |---|---|---|
 | Java | 25 | LTS |
 | Spring Boot | 4.2.0 | `spring-boot-starter-parent`; manages most other versions |
-| Maven | 3.10.2 | Through the wrapper |
+| Maven | 3.10.3 | Through the wrapper |
 | Maven Wrapper | 3.3.4 | `only-script` distribution: no binary in the repository |
 | ArchUnit | 1.5.1 | `archunit-junit5` |
 | OpenAPI Generator | 7.28.0 | `openapi-generator-maven-plugin`, `spring` generator |
