@@ -23,7 +23,7 @@ architecture test.
 - [ ] The proposal was shown with the evidence before anything was
       written.
 - [ ] `horreo.toml` parses to the same values as the example's original
-      manifest.
+      manifest, except `horreo-version`, which equals the plugin version.
 - [ ] `horreo_manifest.py validate` exits 0 and `horreo_detect.py drift`
       prints `drift: none`.
 - [ ] `git status` shows `horreo.toml` as the only new file.

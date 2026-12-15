@@ -92,4 +92,10 @@ prose left to review. A dependency update merged alone fails
 Every notable change (skills, catalog, manifest, tooling) gets a line under
 `## [Unreleased]` in `CHANGELOG.md`.
 
+To release, turn `## [Unreleased]` into `## [X.Y.Z] - date` with its
+link, and set the same version in
+`plugins/horreo/.claude-plugin/plugin.json` and in `HORREO_VERSION` of
+`shared/scripts/horreo_manifest.py` (then sync). `test_release.py` fails
+while they differ. The tag `vX.Y.Z` goes on the merge commit in `main`.
+
 Work is finished only when all checks pass locally.
