@@ -74,9 +74,10 @@ Write `horreo.toml` with `schema`, `[project]`, `[stack]` and
 [references/manifest.md](references/manifest.md). **Do not write any
 `[addons.*]` table yet**: each add-on records itself when it is applied.
 
-Validate it:
+Record the horreo release and validate it:
 
 ```bash
+python3 <skill>/scripts/horreo_manifest.py stamp
 python3 <skill>/scripts/horreo_manifest.py validate
 ```
 
