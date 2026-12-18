@@ -59,8 +59,11 @@ Do not use it when:
 | What to test | none | A class, a package, a module, or "whatever has no tests" |
 | Module | none | Only when the base is modular and the target is not a single class |
 
-If the target is broad, list the classes found without tests, grouped by
-the kind of test each needs, and let the user choose before writing.
+If the target is broad (a package, a module, "whatever has no tests"),
+list the classes found without tests, grouped by the kind of test each
+needs, then stop and let the user choose. Write nothing until they
+answer, even when the request asks for all of them or says to go
+ahead: the list is how they see the scope before it lands.
 Skip what needs no test of its own: records without rules, interfaces,
 configuration classes, generated code, and classes whose behaviour is
 already covered through another test.
