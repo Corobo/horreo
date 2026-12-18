@@ -39,9 +39,9 @@ Do not use it when:
   yet. Apply it once the starting event is published
   (`generate-domain-event`).
 
-Tell the user up front that this add-on is **experimental**: it has
-been built and tested once, not in a project that the repository builds
-continuously, and has no timeouts yet.
+Tell the user up front that this add-on is **experimental**: one
+example of the repository uses it and is built continuously, but known
+gaps remain (listed in the reference), and it has no timeouts yet.
 
 ## Preconditions
 

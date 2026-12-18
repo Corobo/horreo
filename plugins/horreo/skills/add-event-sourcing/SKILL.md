@@ -37,9 +37,9 @@ Do not use it when:
   not import existing rows into the event store; say so and stop for
   that aggregate.
 
-Tell the user up front that this add-on is **experimental**: it has
-been built and tested once, not in a project that the repository builds
-continuously, and has no snapshots or upcasting of old events yet.
+Tell the user up front that this add-on is **experimental**: one
+example of the repository uses it and is built continuously, but known
+gaps remain (listed in the reference), and it has no snapshots or upcasting of old events yet.
 
 ## Preconditions
 

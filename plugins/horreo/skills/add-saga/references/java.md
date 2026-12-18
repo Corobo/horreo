@@ -36,8 +36,11 @@ warnings. An agent following this skill cold built a different saga
 (authorize a payment, then allocate a shipment, voiding the
 authorization if there is none) on another copy, after applying
 `add-messaging-consumer` with nothing to consume: 65 tests, no
-warnings. Neither is an example of the repository, so CI does not build
-them.
+warnings. Neither is an example of the repository. An agent following
+the skills cold also built this saga's shape (reserve stock, charge the
+payment, release the stock) on a new project whose aggregate is
+event-sourced, with a test of the listener's dead letters: 79 tests, no
+warnings. That project is an example and CI builds it.
 
 **Not built yet:** a success outcome that changes the aggregate
 (section 3); the AsyncAPI entries (section 8); RabbitMQ; the `clean` and `onion` namings; a project
