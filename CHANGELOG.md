@@ -43,6 +43,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 - `generate-aggregate` names `add-persistence` in its summary when
   nothing stores the aggregate yet, as its eval expects.
+- `generate-tests` stops after listing the classes of a broad request,
+  even when asked for all of them, instead of writing the tests.
 - Skill text found wrong while building `java-hexagonal-checkout`: the
   end-to-end test body of `generate-endpoint`, one migration each for
   ShedLock, the outbox and the inbox, the broker test setup of a
