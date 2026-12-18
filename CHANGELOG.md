@@ -16,6 +16,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - Four automated evals of the generators: `generate-aggregate` with and
   without persistence, `generate-use-case` on a layered service and
   `generate-endpoint` refusing a project without `rest-api`.
+- Eight automated evals of the other generators: `generate-domain-event`,
+  `generate-event-handler`, `generate-migration` and `generate-tests`,
+  each with a case that writes and one that stops or asks first.
 - Example `java-hexagonal-checkout`: an event-sourced `Checkout` and a
   fulfilment saga over Kafka, with cqrs, persistence, rest-api and both
   messaging add-ons, built entirely by an agent from copies of the
