@@ -1,11 +1,59 @@
 # Evals
 
-Test cases for each skill, used for manual regression and to show what
+Test cases for each skill, used for regression and to show what
 "working" means. Each case states the prompt, the starting state, the
 expected result and a checklist that can be verified by running commands.
 
-To run a case: start an agent with the skill installed, in the starting
-state described, give it the prompt, and go through the checklist.
+To run a case by hand: start an agent with the skill installed, in the
+starting state described, give it the prompt, and go through the
+checklist.
+
+## Automated cases
+
+Some cases are also written for
+[`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals),
+under [automated/](automated). Each runs in a sandbox with only the
+horreo plugin loaded, starting from the state its `start.sh` (or other
+scaffold script) builds, and is scored by graders: the skill that was
+used, the files written and what they contain, and what the agent
+answered. Its `description` names the case below that it automates.
+
+| Automated case | Covers |
+|---|---|
+| [scaffold-project/01-hexagonal-service](automated/scaffold-project/01-hexagonal-service) | [scaffold-project 01](scaffold-project/01-hexagonal-service.md), with the choices confirmed in the prompt |
+| [scaffold-project/01-asks-before-writing](automated/scaffold-project/01-asks-before-writing) | [scaffold-project 01](scaffold-project/01-hexagonal-service.md), first item: it proposes and writes nothing |
+| [scaffold-project/03-refuses-existing-project](automated/scaffold-project/03-refuses-existing-project) | [scaffold-project 03](scaffold-project/03-refuses-existing-project.md) |
+| [add-persistence/01-layered-product](automated/add-persistence/01-layered-product) | [add-persistence 01](add-persistence/01-layered-product.md), with the proposal accepted in the prompt |
+| [add-persistence/03-already-applied](automated/add-persistence/03-already-applied) | [add-persistence 03](add-persistence/03-already-applied.md) |
+
+What stays manual: the sandbox has no network, so the Maven build and
+the checks that need it (tests, a violation that breaks
+`ArchitectureTest`) are not run, and it does not let the agent write
+under `.mvn/`, so `.mvn/maven.config` is not checked. The examples in CI build the same
+templates. Runs are not repeatable to the letter, so a failure is a
+case to look at, not proof of a regression.
+
+Run them from the repository root, signed in to Claude Code (each run
+uses your account). `--scaffold` lets the cases build their starting
+state, and `Write`, `Edit` and `Bash` are granted because the skills run
+their scripts:
+
+```bash
+claude plugin eval . --eval-dir evals/automated --trust-plugin --scaffold --ablation none --allow-tools Write Edit Bash
+```
+
+`--case <name>` runs one case, `--runs 1` one run of each instead of
+three, and `--keep-temp` keeps each workspace. `--ablation none` leaves
+out the run without the plugin, which these cases do not need. Results
+go to `evals/automated/results/`, which git ignores.
+
+On 2026-12-18, with Claude Code 2.1.352, three runs of each case took
+about two minutes with `-j 3` and cost about 4.50 USD at API prices
+(with a subscription, they use its allowance instead). Every case passed
+all three runs except `scaffold-project/01-hexagonal-service`, whose
+summary was longer than five sentences in one run of three.
+
+## Manual cases
 
 | Skill | Cases |
 |---|---|

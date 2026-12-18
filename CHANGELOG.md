@@ -10,6 +10,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Added
 
+- Automated evals for `claude plugin eval` in `evals/automated/`: five
+  cases of `scaffold-project` and `add-persistence`, with scripts that
+  build their starting state, and a test of the suite's shape.
 - Example `java-hexagonal-checkout`: an event-sourced `Checkout` and a
   fulfilment saga over Kafka, with cqrs, persistence, rest-api and both
   messaging add-ons, built entirely by an agent from copies of the
@@ -25,6 +28,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Changed
 
+- Every skill ends with three to five short lines of one sentence each,
+  with nothing before or after them. The automated evals found the
+  summaries of `scaffold-project` running to several paragraphs.
 - Maven 3.10.3 in the generated wrapper and in the examples.
 
 ### Fixed
