@@ -1,0 +1,252 @@
+asyncapi: 3.1.0
+info:
+  title: checkout-service events
+  version: 1.0.0
+  description: Integration events of checkout-service, in a CloudEvents 1.0 envelope (structured mode).
+defaultContentType: application/cloudevents+json
+channels:
+  checkoutEvents:
+    address: checkout.checkout-events
+    description: >-
+      Kafka topic. Record key is the checkout id. This service also reads it to start the fulfilment of each placed
+      checkout; messages it cannot read go to checkout.checkout-events.checkout.dlt.
+    messages:
+      checkoutPlacedV1:
+        $ref: '#/components/messages/checkoutPlacedV1'
+      checkoutCancelledV1:
+        $ref: '#/components/messages/checkoutCancelledV1'
+  stockCommands:
+    address: inventory.stock-commands
+    description: Kafka topic owned by inventory-service. Record key is the checkout id.
+    messages:
+      reserveStockV1:
+        $ref: '#/components/messages/reserveStockV1'
+      releaseStockV1:
+        $ref: '#/components/messages/releaseStockV1'
+  paymentCommands:
+    address: payments.payment-commands
+    description: Kafka topic owned by payments-service. Record key is the checkout id.
+    messages:
+      chargePaymentV1:
+        $ref: '#/components/messages/chargePaymentV1'
+  stockEvents:
+    address: inventory.stock-events
+    description: >-
+      Kafka topic owned by inventory-service: its replies to the stock commands. Messages this service cannot read go
+      to inventory.stock-events.checkout.dlt.
+    messages:
+      stockReservedV1:
+        $ref: '#/components/messages/stockReservedV1'
+      stockUnavailableV1:
+        $ref: '#/components/messages/stockUnavailableV1'
+  paymentEvents:
+    address: payments.payment-events
+    description: >-
+      Kafka topic owned by payments-service: its replies to the payment commands. Messages this service cannot read go
+      to payments.payment-events.checkout.dlt.
+    messages:
+      paymentChargedV1:
+        $ref: '#/components/messages/paymentChargedV1'
+      paymentDeclinedV1:
+        $ref: '#/components/messages/paymentDeclinedV1'
+operations:
+  publishCheckoutEvents:
+    action: send
+    channel:
+      $ref: '#/channels/checkoutEvents'
+    messages:
+      - $ref: '#/channels/checkoutEvents/messages/checkoutPlacedV1'
+      - $ref: '#/channels/checkoutEvents/messages/checkoutCancelledV1'
+  sendStockCommands:
+    action: send
+    channel:
+      $ref: '#/channels/stockCommands'
+    messages:
+      - $ref: '#/channels/stockCommands/messages/reserveStockV1'
+      - $ref: '#/channels/stockCommands/messages/releaseStockV1'
+  sendPaymentCommands:
+    action: send
+    channel:
+      $ref: '#/channels/paymentCommands'
+    messages:
+      - $ref: '#/channels/paymentCommands/messages/chargePaymentV1'
+  receiveCheckoutEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/checkoutEvents'
+    messages:
+      - $ref: '#/channels/checkoutEvents/messages/checkoutPlacedV1'
+  receiveStockEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/stockEvents'
+    messages:
+      - $ref: '#/channels/stockEvents/messages/stockReservedV1'
+      - $ref: '#/channels/stockEvents/messages/stockUnavailableV1'
+  receivePaymentEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/paymentEvents'
+    messages:
+      - $ref: '#/channels/paymentEvents/messages/paymentChargedV1'
+      - $ref: '#/channels/paymentEvents/messages/paymentDeclinedV1'
+components:
+  messages:
+    checkoutPlacedV1:
+      name: io.github.corobo.shop.checkout.checkout-placed.v1
+      title: Checkout placed (v1)
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/checkoutPlacedV1'
+    checkoutCancelledV1:
+      name: io.github.corobo.shop.checkout.checkout-cancelled.v1
+      title: Checkout cancelled (v1)
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/checkoutCancelledV1'
+    reserveStockV1:
+      name: io.github.corobo.shop.inventory.reserve-stock.v1
+      title: Reserve stock (v1)
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/reserveStockV1'
+    releaseStockV1:
+      name: io.github.corobo.shop.inventory.release-stock.v1
+      title: Release stock (v1)
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/checkoutReferenceV1'
+    chargePaymentV1:
+      name: io.github.corobo.shop.payments.charge-payment.v1
+      title: Charge payment (v1)
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/chargePaymentV1'
+    stockReservedV1:
+      name: io.github.corobo.shop.inventory.stock-reserved.v1
+      title: Stock reserved (v1)
+      summary: Sent by inventory-service (source /inventory-service).
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/checkoutReferenceV1'
+    stockUnavailableV1:
+      name: io.github.corobo.shop.inventory.stock-unavailable.v1
+      title: Stock unavailable (v1)
+      summary: Sent by inventory-service (source /inventory-service).
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/checkoutReferenceV1'
+    paymentChargedV1:
+      name: io.github.corobo.shop.payments.payment-charged.v1
+      title: Payment charged (v1)
+      summary: Sent by payments-service (source /payments-service).
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/checkoutReferenceV1'
+    paymentDeclinedV1:
+      name: io.github.corobo.shop.payments.payment-declined.v1
+      title: Payment declined (v1)
+      summary: Sent by payments-service (source /payments-service).
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/checkoutReferenceV1'
+  schemas:
+    envelope:
+      type: object
+      required: [specversion, id, source, type, subject, time, data]
+      properties:
+        specversion: { type: string, const: '1.0' }
+        id: { type: string }
+        source: { type: string }
+        type: { type: string }
+        subject: { type: string, description: The id of the aggregate the message is about; the checkout id for this service's messages. }
+        time: { type: string, format: date-time }
+        datacontenttype: { type: string, const: application/json }
+        data: { type: object }
+    checkoutPlacedV1:
+      type: object
+      required: [checkoutId, customerId, lines, placedAt]
+      properties:
+        checkoutId: { type: string, format: uuid }
+        customerId: { type: string, format: uuid }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [productId, quantity, unitPriceMinor, currency]
+            properties:
+              productId: { type: string, format: uuid }
+              quantity: { type: integer, format: int32 }
+              unitPriceMinor: { type: integer, format: int64 }
+              currency: { type: string }
+        placedAt: { type: string, format: date-time }
+    checkoutCancelledV1:
+      type: object
+      required: [checkoutId, reason, cancelledAt]
+      properties:
+        checkoutId: { type: string, format: uuid }
+        reason: { type: string }
+        cancelledAt: { type: string, format: date-time }
+    reserveStockV1:
+      type: object
+      required: [checkoutId, lines]
+      properties:
+        checkoutId: { type: string, format: uuid }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [productId, quantity]
+            properties:
+              productId: { type: string, format: uuid }
+              quantity: { type: integer, minimum: 1 }
+    chargePaymentV1:
+      type: object
+      required: [checkoutId, customerId, amountMinor, currency]
+      properties:
+        checkoutId: { type: string, format: uuid }
+        customerId: { type: string, format: uuid }
+        amountMinor: { type: integer, format: int64, minimum: 0 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+    checkoutReferenceV1:
+      type: object
+      description: The fields this service reads; others are ignored.
+      required: [checkoutId]
+      properties:
+        checkoutId: { type: string, format: uuid }
