@@ -1,0 +1,16 @@
+schema = 1
+horreo-version = "0.1.0"
+
+[project]
+name = "catalog-service"
+group = "com.acme"
+base-package = "com.acme.catalog"
+
+[stack]
+language = "java"
+java = 25
+framework = "spring-boot"
+build = "maven"
+
+[architecture]
+base = "layered"
