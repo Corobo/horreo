@@ -1,0 +1,17 @@
+schema = 1
+horreo-version = "0.1.0"
+
+[project]
+name = "coupons-service"
+group = "com.acme"
+base-package = "com.acme.coupons"
+
+[stack]
+language = "java"
+java = 25
+framework = "spring-boot"
+build = "maven"
+
+[architecture]
+base = "hexagonal"
+naming = "ports-and-adapters"
