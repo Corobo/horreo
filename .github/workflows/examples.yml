@@ -28,6 +28,9 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      # Maven Central answers parallel runners with HTTP 429 (too many
+      # requests); fewer jobs at once and longer retries ride it out.
+      max-parallel: 3
       matrix:
         example:
           - java-layered-catalog
@@ -35,6 +38,8 @@ jobs:
           - java-hexagonal-shipping
           - java-vertical-slice-inventory
           - java-modular-monolith-shop
+    env:
+      MAVEN_ARGS: -Daether.transport.http.retryHandler.count=6 -Daether.transport.http.retryHandler.interval=10000
     defaults:
       run:
         working-directory: examples/${{ matrix.example }}
