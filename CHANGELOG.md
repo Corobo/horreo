@@ -10,6 +10,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Added
 
+- Example `java-hexagonal-checkout`: an event-sourced `Checkout` and a
+  fulfilment saga over Kafka, with cqrs, persistence, rest-api and both
+  messaging add-ons, built entirely by an agent from copies of the
+  skills. CI now builds `event-sourcing` and `saga`; they stay
+  experimental until the gaps in the roadmap are built.
 - Example `java-clean-billing`: `hexagonal` with the `clean` naming,
   `persistence` and `rest-api`, built entirely by an agent from copies
   of the skills and verified in CI.
@@ -24,6 +29,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- Skill text found wrong while building `java-hexagonal-checkout`: the
+  end-to-end test body of `generate-endpoint`, one migration each for
+  ShedLock, the outbox and the inbox, the broker test setup of a
+  publisher with no events yet, and the consumer tests the saga's
+  listener makes due.
 - Skill text found wrong while building `java-clean-billing`: the
   empty contract of `add-rest-api`, how `generate-endpoint` fills it and
   names its end-to-end test, the imports of `UseCaseConfiguration`, and

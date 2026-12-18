@@ -73,8 +73,9 @@ project of one of the other bases
 
 The tables are generated from [catalog/](../../catalog) by
 `tools/catalog_tables.py`. A **stable** add-on is used by an example in
-[examples/](../../examples) that CI builds; an **experimental** one was
-built on scratch copies of the examples and is not built in CI.
+[examples/](../../examples) that CI builds; an **experimental** one is
+built in CI too, but has known gaps listed in the
+[roadmap](../../ROADMAP.md).
 
 ## Rules checked on every build
 

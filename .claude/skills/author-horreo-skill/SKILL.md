@@ -60,10 +60,10 @@ the model.
   and the examples together.
 - **Catalog status tells the truth.** An entry is `planned` until its skill
   exists and an example verifies it. Only then change it to `stable` or
-  `experimental`. `experimental` means it was built in a scratch copy of
-  an example and applied cold once, but no example in `examples/` uses
-  it, so CI does not build it; its skill says so up front and its
-  reference lists what was built (ADR 0019, ADR 0020).
+  `experimental`. `experimental` means known gaps remain, listed in the
+  ROADMAP and under **Not built yet** in its reference; its skill says
+  so up front. It may already be used by an example that CI builds, as
+  `event-sourcing` and `saga` are (ADR 0019, ADR 0020).
 
 ## Adding an add-on skill
 

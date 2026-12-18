@@ -26,8 +26,10 @@ rest-api, a Kafka publisher with outbox, scheduled jobs) and, by an
 agent following this skill cold, the `Shipment` of a copy of
 `java-hexagonal-shipping` (no events before, no publisher, no REST
 API, only a `findByOrderId` finder). Both builds pass with no new
-warnings. Neither is an example of the repository, so CI does not
-build them.
+warnings. Neither is an example of the repository. An agent following
+the skills cold also built a new project up to an event-sourced
+`Checkout` (cqrs, persistence, rest-api, Kafka publisher and consumer,
+and a saga on top); that project is an example and CI builds it.
 
 **Not built yet:** the `clean` and `onion` namings; an aggregate whose
 id is not a UUID; the text below for a project without

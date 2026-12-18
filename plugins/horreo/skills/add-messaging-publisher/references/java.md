@@ -31,7 +31,11 @@ integration test. Create the envelope, `Destinations` with a private
 constructor only, the outbox, the relay and the sender, and an
 `asyncapi.yaml` with `info`, `defaultContentType` and empty `channels`
 and `operations` (`{}`). The relay then runs and finds nothing to send.
-`generate-domain-event` adds the first event later.
+Keep all of step 1, test dependencies included (the broker's
+Testcontainers module, Awaitility) and the broker container in
+`TestcontainersConfiguration`: `generate-domain-event` adds the first
+event later and its integration test expects them. `MessagingConfiguration`
+waits for the first topic or exchange bean.
 
 ## 1. Dependencies
 

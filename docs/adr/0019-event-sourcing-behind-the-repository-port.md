@@ -81,8 +81,10 @@ from it.
 
 The add-on is **experimental**: it was built and tested once on a copy
 of `java-hexagonal-orders` (the `Order` aggregate) and applied cold by
-an agent following the skill, but no example in `examples/` uses it, so
-CI does not build it.
+an agent following the skill. Later an agent built
+`examples/java-hexagonal-checkout` with it from the skills alone, and CI
+builds that example. It stays experimental while the gaps listed in the
+ROADMAP remain.
 
 ## Consequences
 

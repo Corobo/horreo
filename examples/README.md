@@ -8,8 +8,9 @@ They share one domain, a small shop, so the same concepts can be compared
 across architectures. In the first five the domain code (models, ports
 and use cases) was written by hand following the conventions, before
 the generator skills existed; everything else comes from the skills.
-`java-clean-billing` came later and was built entirely by an agent that
-had only copies of the skill folders, generators included. The generators were
+`java-clean-billing` and `java-hexagonal-checkout` came later and were
+built entirely by an agent that had only copies of the skill folders,
+generators included. The generators were
 later checked on scratch copies of these examples, which are not
 committed.
 
@@ -20,6 +21,7 @@ committed.
 | [java-hexagonal-shipping](java-hexagonal-shipping) | `hexagonal` (ports and adapters) | `cqrs`, `persistence`, `messaging-consumer` (RabbitMQ, inbox), `projections` |
 | [java-vertical-slice-inventory](java-vertical-slice-inventory) | `vertical-slice` | `persistence`, `rest-api`, `messaging-consumer` (Kafka, inbox) |
 | [java-clean-billing](java-clean-billing) | `hexagonal` (clean) | `persistence`, `rest-api` |
+| [java-hexagonal-checkout](java-hexagonal-checkout) | `hexagonal` (ports and adapters) | `cqrs`, `persistence`, `rest-api`, `messaging-publisher` and `messaging-consumer` (Kafka), `event-sourcing`, `saga` |
 | [java-modular-monolith-shop](java-modular-monolith-shop) | `modular-monolith` (orders, inventory and payments modules, each hexagonal) | `persistence`, `rest-api`, `auth` (Keycloak), `observability`; plus a `Dockerfile`, `compose.yaml` and a CI workflow |
 
 The orders service publishes to Kafka and the shipping service consumes
@@ -34,9 +36,12 @@ is also the example for the delivery skills: its image, its local
 environment (PostgreSQL, Keycloak and an OpenTelemetry collector) and its
 workflow come from `add-container-setup` and `add-github-actions`.
 
-The experimental add-ons, `event-sourcing` and `saga`, have no example:
-they were built on scratch copies of the orders and shipping examples
-and are not built in CI.
+`java-hexagonal-checkout` is the example of the experimental add-ons,
+`event-sourcing` and `saga`. Like the billing service, it was built
+entirely by an agent from copies of the skills: a `Checkout` aggregate
+stored as events, and a fulfilment saga that reserves stock and charges
+the payment, releasing the stock and cancelling the checkout when a
+step fails.
 
 ## Building an example
 

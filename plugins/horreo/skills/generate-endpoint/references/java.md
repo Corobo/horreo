@@ -717,10 +717,25 @@ class CouponsApiIntegrationTest {
     MockMvcTester mvc;
 
     @Test
-    void redeemsACouponOnce() { … }
+    void redeemsACouponOnce() {
+        var issued = mvc.post().uri("/coupons").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"code": "WELCOME10", "percentOff": 10, "expiresAt": "2099-01-01T00:00:00Z"}
+                        """)
+                .exchange();
+        assertThat(issued).hasStatus(HttpStatus.CREATED).containsHeader("Location");
+        var location = issued.getResponse().getHeader("Location");
+
+        assertThat(mvc.post().uri(location + "/redemption")).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(mvc.post().uri(location + "/redemption")).hasStatus(HttpStatus.CONFLICT);
+    }
 }
 ```
 
+`exchange()` keeps the response of the set-up call so that its
+`Location` header can be read; the later calls are asserted directly.
+`assertThat` is `org.assertj.core.api.Assertions.assertThat`,
+`MockMvcTester` is in `org.springframework.test.web.servlet.assertj`,
+`HttpStatus` and `MediaType` in `org.springframework.http`.
 `AutoConfigureMockMvc` is in
 `org.springframework.boot.webmvc.test.autoconfigure` and `SpringBootTest`
 in `org.springframework.boot.test.context`. It is the only test that

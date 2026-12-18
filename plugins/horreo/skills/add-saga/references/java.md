@@ -36,8 +36,11 @@ warnings. An agent following this skill cold built a different saga
 (authorize a payment, then allocate a shipment, voiding the
 authorization if there is none) on another copy, after applying
 `add-messaging-consumer` with nothing to consume: 65 tests, no
-warnings. Neither is an example of the repository, so CI does not build
-them.
+warnings. Neither is an example of the repository. An agent following
+the skills cold also built this saga's shape (reserve stock, charge the
+payment, release the stock) on a new project whose aggregate is
+event-sourced, with a test of the listener's dead letters: 79 tests, no
+warnings. That project is an example and CI builds it.
 
 **Not built yet:** a success outcome that changes the aggregate
 (section 3); the AsyncAPI entries (section 8); RabbitMQ; the `clean` and `onion` namings; a project
@@ -121,6 +124,10 @@ still be missing; add each one that is not there.
 - For the tests: `testcontainers-kafka` and `awaitility` (test scope)
   in `pom.xml`, and the Kafka container in `TestcontainersConfiguration`,
   as [java/messaging.md](java/messaging.md) shows.
+- The consumer's tests that wait for the first listener: the test of
+  `EventReader` (an unreadable body, a payload of the wrong shape) and a
+  same-id redelivery handled once. The saga's listener is that first
+  listener; write them as `add-messaging-consumer` describes.
 
 ## 2. The saga's table
 
@@ -1423,7 +1430,9 @@ tests (a missing topic fills the log with warnings):
 `TopicBuilder` is `org.springframework.kafka.config.TopicBuilder`. The
 test runs the failing path with its compensation, and a duplicate reply
 sent as a new message, which must be processed (its inbox row exists)
-and change nothing:
+and change nothing. It reads the order through `GetOrderQuery`; a
+project without a query port for the aggregate reads its table with
+`JdbcClient` instead:
 
 ```java
 package <base package>;

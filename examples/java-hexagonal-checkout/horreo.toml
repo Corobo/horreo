@@ -1,0 +1,38 @@
+schema = 1
+horreo-version = "0.1.0"
+
+[project]
+name = "checkout-service"
+group = "io.github.corobo.shop"
+base-package = "io.github.corobo.shop.checkout"
+
+[stack]
+language = "java"
+java = 25
+framework = "spring-boot"
+build = "maven"
+
+[architecture]
+base = "hexagonal"
+naming = "ports-and-adapters"
+
+[addons.cqrs]
+
+[addons.persistence]
+database = "postgresql"
+migrations = "flyway"
+
+[addons.rest-api]
+style = "contract-first"
+
+[addons.messaging-publisher]
+broker = "kafka"
+outbox = true
+
+[addons.messaging-consumer]
+broker = "kafka"
+idempotency = "inbox"
+
+[addons.event-sourcing]
+
+[addons.saga]

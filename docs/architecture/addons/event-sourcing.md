@@ -7,8 +7,10 @@ does not change, so the use cases do not either
 
 **Experimental:** `hexagonal` base only. It was built on scratch copies
 of the orders and shipping examples and applied cold by an agent
-following the skill; no example in this repository uses it, so CI does
-not build it.
+following the skill, then used from scratch in
+[java-hexagonal-checkout](../../../examples/java-hexagonal-checkout),
+which CI builds. The gaps that keep it experimental are in the
+[roadmap](../../../ROADMAP.md).
 
 ```mermaid
 flowchart LR
