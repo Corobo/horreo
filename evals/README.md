@@ -47,8 +47,11 @@ three, and `--keep-temp` keeps each workspace. `--ablation none` leaves
 out the run without the plugin, which these cases do not need. Results
 go to `evals/automated/results/`, which git ignores.
 
-On 2026-12-18, with Claude Code 2.1.352, one run of each case took about
-two minutes and cost about 1.50 USD, and every case passed.
+On 2026-12-18, with Claude Code 2.1.352, three runs of each case took
+about two minutes with `-j 3` and cost about 4.50 USD at API prices
+(with a subscription, they use its allowance instead). Every case passed
+all three runs except `scaffold-project/01-hexagonal-service`, whose
+summary was longer than five sentences in one run of three.
 
 ## Manual cases
 
