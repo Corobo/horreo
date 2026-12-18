@@ -121,6 +121,10 @@ still be missing; add each one that is not there.
 - For the tests: `testcontainers-kafka` and `awaitility` (test scope)
   in `pom.xml`, and the Kafka container in `TestcontainersConfiguration`,
   as [java/messaging.md](java/messaging.md) shows.
+- The consumer's tests that wait for the first listener: the test of
+  `EventReader` (an unreadable body, a payload of the wrong shape) and a
+  same-id redelivery handled once. The saga's listener is that first
+  listener; write them as `add-messaging-consumer` describes.
 
 ## 2. The saga's table
 
@@ -1423,7 +1427,9 @@ tests (a missing topic fills the log with warnings):
 `TopicBuilder` is `org.springframework.kafka.config.TopicBuilder`. The
 test runs the failing path with its compensation, and a duplicate reply
 sent as a new message, which must be processed (its inbox row exists)
-and change nothing:
+and change nothing. It reads the order through `GetOrderQuery`; a
+project without a query port for the aggregate reads its table with
+`JdbcClient` instead:
 
 ```java
 package <base package>;
