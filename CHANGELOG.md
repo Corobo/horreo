@@ -13,6 +13,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - Automated evals for `claude plugin eval` in `evals/automated/`: five
   cases of `scaffold-project` and `add-persistence`, with scripts that
   build their starting state, and a test of the suite's shape.
+- Four automated evals of the generators: `generate-aggregate` with and
+  without persistence, `generate-use-case` on a layered service and
+  `generate-endpoint` refusing a project without `rest-api`.
 - Example `java-hexagonal-checkout`: an event-sourced `Checkout` and a
   fulfilment saga over Kafka, with cqrs, persistence, rest-api and both
   messaging add-ons, built entirely by an agent from copies of the
@@ -35,6 +38,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- `generate-aggregate` names `add-persistence` in its summary when
+  nothing stores the aggregate yet, as its eval expects.
 - Skill text found wrong while building `java-hexagonal-checkout`: the
   end-to-end test body of `generate-endpoint`, one migration each for
   ShedLock, the outbox and the inbox, the broker test setup of a

@@ -25,6 +25,10 @@ answered. Its `description` names the case below that it automates.
 | [scaffold-project/03-refuses-existing-project](automated/scaffold-project/03-refuses-existing-project) | [scaffold-project 03](scaffold-project/03-refuses-existing-project.md) |
 | [add-persistence/01-layered-product](automated/add-persistence/01-layered-product) | [add-persistence 01](add-persistence/01-layered-product.md), with the proposal accepted in the prompt |
 | [add-persistence/03-already-applied](automated/add-persistence/03-already-applied) | [add-persistence 03](add-persistence/03-already-applied.md) |
+| [generate-aggregate/01-hexagonal-with-persistence](automated/generate-aggregate/01-hexagonal-with-persistence) | [generate-aggregate 01](generate-aggregate/01-hexagonal-with-persistence.md), with the model accepted in the prompt |
+| [generate-aggregate/03-without-persistence](automated/generate-aggregate/03-without-persistence) | [generate-aggregate 03](generate-aggregate/03-without-persistence.md) |
+| [generate-use-case/04-layered-service-method](automated/generate-use-case/04-layered-service-method) | A layered counterpart of [generate-use-case 01](generate-use-case/01-hexagonal-command-cqrs.md): renaming a product in `java-layered-catalog` |
+| [generate-endpoint/03-no-rest-api](automated/generate-endpoint/03-no-rest-api) | [generate-endpoint 03](generate-endpoint/03-no-rest-api.md), on `java-hexagonal-shipping` |
 
 What stays manual: the sandbox has no network, so the Maven build and
 the checks that need it (tests, a violation that breaks
@@ -51,7 +55,9 @@ On 2026-12-18, with Claude Code 2.1.352, three runs of each case took
 about two minutes with `-j 3` and cost about 4.50 USD at API prices
 (with a subscription, they use its allowance instead). Every case passed
 all three runs except `scaffold-project/01-hexagonal-service`, whose
-summary was longer than five sentences in one run of three.
+summary was longer than five sentences in one run of three. The four
+generator cases, three runs each, cost about 5.80 USD and all passed
+after one fix to `generate-aggregate`.
 
 ## Manual cases
 
