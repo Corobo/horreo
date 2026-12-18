@@ -90,6 +90,8 @@ Load `references/<language>.md` and follow, in order:
    database.
 4. The architecture rules of the section, appended to the existing
    architecture test.
+5. The project's README, where the reference says how running the
+   application changes now that it needs a database.
 
 On a modular base (`modular-monolith`), the base section of the reference
 says what is set up once for the project and what is repeated for each
