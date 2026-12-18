@@ -152,7 +152,9 @@ and its output. Never present a project with a failing build as done.
 ## Finish
 
 The manifest is already up to date: this skill wrote the base and each
-add-on recorded itself. Summarise in three to five lines:
+add-on recorded itself. Summarise in three to five short lines, one
+sentence each, as [references/conventions.md](references/conventions.md)
+says:
 
 - the base, naming, modules and add-ons applied, and any add-on that was
   skipped,

@@ -26,8 +26,10 @@ file.
 - **Verify before finishing.** Run the build, the tests and the
   architecture rules. If something fails, fix it or report it plainly. Work
   is never reported as done with a failing build.
-- **Short summary.** Finish with three to five lines: what was created,
-  what was changed, what the user should look at next.
+- **Short summary.** Finish with three to five short lines of one
+  sentence each, and nothing before or after them: what was created,
+  what was changed, what the user should look at next. Lists of files or
+  packages the user did not ask for stay out.
 
 ## Generated projects
 
