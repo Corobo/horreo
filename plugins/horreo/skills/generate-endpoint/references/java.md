@@ -76,7 +76,9 @@ Errors, each as a problem detail:
 
 ## 2. The contract
 
-Add to the document; never change what is there. An operation with a
+Add to the document; never change what is there. The one exception is
+the first operation of a contract that has none: it replaces the empty
+`tags: []` and `paths: {}` that `rest-api` wrote. An operation with a
 body that creates something:
 
 ```yaml
@@ -698,8 +700,8 @@ the use case test.
 
 If the project has `persistence` and no such test yet (the API had no
 operation when `rest-api` was applied), create it now, in the base
-package of the test sources, named after the API
-(`<Api>ApiIntegrationTest`):
+package of the test sources, named after the contract's `info.title`
+(`Coupons API` gives `CouponsApiIntegrationTest`):
 
 ```java
 /**
