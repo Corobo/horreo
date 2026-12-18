@@ -14,7 +14,7 @@ append_system_prompt: >-
   the build was not run.
 ---
 
-Create a new service called orders-service for com.acme. I want hexagonal
-architecture. Use the base package com.acme.orders and the defaults for
+Create a new service called orders-service for com.acme, here in the
+current directory. I want hexagonal architecture. Use the base package com.acme.orders and the defaults for
 everything else, with no add-ons. I confirm this summary in advance, so go
 ahead without asking me, and do not initialise git.

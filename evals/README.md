@@ -28,7 +28,8 @@ answered. Its `description` names the case below that it automates.
 
 What stays manual: the sandbox has no network, so the Maven build and
 the checks that need it (tests, a violation that breaks
-`ArchitectureTest`) are not run. The examples in CI build the same
+`ArchitectureTest`) are not run, and it does not let the agent write
+under `.mvn/`, so `.mvn/maven.config` is not checked. The examples in CI build the same
 templates. Runs are not repeatable to the letter, so a failure is a
 case to look at, not proof of a regression.
 
@@ -45,6 +46,9 @@ claude plugin eval . --eval-dir evals/automated --trust-plugin --scaffold --abla
 three, and `--keep-temp` keeps each workspace. `--ablation none` leaves
 out the run without the plugin, which these cases do not need. Results
 go to `evals/automated/results/`, which git ignores.
+
+On 2026-12-18, with Claude Code 2.1.352, one run of each case took about
+two minutes and cost about 1.50 USD, and every case passed.
 
 ## Manual cases
 
