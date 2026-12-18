@@ -18,12 +18,13 @@ What this skill writes on each base:
 | `vertical-slice` | The same, one tag per feature | `<Feature>Endpoint` in the feature's package | The feature's handler |
 | `modular-monolith` | `src/main/resources/openapi/<module>.yaml` | As the module's base says | As the module's base says |
 
-Built: creations and actions on `hexagonal` (with `cqrs`), `layered`,
+Built: creations and actions on `hexagonal` (with `cqrs`, and with the
+`clean` naming without `cqrs`), `layered`,
 `vertical-slice`, and hexagonal and layered modules of a
 `modular-monolith`.
 
 **Not built yet:** reads (`GET`) and removals through this skill; `cqrs`
-on `layered` and `vertical-slice`; the `clean` and `onion` namings;
+on `layered` and `vertical-slice`; the `onion` naming;
 modules whose base is `vertical-slice`; creating the first error handler
 of a module.
 

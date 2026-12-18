@@ -19,10 +19,11 @@ What this skill writes on each base:
 | `modular-monolith` | As the module's base says, inside the module package | As the module's base says | As the module's base says, with the module's table prefix |
 
 Every base was built with the `persistence` add-on; in a
-`modular-monolith`, inside hexagonal and layered modules.
+`modular-monolith`, inside hexagonal and layered modules. The `clean`
+naming of `hexagonal` was built too, applied cold to a new project.
 
 **Not built yet:** the output without `persistence` on any base; the
-`clean` and `onion` namings; modules whose base is `vertical-slice`.
+`onion` naming; modules whose base is `vertical-slice`.
 
 **Event sourcing:** not built yet. A new aggregate is generated as state
 stored and converted with `add-event-sourcing` afterwards.
