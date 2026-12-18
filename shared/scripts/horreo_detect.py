@@ -526,7 +526,7 @@ def _effective_naming(entry: dict, catalog) -> str | None:
 def to_toml(report: dict, catalog) -> str:
     """The manifest text. Modules name their naming only when it is not the default."""
     value = manifest_tools._toml_value
-    lines = ["schema = 1", "", "[project]"]
+    lines = ["schema = 1", f'horreo-version = "{manifest_tools.HORREO_VERSION}"', "", "[project]"]
     lines += [f"{key} = {value(report['project'][key])}" for key in manifest_tools.PROJECT_KEYS]
     lines += ["", "[stack]"] + [f"{key} = {value(v)}" for key, v in report["stack"].items()]
     lines += ["", "[architecture]"] + [f"{key} = {value(v)}" for key, v in report["architecture"].items()]

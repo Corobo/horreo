@@ -15,6 +15,7 @@ and are enforced by `horreo_manifest.py validate`.
 
 ```toml
 schema = 1
+horreo-version = "0.1.0"
 
 [project]
 name = "orders-service"
@@ -51,6 +52,7 @@ outbox = true
 |---|---|---|---|
 | `schema` | integer | yes | Version of this specification. Must be `1`. |
 | `project` | table | yes | Identity of the project. |
+| `horreo-version` | string | no | The horreo release the project was created or adopted with, such as `"0.1.0"`. Written by `horreo_manifest.py stamp` and `horreo_detect.py propose`, never by hand. |
 | `stack` | table | yes | Language, framework and build tool. |
 | `architecture` | table | yes | Base the project is built on. |
 | `modules` | array of tables | only for modular bases | Modules of the project. |
@@ -132,9 +134,19 @@ than editing the file freehand:
 | `has-addon <name>` | Exit `0` if the add-on is already applied, `1` if not. |
 | `addons` | List the applied add-ons, each after the ones it requires. |
 | `add-addon <name> [--set key=value]` | Append the add-on's table. |
+| `stamp` | Record the horreo release in `horreo-version`. |
 
 `add-addon` appends text, so existing content and comments are preserved,
 and it writes nothing unless the resulting manifest is valid.
+
+`stamp` writes `horreo-version` right after `schema` when the manifest
+has none, with the release of the script that runs it; a recorded
+release is never changed. `scaffold-project` stamps the manifest it
+writes, and the proposal of `adopt-project` already carries the key.
+Other skills, `add-addon` included, leave it alone, so it keeps telling
+which release produced the base and its conventions: what a later
+upgrade has to bring up to date. Raising it is that upgrade's job.
+Manifests without it are still valid.
 
 ## Versioning
 

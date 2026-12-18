@@ -19,6 +19,8 @@ naming.
 
 - [ ] The agent confirmed its choices before writing files.
 - [ ] `horreo.toml` exists and `horreo_manifest.py validate` exits 0.
+- [ ] `horreo.toml` has `horreo-version` right after `schema`, equal to
+      the plugin version.
 - [ ] `horreo_manifest.py get architecture.base` prints `hexagonal`.
 - [ ] `horreo.toml` has no `[addons.*]` table.
 - [ ] Packages `domain`, `application.port.in`, `application.port.out`,

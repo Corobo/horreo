@@ -6,6 +6,8 @@ import unittest
 
 from support import REPO_ROOT
 
+import horreo_manifest
+
 PLUGIN = REPO_ROOT / "plugins/horreo/.claude-plugin/plugin.json"
 CHANGELOG = REPO_ROOT / "CHANGELOG.md"
 RELEASE_RE = re.compile(r"^## \[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2}$", re.MULTILINE)
@@ -21,6 +23,10 @@ class ReleaseTest(unittest.TestCase):
         self.assertTrue(self.releases, "no release heading in CHANGELOG.md")
         version = json.loads(PLUGIN.read_text(encoding="utf-8"))["version"]
         self.assertEqual(version, self.releases[0])
+
+    def test_manifest_script_records_the_plugin_version(self):
+        version = json.loads(PLUGIN.read_text(encoding="utf-8"))["version"]
+        self.assertEqual(horreo_manifest.HORREO_VERSION, version)
 
     def test_unreleased_section_comes_first(self):
         self.assertLess(self.changelog.index("## [Unreleased]"), self.changelog.index(f"## [{self.releases[0]}]"))

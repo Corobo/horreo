@@ -30,7 +30,9 @@ def pom(boot="4.2.0", java="25", dependencies=(), plugins=()):
 
 
 def normalised(manifest: dict) -> dict:
+    """Comparable form: modules sorted, and without the release that wrote it."""
     manifest = dict(manifest)
+    manifest.pop("horreo-version", None)
     manifest["modules"] = sorted(manifest.get("modules", []), key=lambda module: module["name"])
     return manifest
 
@@ -50,6 +52,12 @@ class ExamplesTest(unittest.TestCase):
                 recorded = tomllib.loads((example / "horreo.toml").read_text(encoding="utf-8"))
                 self.assertEqual(normalised(proposed), normalised(recorded))
                 self.assertEqual(hm.validate_manifest(proposed, CATALOG), [])
+
+    def test_proposal_records_this_release(self):
+        for example in EXAMPLES:
+            with self.subTest(example=example.name):
+                proposed = tomllib.loads(hd.to_toml(hd.detect(example, CATALOG), CATALOG))
+                self.assertEqual(proposed["horreo-version"], hm.HORREO_VERSION)
 
     def test_examples_have_no_drift(self):
         for example in EXAMPLES:

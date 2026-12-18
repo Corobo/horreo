@@ -8,6 +8,7 @@ Usage:
     horreo_manifest.py order NAME... [--catalog DIR]
     horreo_manifest.py has-addon NAME [--manifest PATH]
     horreo_manifest.py add-addon NAME [--set KEY=VALUE ...] [--manifest PATH] [--catalog DIR]
+    horreo_manifest.py stamp         [--manifest PATH]
     horreo_manifest.py check-catalog [--catalog DIR]
 
 Exit codes: 0 success, 1 validation failed (or has-addon: absent),
@@ -31,6 +32,9 @@ if sys.version_info < (3, 11):
 import tomllib
 
 SCHEMA_VERSION = 1
+# The horreo release this script belongs to. tools/tests/test_release.py
+# keeps it equal to the plugin version.
+HORREO_VERSION = "0.1.0"
 MANIFEST_NAME = "horreo.toml"
 STATUSES = ("stable", "experimental", "planned")
 OPTION_TYPES = {"boolean": bool, "integer": int, "string": str}
@@ -39,8 +43,10 @@ NAME_RE = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 PACKAGE_RE = re.compile(r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)*$")
 MODULE_RE = re.compile(r"^[a-z][a-z0-9]*$")
 BARE_KEY_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+RELEASE_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
+SCHEMA_LINE_RE = re.compile(r"^schema\s*=.*$", re.MULTILINE)
 
-TOP_LEVEL_KEYS = ("schema", "project", "stack", "architecture", "modules", "addons")
+TOP_LEVEL_KEYS = ("schema", "horreo-version", "project", "stack", "architecture", "modules", "addons")
 PROJECT_KEYS = ("name", "group", "base-package")
 ARCHITECTURE_KEYS = ("base", "naming")
 MODULE_KEYS = ("name", "base", "naming")
@@ -445,6 +451,10 @@ def validate_manifest(data: dict, catalog: Catalog) -> list[str]:
     elif schema != SCHEMA_VERSION:
         errors.append(f"schema: {schema!r} is not supported (expected {SCHEMA_VERSION})")
 
+    version = data.get("horreo-version")
+    if version is not None and not (isinstance(version, str) and RELEASE_RE.match(version)):
+        errors.append(f"horreo-version: {version!r} is not a release such as \"{HORREO_VERSION}\"")
+
     project = _table(data, "project", errors)
     if project is not None:
         errors.extend(_unknown_keys("[project]", project, PROJECT_KEYS))
@@ -537,6 +547,35 @@ def parse_assignments(assignments: list[str], defined: dict) -> dict:
     return options
 
 
+def stamp_text(original: str, version: str = HORREO_VERSION) -> str:
+    """Record `version` as the horreo release the project was created or adopted with.
+
+    The key goes right after `schema`, and only when the manifest has none:
+    a recorded release is kept (raising it is the job of an upgrade, not of
+    any skill that touches the manifest). Everything else is untouched.
+    """
+    if "horreo-version" in tomllib.loads(original):
+        return original
+    line = f'horreo-version = "{version}"'
+    schema = SCHEMA_LINE_RE.search(original)
+    if schema:
+        return original[: schema.end()] + "\n" + line + original[schema.end() :]
+    return line + "\n" + original
+
+
+def stamp(manifest_path: Path) -> str:
+    """Stamp the manifest file if needed and return the release it records."""
+    original = manifest_path.read_text(encoding="utf-8")
+    try:
+        updated = stamp_text(original)
+        recorded = tomllib.loads(updated)["horreo-version"]
+    except (tomllib.TOMLDecodeError, KeyError) as error:
+        raise ManifestError(f"{manifest_path}: cannot stamp automatically ({error}); edit it by hand") from error
+    if updated != original:
+        manifest_path.write_text(updated, encoding="utf-8")
+    return recorded
+
+
 def add_addon(manifest_path: Path, name: str, options: dict, catalog: Catalog) -> list[str]:
     """Append an [addons.<name>] table to the manifest.
 
@@ -603,6 +642,7 @@ def build_parser() -> argparse.ArgumentParser:
     add = command("add-addon", "append an add-on table after validating the result")
     add.add_argument("name")
     add.add_argument("--set", action="append", default=[], metavar="KEY=VALUE", dest="assignments")
+    command("stamp", "record the horreo release the project was created or adopted with, if missing", catalog=False)
     command("check-catalog", "check the catalog for inconsistencies", manifest=False)
     return parser
 
@@ -628,6 +668,11 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{args.manifest}: no value at '{args.key}'", file=sys.stderr)
                 return 1
             print(value if isinstance(value, str) else json.dumps(value))
+            return 0
+
+        if args.command == "stamp":
+            read_toml(args.manifest)
+            print(f"{args.manifest}: horreo-version = {stamp(args.manifest)}")
             return 0
 
         if args.command == "has-addon":

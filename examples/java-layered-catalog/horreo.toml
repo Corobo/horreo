@@ -1,4 +1,5 @@
 schema = 1
+horreo-version = "0.1.0"
 
 [project]
 name = "catalog-service"

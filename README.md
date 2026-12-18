@@ -84,6 +84,7 @@ the project's `horreo.toml`:
 
 ```toml
 schema = 1
+horreo-version = "0.1.0"
 
 [project]
 name = "orders-service"

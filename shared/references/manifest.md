@@ -50,11 +50,15 @@ newer is required.
 | Applied add-ons, in dependency order | `python3 <skill>/scripts/horreo_manifest.py addons` |
 | Order in which to apply new add-ons | `python3 <skill>/scripts/horreo_manifest.py order rest-api messaging-publisher` |
 | Record an applied add-on | `python3 <skill>/scripts/horreo_manifest.py add-addon messaging-publisher --set broker=kafka` |
+| Record the horreo release | `python3 <skill>/scripts/horreo_manifest.py stamp` |
 
 `validate` exits 0 when the manifest is valid and 1 with one line per
 problem otherwise. `order` also prints, on standard error, any add-on it
 added because another one requires it. `add-addon` appends the table and
-writes nothing unless the resulting manifest is valid.
+writes nothing unless the resulting manifest is valid. `stamp` adds
+`horreo-version`, the horreo release the project was created or adopted
+with, right after `schema` when it is missing; it never changes a
+recorded one. Do not write that key by hand.
 
 Add `--manifest PATH` when the manifest is not in the current directory.
 
@@ -76,5 +80,7 @@ Do the same checks by reading the files:
    (structural add-ons such as `cqrs` come first).
 5. To record an add-on, append its `[addons.<name>]` table at the end of
    the file with its options, then repeat the checks.
+6. Leave `horreo-version` as it is: without the script the release is
+   not recorded.
 
 State in the final summary that the manifest was checked by hand.

@@ -8,6 +8,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Added
+
+- `horreo-version` in `horreo.toml`: the horreo release the project was
+  created or adopted with. `scaffold-project` writes it with the new
+  `stamp` command and `adopt-project` proposes it; other skills leave it
+  alone. Optional, so existing manifests stay valid.
+
 ### Changed
 
 - Maven 3.10.3 in the generated wrapper and in the examples.
