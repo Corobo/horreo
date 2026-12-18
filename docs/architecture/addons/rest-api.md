@@ -44,4 +44,5 @@ controllers or the endpoints.
 - Examples: [java-layered-catalog](../../../examples/java-layered-catalog),
   [java-hexagonal-orders](../../../examples/java-hexagonal-orders),
   [java-vertical-slice-inventory](../../../examples/java-vertical-slice-inventory),
+  [java-clean-billing](../../../examples/java-clean-billing),
   [java-modular-monolith-shop](../../../examples/java-modular-monolith-shop)

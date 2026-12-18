@@ -37,6 +37,7 @@ jobs:
           - java-hexagonal-orders
           - java-hexagonal-shipping
           - java-vertical-slice-inventory
+          - java-clean-billing
           - java-modular-monolith-shop
     env:
       MAVEN_ARGS: -Daether.transport.http.retryHandler.count=6 -Daether.transport.http.retryHandler.interval=10000

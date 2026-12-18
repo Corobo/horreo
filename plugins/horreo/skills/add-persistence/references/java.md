@@ -157,6 +157,12 @@ class ApplicationTests {
 
 with `import org.springframework.context.annotation.Import;`.
 
+`./mvnw spring-boot:run` no longer starts without a database. If the
+project's `README.md` has the `Run` section that `scaffold-project`
+writes, replace its command with `./mvnw spring-boot:test-run` and say,
+there and under `Build and test`, that a container runtime such as
+Docker is needed (show the diff first).
+
 ## 5. Base `layered`
 
 Model classes in `model` are the JPA entities. Repositories in

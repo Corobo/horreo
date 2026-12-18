@@ -16,6 +16,10 @@ add to it; otherwise create it:
 ```java
 package <configuration package>;
 
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.transaction.PlatformTransactionManager;
+
 /**
  * Registers the use cases as beans, typed as their inbound ports, with their transaction boundaries.
  */

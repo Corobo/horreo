@@ -18,13 +18,14 @@ What this skill writes on each base:
 | `modular-monolith` | As the module's base says, inside the module package | As the module's base says | As the module's base says |
 
 Built: commands (creating and changing) on every base, with
-`persistence`; queries in `hexagonal` with `cqrs`; hexagonal and layered
-modules of a `modular-monolith`, without `cqrs`.
+`persistence`; queries in `hexagonal` with `cqrs`; commands in
+`hexagonal` with the `clean` naming, without `cqrs`; hexagonal and
+layered modules of a `modular-monolith`, without `cqrs`.
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered` and `vertical-slice`; a
-query on those two bases; the `clean` and `onion` namings; modules whose
-base is `vertical-slice`.
+query on those two bases; the `onion` naming; modules whose base is
+`vertical-slice`.
 
 ## Before you start
 
