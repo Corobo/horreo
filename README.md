@@ -161,9 +161,9 @@ flowchart LR
 | [`saga`](docs/architecture/addons/saga.md) | Orchestrated saga: a state machine that sends commands and compensations through the outbox. | `messaging-consumer`, `messaging-publisher` | `hexagonal` only | **experimental** |
 <!-- catalog:addons:end -->
 
-Generated from [catalog/](catalog). **Experimental** add-ons were built
-and verified on scratch copies of the examples, but no example uses
-them yet, so CI does not build them. Each page in
+Generated from [catalog/](catalog). **Experimental** add-ons are built
+in CI by one example, but have known gaps listed in the
+[roadmap](ROADMAP.md). Each page in
 [docs/architecture/](docs/architecture) explains what an add-on builds
 in each base, with a diagram.
 
@@ -205,9 +205,10 @@ Every skill has test cases, with a checklist that can be run, in
 
 ## Examples
 
-Six services of one small shop, built by following the skills (in the
-first five the domain code was written by hand before the generators
-existed; the billing service came entirely from the skills), each
+Seven services of one small shop, built by following the skills (in
+the first five the domain code was written by hand before the
+generators existed; the billing and checkout services came entirely
+from the skills), each
 with its `horreo.toml`. CI builds every one with `./mvnw -B verify`,
 Testcontainers included.
 
@@ -218,6 +219,7 @@ Testcontainers included.
 | [java-hexagonal-shipping](examples/java-hexagonal-shipping) | `hexagonal` | `cqrs`, `persistence`, `messaging-consumer` (RabbitMQ), `projections` |
 | [java-vertical-slice-inventory](examples/java-vertical-slice-inventory) | `vertical-slice` | `persistence`, `rest-api`, `messaging-consumer` (Kafka) |
 | [java-clean-billing](examples/java-clean-billing) | `hexagonal` (clean) | `persistence`, `rest-api` |
+| [java-hexagonal-checkout](examples/java-hexagonal-checkout) | `hexagonal` | `cqrs`, `persistence`, `rest-api`, Kafka publisher and consumer, `event-sourcing`, `saga` |
 | [java-modular-monolith-shop](examples/java-modular-monolith-shop) | `modular-monolith` (three hexagonal modules) | `persistence`, `rest-api`, `auth`, `observability`, plus Dockerfile, compose and CI |
 
 More in [examples/README.md](examples/README.md).

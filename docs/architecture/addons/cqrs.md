@@ -48,4 +48,5 @@ query ports expose only views and JDK types.
 
 - Skill: [add-cqrs](../../../plugins/horreo/skills/add-cqrs)
 - Examples: [java-hexagonal-orders](../../../examples/java-hexagonal-orders),
-  [java-hexagonal-shipping](../../../examples/java-hexagonal-shipping)
+  [java-hexagonal-shipping](../../../examples/java-hexagonal-shipping),
+  [java-hexagonal-checkout](../../../examples/java-hexagonal-checkout)

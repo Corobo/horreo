@@ -45,4 +45,5 @@ controllers or the endpoints.
   [java-hexagonal-orders](../../../examples/java-hexagonal-orders),
   [java-vertical-slice-inventory](../../../examples/java-vertical-slice-inventory),
   [java-clean-billing](../../../examples/java-clean-billing),
+  [java-hexagonal-checkout](../../../examples/java-hexagonal-checkout),
   [java-modular-monolith-shop](../../../examples/java-modular-monolith-shop)

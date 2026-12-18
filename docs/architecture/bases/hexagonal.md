@@ -72,6 +72,7 @@ which also records the pragmatic alternative).
 - Layout in full: [java/layouts.md](../../../shared/references/java/layouts.md)
 - Examples: [java-hexagonal-orders](../../../examples/java-hexagonal-orders),
   [java-hexagonal-shipping](../../../examples/java-hexagonal-shipping),
-  [java-clean-billing](../../../examples/java-clean-billing) (`clean` naming)
+  [java-clean-billing](../../../examples/java-clean-billing) (`clean` naming),
+  [java-hexagonal-checkout](../../../examples/java-hexagonal-checkout) (event sourcing and a saga)
 - DDD and event-driven are styles built on this base, not bases of their
   own: [ADR 0009](../../adr/0009-ddd-and-event-driven-as-styles.md)

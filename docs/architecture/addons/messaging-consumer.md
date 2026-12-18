@@ -47,4 +47,5 @@ described but not built yet.
 - Skill: [add-messaging-consumer](../../../plugins/horreo/skills/add-messaging-consumer);
   new listeners come from [generate-event-handler](../../../plugins/horreo/skills/generate-event-handler)
 - Examples: [java-hexagonal-shipping](../../../examples/java-hexagonal-shipping) (RabbitMQ),
-  [java-vertical-slice-inventory](../../../examples/java-vertical-slice-inventory) (Kafka)
+  [java-vertical-slice-inventory](../../../examples/java-vertical-slice-inventory) (Kafka),
+  [java-hexagonal-checkout](../../../examples/java-hexagonal-checkout) (Kafka, the saga's replies)

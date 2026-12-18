@@ -39,15 +39,15 @@ designed yet.
 `event-sourcing` and `saga` are `experimental`
 ([ADR 0019](docs/adr/0019-event-sourcing-behind-the-repository-port.md),
 [ADR 0020](docs/adr/0020-sagas-are-orchestrated-over-the-outbox-and-inbox.md)).
-They become stable when an example in `examples/` uses them and CI
-builds it, and when these are built:
+An example in `examples/` uses both and CI builds it
+([java-hexagonal-checkout](examples/java-hexagonal-checkout)). They
+become stable when these are built:
 
 - Event sourcing: snapshots, upcasting of old event versions,
   projections that read the store asynchronously, importing rows that
   already exist, ids that are not UUIDs.
 - Saga: RabbitMQ, timeouts, a success outcome that changes the
-  aggregate, changes to the aggregate while the saga runs, a test of the
-  saga listener's dead letters.
+  aggregate, changes to the aggregate while the saga runs.
 - Both: the `modular-monolith` base, the `clean` and `onion` namings.
 
 ## New skills

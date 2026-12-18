@@ -90,8 +90,10 @@ The add-on is **experimental**: it was built and tested once on a copy
 of `java-hexagonal-orders` with a Kafka consumer added (a fulfilment
 saga: reserve stock, charge the payment, release the stock and cancel
 the order if the payment is declined), and applied cold by an agent
-following the skill to build a different saga on another copy, but no example in `examples/` uses it, so CI does
-not build it.
+following the skill to build a different saga on another copy. Later
+an agent built `examples/java-hexagonal-checkout` with it from the
+skills alone, and CI builds that example. It stays experimental while
+the gaps listed in the ROADMAP remain.
 
 ## Consequences
 

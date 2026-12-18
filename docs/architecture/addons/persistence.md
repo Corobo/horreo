@@ -42,4 +42,4 @@ Spring Data in the repositories.
 
 - Skill: [add-persistence](../../../plugins/horreo/skills/add-persistence)
 - Migration rules: [java/migrations.md](../../../shared/references/java/migrations.md)
-- Examples: all six in [examples/](../../../examples)
+- Examples: all seven in [examples/](../../../examples)

@@ -47,4 +47,5 @@ messaging package and the configuration.
 - Skill: [add-messaging-publisher](../../../plugins/horreo/skills/add-messaging-publisher);
   new events come from [generate-domain-event](../../../plugins/horreo/skills/generate-domain-event)
 - Names, envelope and topics: [java/messaging.md](../../../shared/references/java/messaging.md)
-- Example: [java-hexagonal-orders](../../../examples/java-hexagonal-orders) (Kafka)
+- Examples: [java-hexagonal-orders](../../../examples/java-hexagonal-orders) (Kafka),
+  [java-hexagonal-checkout](../../../examples/java-hexagonal-checkout) (Kafka)

@@ -8,8 +8,10 @@ undo the earlier steps when a later one fails
 
 **Experimental:** `hexagonal` base with Kafka only. It was built on a
 scratch copy of the orders example, and a different saga was built cold
-by an agent following the skill; no example in this repository uses it,
-so CI does not build it.
+by an agent following the skill, then used from scratch in
+[java-hexagonal-checkout](../../../examples/java-hexagonal-checkout),
+which CI builds. The gaps that keep it experimental are in the
+[roadmap](../../../ROADMAP.md).
 
 ```mermaid
 stateDiagram-v2
