@@ -28,6 +28,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   empty contract of `add-rest-api`, how `generate-endpoint` fills it and
   names its end-to-end test, the imports of `UseCaseConfiguration`, and
   the README run command after `add-persistence`.
+- The examples build retries Maven Central's HTTP 429 responses longer
+  and runs at most three examples at once.
 - `bump_version.py` now changes both versions in the Maven distribution
   URL.
 
