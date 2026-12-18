@@ -205,8 +205,9 @@ Every skill has test cases, with a checklist that can be run, in
 
 ## Examples
 
-Five services of one small shop, built by following the skills (the
-domain code was written by hand before the generators existed), each
+Six services of one small shop, built by following the skills (in the
+first five the domain code was written by hand before the generators
+existed; the billing service came entirely from the skills), each
 with its `horreo.toml`. CI builds every one with `./mvnw -B verify`,
 Testcontainers included.
 
@@ -216,6 +217,7 @@ Testcontainers included.
 | [java-hexagonal-orders](examples/java-hexagonal-orders) | `hexagonal` | `cqrs`, `persistence`, `rest-api`, `messaging-publisher` (Kafka), `scheduled-jobs` |
 | [java-hexagonal-shipping](examples/java-hexagonal-shipping) | `hexagonal` | `cqrs`, `persistence`, `messaging-consumer` (RabbitMQ), `projections` |
 | [java-vertical-slice-inventory](examples/java-vertical-slice-inventory) | `vertical-slice` | `persistence`, `rest-api`, `messaging-consumer` (Kafka) |
+| [java-clean-billing](examples/java-clean-billing) | `hexagonal` (clean) | `persistence`, `rest-api` |
 | [java-modular-monolith-shop](examples/java-modular-monolith-shop) | `modular-monolith` (three hexagonal modules) | `persistence`, `rest-api`, `auth`, `observability`, plus Dockerfile, compose and CI |
 
 More in [examples/README.md](examples/README.md).

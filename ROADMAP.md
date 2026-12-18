@@ -68,7 +68,7 @@ rest under **Not built yet**. The largest gaps:
   `vertical-slice` were built only for some add-ons; a consumer,
   projections, a job and RabbitMQ inside a module were not built (a
   Kafka publisher from a hexagonal module was).
-- The `clean` and `onion` namings have no example.
+- The `onion` naming has no example.
 - Generators: reads and removals through `generate-endpoint`, events in
   `layered` and `vertical-slice` through `generate-domain-event`, and
   renames, drops and expand/contract changes through

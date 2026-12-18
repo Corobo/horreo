@@ -47,8 +47,9 @@ manifest's `naming` picks the packages:
 | Outbound adapters | `infrastructure.adapter.out` | `adapter.out` | `infrastructure.out` |
 | Configuration | `infrastructure.config` | `framework.config` | `infrastructure.config` |
 
-The examples use `ports-and-adapters`; `clean` and `onion` are rendered
-by the same templates but have no example.
+`java-clean-billing` uses `clean`; the other hexagonal examples use
+`ports-and-adapters`. `onion` is rendered by the same templates but has
+no example.
 
 ## A framework-free core
 
@@ -70,6 +71,7 @@ which also records the pragmatic alternative).
 
 - Layout in full: [java/layouts.md](../../../shared/references/java/layouts.md)
 - Examples: [java-hexagonal-orders](../../../examples/java-hexagonal-orders),
-  [java-hexagonal-shipping](../../../examples/java-hexagonal-shipping)
+  [java-hexagonal-shipping](../../../examples/java-hexagonal-shipping),
+  [java-clean-billing](../../../examples/java-clean-billing) (`clean` naming)
 - DDD and event-driven are styles built on this base, not bases of their
   own: [ADR 0009](../../adr/0009-ddd-and-event-driven-as-styles.md)
