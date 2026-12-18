@@ -14,7 +14,9 @@ schema: `spring.jpa.hibernate.ddl-auto` is `validate`.
   number, and never edit a migration that may have been applied.
 - The description is lowercase snake case and says what changes.
 - One migration per add-on or per change, never one per table of the same
-  change.
+  change. Pieces with a life of their own are separate changes: the
+  ShedLock table, the outbox and the inbox each get their own migration,
+  even when one add-on brings two of them.
 
 ## Content
 
