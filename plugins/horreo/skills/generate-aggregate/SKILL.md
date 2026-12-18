@@ -138,4 +138,5 @@ tests, the new integration test and the architecture tests.
 The manifest is not changed. Summarise in three to five lines: the
 aggregate and where its pieces live, the rules it enforces, the migration
 added (or that nothing stores it yet), and a suggested next step:
-`generate-use-case` for the first use case that works on it.
+`generate-use-case` for the first use case that works on it. Without
+`persistence`, also name `add-persistence` as the skill that stores it.
