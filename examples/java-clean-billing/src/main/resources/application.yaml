@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: billing-service
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate

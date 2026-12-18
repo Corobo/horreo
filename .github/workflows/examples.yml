@@ -34,6 +34,7 @@ jobs:
           - java-hexagonal-orders
           - java-hexagonal-shipping
           - java-vertical-slice-inventory
+          - java-clean-billing
           - java-modular-monolith-shop
     defaults:
       run:

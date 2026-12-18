@@ -5,9 +5,11 @@ as another agent would. Every example carries its `horreo.toml` and is
 built in CI with `./mvnw -B verify`, Testcontainers included.
 
 They share one domain, a small shop, so the same concepts can be compared
-across architectures. The domain code (models, ports and use cases) was
-written by hand following the conventions, before the generator skills
-existed; everything else comes from the skills. The generators were
+across architectures. In the first five the domain code (models, ports
+and use cases) was written by hand following the conventions, before
+the generator skills existed; everything else comes from the skills.
+`java-clean-billing` came later and was built entirely by an agent that
+had only copies of the skill folders, generators included. The generators were
 later checked on scratch copies of these examples, which are not
 committed.
 
@@ -17,6 +19,7 @@ committed.
 | [java-hexagonal-orders](java-hexagonal-orders) | `hexagonal` (ports and adapters) | `cqrs`, `persistence`, `rest-api`, `messaging-publisher` (Kafka, outbox), `scheduled-jobs` |
 | [java-hexagonal-shipping](java-hexagonal-shipping) | `hexagonal` (ports and adapters) | `cqrs`, `persistence`, `messaging-consumer` (RabbitMQ, inbox), `projections` |
 | [java-vertical-slice-inventory](java-vertical-slice-inventory) | `vertical-slice` | `persistence`, `rest-api`, `messaging-consumer` (Kafka, inbox) |
+| [java-clean-billing](java-clean-billing) | `hexagonal` (clean) | `persistence`, `rest-api` |
 | [java-modular-monolith-shop](java-modular-monolith-shop) | `modular-monolith` (orders, inventory and payments modules, each hexagonal) | `persistence`, `rest-api`, `auth` (Keycloak), `observability`; plus a `Dockerfile`, `compose.yaml` and a CI workflow |
 
 The orders service publishes to Kafka and the shipping service consumes

@@ -41,7 +41,7 @@ class ExamplesTest(unittest.TestCase):
     """Every verified example, read without its manifest, gives that manifest back."""
 
     def test_examples_found(self):
-        self.assertEqual(len(EXAMPLES), 5)
+        self.assertEqual(len(EXAMPLES), 6)
 
     def test_proposal_reproduces_the_manifest(self):
         for example in EXAMPLES:
