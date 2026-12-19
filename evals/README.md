@@ -75,9 +75,9 @@ case below that it automates.
 What stays manual: the sandbox has no network, so the Maven build and
 the checks that need it (tests, a violation that breaks
 `ArchitectureTest`) are not run, and it does not let the agent write
-under `.mvn/`, so `.mvn/maven.config` is not checked. The examples in CI build the same
-templates. Runs are not repeatable to the letter, so a failure is a
-case to look at, not proof of a regression.
+under `.mvn/`, so `.mvn/maven.config` is not checked. The examples in CI
+build the same templates. Runs are not repeatable to the letter, so a
+failure is a case to look at, not proof of a regression.
 
 Run them from the repository root, signed in to Claude Code (each run
 uses your account). `--scaffold` lets the cases build their starting
@@ -165,7 +165,15 @@ prompt no longer says that the user knows the add-on is experimental.
 The grader of `add-messaging-consumer/04-already-applied` took seven
 passes, four of them short of three runs of three: a correct reply may
 call the add-on by its id or "the consumer add-on", on the line that
-says "already" or on the next one.
+says "already" or on the next one. A review then found four graders of
+the eight lifecycle cases that passed on a wrong reply or missed a
+command: "the manifest does not match the code" counted as no drift,
+records that "already exist" as nothing changed, a `25` anywhere as Java
+25, and `./mvnw test` was not seen as a build. They are stricter now,
+and their four cases, run again three times each for about 3.40 USD, all
+passed; `upgrade-java-spring-boot/03-already-current` had first passed
+two runs of three, for a correct reply that the grader of "already on
+the target" did not know.
 
 ## Manual cases
 
