@@ -18,6 +18,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   a required query parameter was built on `hexagonal` only, and a
   removal refused with `409` on `vertical-slice` only. Not built on
   `hexagonal` without `cqrs` or inside a module; lists are not paged.
+  `generate-endpoint` also maps a broken constraint of a path parameter
+  (`ConstraintViolationException`) to `400`, built on `vertical-slice`
+  only, and documents a known limit: an operation without a response
+  body answers `406` to a request that accepts only
+  `application/json`.
   [ADR 0021](docs/adr/0021-removals-load-first-and-lists-are-arrays.md)
   records the semantics.
 - Automated evals for `claude plugin eval` in `evals/automated/`: five
