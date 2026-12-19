@@ -25,3 +25,4 @@ consequences and the alternatives that were considered.
 | [0018](0018-upgrades-go-one-change-at-a-time.md) | Upgrades change one thing at a time, with recipes, on the JDK of each step |
 | [0019](0019-event-sourcing-behind-the-repository-port.md) | Event sourcing lives behind the repository port |
 | [0020](0020-sagas-are-orchestrated-over-the-outbox-and-inbox.md) | Sagas are orchestrated by a state machine over the outbox and inbox |
+| [0021](0021-removals-load-first-and-lists-are-arrays.md) | A removal loads what it removes, and a list is an array |

@@ -69,10 +69,11 @@ rest under **Not built yet**. The largest gaps:
   projections, a job and RabbitMQ inside a module were not built (a
   Kafka publisher from a hexagonal module was).
 - The `onion` naming has no example.
-- Generators: reads and removals through `generate-endpoint`, events in
-  `layered` and `vertical-slice` through `generate-domain-event`, and
-  renames, drops and expand/contract changes through
-  `generate-migration`.
+- Generators: reads and removals in `hexagonal` without `cqrs` and
+  inside a module, paged lists and an event for a removal through
+  `generate-use-case` and `generate-endpoint`; events in `layered` and
+  `vertical-slice` through `generate-domain-event`; and renames, drops
+  and expand/contract changes through `generate-migration`.
 - `upgrade-java-spring-boot`: projects with Spring Security, Spring
   Cloud or messaging, starting from Java 11, and multi-module builds.
 - `adopt-project` on a modular monolith without a manifest.

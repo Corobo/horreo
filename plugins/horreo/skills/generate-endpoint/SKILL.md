@@ -73,8 +73,8 @@ use case.
 | Module | none | Only when the base is modular |
 | Method and path | from the kind of use case, as the reference's table says | Show the proposal; paths are plural nouns |
 | Request | the input of the use case | Path parameters, query parameters and body fields, with their constraints |
-| Response | the result of the use case | Status code and body |
-| Errors | every exception the use case can raise | The status each one maps to |
+| Response | the result of the use case | Status code and body. A list is an array in the order of the use case; a removal answers `204` without a body |
+| Errors | every exception the use case can raise | The status each one maps to. Removing something that does not exist is `404`, as the reference explains; say so in the proposal |
 | Role | none | Only with `auth`: the realm role the operation needs, if any; every operation needs a valid token |
 
 Stop if the contract already has an operation with that method and path,
@@ -101,8 +101,10 @@ section for the manifest's base, in this order:
    problem detail with the status agreed, where the reference says for
    the base. Reuse a mapping that exists.
 5. **Web test.** The success path, each error status, and, when the
-   operation takes a body or constrained parameters, a rejected invalid
-   request, with the use case replaced by a test double.
+   operation takes a body, a required query parameter or constrained
+   parameters, a rejected invalid request, with the use case replaced by
+   a test double. The test of a removal also checks that the use case
+   was called.
 6. **End-to-end test.** If the project has one for this API, extend it or
    add a flow for the new operation, as the reference says.
 
