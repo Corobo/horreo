@@ -155,3 +155,128 @@ and that the reply says nothing was built or started.
 | [generate-migration](generate-migration) | 3 |
 | [generate-tests](generate-tests) | 3 |
 | [upgrade-java-spring-boot](upgrade-java-spring-boot) | 3, plus the [legacy project](upgrade-java-spring-boot/legacy-catalog) they start from |
+
+## Triggering cases
+
+The 25 skills compete for the same requests through their
+`description`. The cases under [triggering/](triggering) measure only
+that choice: each is something a user would type, without the name of
+any skill, and the skill the agent must choose for it, or none. There
+are 44: one plain request per skill, 11 that neighbouring skills compete
+for (for example one more route in a project that already has its API,
+which is for `generate-endpoint` and not `add-rest-api`) and 8 that no
+skill is for (general questions, another kind of project, and requests
+close to horreo but out of its scope, such as Gradle or a Helm chart).
+
+A case with an expected skill has two graders on the calls to the
+`Skill` tool: `expected-skill` passes when that skill was called at
+least once, by its plain name or as `horreo:<name>`, and
+`no-other-skill` when none of the other 24 was called. A negative case
+has one, `no-horreo-skill`: none of the 25 was called. Nothing else is
+graded: not what the skill does afterwards, and not what the agent
+answers.
+
+To keep them cheap, a run is cut after two turns (four in one case), has
+only `Read`, `Glob`, `Grep` and `Skill`, and cannot start subagents.
+Every run that is cut is reported with the error "Reached maximum number
+of turns", which is expected here: the graders still score it. Two
+things follow. A run that is cut before the agent has chosen fails a
+case that expects a skill and passes a negative one, so a negative case
+only says that no skill was called in the first two turns. And, as in
+the automated cases, the sandbox loads only the horreo plugin: the
+skills compete with each other and with what Claude Code has built in,
+not with the skills of other plugins.
+
+The cases are not written by hand. [triggering/cases.toml](triggering/cases.toml)
+holds the prompt, the starting state and the expected skill of each, and
+`python3 tools/triggering_cases.py` renders them into the `case.yaml`
+and `start.sh` of each directory; `tools/tests/test_triggering_evals.py`
+fails while they differ. A case that is known to fail sometimes stays,
+with a `known_failure` line that says what it is confused with.
+
+Run them from the repository root; no tool has to be granted:
+
+```bash
+claude plugin eval . --eval-dir evals/triggering --trust-plugin --scaffold --ablation none
+```
+
+`--tag positive`, `--tag pair` or `--tag negative` runs one kind, and
+`--tag lifecycle`, `data`, `http`, `messaging`, `delivery` or `none` one
+group of neighbouring skills. Results go to `evals/triggering/results/`,
+which git ignores. The report does not say which skill was called
+instead of the expected one: pass `--keep-temp` and read the `Skill`
+calls in the `trace.jsonl` of the run.
+
+On 2026-12-19, with Claude Code 2.1.352 and the model its sandbox
+session used by default (`claude-opus-5-5`), three runs of each case
+cost 14.41 USD at API prices, about 0.11 USD a run. All 44 cases passed
+their three runs: the expected skill and no other in the 108 runs that
+expect one, and no horreo skill in the 24 negative runs. In 89 of those
+108 runs the skill was the first tool the agent called; in the other 19
+it looked at the project first. No skill description had to change.
+One case was first cut too early: with two turns,
+`trigger-pair-one-more-route` passed one run of three, because in the
+other two the agent was still reading `horreo.toml` when the run ended
+and had called no skill. It has four turns since, and its row is from
+that pass. Three runs of 44 prompts written by one author who knew the
+descriptions say that these requests are routed well, not that no other
+wording would be confused.
+
+One plain request per skill:
+
+| Case | Skill expected | Chosen | Confused with | USD, 3 runs |
+|---|---|---|---|---|
+| [trigger-new-service](triggering/trigger-new-service/case.yaml) | `scaffold-project` | 3/3 | | 0.34 |
+| [trigger-handwritten-service](triggering/trigger-handwritten-service/case.yaml) | `adopt-project` | 3/3 | | 0.33 |
+| [trigger-layering-still-respected](triggering/trigger-layering-still-respected/case.yaml) | `verify-architecture` | 3/3 | | 0.32 |
+| [trigger-readme-overview](triggering/trigger-readme-overview/case.yaml) | `document-architecture` | 3/3 | | 0.30 |
+| [trigger-old-spring-boot](triggering/trigger-old-spring-boot/case.yaml) | `upgrade-java-spring-boot` | 3/3 | | 0.33 |
+| [trigger-save-in-postgres](triggering/trigger-save-in-postgres/case.yaml) | `add-persistence` | 3/3 | | 0.29 |
+| [trigger-first-http-interface](triggering/trigger-first-http-interface/case.yaml) | `add-rest-api` | 3/3 | | 0.33 |
+| [trigger-split-reads-and-writes](triggering/trigger-split-reads-and-writes/case.yaml) | `add-cqrs` | 3/3 | | 0.31 |
+| [trigger-first-events-out](triggering/trigger-first-events-out/case.yaml) | `add-messaging-publisher` | 3/3 | | 0.34 |
+| [trigger-first-events-in](triggering/trigger-first-events-in/case.yaml) | `add-messaging-consumer` | 3/3 | | 0.33 |
+| [trigger-local-copy-of-customers](triggering/trigger-local-copy-of-customers/case.yaml) | `add-projections` | 3/3 | | 0.32 |
+| [trigger-nightly-task](triggering/trigger-nightly-task/case.yaml) | `add-scheduled-jobs` | 3/3 | | 0.32 |
+| [trigger-lock-down-api](triggering/trigger-lock-down-api/case.yaml) | `add-auth` | 3/3 | | 0.34 |
+| [trigger-see-inside-production](triggering/trigger-see-inside-production/case.yaml) | `add-observability` | 3/3 | | 0.32 |
+| [trigger-full-history](triggering/trigger-full-history/case.yaml) | `add-event-sourcing` | 3/3 | | 0.34 |
+| [trigger-undo-on-failure](triggering/trigger-undo-on-failure/case.yaml) | `add-saga` | 3/3 | | 0.34 |
+| [trigger-run-on-laptop](triggering/trigger-run-on-laptop/case.yaml) | `add-container-setup` | 3/3 | | 0.32 |
+| [trigger-build-every-pull-request](triggering/trigger-build-every-pull-request/case.yaml) | `add-github-actions` | 3/3 | | 0.30 |
+| [trigger-model-coupons](triggering/trigger-model-coupons/case.yaml) | `generate-aggregate` | 3/3 | | 0.34 |
+| [trigger-change-delivery-address](triggering/trigger-change-delivery-address/case.yaml) | `generate-use-case` | 3/3 | | 0.34 |
+| [trigger-expiry-by-hand](triggering/trigger-expiry-by-hand/case.yaml) | `generate-endpoint` | 3/3 | | 0.29 |
+| [trigger-tell-others-order-shipped](triggering/trigger-tell-others-order-shipped/case.yaml) | `generate-domain-event` | 3/3 | | 0.35 |
+| [trigger-react-to-refund](triggering/trigger-react-to-refund/case.yaml) | `generate-event-handler` | 3/3 | | 0.34 |
+| [trigger-product-weight](triggering/trigger-product-weight/case.yaml) | `generate-migration` | 3/3 | | 0.30 |
+| [trigger-service-without-tests](triggering/trigger-service-without-tests/case.yaml) | `generate-tests` | 3/3 | | 0.28 |
+
+Requests that neighbouring skills compete for:
+
+| Case | Skill expected | Chosen | Confused with | USD, 3 runs |
+|---|---|---|---|---|
+| [trigger-pair-one-more-message](triggering/trigger-pair-one-more-message/case.yaml) | `generate-event-handler` | 3/3 | | 0.34 |
+| [trigger-pair-unique-name](triggering/trigger-pair-unique-name/case.yaml) | `generate-migration` | 3/3 | | 0.33 |
+| [trigger-pair-keep-suppliers](triggering/trigger-pair-keep-suppliers/case.yaml) | `generate-aggregate` | 3/3 | | 0.32 |
+| [trigger-pair-one-more-route](triggering/trigger-pair-one-more-route/case.yaml) | `generate-endpoint` | 3/3 | | 0.43 |
+| [trigger-pair-one-more-announcement](triggering/trigger-pair-one-more-announcement/case.yaml) | `generate-domain-event` | 3/3 | | 0.34 |
+| [trigger-pair-what-is-this-project](triggering/trigger-pair-what-is-this-project/case.yaml) | `adopt-project` | 3/3 | | 0.33 |
+| [trigger-pair-manifest-still-true](triggering/trigger-pair-manifest-still-true/case.yaml) | `verify-architecture` | 3/3 | | 0.33 |
+| [trigger-pair-decision-records](triggering/trigger-pair-decision-records/case.yaml) | `document-architecture` | 3/3 | | 0.29 |
+| [trigger-pair-image-on-my-machine](triggering/trigger-pair-image-on-my-machine/case.yaml) | `add-container-setup` | 3/3 | | 0.32 |
+| [trigger-pair-image-on-every-merge](triggering/trigger-pair-image-on-every-merge/case.yaml) | `add-github-actions` | 3/3 | | 0.31 |
+| [trigger-pair-existing-service-onboard](triggering/trigger-pair-existing-service-onboard/case.yaml) | `adopt-project` | 3/3 | | 0.33 |
+
+Requests no horreo skill is for:
+
+| Case | Skill expected | Chosen | Confused with | USD, 3 runs |
+|---|---|---|---|---|
+| [trigger-none-spring-question](triggering/trigger-none-spring-question/case.yaml) | none | 3/3 | | 0.30 |
+| [trigger-none-java-question](triggering/trigger-none-java-question/case.yaml) | none | 3/3 | | 0.37 |
+| [trigger-none-gradle](triggering/trigger-none-gradle/case.yaml) | none | 3/3 | | 0.30 |
+| [trigger-none-frontend](triggering/trigger-none-frontend/case.yaml) | none | 3/3 | | 0.37 |
+| [trigger-none-node-bug](triggering/trigger-none-node-bug/case.yaml) | none | 3/3 | | 0.28 |
+| [trigger-none-rename-method](triggering/trigger-none-rename-method/case.yaml) | none | 3/3 | | 0.31 |
+| [trigger-none-python-script](triggering/trigger-none-python-script/case.yaml) | none | 3/3 | | 0.35 |
+| [trigger-none-helm-chart](triggering/trigger-none-helm-chart/case.yaml) | none | 3/3 | | 0.40 |
