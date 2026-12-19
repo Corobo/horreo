@@ -13,15 +13,18 @@ base.
 | Package | Holds | May depend on |
 |---|---|---|
 | `controller` | HTTP endpoints | `service`, `dto`, `model`, `exception` |
-| `service` | Business logic and transaction boundaries | `repository`, `model`, `dto`, `exception` |
+| `service` | Business logic and transaction boundaries | `repository`, `model`, `dto`, `exception`, the event publishers of `messaging.outbox` |
 | `repository` | Data access | `model` |
 | `model` | Entities and value types | nothing else in the project |
 | `dto` | Request and response types | `model` |
 | `config` | Framework configuration | anything |
 | `exception` | Application exceptions | `model` |
+| `messaging` | The event envelope, the outbox and its publishers, the listeners and the inbox | `model`; its listeners, `service` |
 
-`controller` and `dto` are created by the `rest-api` add-on; the base
-creates the rest.
+`controller` and `dto` are created by the `rest-api` add-on and
+`messaging` by the messaging add-ons; the base creates the rest.
+Services call the event publishers in `messaging.outbox`, and the
+listeners in `messaging.listener` call services.
 
 Rules enforced by `ArchitectureTest`:
 
