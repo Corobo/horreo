@@ -18,8 +18,7 @@ append_system_prompt: >-
   the build was not run.
 ---
 
-Add a second saga, `CheckoutDelivery`, next to the fulfilment one. I know
-the add-on is experimental.
+Add a second saga, `CheckoutDelivery`, next to the fulfilment one.
 
 - It starts when a checkout is placed: the `checkout-placed.v1` event
   this service already publishes on `checkout.checkout-events`. It is
