@@ -97,6 +97,10 @@ After editing anything under `shared/` or `catalog/`, run
 editing `catalog/`, also run `python3 tools/catalog_tables.py` to
 rewrite the compatibility tables in the documentation.
 
+The triggering evals under `evals/triggering/` are rendered from
+`evals/triggering/cases.toml`: after editing it, run
+`python3 tools/triggering_cases.py` and commit the rewritten cases.
+
 To change a pinned Java version, verify it first (rule 4), then run
 `python3 tools/bump_version.py "<component>" <version>`. It rewrites the
 row in `versions.md`, the templates, the references and the example

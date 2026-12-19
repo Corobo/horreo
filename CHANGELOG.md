@@ -45,6 +45,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   workflow: they fail when an external link of the documentation is broken
   or a pinned GitHub Action has a newer major version. Not part of
   `tools/check.sh`, which stays offline.
+- Triggering evals in `evals/triggering/`: 44 prompts that check which
+  skill the agent chooses in its first turns, and nothing else. One
+  plain request per skill, 11 that neighbouring skills compete for and 8
+  that no skill is for. `tools/triggering_cases.py` renders them from
+  `evals/triggering/cases.toml`.
 
 ### Changed
 
