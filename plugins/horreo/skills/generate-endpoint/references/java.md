@@ -6,8 +6,8 @@ file, `ProblemDetailsHandler`) was created by the `rest-api` add-on.
 Package layouts are in [java/layouts.md](java/layouts.md).
 
 `<base package>` is `project.base-package` from the manifest. The
-examples expose two use cases of a `Coupon`: `RedeemCoupon` and
-`GetCoupon`.
+examples expose use cases of a `Coupon`: `IssueCoupon`, `RedeemCoupon`,
+`GetCoupon`, `FindCouponsByDiscount`, `ListCoupons` and `DeleteCoupon`.
 
 What this skill writes on each base:
 
@@ -21,12 +21,27 @@ What this skill writes on each base:
 Built: creations and actions on `hexagonal` (with `cqrs`, and with the
 `clean` naming without `cqrs`), `layered`,
 `vertical-slice`, and hexagonal and layered modules of a
-`modular-monolith`.
+`modular-monolith`. Reads of one resource (`GET /coupons/{id}`), reads
+of a list answered as an array (`GET /coupons`) and removals
+(`DELETE /coupons/{id}`) on `hexagonal` with `cqrs`, on `layered` and on
+`vertical-slice`; the list takes a required query parameter on
+`hexagonal` and none on the other two, and a removal that a rule
+refuses with `409` was built on `vertical-slice` only.
 
-**Not built yet:** reads (`GET`) and removals through this skill; `cqrs`
-on `layered` and `vertical-slice`; the `onion` naming;
-modules whose base is `vertical-slice`; creating the first error handler
-of a module.
+**Not built yet:** reads of a list and removals on `hexagonal` without
+`cqrs` and inside a module of a `modular-monolith`; a list answered in
+pages, and optional query parameters; a removal answered `204` when the
+resource does not exist; `cqrs` on `layered` and `vertical-slice`; the
+`onion` naming; modules whose base is `vertical-slice`; creating the
+first error handler of a module. Mapping a broken constraint of a path
+parameter to `400` (section 2) was built on `vertical-slice` only.
+
+**Known limit.** An operation whose success has no body (`204`) is
+generated with `application/problem+json` as the only type it produces,
+so a request that accepts only something else (`Accept: application/json`
+alone) is answered `406`. It affects every such operation, the ones
+`rest-api` wrote included; clients that send no `Accept` header, or
+`*/*`, are not affected. Tell the user when adding one.
 
 ## Before you start
 
@@ -54,7 +69,7 @@ parameters.
 |---|---|---|---|
 | Creates something | `POST /coupons` | `201` with a `Location` header | The created resource |
 | Reads one | `GET /coupons/{id}` | `200` | The resource |
-| Reads many | `GET /coupons`, filters as query parameters | `200` | An array, or an object with an `items` array if it will be paged |
+| Reads many | `GET /coupons`, what narrows the list as query parameters | `200` | An array, empty when nothing matches |
 | Replaces a value | `PUT /coupons/{id}/discount` | `200` or `204` | The resource, or nothing |
 | Does something to it | `POST /coupons/{id}/redemption` (a noun for what the action creates) | `204`, or `200` with the resource | Nothing, or the resource |
 | Removes it | `DELETE /coupons/{id}` | `204` | Nothing |
@@ -66,6 +81,23 @@ its own identity and operations. Propose one and let the user choose.
 
 If a creation is exposed and no operation reads the resource yet,
 suggest that one as the next step: the `Location` header promises it.
+
+**A list** answers `200` with a JSON array in the order the use case
+returns, and `[]` when nothing matches; never `404`. A query parameter
+the use case cannot do without is `required: true`, and a request
+without it is answered `400`. The whole list is returned: if the user
+asks for pages, or for a parameter that may be left out, say that this
+is not built yet.
+
+**A removal** answers `204` without a body when the resource existed and
+is gone, `404` when it does not exist, and `409` when a rule of the
+model refuses to remove it. Sending the same `DELETE` again therefore
+answers `404`: the state of the server is the same after one request or
+several, which is what makes the method idempotent, and the client is
+told the truth about what it asked for. The statuses come from the use
+case, which loads the resource before removing it; the endpoint never
+catches the not-found exception to answer `204`. Say this when showing
+the operation, because some clients expect `204` both times.
 
 Errors, each as a problem detail:
 
@@ -173,13 +205,62 @@ components:
         redeemed: { type: boolean }
 ```
 
+A list and a removal. `/coupons` and `/coupons/{id}` are already in the
+document above: a new method goes under the existing path key, next to
+the methods it has, and a path is never written twice.
+
+```yaml
+  /coupons:
+    get:
+      tags: [Coupons]
+      operationId: findCouponsByDiscount
+      parameters:
+        - name: percentOff
+          in: query
+          required: true
+          schema: { type: integer, format: int32 }
+      responses:
+        '200':
+          description: The coupons that give that discount, by code.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CouponResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /coupons/{id}:
+    delete:
+      tags: [Coupons]
+      operationId: deleteCoupon
+      parameters:
+        - $ref: '#/components/parameters/CouponId'
+      responses:
+        '204':
+          description: The coupon was deleted.
+        '404':
+          $ref: '#/components/responses/NotFound'
+```
+
+A new path key goes next to the other paths of the same resource; the
+order of paths and of methods means nothing to the generator.
+
+A list without parameters (`listCoupons`) has no `parameters` and no
+`'400'`. A removal that a rule can refuse also lists `'409'` with
+`Conflict`. When the path declares its parameters once for all its
+methods (a `parameters` list directly under the path), the new method
+does not repeat them.
+
 Rules:
 
 - **Tag.** Exactly one per operation. It names the generated interface
   (`Coupons` gives `CouponsApi`). List a new tag under the top-level
   `tags`. The base section says which tag to use.
 - **`operationId`** in camel case, unique in the document, the name of
-  the use case with a lowercase initial. It becomes the method name.
+  the use case with a lowercase initial (`deleteCoupon`; on `layered`,
+  where the use case is the service method `delete`, the verb and the
+  resource the same way). It becomes the method name.
 - **A status or other enum** is a `string` with an `enum` list of the
   model's values.
 - **Schemas** are named `<Thing>Response` and `<Verb><Thing>Request`.
@@ -192,9 +273,30 @@ Rules:
   the use case. A constraint the user asks for that the model does not
   enforce is written too, and named in the summary: the API is then
   stricter than the model.
-- An operation with a body, or with a constrained path or query
-  parameter, can answer `400`: list `BadRequest` among its responses.
+- An operation with a body, with a required query parameter, or with a
+  constrained path or query parameter, can answer `400`: list
+  `BadRequest` among its responses.
   Leave path parameters unconstrained unless the user asks otherwise.
+- **A path or query parameter that is constrained** (`minLength`,
+  `maximum`…), whether by this operation or by a path that already
+  declares it for all its methods, is checked on the generated
+  interface, and a request that breaks it raises
+  `jakarta.validation.ConstraintViolationException`. The handler that
+  `rest-api` wrote does not map it. The operation lists `'400'`, and
+  its web test sends one value that breaks the constraint and expects
+  `400` as a problem. If `ProblemDetailsHandler` has no method for the
+  exception yet, add it first:
+
+  ```java
+  @ExceptionHandler(ConstraintViolationException.class)
+  ProblemDetail invalidParameter(ConstraintViolationException exception) {
+      return problem(HttpStatus.BAD_REQUEST, "Invalid request", exception);
+  }
+  ```
+
+  A parameter with only a type or a `format` (`uuid`) is not a
+  constrained one: a value that cannot be converted is already answered
+  `400`, and needs neither the method nor a `'400'` entry.
 - **Every error** the operation can answer has a response entry that
   refers to a shared response. If `components.responses` lacks one that
   is needed, add it following the shape of the others.
@@ -213,6 +315,8 @@ How schema types arrive in Java:
 | `integer`, `format: int32` / `int64` | `Integer` / `Long` |
 | `boolean` | `Boolean` |
 | `array` | `List<…>` |
+| A response that is an `array` | `ResponseEntity<List<…>>` |
+| A required query parameter | A parameter of its type (`UUID customerId`, `Integer percentOff`) |
 
 An `Instant` of the application becomes an `OffsetDateTime` with
 `instant.atOffset(ZoneOffset.UTC)`, and back with `.toInstant()`.
@@ -233,8 +337,11 @@ The interface is written under
 `target/generated-sources/openapi/src/main/java/`, in the API package of
 the base. Open it and copy the exact signature of the new method: its
 name is the `operationId`, path and query parameters come first in the
-order of the contract, and the body last. Never edit or commit generated
-files.
+order of the contract, and the body last. The generated method carries
+annotations (`@Valid`, `@NotNull`, `@RequestParam`) on its parameters
+and inside its return type (`ResponseEntity<List<@Valid CouponResponse>>`):
+the implementation repeats the types and the names, not the annotations.
+Never edit or commit generated files.
 
 If the IDE or the compiler still shows the old interface, run the
 command again; the generator only runs as part of the build.
@@ -341,6 +448,30 @@ class CouponController implements CouponsApi {
   Import the generated one and write the domain one with its full name,
   or choose another schema name; never rename a domain type for HTTP.
 
+A list and a removal are two more methods of the same controller, each
+with its port as one more field and constructor parameter:
+
+```java
+    @Override
+    public ResponseEntity<List<CouponResponse>> findCouponsByDiscount(Integer percentOff) {
+        return ResponseEntity.ok(findCouponsByDiscount.find(percentOff).stream()
+                .map(CouponController::toResponse).toList());
+    }
+
+    @Override
+    public ResponseEntity<Void> deleteCoupon(UUID id) {
+        deleteCoupon.delete(new DeleteCouponCommand(new CouponId(id)));
+        return ResponseEntity.noContent().build();
+    }
+```
+
+`findCouponsByDiscount` is a `FindCouponsByDiscountQuery` and
+`deleteCoupon` a `DeleteCouponUseCase`; `List` is `java.util.List`. The
+list is mapped element by element with the method that maps one, in the
+order the query returns; the controller does not sort or filter. The
+removal passes the id on and lets the use case's not-found exception
+through.
+
 **Errors.** In `ProblemDetailsHandler`, in the same package, add one
 method per exception that has none yet:
 
@@ -436,6 +567,63 @@ class CouponControllerTest {
 
 - When a port is added to an existing controller, add its `@MockitoBean`
   to the existing test, or every test of that class fails to start.
+- A list is tested with one element, with none and, when it has a
+  required parameter, without the parameter:
+
+  ```java
+  @Test
+  void returnsTheCouponsWithADiscount() {
+      var view = new CouponView(UUID.randomUUID(), "WELCOME", 10, Instant.parse("2026-01-17T10:00:00Z"), false);
+      given(findCouponsByDiscount.find(10)).willReturn(List.of(view));
+
+      assertThat(mvc.get().uri("/coupons").queryParam("percentOff", "10"))
+              .hasStatusOk()
+              .bodyJson().extractingPath("$[0].id").isEqualTo(view.id().toString());
+  }
+
+  @Test
+  void returnsAnEmptyListWhenNoCouponHasTheDiscount() {
+      assertThat(mvc.get().uri("/coupons").queryParam("percentOff", "50"))
+              .hasStatusOk()
+              .bodyJson().isLenientlyEqualTo("[]");
+  }
+
+  @Test
+  void rejectsAListingWithoutADiscountAsAProblem() {
+      assertThat(mvc.get().uri("/coupons"))
+              .hasStatus(HttpStatus.BAD_REQUEST)
+              .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+  }
+  ```
+
+  A mock that was not stubbed returns an empty list, which is what the
+  second test relies on. `queryParam` takes strings.
+- A removal is tested for `204`, checking that the use case was called
+  (nothing in the answer shows it), and for each error status:
+
+  ```java
+  @Test
+  void deletesACoupon() {
+      var id = UUID.randomUUID();
+
+      assertThat(mvc.delete().uri("/coupons/{id}", id)).hasStatus(HttpStatus.NO_CONTENT);
+
+      then(deleteCoupon).should().delete(new DeleteCouponCommand(new CouponId(id)));
+  }
+
+  @Test
+  void answersNotFoundWhenTheCouponToDeleteDoesNotExist() {
+      var id = new CouponId(UUID.randomUUID());
+      willThrow(new CouponNotFoundException(id)).given(deleteCoupon).delete(new DeleteCouponCommand(id));
+
+      assertThat(mvc.delete().uri("/coupons/{id}", id.value()))
+              .hasStatus(HttpStatus.NOT_FOUND)
+              .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+              .bodyJson().extractingPath("$.title").isEqualTo("Coupon not found");
+  }
+  ```
+
+  `then` is `org.mockito.BDDMockito.then`.
 - An operation with a body gets one more test that sends an invalid body
   and expects `400` with `application/problem+json`:
 
@@ -498,6 +686,22 @@ class CouponController implements CouponsApi {
         return ResponseEntity.noContent().build();
     }
 
+    @Override
+    public ResponseEntity<CouponResponse> getCoupon(UUID id) {
+        return ResponseEntity.ok(toResponse(coupons.get(id)));
+    }
+
+    @Override
+    public ResponseEntity<List<CouponResponse>> listCoupons() {
+        return ResponseEntity.ok(coupons.list().stream().map(CouponController::toResponse).toList());
+    }
+
+    @Override
+    public ResponseEntity<Void> deleteCoupon(UUID id) {
+        coupons.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
     private static CouponResponse toResponse(Coupon coupon) {
         return new CouponResponse(coupon.getId(), coupon.getCode(), coupon.getDiscount().percent(),
                 coupon.getExpiresAt().atOffset(ZoneOffset.UTC), coupon.isRedeemed());
@@ -513,6 +717,9 @@ An operation that answers with the changed resource returns
 `ResponseEntity.ok(toResponse(coupons.redeem(id)))` instead.
 
 - The controller calls one service and never a repository.
+- A read of one resource and a removal pass the id to the service and
+  let its not-found exception through; a list is mapped element by
+  element, in the order the service returns.
 - It passes plain values to the service and maps the model object the
   service returns to the generated record, in a private static method.
 - **Errors** go in `ProblemDetailsHandler` in `controller`, as in
@@ -522,7 +729,66 @@ An operation that answers with the changed resource returns
 **Web test**, `<Resource>ControllerTest` in the `controller` test
 package: `@WebMvcTest(<Resource>Controller.class)` with the service as a
 `@MockitoBean`, written as in section 4. Stub the service with model
-objects built through their public constructors.
+objects built through their public constructors. The service returns
+the object or raises, so a read of one resource is stubbed without an
+`Optional`, and a list and a removal as below:
+
+```java
+@Test
+void returnsACoupon() {
+    var coupon = new Coupon(UUID.randomUUID(), "WELCOME", new Discount(10), Instant.parse("2026-01-17T10:00:00Z"),
+            Instant.parse("2026-01-10T10:00:00Z"));
+    given(coupons.get(coupon.getId())).willReturn(coupon);
+
+    assertThat(mvc.get().uri("/coupons/{id}", coupon.getId()))
+            .hasStatusOk()
+            .bodyJson().extractingPath("$.code").isEqualTo("WELCOME");
+}
+
+@Test
+void answersNotFoundAsAProblem() {
+    var id = UUID.randomUUID();
+    given(coupons.get(id)).willThrow(new CouponNotFoundException(id));
+
+    assertThat(mvc.get().uri("/coupons/{id}", id))
+            .hasStatus(HttpStatus.NOT_FOUND)
+            .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .bodyJson().extractingPath("$.title").isEqualTo("Coupon not found");
+}
+
+@Test
+void listsTheCoupons() {
+    given(coupons.list()).willReturn(List.of(
+            new Coupon(UUID.randomUUID(), "WELCOME", new Discount(10), Instant.parse("2026-01-17T10:00:00Z"),
+                    Instant.parse("2026-01-10T10:00:00Z"))));
+
+    assertThat(mvc.get().uri("/coupons"))
+            .hasStatusOk()
+            .bodyJson().extractingPath("$[0].code").isEqualTo("WELCOME");
+}
+
+@Test
+void deletesACoupon() {
+    var id = UUID.randomUUID();
+
+    assertThat(mvc.delete().uri("/coupons/{id}", id)).hasStatus(HttpStatus.NO_CONTENT);
+
+    then(coupons).should().delete(id);
+}
+
+@Test
+void answersNotFoundWhenTheCouponToDeleteDoesNotExist() {
+    var id = UUID.randomUUID();
+    willThrow(new CouponNotFoundException(id)).given(coupons).delete(id);
+
+    assertThat(mvc.delete().uri("/coupons/{id}", id))
+            .hasStatus(HttpStatus.NOT_FOUND)
+            .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+}
+```
+
+`then` and `willThrow` are in `org.mockito.BDDMockito`. Add the test of
+the empty list from section 4 as well.
 
 ## 6. Base `vertical-slice`
 
@@ -569,6 +835,61 @@ class RedeemCouponEndpoint implements RedeemCouponApi {
   creates the feature and its handler.
 - With `cqrs` the handler is `<Feature>CommandHandler` or
   `<Feature>QueryHandler`; the endpoint is named the same either way.
+- Several features share a path when they are methods of the same
+  resource (`GetCoupon` and `DeleteCoupon` on `/coupons/{id}`): each
+  method carries the tag of its own feature.
+
+A read of one resource is the first listing with a handler that
+returns its record (`handler.get(id)`) and `ResponseEntity.ok(…)`; its
+web test stubs `given(handler.get(id)).willReturn(…)` and
+`.willThrow(new CouponNotFoundException(id))`, as the test below does.
+A list and a removal are endpoints of their own features. The list maps
+each record of the handler to the generated record:
+
+```java
+@RestController
+class ListCouponsEndpoint implements ListCouponsApi {
+
+    private final ListCouponsHandler handler;
+
+    ListCouponsEndpoint(ListCouponsHandler handler) {
+        this.handler = handler;
+    }
+
+    @Override
+    public ResponseEntity<List<CouponResponse>> listCoupons() {
+        return ResponseEntity.ok(handler.list().stream()
+                .map(line -> new CouponResponse(line.id(), line.code(), line.percentOff(),
+                        line.expiresAt().atOffset(ZoneOffset.UTC), line.redeemed()))
+                .toList());
+    }
+}
+```
+
+```java
+@RestController
+class DeleteCouponEndpoint implements DeleteCouponApi {
+
+    private final DeleteCouponHandler handler;
+
+    DeleteCouponEndpoint(DeleteCouponHandler handler) {
+        this.handler = handler;
+    }
+
+    @Override
+    public ResponseEntity<Void> deleteCoupon(UUID id) {
+        handler.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+}
+```
+
+Each has the package line, the doc comment and the imports of the first
+listing, with `java.util.List` for the list. If the handler's record
+lacks something the response schema requires, the read use case is the
+one to extend, not the endpoint. A response schema that
+already describes the resource is reused by every feature that answers
+with it; build it from this feature's own record.
 
 **Errors.** An exception that lives in `shared` is mapped in
 `ProblemDetailsHandler` in `shared.web`, as in section 4. An exception
@@ -620,7 +941,76 @@ class RedeemCouponEndpointTest {
 }
 ```
 
-with the imports and the notes of the test in section 4.
+with the imports and the notes of the test in section 4. For a list and
+a removal:
+
+```java
+@WebMvcTest(ListCouponsEndpoint.class)
+class ListCouponsEndpointTest {
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @MockitoBean
+    ListCouponsHandler handler;
+
+    @Test
+    void answersWithEveryCoupon() {
+        given(handler.list()).willReturn(List.of(
+                new CouponLine(UUID.randomUUID(), "WELCOME", 10, Instant.parse("2026-01-17T10:00:00Z"), false)));
+
+        assertThat(mvc.get().uri("/coupons")).hasStatusOk().bodyJson().extractingPath("$[0].code").isEqualTo("WELCOME");
+    }
+
+    @Test
+    void answersWithAnEmptyArrayWhenThereIsNone() {
+        assertThat(mvc.get().uri("/coupons")).hasStatusOk().bodyJson().isLenientlyEqualTo("[]");
+    }
+}
+```
+
+```java
+@WebMvcTest(DeleteCouponEndpoint.class)
+class DeleteCouponEndpointTest {
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @MockitoBean
+    DeleteCouponHandler handler;
+
+    @Test
+    void answersNoContentWhenTheCouponIsDeleted() {
+        var id = UUID.randomUUID();
+
+        assertThat(mvc.delete().uri("/coupons/{id}", id)).hasStatus(HttpStatus.NO_CONTENT);
+
+        then(handler).should().delete(id);
+    }
+
+    @Test
+    void answersNotFoundAsAProblem() {
+        var id = UUID.randomUUID();
+        willThrow(new CouponNotFoundException(id)).given(handler).delete(id);
+
+        assertThat(mvc.delete().uri("/coupons/{id}", id)).hasStatus(HttpStatus.NOT_FOUND)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
+    void answersConflictWhenTheCouponWasRedeemed() {
+        var id = UUID.randomUUID();
+        willThrow(new CouponAlreadyRedeemedException(id)).given(handler).delete(id);
+
+        assertThat(mvc.delete().uri("/coupons/{id}", id)).hasStatus(HttpStatus.CONFLICT)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+}
+```
+
+`then` and `willThrow` are in `org.mockito.BDDMockito`. The last test
+exists only when a rule can refuse the removal; its exception, raised by
+the entity, lives in `shared` and is mapped in `shared.web`.
 
 ## 7. Base `modular-monolith`
 
@@ -699,6 +1089,47 @@ Write the set-up line out in full; the comment above only shortens this
 listing. Keep it to the one flow: the details are in the web test and
 the use case test.
 
+Extend an existing method only while its name still says what it
+does; otherwise add a method, since existing ones are not renamed.
+
+A list is asserted on what the test itself created, because every test
+of the class writes to the same database and nothing is rolled back. A
+removal is followed to its end: gone, and gone for a second request too.
+
+```java
+@Test
+void listsACoupon() {
+    var location = …; // create a coupon with the code AUTUMN25 through the API
+
+    assertThat(mvc.get().uri("/coupons")).hasStatusOk().bodyJson()
+            .extractingPath("$[?(@.code == 'AUTUMN25')]").asArray().hasSize(1);
+}
+
+@Test
+void deletesACoupon() {
+    var location = …; // create a coupon through the API
+
+    assertThat(mvc.delete().uri(location)).hasStatus(HttpStatus.NO_CONTENT);
+    assertThat(mvc.get().uri(location)).hasStatus(HttpStatus.NOT_FOUND);
+    assertThat(mvc.delete().uri(location)).hasStatus(HttpStatus.NOT_FOUND)
+            .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+}
+```
+
+- Give what the test creates a value no other test of the class uses,
+  or a random one; a random value is put into the filter with
+  `"$[?(@.code == '%s')]".formatted(code)`.
+- A list narrowed by a parameter the test controls (a customer id it
+  generated) can be asserted whole instead:
+  `mvc.get().uri("/coupons").queryParam("percentOff", "25")` with
+  `.extractingPath("$.length()").isEqualTo(1)`.
+- Leave out the request that reads the resource when no operation reads
+  it yet, and add the list to the removal's flow (absent afterwards)
+  when the API has both.
+- A refusal that cannot be set up through the API or a repository the
+  test can inject (it needs an event from a broker) stays in the web
+  test and the use case test; say so in the summary.
+
 If the project has `persistence` and no such test yet (the API had no
 operation when `rest-api` was applied), create it now, in the base
 package of the test sources, named after the contract's `info.title`
@@ -756,7 +1187,8 @@ end-to-end test and `ArchitectureTest` pass.
   override abstract method" means an operation of the contract has no
   implementation: the signature differs from the generated one, or the
   operation carries a tag other than the controller's.
-- A web test that answers `500` where a `4xx` was expected means the
+- A web test that answers `500` where a `4xx` was expected, or fails
+  with "Request failed unexpectedly" and the exception itself, means the
   exception has no method in `ProblemDetailsHandler`.
 - A use case port without a bean (see the summary of
   `generate-use-case`) makes the application context fail in
