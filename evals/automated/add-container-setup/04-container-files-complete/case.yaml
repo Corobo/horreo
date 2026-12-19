@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: 04-container-files-complete
+context:
+  scaffold_script: start.sh

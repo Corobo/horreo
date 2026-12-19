@@ -1,0 +1,6 @@
+---
+type: regex
+target: { source: file, path: compose.yaml }
+pattern: '\n  postgres:\s*\n'
+match: "count:1"
+---
