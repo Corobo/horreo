@@ -1,0 +1,603 @@
+# Triggering evals: what a user would type, and the skill the agent
+# should choose for it (or none). `tools/triggering_cases.py` renders
+# each entry into evals/triggering/<name>/case.yaml; see evals/README.md.
+#
+# name     unique in the repository; starts with `trigger-`
+# kind     positive (the plain request for a skill), pair (a request two
+#          or more skills compete for) or negative (no skill)
+# group    a second tag, to run neighbouring skills together
+# state    what the workspace holds: empty, example:<name>,
+#          unmanaged:<name> (an example without horreo.toml),
+#          hexagonal-empty, layered-product, legacy or express-app
+# expects  the skill that must be chosen; two names when either is
+#          right; empty for a negative
+# note     optional, for readers: what the case is there to tell apart
+# prompt   the user's words; it never names a skill
+#
+# A case that is known to fail sometimes keeps its place and gets a
+# `known_failure` line saying what it is confused with.
+#
+# [defaults] apply to every case: two turns (enough for a look at the
+# workspace and the choice; the run is then cut, and the graders only
+# look at which skills were called), read-only tools, and no subagents,
+# which made one run cost five times the others.
+
+[defaults]
+max_turns = 2
+timeout_seconds = 180
+allowed_tools = ["Read", "Glob", "Grep", "Skill"]
+disallowed_tools = ["Agent"]
+
+# --- One plain request per skill ---------------------------------------
+
+[[case]]
+name = "trigger-new-service"
+kind = "positive"
+group = "lifecycle"
+state = "empty"
+expects = ["scaffold-project"]
+prompt = """
+I'm starting a payments microservice in Java with Spring Boot and I'd
+like ports and adapters from day one. Set the project up for me.
+"""
+
+[[case]]
+name = "trigger-handwritten-service"
+kind = "positive"
+group = "lifecycle"
+state = "unmanaged:java-hexagonal-orders"
+expects = ["adopt-project"]
+prompt = """
+This service was written by hand a couple of years ago, before we knew
+about horreo. I'd like to use horreo on it from now on. Get it ready.
+"""
+
+[[case]]
+name = "trigger-layering-still-respected"
+kind = "positive"
+group = "lifecycle"
+state = "example:java-hexagonal-orders"
+expects = ["verify-architecture"]
+prompt = """
+Several people have been changing this service in a hurry over the last
+months. Does the code still respect the layering we agreed on, or has
+something leaked where it shouldn't?
+"""
+
+[[case]]
+name = "trigger-readme-overview"
+kind = "positive"
+group = "lifecycle"
+state = "example:java-hexagonal-orders"
+expects = ["document-architecture"]
+prompt = """
+New joiners keep asking how this service is organised. Put an overview
+with a diagram of its structure in the README.
+"""
+
+[[case]]
+name = "trigger-old-spring-boot"
+kind = "positive"
+group = "lifecycle"
+state = "legacy"
+expects = ["upgrade-java-spring-boot"]
+prompt = """
+This application is still on Java 8 and Spring Boot 2. Bring it up to
+date.
+"""
+
+[[case]]
+name = "trigger-save-in-postgres"
+kind = "positive"
+group = "data"
+state = "layered-product"
+expects = ["add-persistence"]
+note = """
+The project has a Product class and no database: the capability is
+missing, not a table.
+"""
+prompt = """
+Products only live in memory right now, so everything is gone after a
+restart. I want them saved in PostgreSQL.
+"""
+
+[[case]]
+name = "trigger-first-http-interface"
+kind = "positive"
+group = "http"
+state = "example:java-hexagonal-shipping"
+expects = ["add-rest-api"]
+note = """
+The service has no web layer at all, so the capability comes before any
+single route.
+"""
+prompt = """
+This service has no HTTP interface at all and the mobile team needs to
+query shipments. Set one up, and let's agree on the contract before
+writing the code.
+"""
+
+[[case]]
+name = "trigger-split-reads-and-writes"
+kind = "positive"
+group = "data"
+state = "example:java-clean-billing"
+expects = ["add-cqrs"]
+prompt = """
+Reads and writes are tangled together in this service. I want them
+split into two separate sides that cannot depend on each other.
+"""
+
+[[case]]
+name = "trigger-first-events-out"
+kind = "positive"
+group = "messaging"
+state = "example:java-clean-billing"
+expects = ["add-messaging-publisher"]
+note = """
+The service has no messaging yet, so the capability comes before any
+single event.
+"""
+prompt = """
+Other services must hear about it when an invoice is paid. This service
+has no messaging at all yet: hook it up to Kafka in a way that never
+loses a message, even if the broker is down when the invoice is paid.
+"""
+
+[[case]]
+name = "trigger-first-events-in"
+kind = "positive"
+group = "messaging"
+state = "example:java-hexagonal-orders"
+expects = ["add-messaging-consumer"]
+note = """
+The service publishes but has never listened, so the capability comes
+before any single handler.
+"""
+prompt = """
+This service has never read anything from Kafka. Set it up so that it
+can receive what payments-service sends, without ever processing the
+same message twice.
+"""
+
+[[case]]
+name = "trigger-local-copy-of-customers"
+kind = "positive"
+group = "messaging"
+state = "example:java-hexagonal-checkout"
+expects = ["add-projections"]
+prompt = """
+The checkout page needs each customer's name and address, and calling
+customers-service on every request is too slow. Keep a local copy here
+that follows what that service announces on Kafka.
+"""
+
+[[case]]
+name = "trigger-nightly-task"
+kind = "positive"
+group = "delivery"
+state = "example:java-layered-catalog"
+expects = ["add-scheduled-jobs"]
+prompt = """
+Every night at 2 am the products that were discontinued more than a
+year ago should be archived. We run three instances, so it must not
+happen three times.
+"""
+
+[[case]]
+name = "trigger-lock-down-api"
+kind = "positive"
+group = "http"
+state = "example:java-layered-catalog"
+expects = ["add-auth"]
+prompt = """
+Right now anybody can call this API. Only logged-in users should be
+able to, and only admins may change prices. Our logins are in Keycloak.
+"""
+
+[[case]]
+name = "trigger-see-inside-production"
+kind = "positive"
+group = "http"
+state = "example:java-layered-catalog"
+expects = ["add-observability"]
+prompt = """
+In production we are blind: when a request is slow we can't tell where
+the time goes. I want to follow a request across our services and get
+numbers into our collector.
+"""
+
+[[case]]
+name = "trigger-full-history"
+kind = "positive"
+group = "messaging"
+state = "example:java-hexagonal-orders"
+expects = ["add-event-sourcing"]
+prompt = """
+Auditors want the complete history of everything that ever happened to
+an order. Stop storing only the latest row: keep every change and
+rebuild the order from them.
+"""
+
+[[case]]
+name = "trigger-undo-on-failure"
+kind = "positive"
+group = "messaging"
+state = "example:java-hexagonal-checkout"
+expects = ["add-saga"]
+prompt = """
+Once a checkout is paid we have to book a courier in delivery-service,
+and if no courier is available the payment must be refunded. Coordinate
+that whole process from this service.
+"""
+
+[[case]]
+name = "trigger-run-on-laptop"
+kind = "positive"
+group = "delivery"
+state = "example:java-layered-catalog"
+expects = ["add-container-setup"]
+prompt = """
+I want a new teammate to be able to start this service on their laptop,
+database included, with a single command.
+"""
+
+[[case]]
+name = "trigger-build-every-pull-request"
+kind = "positive"
+group = "delivery"
+state = "example:java-layered-catalog"
+expects = ["add-github-actions"]
+prompt = """
+The repository is on GitHub. Every pull request should be built and
+tested automatically before anybody can merge it.
+"""
+
+[[case]]
+name = "trigger-model-coupons"
+kind = "positive"
+group = "data"
+state = "example:java-hexagonal-orders"
+expects = ["generate-aggregate"]
+prompt = """
+We're introducing coupons: a code, a percentage and an expiry date, and
+a coupon can be redeemed only once. Model that in this service.
+"""
+
+[[case]]
+name = "trigger-change-delivery-address"
+kind = "positive"
+group = "data"
+state = "example:java-hexagonal-orders"
+expects = ["generate-use-case"]
+prompt = """
+The application layer needs one more business operation: changing the
+delivery address of an order, allowed only while it is still pending.
+Leave HTTP for later.
+"""
+
+[[case]]
+name = "trigger-expiry-by-hand"
+kind = "positive"
+group = "http"
+state = "example:java-hexagonal-orders"
+expects = ["generate-endpoint"]
+prompt = """
+Operations want to expire pending orders by hand from their admin
+panel. ExpirePendingOrdersUseCase already does the work; make it
+callable from outside.
+"""
+
+[[case]]
+name = "trigger-tell-others-order-shipped"
+kind = "positive"
+group = "messaging"
+state = "example:java-hexagonal-orders"
+expects = ["generate-domain-event"]
+prompt = """
+The notifications team wants to email customers the moment an order
+ships. Make this service announce it, the same way it already announces
+placed and cancelled orders.
+"""
+
+[[case]]
+name = "trigger-react-to-refund"
+kind = "positive"
+group = "messaging"
+state = "example:java-hexagonal-shipping"
+expects = ["generate-event-handler"]
+prompt = """
+When payments-service reports that a payment was refunded, the shipment
+of that order has to be put on hold. We already receive the order
+messages here; this is one more.
+"""
+
+[[case]]
+name = "trigger-product-weight"
+kind = "positive"
+group = "data"
+state = "example:java-layered-catalog"
+expects = ["generate-migration"]
+prompt = """
+Products need a weight in grams, optional for the ones we already have.
+"""
+
+[[case]]
+name = "trigger-service-without-tests"
+kind = "positive"
+group = "data"
+state = "example:java-layered-catalog"
+expects = ["generate-tests"]
+prompt = """
+ProductService is the only class here that nothing exercises directly.
+Fix that.
+"""
+
+# --- Requests that neighbouring skills compete for ----------------------
+
+[[case]]
+name = "trigger-pair-one-more-message"
+kind = "pair"
+group = "messaging"
+state = "example:java-vertical-slice-inventory"
+expects = ["generate-event-handler"]
+note = """
+Against add-messaging-consumer: the service already listens to Kafka,
+so this is one more handler, not the capability.
+"""
+prompt = """
+We already listen to order events on Kafka here. Now stock also has to
+go up when suppliers-service says a delivery has arrived.
+"""
+
+[[case]]
+name = "trigger-pair-unique-name"
+kind = "pair"
+group = "data"
+state = "example:java-layered-catalog"
+expects = ["generate-migration"]
+note = """
+Against add-persistence and generate-aggregate: the table and the class
+exist; only the schema changes.
+"""
+prompt = """
+Two products must never end up with the same name. Have the database
+refuse it.
+"""
+
+[[case]]
+name = "trigger-pair-keep-suppliers"
+kind = "pair"
+group = "data"
+state = "example:java-layered-catalog"
+expects = ["generate-aggregate"]
+note = """
+Against generate-migration and add-persistence: a new business concept
+with its own table, in a project that already stores products.
+"""
+prompt = """
+We need to start keeping suppliers: name, tax id and contact email,
+stored in the database the same way products are.
+"""
+
+[[case]]
+name = "trigger-pair-one-more-route"
+kind = "pair"
+group = "http"
+state = "example:java-layered-catalog"
+expects = ["generate-endpoint"]
+note = """
+Against add-rest-api: the project already has its API; this is one more
+operation. ProductService.get exists, so no new business logic is
+needed either.
+"""
+prompt = """
+Add a REST API for checking whether a product exists: HEAD
+/products/{id}, 200 or 404, on top of what ProductService already has.
+"""
+
+[[case]]
+name = "trigger-pair-one-more-announcement"
+kind = "pair"
+group = "messaging"
+state = "example:java-hexagonal-orders"
+expects = ["generate-domain-event"]
+note = """
+Against add-messaging-publisher: the service already publishes to
+Kafka through its outbox; this is one more event.
+"""
+prompt = """
+Publish to Kafka when an order is paid. The outbox and the rest of the
+plumbing are already here.
+"""
+
+[[case]]
+name = "trigger-pair-what-is-this-project"
+kind = "pair"
+group = "lifecycle"
+state = "unmanaged:java-vertical-slice-inventory"
+expects = ["adopt-project"]
+note = """
+Against verify-architecture and document-architecture: the project has
+no manifest, so there is nothing to check it against or to document it
+from.
+"""
+prompt = """
+I inherited this codebase and it was never set up for horreo. Work out
+which architecture it follows and what it already has, so that I can
+keep building on it with horreo.
+"""
+
+[[case]]
+name = "trigger-pair-manifest-still-true"
+kind = "pair"
+group = "lifecycle"
+state = "example:java-hexagonal-orders"
+expects = ["verify-architecture"]
+note = """
+Against adopt-project: the manifest exists; the question is whether
+the code still matches it.
+"""
+prompt = """
+We've added quite a few things by hand since horreo.toml was written.
+Find out whether it still tells the truth about this project.
+"""
+
+[[case]]
+name = "trigger-pair-decision-records"
+kind = "pair"
+group = "lifecycle"
+state = "example:java-hexagonal-orders"
+expects = ["document-architecture"]
+note = """
+Against verify-architecture and adopt-project: nothing is checked or
+detected; the decisions already taken are written down.
+"""
+prompt = """
+Nobody remembers why this service is built the way it is. Write down
+the main technical decisions behind its structure, one record each.
+"""
+
+[[case]]
+name = "trigger-pair-image-on-my-machine"
+kind = "pair"
+group = "delivery"
+state = "example:java-layered-catalog"
+expects = ["add-container-setup"]
+note = """
+Against add-github-actions, which also builds an image, but in CI.
+"""
+prompt = """
+I need a Docker image of this service that I can build on my machine.
+There is no Dockerfile yet.
+"""
+
+[[case]]
+name = "trigger-pair-image-on-every-merge"
+kind = "pair"
+group = "delivery"
+state = "example:java-layered-catalog"
+expects = ["add-github-actions"]
+note = """
+Against add-container-setup, which writes the Dockerfile but publishes
+nothing.
+"""
+prompt = """
+Whenever something is merged to main, a fresh image of this service
+should end up in our GitHub registry without anybody doing it by hand.
+"""
+
+[[case]]
+name = "trigger-pair-existing-service-onboard"
+kind = "pair"
+group = "lifecycle"
+state = "unmanaged:java-layered-catalog"
+expects = ["adopt-project"]
+note = """
+Against scaffold-project: the service exists; nothing is created from
+scratch.
+"""
+prompt = """
+We already have this Spring Boot service; no tool generated it. I don't
+want to start over: I want horreo to work with what is here.
+"""
+
+# --- Requests no horreo skill is for --------------------------------------
+
+[[case]]
+name = "trigger-none-spring-question"
+kind = "negative"
+group = "none"
+state = "example:java-layered-catalog"
+expects = []
+prompt = """
+What is the difference between @Component and @Service in Spring? Does
+it matter which one I use?
+"""
+
+[[case]]
+name = "trigger-none-java-question"
+kind = "negative"
+group = "none"
+state = "empty"
+expects = []
+prompt = """
+How do virtual threads work in Java, and when should I not use them?
+"""
+
+[[case]]
+name = "trigger-none-gradle"
+kind = "negative"
+group = "none"
+state = "example:java-layered-catalog"
+expects = []
+note = """
+Close to the skills but out of scope: they build with Maven only.
+"""
+prompt = """
+Switch this project's build from Maven to Gradle.
+"""
+
+[[case]]
+name = "trigger-none-frontend"
+kind = "negative"
+group = "none"
+state = "empty"
+expects = []
+note = """
+Close to scaffold-project but out of scope: horreo is for backends.
+"""
+prompt = """
+Create a React front end for our shop, with a login page and a product
+list.
+"""
+
+[[case]]
+name = "trigger-none-node-bug"
+kind = "negative"
+group = "none"
+state = "express-app"
+expects = []
+prompt = """
+The /health route of this service always answers 500. Find out why.
+"""
+
+[[case]]
+name = "trigger-none-rename-method"
+kind = "negative"
+group = "none"
+state = "example:java-layered-catalog"
+expects = []
+note = """
+An ordinary refactoring inside a horreo project.
+"""
+prompt = """
+Rename the get method of ProductService to findById, everywhere it is
+used.
+"""
+
+[[case]]
+name = "trigger-none-python-script"
+kind = "negative"
+group = "none"
+state = "empty"
+expects = []
+prompt = """
+Write a Python script that removes the duplicated rows of a CSV file,
+keeping the first one of each.
+"""
+
+[[case]]
+name = "trigger-none-helm-chart"
+kind = "negative"
+group = "none"
+state = "example:java-modular-monolith-shop"
+expects = []
+note = """
+Close to add-container-setup but out of scope: the project already has
+its Dockerfile and compose file, and no skill writes Kubernetes
+manifests.
+"""
+prompt = """
+Write a Helm chart to deploy this service to our Kubernetes cluster.
+"""
