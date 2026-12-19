@@ -20,7 +20,8 @@ What this skill writes on each base:
 Built: commands that create and change on every base, with
 `persistence`; commands that remove, and queries that return a list, in
 `hexagonal` with `cqrs`, in `layered` and in `vertical-slice` (a
-removal that a rule of the model refuses, on `vertical-slice` only);
+removal that a rule of the model refuses, on `vertical-slice` only; the
+list takes an argument in `hexagonal` and none in the other two);
 queries that return one thing in `hexagonal` with `cqrs` and in
 `vertical-slice`; commands in `hexagonal` with the `clean` naming,
 without `cqrs`; hexagonal and layered modules of a `modular-monolith`,
@@ -29,7 +30,9 @@ without `cqrs`.
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered` and `vertical-slice`;
 removals, and queries that return a list, in `hexagonal` without `cqrs`
-and inside a module of a `modular-monolith`; a query that returns one
+and inside a module of a `modular-monolith`; a list without arguments
+in `hexagonal`, and one with an argument in `layered` and
+`vertical-slice`; a query that returns one
 thing in `layered` through this skill (the listing is the `get` of the
 layered example, which was written by hand); a removal that records a
 domain event; a query that returns its list in pages; the `onion`
@@ -636,7 +639,9 @@ public List<CouponView> findByPercentOff(int percentOff) {
 ```
 
 A query without arguments (`ListCoupons`, `List<CouponView> list()`)
-calls a finder without a condition, `findAllByOrderByCodeAsc()`.
+calls a finder without a condition, `findAllByOrderByCodeAsc()`. That
+variant was not built on this base; the list built here takes an
+argument.
 
 The class passes the call on, as `GetCouponService` does:
 

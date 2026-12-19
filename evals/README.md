@@ -254,7 +254,7 @@ look for a name (`cqrs`, `hexagonal`, `add-persistence`,
 | [generate-aggregate](generate-aggregate) | 3 |
 | [generate-use-case](generate-use-case) | 3 |
 | [generate-endpoint](generate-endpoint) | 4 |
-| [generate-domain-event](generate-domain-event) | 3 |
+| [generate-domain-event](generate-domain-event) | 5 |
 | [generate-event-handler](generate-event-handler) | 3 |
 | [generate-migration](generate-migration) | 3 |
 | [generate-tests](generate-tests) | 3 |

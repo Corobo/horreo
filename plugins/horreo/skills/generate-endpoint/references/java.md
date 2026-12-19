@@ -26,15 +26,17 @@ of a list answered as an array (`GET /coupons`) and removals
 (`DELETE /coupons/{id}`) on `hexagonal` with `cqrs`, on `layered` and on
 `vertical-slice`; the list takes a required query parameter on
 `hexagonal` and none on the other two, and a removal that a rule
-refuses with `409` was built on `vertical-slice` only.
+refuses with `409` was built on `vertical-slice` only. Mapping a broken
+constraint of a path parameter to `400` (section 2) was built on
+`vertical-slice` only.
 
 **Not built yet:** reads and removals on `hexagonal` without `cqrs` and
 inside a module of a `modular-monolith`; a list answered in
 pages, and optional query parameters; a removal answered `204` when the
 resource does not exist; `cqrs` on `layered` and `vertical-slice`; the
 `onion` naming; modules whose base is `vertical-slice`; creating the
-first error handler of a module. Mapping a broken constraint of a path
-parameter to `400` (section 2) was built on `vertical-slice` only.
+first error handler of a module; mapping a broken constraint of a path
+parameter to `400` on `hexagonal` and `layered`.
 
 **Known limit.** An operation whose success has no body (`204`) is
 generated with `application/problem+json` as the only type it produces,

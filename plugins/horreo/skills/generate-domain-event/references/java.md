@@ -17,24 +17,38 @@ services:
 | Base | The fact | Handed over by | Mapped and published in |
 |---|---|---|---|
 | `hexagonal` | A domain event record, recorded by the aggregate | The use case, through an outbound port | An adapter in `<outbound adapters>.messaging` |
-| `layered` | No separate type | The service, calling a publisher component | `<Aggregate>Events` in `messaging.outbox` |
-| `vertical-slice` | No separate type | The handler, calling a publisher component | `<Aggregate>Events` in the feature or in `shared.<concept>` |
+| `layered` | No separate type: the model class does not change | The service, calling a publisher component | `<Aggregate>Events` in `messaging.outbox` |
+| `vertical-slice` | No separate type: the model class does not change | The handler, calling a publisher component | `<Aggregate>Events` in the feature, or in `shared.<concept>` from the second feature that publishes |
 | `modular-monolith` | As the module's base says | As the module's base says | As the module's base says, with the shared outbox |
 
 Section 5 covers the other audience of a `modular-monolith`: events for
 the other modules.
 
-Built: the first and the second event of an aggregate in `hexagonal`
-with Kafka; a public module event from a hexagonal module.
+Built, all with Kafka: the first and the second event of an aggregate
+in `hexagonal`; the first and the second event of a model class in
+`layered` (a change and a creation, from one service); in
+`vertical-slice`, the first event of a model class from a feature with
+an endpoint, and a second event from a second feature, entered through
+a listener, which moves the publisher to `shared`; a public module
+event from a hexagonal module.
 
-**Not built yet:** sections 3 (`layered`) and 4 (`vertical-slice`);
-RabbitMQ on any base; an integration event published from a module; a
-second version of a published event.
+**Not built yet:** RabbitMQ on any base; an integration event published
+from a module; a second version of a published event. On `layered` and
+`vertical-slice`: a service or handler test that existed before the
+first event (the examples had none, so the tests were created); a
+project without `rest-api`; an operation whose model method takes the
+time (in both examples only the publisher got it). On `vertical-slice`:
+a second event from the feature that already owns the publisher, a
+feature entered through a job, and stopping because the project has no
+`messaging-publisher`. Creating `MessagingConfiguration` and the first
+event on a contract document without channels ran on `layered` only;
+a `send` channel next to a `receive` one ran on `vertical-slice` only.
 
 ## Before you start
 
 Run the build, make sure it passes, and note how many lines of its
-output contain `WARN`, to compare at the end:
+output contain `WARN`, to compare at the end. The build that ended a
+previous run of this or another skill counts, if nothing changed since:
 
 ```bash
 ./mvnw -B verify
@@ -43,7 +57,7 @@ output contain `WARN`, to compare at the end:
 Then read: the aggregate and the operation that produces the event, any
 event of the same aggregate that already exists and, for an event that
 goes to other services, the classes the add-on created (`EventEnvelope`,
-`Destinations`, `Outbox`), `MessagingConfiguration` and
+`Destinations`, `Outbox`), `MessagingConfiguration` if there is one and
 `src/main/resources/asyncapi.yaml`. A second event follows
 the first one's shape exactly.
 
@@ -66,6 +80,17 @@ style in what the listings leave open.
 | Kafka topic (constant in `Destinations`) | `coupons.coupon-events`, as `COUPON_EVENTS`: one topic per aggregate |
 | RabbitMQ exchange (constant in `Destinations`) | `coupons.events`: one exchange for the service, under the constant that is already there, or `EVENTS` if there is none; the routing key is the event type |
 
+A model class with a name of several words keeps them all, in the form
+each place uses: for `StockItem` of `inventory-service`, the publisher
+is `StockItemEvents`, the topic `inventory.stock-item-events`, the
+constant `STOCK_ITEM_EVENTS`, the bean method `stockItemEventsTopic`
+and the test `StockItemEventsPublishingIntegrationTest`. The event keeps
+the name the user confirmed (`StockCounted`, type `….stock-counted.v1`).
+
+**Does the event exist already?** Look for the payload record
+(`CouponRedeemedV1`) and for the type string in `asyncapi.yaml`; in
+`hexagonal`, also for the domain event record.
+
 **Payload.** A record of JDK types only: `UUID`, `String`, numbers,
 `boolean`, `Instant`, lists and nested records. It carries the id of the
 aggregate, when it happened, and what a receiver cannot know otherwise.
@@ -84,7 +109,10 @@ record CouponRedeemedV1(UUID couponId, String code, int percentOff, Instant rede
 only if they are missing:
 
 - With Kafka, a constant in `Destinations` and a topic bean in
-  `MessagingConfiguration`:
+  `MessagingConfiguration`. That class is in the configuration package
+  in `hexagonal`, in `config` in `layered` and in `shared.messaging` in
+  `vertical-slice`; if it does not exist there yet, create it as section
+  3 shows:
 
   ```java
   /** Kafka topic of coupon events. */
@@ -125,17 +153,49 @@ with exactly the fields of the record, a reference to the message in the
 channel of its destination, and a reference in the `send` operation of
 that channel. If the channel does not exist (first event of the
 aggregate with Kafka), add the channel and its `send` operation. If a
-shared part of the document describes only the aggregate that published
-so far (an envelope `subject` described as "the order id"), reword it
-to cover the new one.
+shared part of the document describes only what was there so far (an
+envelope `subject` described as "the order id", an `info.description`
+that speaks only of events the service consumes), reword it to cover
+the new event.
+
+When the add-on was applied before any event existed, the document has
+`channels: {}` and `operations: {}` and no `components`: replace the
+empty maps with the new entries and add `components` with `messages`
+and `schemas`, the `envelope` schema of
+[java/messaging.md](java/messaging.md) included.
+
+In the payload schema every field of the record is `required`, and the
+types are:
+
+| Java | Schema |
+|---|---|
+| `UUID` | `{ type: string, format: uuid }` |
+| `String`, an enum's name | `{ type: string }` |
+| `Instant` | `{ type: string, format: date-time }` |
+| `int` | `{ type: integer, format: int32 }` |
+| `long` | `{ type: integer, format: int64 }` |
+| `boolean` | `{ type: boolean }` |
+
+Nothing in the build reads this document: compare each schema with its
+record by eye before finishing.
 
 **When it happened.** The time of the event is the time the operation
-ran. If the operation does not receive one yet, give the aggregate's
-method an `Instant now` parameter and have the use case, service or
-handler pass `clock.instant()` from a `java.time.Clock` it takes in its
-constructor (see `use-case-wiring.md` for the bean); fix the callers
-and tests that stop compiling. Do not add a field or a column for it
-unless the user wants the time stored.
+ran, read from a `java.time.Clock` that the use case, service or
+handler takes in its constructor (see
+[java/use-case-wiring.md](java/use-case-wiring.md) for the bean in
+`hexagonal`, and sections 3 and 4 for the other bases).
+
+- In `hexagonal` the aggregate records the event, so its method needs
+  the time: if it does not receive one yet, give it an `Instant now`
+  parameter, have the use case pass `clock.instant()`, and fix the
+  callers and tests that stop compiling.
+- In `layered` and `vertical-slice` the model class does not change for
+  an event. If its method already takes the time, read the clock once
+  and pass the same instant to the model and to the publisher; if it
+  does not, pass `clock.instant()` to the publisher only.
+
+Do not add a field or a column for the time unless the user wants it
+stored.
 
 ## 2. Base `hexagonal`
 
@@ -372,11 +432,41 @@ exchange constant instead of a topic.
 
 There is no separate domain event: the service that performs the
 operation says what happened to a publisher component, inside its
-`@Transactional` method.
+`@Transactional` method. The model class does not change.
 
 | Piece | Package |
 |---|---|
 | `<Aggregate>Events` and the payload records | `<base package>.messaging.outbox` |
+| `MessagingConfiguration`, `ClockConfiguration` | `<base package>.config` |
+
+### The payload and the publisher
+
+The payload record of section 1, package-private, with a factory that
+copies from the model object. What the model does not hold, such as the
+time, is a parameter:
+
+```java
+package <base package>.messaging.outbox;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * Payload of {@code coupon-redeemed.v1}: a coupon was redeemed.
+ */
+record CouponRedeemedV1(UUID couponId, String code, int percentOff, Instant redeemedAt) {
+
+    static CouponRedeemedV1 from(Coupon coupon, Instant redeemedAt) {
+        return new CouponRedeemedV1(coupon.getId(), coupon.getCode(), coupon.getDiscount().percent(), redeemedAt);
+    }
+}
+```
+
+The publisher has one public method per event, named as the event
+without the name of the model class, starting in lowercase: `redeemed`
+for `CouponRedeemed`, `created` for `ProductCreated`, `priceChanged`
+for `PriceChanged`. If the component exists, add the record and one method;
+otherwise this is the **first event of the model class**: create it.
 
 ```java
 package <base package>.messaging.outbox;
@@ -397,53 +487,515 @@ public class CouponEvents {
     private final Outbox outbox;
     private final JsonMapper json;
 
-    public CouponEvents(Outbox outbox, JsonMapper json) {
+    CouponEvents(Outbox outbox, JsonMapper json) {
         this.outbox = outbox;
         this.json = json;
     }
 
     public void redeemed(Coupon coupon, Instant now) {
-        outbox.append(Destinations.COUPON_EVENTS, EventEnvelope.of(SOURCE, TYPE_PREFIX + "coupon-redeemed.v1",
-                coupon.getId().toString(), now, json.valueToTree(CouponRedeemedV1.from(coupon))));
+        append("coupon-redeemed.v1", coupon, now, CouponRedeemedV1.from(coupon, now));
+    }
+
+    private void append(String type, Coupon coupon, Instant now, Object payload) {
+        outbox.append(Destinations.COUPON_EVENTS, EventEnvelope.of(SOURCE, TYPE_PREFIX + type,
+                coupon.getId().toString(), now, json.valueToTree(payload)));
     }
 }
 ```
 
-One method per event, named with the past participle. The payload's
-factory copies from the model object
-(`static CouponRedeemedV1 from(Coupon coupon)`). If the component
-exists, add the method.
+The first event also needs the destination of section 1. If
+`<base package>.config` has no `MessagingConfiguration` yet, create it
+for the topic bean:
 
-In the service, after the model method succeeded:
+```java
+package <base package>.config;
+
+import org.apache.kafka.clients.admin.NewTopic;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.kafka.config.TopicBuilder;
+
+/**
+ * Topics this service publishes to.
+ */
+@Configuration(proxyBeanMethods = false)
+class MessagingConfiguration {
+
+    @Bean
+    NewTopic couponEventsTopic() {
+        return TopicBuilder.name(Destinations.COUPON_EVENTS).partitions(3).build();
+    }
+}
+```
+
+### Handing over
+
+In the service, after the model method succeeded. Here the model
+method takes the time, so the clock is read once and the same instant
+goes to the model and to the event:
 
 ```java
 @Transactional
 public Coupon redeem(UUID id) {
     var coupon = get(id);
-    coupon.redeem(clock.instant());
-    events.redeemed(coupon, clock.instant());
+    var now = clock.instant();
+    coupon.redeem(now);
+    events.redeemed(coupon, now);
     return coupon;
 }
 ```
 
-Add the component to the service's constructor (show the diff). The
-service test of `generate-use-case` runs against the database with
-`@DataJpaTest`, which does not load the outbox: declare the publisher
-there as a `@MockitoBean` and verify the call
-(`then(events).should().redeemed(any(), any())`).
+When the model method takes no time (here a `Product` whose
+`changePrice(long)` has no such parameter), only the publisher gets it:
+
+```java
+@Transactional
+public Product changePrice(UUID id, long priceCents) {
+    var product = get(id);
+    product.changePrice(priceCents);
+    events.priceChanged(product, clock.instant());
+    return product;
+}
+```
+
+A creation publishes what `save` returned (when the model takes no
+time, `events.issued(coupon, clock.instant())` after the `save`):
+
+```java
+@Transactional
+public Coupon issue(String code, int percentOff, Instant expiresAt) {
+    var now = clock.instant();
+    var coupon = coupons.save(new Coupon(UUID.randomUUID(), code, new Discount(percentOff), expiresAt, now));
+    events.issued(coupon, now);
+    return coupon;
+}
+```
+
+**First event of the model class.** Add the publisher to the service's
+constructor, and a `java.time.Clock` if the service has none (show the
+diff). Only the method that produces the event calls the publisher;
+the other methods of the service do not change. If the project declares
+no `Clock` bean, add one in `config`:
+
+```java
+package <base package>.config;
+
+import java.time.Clock;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * The clock the services read the time from.
+ */
+@Configuration(proxyBeanMethods = false)
+class ClockConfiguration {
+
+    @Bean
+    Clock clock() {
+        return Clock.systemUTC();
+    }
+}
+```
+
+Tests that mock the service, such as a controller's `@WebMvcTest`, are
+not affected by the new constructor.
+
+### The service test
+
+In the `service` test package, against the container database: the
+repository is real and the publisher is a `@MockitoBean`, because a
+`@DataJpaTest` does not load the outbox. If the test class exists, add
+the `@MockitoBean` field (without it the context no longer starts once
+the service takes the publisher) and the test methods; otherwise create
+it:
+
+```java
+package <base package>.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.BDDMockito.then;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+@DataJpaTest
+@Import({TestcontainersConfiguration.class, CouponService.class, CouponServiceTest.FixedClock.class})
+class CouponServiceTest {
+
+    private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MICROS);
+
+    @Autowired
+    CouponService service;
+
+    @Autowired
+    CouponRepository coupons;
+
+    @MockitoBean
+    CouponEvents events;
+
+    @Test
+    void redeemingPublishesCouponRedeemed() {
+        var coupon = coupons.saveAndFlush(
+                new Coupon(UUID.randomUUID(), "WELCOME", new Discount(10), NOW.plus(Duration.ofDays(7)), NOW));
+
+        service.redeem(coupon.getId());
+
+        assertThat(coupon.getRedeemedAt()).isEqualTo(NOW);
+        then(events).should().redeemed(coupon, NOW);
+    }
+
+    @Test
+    void aRedemptionThatIsRefusedPublishesNothing() {
+        var coupon = new Coupon(UUID.randomUUID(), "WELCOME", new Discount(10), NOW.plus(Duration.ofDays(7)), NOW);
+        coupon.redeem(NOW);
+        coupons.saveAndFlush(coupon);
+
+        assertThatThrownBy(() -> service.redeem(coupon.getId())).isInstanceOf(CouponAlreadyRedeemedException.class);
+
+        then(events).shouldHaveNoInteractions();
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class FixedClock {
+
+        @Bean
+        Clock clock() {
+            return Clock.fixed(NOW, ZoneOffset.UTC);
+        }
+    }
+}
+```
+
+- Model classes have no `equals`, so the mock compares the object by
+  identity. That works here because `saveAndFlush` returns the instance
+  the service then loads in the same transaction. For a creation, verify
+  with what the service returned:
+  `var coupon = service.issue(…); then(events).should().issued(coupon, NOW);`.
+- Leave out `FixedClock` only if the service takes no clock.
+- The second test is for an operation that can refuse: assert the
+  exception it really throws (a plain `IllegalArgumentException` when
+  the model has no exception of its own). When the operation can end
+  without the event being true and without failing (a reservation that
+  is rejected and recorded as such), assert that outcome and
+  `shouldHaveNoInteractions()`. Leave the test out when nothing can
+  refuse.
+
+### The publishing test
+
+`<Aggregate>EventsPublishingIntegrationTest`, in the base package of
+the test sources, through the service. The notes of section 6 apply.
+
+```java
+package <base package>;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.kafka.core.ConsumerFactory;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Changes coupons through the service and reads the events the relay sends to Kafka.
+ */
+@SpringBootTest(properties = "spring.kafka.consumer.auto-offset-reset=earliest")
+@Import(TestcontainersConfiguration.class)
+class CouponEventsPublishingIntegrationTest {
+
+    @Autowired
+    CouponService service;
+
+    @Autowired
+    CouponRepository coupons;
+
+    @Autowired
+    ConsumerFactory<String, String> consumers;
+
+    @Autowired
+    JsonMapper json;
+
+    @Test
+    void publishesCouponRedeemedInTheEnvelope() {
+        var now = Instant.now();
+        var coupon = coupons.save(
+                new Coupon(UUID.randomUUID(), "WELCOME", new Discount(10), now.plus(Duration.ofDays(7)), now));
+        var key = coupon.getId().toString();
+
+        try (var consumer = consumers.createConsumer("coupon-redeemed-test", null)) {
+            consumer.subscribe(List.of(Destinations.COUPON_EVENTS));
+            service.redeem(coupon.getId());
+
+            var received = new ArrayList<EventEnvelope>();
+            await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+                for (ConsumerRecord<String, String> record : consumer.poll(Duration.ofMillis(500))) {
+                    if (record.key().equals(key)) {
+                        received.add(json.readValue(record.value(), EventEnvelope.class));
+                    }
+                }
+                assertThat(received).extracting(EventEnvelope::type)
+                        .containsExactly("com.acme.coupons.coupon-redeemed.v1");
+            });
+
+            var redeemed = received.getFirst();
+            assertThat(redeemed.specversion()).isEqualTo("1.0");
+            assertThat(redeemed.source()).isEqualTo("/coupons-service");
+            assertThat(redeemed.subject()).isEqualTo(key);
+            assertThat(redeemed.data().get("percentOff").asInt()).isEqualTo(10);
+        }
+    }
+}
+```
+
+A second event of the same model class is a second test method with
+its own consumer group name, unless it follows the first one in the
+same flow (section 6). When the operation is a creation there is
+no set-up: subscribe first, call the service inside the `try` and take
+the key from what it returns:
+
+```java
+try (var consumer = consumers.createConsumer("coupon-issued-test", null)) {
+    consumer.subscribe(List.of(Destinations.COUPON_EVENTS));
+    var coupon = service.issue("WELCOME", 10, Instant.now().plus(Duration.ofDays(7)));
+    var key = coupon.getId().toString();
+```
 
 ## 4. Base `vertical-slice`
 
-As `layered`, with the handler in the place of the service:
+As `layered`, with the handler of the feature in the place of the
+service: read section 3 first. The payload record, the publisher
+component, the hand-over and the handler test are the ones shown there;
+this section says where they go and what differs.
 
-| Where the publisher and its payloads go | When |
+| Piece | Package |
 |---|---|
-| `<base package>.features.<feature>`, package-private | Only this feature publishes events of that model class |
-| `<base package>.shared.<concept>`, public | A second feature publishes events of the same model class: move it there and show the move |
+| `<Aggregate>Events` and its payload records, while one feature publishes events of that model class | `<base package>.features.<feature>`, package-private |
+| The same, from the second feature that publishes events of that model class | `<base package>.shared.<concept>`, next to the model class |
+| `MessagingConfiguration` (create it as in section 3 if neither add-on left one) | `<base package>.shared.messaging` |
+| `ClockConfiguration` | `<base package>.shared.config` |
 
-The handler calls it inside its `@Transactional` method, after the model
-method succeeded. In the handler's `@DataJpaTest`, declare the publisher
-as a `@MockitoBean` and verify the call.
+### The publisher in the feature
+
+The first event of a model class starts in the feature whose handler
+produces it. Everything is package-private, the methods included:
+
+```java
+package <base package>.features.redeemcoupon;
+
+import java.time.Instant;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Publishes what happens to coupons, through the outbox.
+ */
+@Component
+class CouponEvents {
+
+    private static final String SOURCE = "/coupons-service";
+    private static final String TYPE_PREFIX = "com.acme.coupons.";
+
+    private final Outbox outbox;
+    private final JsonMapper json;
+
+    CouponEvents(Outbox outbox, JsonMapper json) {
+        this.outbox = outbox;
+        this.json = json;
+    }
+
+    void redeemed(Coupon coupon, Instant now) {
+        append("coupon-redeemed.v1", coupon, now, CouponRedeemedV1.from(coupon, now));
+    }
+
+    private void append(String type, Coupon coupon, Instant now, Object payload) {
+        outbox.append(Destinations.COUPON_EVENTS, EventEnvelope.of(SOURCE, TYPE_PREFIX + type,
+                coupon.getId().toString(), now, json.valueToTree(payload)));
+    }
+}
+```
+
+`Outbox` is in `<base package>.shared.messaging.outbox`; `EventEnvelope`
+and `Destinations` in `<base package>.shared.messaging`. The payload
+record is the one of section 3, in the feature's package. The subject
+is the id of the model object as a string, whatever its type:
+`coupon.getId().toString()` for a `UUID`, `item.getSku()` for a natural
+key that is already a `String`.
+
+### Handing over
+
+The handler takes the publisher and a `Clock` in its constructor (show
+the diff) and calls the publisher inside its `@Transactional` method,
+after the model method succeeded and the object was saved:
+
+```java
+@Transactional
+RedeemedCoupon redeem(UUID id) {
+    var coupon = coupons.findById(id).orElseThrow(() -> new CouponNotFoundException(id));
+    var now = clock.instant();
+    coupon.redeem(now);
+    events.redeemed(coupon, now);
+    return new RedeemedCoupon(coupon.getId(), coupon.getRedeemedAt());
+}
+```
+
+When the model method takes no time, pass `clock.instant()` to the
+publisher only, as section 3 shows. If the handler read the time with
+`Instant.now()`, replace it with one instant read from the clock at the
+top of the method. A handler that finds or creates the object and saves
+it hands over the object it holds, after `save`. A handler that changes
+several objects of the model class calls the publisher once for each,
+after saving them; a private method of the handler may gain parameters
+for that. If the project declares no `Clock` bean, add the
+`ClockConfiguration` of section 3 in `<base package>.shared.config`
+(its comment says "handlers").
+
+### The second feature: moving the publisher to `shared`
+
+When a feature must publish an event of a model class whose publisher
+lives in another feature, features may not depend on each other: move
+the publisher and its payload records to the package of the model class
+in `shared`, and show the move as a diff.
+
+- The files move: nothing of them stays in the feature, or there would
+  be two beans.
+- `CouponEvents` becomes `public`, and so do its event methods. Its
+  constructor and the payload records stay package-private.
+- The imports of the model class disappear from the moved files (same
+  package now); the handlers and handler tests that use the publisher
+  import it from `shared.<concept>`.
+- The new event is a new payload record and a new method there; data the
+  model object does not hold is a parameter of the method
+  (`reserved(StockItem item, int quantity, UUID orderId, Instant now)`).
+- Type strings, the destination and the contract document do not change
+  for the events already published.
+
+A second event from the feature that already owns the publisher only
+adds the record and the method, in the feature.
+
+### The handler test
+
+In the feature's test package, as the service test of section 3, with
+the handler in the `@Import` and the publisher as a `@MockitoBean`. A
+handler that loads the object the test saved is verified with that
+object, as there. A handler that builds the object itself, or saves a
+new one with an id it was given, hands over an instance the test never
+held: match it by its content instead.
+
+```java
+@Test
+void redeemingPublishesCouponRedeemed() {
+    var coupon = coupons.saveAndFlush(
+            new Coupon(UUID.randomUUID(), "WELCOME", new Discount(10), NOW.plus(Duration.ofDays(7)), NOW));
+
+    assertThat(handler.redeem(coupon.getId())).isEqualTo(new RedeemedCoupon(coupon.getId(), NOW));
+
+    then(events).should().redeemed(coupon, NOW);
+}
+```
+
+```java
+then(events).should().counted(assertArg(item -> assertThat(item.getSku()).isEqualTo(sku)), eq(NOW));
+```
+
+`assertArg` and `eq` are static methods of
+`org.mockito.ArgumentMatchers`; when one argument is a matcher, all of
+them must be.
+
+### The publishing test
+
+Handlers are package-private, so the test in the base package cannot
+call them. `<Aggregate>EventsPublishingIntegrationTest` goes through
+the entry point of the feature, as the project's other integration
+tests do, and reads the topic as in section 6:
+
+```java
+@SpringBootTest(properties = "spring.kafka.consumer.auto-offset-reset=earliest")
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class CouponEventsPublishingIntegrationTest {
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @Autowired
+    CouponRepository coupons;
+
+    @Autowired
+    ConsumerFactory<String, String> consumers;
+
+    @Autowired
+    JsonMapper json;
+
+    @Test
+    void publishesCouponRedeemedInTheEnvelope() {
+        var now = Instant.now();
+        var coupon = coupons.save(new Coupon(UUID.randomUUID(), "WELCOME", new Discount(10), now.plus(Duration.ofDays(7)), now));
+        var key = coupon.getId().toString();
+
+        try (var consumer = consumers.createConsumer("coupon-redeemed-test", null)) {
+            consumer.subscribe(List.of(Destinations.COUPON_EVENTS));
+            assertThat(mvc.post().uri("/coupons/{id}/redemption", coupon.getId())).hasStatus(HttpStatus.NO_CONTENT);
+
+            var received = new ArrayList<EventEnvelope>();
+            await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+                for (ConsumerRecord<String, String> record : consumer.poll(Duration.ofMillis(500))) {
+                    if (record.key().equals(key)) {
+                        received.add(json.readValue(record.value(), EventEnvelope.class));
+                    }
+                }
+                assertThat(received).extracting(EventEnvelope::type)
+                        .containsExactly("com.acme.coupons.coupon-redeemed.v1");
+            });
+
+            var redeemed = received.getFirst();
+            assertThat(redeemed.specversion()).isEqualTo("1.0");
+            assertThat(redeemed.source()).isEqualTo("/coupons-service");
+            assertThat(redeemed.subject()).isEqualTo(key);
+            assertThat(redeemed.data().get("percentOff").asInt()).isEqualTo(10);
+        }
+    }
+}
+```
+
+- `AutoConfigureMockMvc` is in
+  `org.springframework.boot.webmvc.test.autoconfigure` and
+  `MockMvcTester` in `org.springframework.test.web.servlet.assertj`.
+  Write the request the endpoint of the feature really takes (method,
+  path, body) and the status it really answers.
+- A feature entered through a `<Feature>Listener` is driven by sending
+  the envelope it consumes to its source topic with a
+  `KafkaTemplate<String, String>`, as the project's consuming test does,
+  with a new envelope `id` each time so that the inbox lets it through.
+  Write the envelope JSON in this test; do not share a helper with the
+  other test.
+  Set the state up first through another feature or the repository.
+- When the set-up itself publishes an event of the same model object
+  (the stock was counted through its endpoint before it is reserved),
+  assert the whole sequence in order:
+  `containsExactly("….stock-counted.v1", "….stock-reserved.v1")`, and
+  read the new event with `received.getLast()`.
+- A second event is a second test method with its own consumer group
+  name, which may assert a sequence as above.
 
 ## 5. Base `modular-monolith`
 
@@ -594,8 +1146,10 @@ in place of `<base package>`, and:
 **That it leaves, in the envelope.** One integration test per aggregate,
 `<Aggregate>EventsPublishingIntegrationTest`, in the base package of the
 test sources (the module's test package in a `modular-monolith`). It
-performs the operation through its use case, service or handler and
-reads the broker. If the test exists, add a test method, or extend the
+performs the operation through its use case or service (in
+`vertical-slice`, through the entry point of the feature) and reads the
+broker. The listing is the `hexagonal` one; sections 3 and 4 give what
+differs on the other bases. If the test exists, add a test method, or extend the
 flow when the new event follows another one of the same aggregate.
 
 For Kafka:
@@ -686,8 +1240,14 @@ that was not there before; the unit tests, the publishing test and
 - An unsatisfied dependency on the event port when the context starts:
   the adapter is missing, or a use case bean was not given the port.
 - The publishing test times out with nothing received: check that the
-  use case hands the events over after saving, and that the destination
-  constant is the one the test subscribes to.
+  use case, service or handler hands the event over, and that the
+  destination constant is the one the test subscribes to.
+- "No qualifying bean of type '…Events'" in a `@DataJpaTest` of a
+  service or handler: the test does not declare the publisher as a
+  `@MockitoBean`.
+- "Argument(s) are different" with two objects that print the same: the
+  handler handed over another instance of the model object than the
+  test holds. Match it with `assertArg`, as section 4 shows.
 
 ## Without Python
 

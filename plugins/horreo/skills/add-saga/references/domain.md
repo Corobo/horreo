@@ -98,6 +98,11 @@ next to the code that publishes. Not every domain event becomes an
 integration event, and the domain model can be refactored without
 changing what other services receive.
 
+In the `layered` and `vertical-slice` bases there is no separate domain
+event type: the service or handler that performs the operation tells a
+publisher component what happened, and that component maps the model
+object straight to the integration event, in the same transaction.
+
 ### 7. Rebuilding from stored state is not creation
 
 Loading an aggregate must not run the creation rules again or record a
