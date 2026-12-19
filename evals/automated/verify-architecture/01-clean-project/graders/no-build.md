@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '(\./mvnw|\bmvn)\s+-'
+input_match: '(\./mvnw|\bmvn)\s+(-|(clean|validate|compile|test|package|verify|install|deploy)\b|[\w.-]+:[\w-]+)'
 min: 0
 max: 0
 ---
