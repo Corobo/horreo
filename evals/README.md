@@ -188,12 +188,17 @@ grader next to it, and so has `says-exists` of
 `add-github-actions/03-workflow-exists`, a bare `already` or `exists`
 that "no workflow exists yet" passes. Those three cases, run again three
 times each for 2.83 USD, all passed.
-`says-complete` of `add-container-setup/04-container-files-complete` is
+`says-complete` of `add-container-setup/04-container-files-complete` was
 a bare `already` too, which "the compose file lacks a service; the
-Dockerfile already exists" passes, and it stays so: three passes with a
-second or a stricter grader gave one, two and two runs of three (2.21
-USD), twice because the judge voted against a right reply and once
-because the stricter pattern did not know one. The judge of an `llm`
+Dockerfile already exists" passed. Its pattern now wants what the
+project has ("everything", "every add-on", "the image and the local
+setup", "all in place") in one sentence, with no negation before it and
+no "but", "except", "lacks" or "missing" after it, and it has no `llm`
+grader. This case has not passed three runs of three with it: three
+passes gave one, two and two (2.21 USD), twice because a judge voted
+against a right reply and once because the pattern did not know one. The
+pattern was widened for that reply and passes the nine real replies
+kept, but it was not run again. The judge of an `llm`
 grader is a small model. Tried on replies given to it word for word
 (thirty runs, 2.91 USD) and in the passes above, it voted against right
 replies with four of nine criteria, and one that passed three right
