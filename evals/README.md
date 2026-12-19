@@ -198,7 +198,8 @@ grader. This case has not passed three runs of three with it: three
 passes gave one, two and two (2.21 USD), twice because a judge voted
 against a right reply and once because the pattern did not know one. The
 pattern was widened for that reply and passes the nine real replies
-kept, but it was not run again. The judge of an `llm`
+kept; a further pass with the widened pattern gave three of three
+(0.72 USD). The judge of an `llm`
 grader is a small model. Tried on replies given to it word for word
 (thirty runs, 2.91 USD) and in the passes above, it voted against right
 replies with four of nine criteria, and one that passed three right
