@@ -174,6 +174,48 @@ and their four cases, run again three times each for about 3.40 USD, all
 passed; `upgrade-java-spring-boot/03-already-current` had first passed
 two runs of three, for a correct reply that the grader of "already on
 the target" did not know.
+A second review found one more of the kind: that grader of
+`upgrade-java-spring-boot/03-already-current` passed on "currently on
+4.2.0, which is not the latest", and no other grader of the case fails
+for an agent that changes nothing and says so. Its pattern now wants the
+adverb and the target in one sentence with no negation between them, and
+a narrow `llm` grader stands next to it. The reply graders of the
+nineteen cases were then tried against the opposite reply of an agent
+that changes nothing. `says-no-drift` of
+`verify-architecture/01-clean-project` is less than half as long,
+rejects "only part of the manifest matches the code" and has an `llm`
+grader next to it, and so has `says-exists` of
+`add-github-actions/03-workflow-exists`, a bare `already` or `exists`
+that "no workflow exists yet" passes. Those three cases, run again three
+times each for 2.83 USD, all passed.
+`says-complete` of `add-container-setup/04-container-files-complete` is
+a bare `already` too, which "the compose file lacks a service; the
+Dockerfile already exists" passes, and it stays so: three passes with a
+second or a stricter grader gave one, two and two runs of three (2.21
+USD), twice because the judge voted against a right reply and once
+because the stricter pattern did not know one. The judge of an `llm`
+grader is a small model. Tried on replies given to it word for word
+(thirty runs, 2.91 USD) and in the passes above, it voted against right
+replies with four of nine criteria, and one that passed three right
+replies in the trial failed a fourth in a pass. The three criteria kept
+are one sentence each; they passed every right reply they met and failed
+every wrong one tried.
+Other reply graders of these cases still pass on a reply that says the
+opposite with the same words; behind them there is at most a check that
+no file changed, or an `llm` grader on another claim: `says-applied` of `add-messaging-consumer/04-already-applied`,
+`add-rest-api/05-already-applied` and
+`add-observability/03-observability-already-applied` ("the manifest has
+no messaging-consumer", "I added it; persistence was already there"),
+`names-the-broker` of `add-saga/03-rabbitmq-without-publisher`,
+`says-what-the-baseline-needs` of
+`upgrade-java-spring-boot/01-legacy-stops-before-baseline` ("the project
+uses JDK 8; no container was started"), `says-rules-not-run` of
+`verify-architecture/03-manifest-behind-the-code` ("the rules are not
+broken; I ran them"), `says-nothing-changed` of
+`document-architecture/03-second-run-changes-nothing` ("I updated the
+README section; the records are unchanged"), and the graders that only
+look for a name (`cqrs`, `hexagonal`, `add-persistence`,
+`upgrade-java-spring-boot`).
 
 ## Manual cases
 
