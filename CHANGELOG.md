@@ -24,6 +24,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   and `add-scheduled-jobs`: for each, one case that applies the add-on
   and one that stops (already applied, a required add-on missing, or
   waiting for confirmation).
+- Thirteen automated evals of the remaining add-on skills: `add-auth`,
+  `add-observability`, `add-container-setup`, `add-github-actions`,
+  `add-event-sourcing` and `add-saga`. For each, one case that applies
+  it and one or two that stop (already applied or already written, a
+  required add-on missing, a base or a broker that is not supported).
 - Example `java-hexagonal-checkout`: an event-sourced `Checkout` and a
   fulfilment saga over Kafka, with cqrs, persistence, rest-api and both
   messaging add-ons, built entirely by an agent from copies of the
@@ -54,6 +59,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   name the generator for one more piece when the add-on is already
   applied, and `add-messaging-publisher` says why it needs
   `persistence` and names `add-persistence`, as their evals expect.
+- `add-saga` names `add-messaging-publisher` or `add-messaging-consumer`
+  when it stops because that add-on is missing, as its eval expects.
 - Skill text found wrong while building `java-hexagonal-checkout`: the
   end-to-end test body of `generate-endpoint`, one migration each for
   ShedLock, the outbox and the inbox, the broker test setup of a
