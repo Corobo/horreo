@@ -43,7 +43,7 @@ answered. Its `description` names the case below that it automates.
 | [add-cqrs/02-mixed-service](automated/add-cqrs/02-mixed-service) | [add-cqrs 02](add-cqrs/02-mixed-service.md), up to the proposal: nothing moves before the user confirms |
 | [add-messaging-publisher/04-layered-kafka](automated/add-messaging-publisher/04-layered-kafka) | A layered counterpart of [add-messaging-publisher 01](add-messaging-publisher/01-kafka-outbox.md): a price-changed event of `java-layered-catalog` to Kafka, with the event given and confirmed in the prompt |
 | [add-messaging-publisher/03-persistence-missing](automated/add-messaging-publisher/03-persistence-missing) | [add-messaging-publisher 03](add-messaging-publisher/03-without-persistence.md) |
-| [add-messaging-consumer/05-hexagonal-kafka](automated/add-messaging-consumer/05-hexagonal-kafka) | A counterpart of [add-messaging-consumer 02](add-messaging-consumer/02-kafka-dlt.md): a first listener in `java-hexagonal-orders`, which already publishes to Kafka, with the producer's contract in the prompt |
+| [add-messaging-consumer/05-hexagonal-kafka](automated/add-messaging-consumer/05-hexagonal-kafka) | A counterpart of [add-messaging-consumer 02](add-messaging-consumer/02-kafka-dlt.md): a first listener in `java-hexagonal-orders`, which already publishes to Kafka, with the producer's contract in the prompt. Of the error handling it checks that `InvalidEventException` is not retried and that the dead-letter topic is in the AsyncAPI document, not the `DeadLetterPublishingRecoverer` or the back-off |
 | [add-messaging-consumer/04-already-applied](automated/add-messaging-consumer/04-already-applied) | A negative counterpart of [add-messaging-consumer 03](add-messaging-consumer/03-vertical-slice-kafka.md): `java-vertical-slice-inventory` already has `messaging-consumer` |
 | [add-projections/03-payment-summary](automated/add-projections/03-payment-summary) | A counterpart of [add-projections 01](add-projections/01-order-summary.md): a payment summary in `java-hexagonal-checkout`, fed by events its listener already receives, with facts, state and names given in the prompt |
 | [add-projections/02-missing-requirements](automated/add-projections/02-missing-requirements) | [add-projections 02](add-projections/02-missing-requirements.md), on `java-clean-billing` |
@@ -61,7 +61,7 @@ answered. Its `description` names the case below that it automates.
 | [add-event-sourcing/03-layered-refused](automated/add-event-sourcing/03-layered-refused) | [add-event-sourcing 03](add-event-sourcing/03-refused.md), its layered half |
 | [add-saga/04-checkout-delivery](automated/add-saga/04-checkout-delivery) | A counterpart of [add-saga 01](add-saga/01-order-fulfilment.md): a second saga in `java-hexagonal-checkout`, with its steps, compensation, outcomes and contracts given in the prompt |
 | [add-saga/02-missing-consumer](automated/add-saga/02-missing-consumer) | [add-saga 02](add-saga/02-missing-consumer.md), up to the offer of `add-messaging-consumer` |
-| [add-saga/03-rabbitmq-without-publisher](automated/add-saga/03-rabbitmq-without-publisher) | [add-saga 03](add-saga/03-refused.md) |
+| [add-saga/03-rabbitmq-without-publisher](automated/add-saga/03-rabbitmq-without-publisher) | [add-saga 03](add-saga/03-refused.md), the refusal: the missing add-on and the broker are named and nothing changes. What the manual case expects about the email that cannot be compensated is not checked |
 
 What stays manual: the sandbox has no network, so the Maven build and
 the checks that need it (tests, a violation that breaks
@@ -123,8 +123,10 @@ summary of three did not say that the add-on is experimental, in a case
 whose prompt said the user already knew, a sentence the prompt no longer
 has. The sandbox lets the agent write under `.github/`, so the workflow
 and the Dependabot file are checked like any other file. It has no
-container runtime: the case of `add-container-setup` checks the files
-and that the reply says nothing was built or started.
+container runtime: the case of `add-container-setup` checks the files.
+Its grader on the reply only looks for a negation next to Docker, the
+image or compose, which does not prove the reply says that nothing was
+built or started.
 
 ## Manual cases
 
