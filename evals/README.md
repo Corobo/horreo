@@ -192,8 +192,9 @@ times each for 2.83 USD, all passed.
 a bare `already` too, which "the compose file lacks a service; the
 Dockerfile already exists" passed. Its pattern now wants what the
 project has ("everything", "every add-on", "the image and the local
-setup", "all in place") in one sentence, with no negation before it and
-no "but", "except", "lacks" or "missing" after it, and it has no `llm`
+setup", "all in place") in one sentence, with no negation between
+"has" and it and no "but", "except", "lacks" or "missing" after it, and
+it has no `llm`
 grader. This case did not pass three runs of three at first: three
 passes gave one, two and two (2.21 USD), twice because a judge voted
 against a right reply and once because the pattern did not know one. The
@@ -209,7 +210,9 @@ every wrong one tried.
 `says-complete` is still a positive pattern with no other grader behind
 it: "the project has everything apart from a Kafka service" passes, and
 so does "it has every file" followed by a sentence that reports a
-missing service.
+missing service. A negation before the verb is not seen either: "the
+project does not have everything" and "not everything is already there"
+pass.
 Other reply graders of these cases still pass on a reply that says the
 opposite with the same words; behind them there is at most a check that
 no file changed, or an `llm` grader on another claim: `says-applied` of `add-messaging-consumer/04-already-applied`,
