@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: 04-hexagonal-read-model
+context:
+  scaffold_script: start.sh
