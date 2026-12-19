@@ -18,17 +18,20 @@ What this skill writes on each base:
 | `modular-monolith` | As the module's base says, inside the module package | As the module's base says | As the module's base says |
 
 Built: commands that create and change on every base, with
-`persistence`; commands that remove, and queries that return one thing
-or a list, in `hexagonal` with `cqrs`, in `layered` and in
-`vertical-slice` (a removal that a rule of the model refuses, on
-`vertical-slice` only); commands in `hexagonal` with the `clean` naming,
+`persistence`; commands that remove, and queries that return a list, in
+`hexagonal` with `cqrs`, in `layered` and in `vertical-slice` (a
+removal that a rule of the model refuses, on `vertical-slice` only);
+queries that return one thing in `hexagonal` with `cqrs` and in
+`vertical-slice`; commands in `hexagonal` with the `clean` naming,
 without `cqrs`; hexagonal and layered modules of a `modular-monolith`,
 without `cqrs`.
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered` and `vertical-slice`;
 removals, and queries that return a list, in `hexagonal` without `cqrs`
-and inside a module of a `modular-monolith`; a removal that records a
+and inside a module of a `modular-monolith`; a query that returns one
+thing in `layered` through this skill (the listing is the `get` of the
+layered example, which was written by hand); a removal that records a
 domain event; a query that returns its list in pages; the `onion`
 naming; modules whose base is `vertical-slice`.
 

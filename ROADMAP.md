@@ -69,7 +69,7 @@ rest under **Not built yet**. The largest gaps:
   projections, a job and RabbitMQ inside a module were not built (a
   Kafka publisher from a hexagonal module was).
 - The `onion` naming has no example.
-- Generators: lists and removals in `hexagonal` without `cqrs` and
+- Generators: reads and removals in `hexagonal` without `cqrs` and
   inside a module, paged lists and an event for a removal through
   `generate-use-case` and `generate-endpoint`; events in `layered` and
   `vertical-slice` through `generate-domain-event`; and renames, drops

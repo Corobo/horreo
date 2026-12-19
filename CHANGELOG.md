@@ -14,7 +14,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   a read of one resource (`GET /things/{id}`), a list answered as an
   array (`GET /things`) and a removal (`DELETE /things/{id}`, `204`,
   `404` when it does not exist, `409` when a rule refuses), on
-  `hexagonal` with `cqrs`, `layered` and `vertical-slice`. Not built on
+  `hexagonal` with `cqrs`, `layered` and `vertical-slice`. A list with
+  a required query parameter was built on `hexagonal` only, and a
+  removal refused with `409` on `vertical-slice` only. Not built on
   `hexagonal` without `cqrs` or inside a module; lists are not paged.
   [ADR 0021](docs/adr/0021-removals-load-first-and-lists-are-arrays.md)
   records the semantics.

@@ -28,8 +28,8 @@ of a list answered as an array (`GET /coupons`) and removals
 `hexagonal` and none on the other two, and a removal that a rule
 refuses with `409` was built on `vertical-slice` only.
 
-**Not built yet:** reads of a list and removals on `hexagonal` without
-`cqrs` and inside a module of a `modular-monolith`; a list answered in
+**Not built yet:** reads and removals on `hexagonal` without `cqrs` and
+inside a module of a `modular-monolith`; a list answered in
 pages, and optional query parameters; a removal answered `204` when the
 resource does not exist; `cqrs` on `layered` and `vertical-slice`; the
 `onion` naming; modules whose base is `vertical-slice`; creating the
