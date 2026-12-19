@@ -81,7 +81,7 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   the manifest matches the code", "no workflow exists yet") have a
   narrow `llm` grader next to it, and two of the patterns are stricter.
   `says-complete` of `add-container-setup/04-container-files-complete`
-  is stricter too, without three runs of three behind it yet.
+  is stricter too; it took four passes to get three runs of three.
 - Skill text found wrong while building `java-hexagonal-checkout`: the
   end-to-end test body of `generate-endpoint`, one migration each for
   ShedLock, the outbox and the inbox, the broker test setup of a
