@@ -19,6 +19,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - Eight automated evals of the other generators: `generate-domain-event`,
   `generate-event-handler`, `generate-migration` and `generate-tests`,
   each with a case that writes and one that stops or asks first.
+- Twelve automated evals of the add-on skills `add-rest-api`, `add-cqrs`,
+  `add-messaging-publisher`, `add-messaging-consumer`, `add-projections`
+  and `add-scheduled-jobs`: for each, one case that applies the add-on
+  and one that stops (already applied, a required add-on missing, or
+  waiting for confirmation).
 - Example `java-hexagonal-checkout`: an event-sourced `Checkout` and a
   fulfilment saga over Kafka, with cqrs, persistence, rest-api and both
   messaging add-ons, built entirely by an agent from copies of the
@@ -45,6 +50,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   nothing stores the aggregate yet, as its eval expects.
 - `generate-tests` stops after listing the classes of a broad request,
   even when asked for all of them, instead of writing the tests.
+- `add-rest-api`, `add-messaging-publisher` and `add-messaging-consumer`
+  name the generator for one more piece when the add-on is already
+  applied, and `add-messaging-publisher` says why it needs
+  `persistence` and names `add-persistence`, as their evals expect.
 - Skill text found wrong while building `java-hexagonal-checkout`: the
   end-to-end test body of `generate-endpoint`, one migration each for
   ShedLock, the outbox and the inbox, the broker test setup of a
