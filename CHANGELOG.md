@@ -29,6 +29,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `add-event-sourcing` and `add-saga`. For each, one case that applies
   it and one or two that stop (already applied or already written, a
   required add-on missing, a base or a broker that is not supported).
+- Eight automated evals of the lifecycle skills `adopt-project`,
+  `verify-architecture`, `document-architecture` and
+  `upgrade-java-spring-boot`, measured without a build. Every one of the
+  25 skills now has at least one automated case.
 - Example `java-hexagonal-checkout`: an event-sourced `Checkout` and a
   fulfilment saga over Kafka, with cqrs, persistence, rest-api and both
   messaging add-ons, built entirely by an agent from copies of the
@@ -61,6 +65,23 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `persistence` and names `add-persistence`, as their evals expect.
 - `add-saga` names `add-messaging-publisher` or `add-messaging-consumer`
   when it stops because that add-on is missing, as its eval expects.
+- `add-event-sourcing`, `add-projections` and `add-scheduled-jobs` name
+  the `add-*` skill of each requirement they stop for, and
+  `add-scheduled-jobs` says why it needs `persistence`, like the other
+  add-on skills.
+- Graders of seven automated evals that could not tell a right reply from
+  a wrong one (a bare `already`, `only` or `get`, a path the skill never
+  writes) are stricter, and two rows and a note of the eval table no
+  longer claim more than their graders check.
+- `add-messaging-consumer` says why it needs `persistence` and names
+  `add-persistence` when it stops for it, like `add-messaging-publisher`
+  and `add-scheduled-jobs`.
+- Three automated evals whose grader of the reply passed on the opposite
+  claim ("currently on 4.2.0, which is not the latest", "only part of
+  the manifest matches the code", "no workflow exists yet") have a
+  narrow `llm` grader next to it, and two of the patterns are stricter.
+  `says-complete` of `add-container-setup/04-container-files-complete`
+  is stricter too; it took four passes to get three runs of three.
 - Skill text found wrong while building `java-hexagonal-checkout`: the
   end-to-end test body of `generate-endpoint`, one migration each for
   ShedLock, the outbox and the inbox, the broker test setup of a

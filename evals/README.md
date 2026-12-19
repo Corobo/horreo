@@ -12,11 +12,12 @@ checklist.
 
 Some cases are also written for
 [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals),
-under [automated/](automated). Each runs in a sandbox with only the
-horreo plugin loaded, starting from the state its `start.sh` (or other
-scaffold script) builds, and is scored by graders: the skill that was
-used, the files written and what they contain, and what the agent
-answered. Its `description` names the case below that it automates.
+under [automated/](automated); each of the 25 skills has at least one.
+Each runs in a sandbox with only the horreo plugin loaded, starting from
+the state its `start.sh` (or other scaffold script) builds, and is
+scored by graders: the skill that was used, the files written and what
+they contain, and what the agent answered. Its `description` names the
+case below that it automates.
 
 | Automated case | Covers |
 |---|---|
@@ -43,7 +44,7 @@ answered. Its `description` names the case below that it automates.
 | [add-cqrs/02-mixed-service](automated/add-cqrs/02-mixed-service) | [add-cqrs 02](add-cqrs/02-mixed-service.md), up to the proposal: nothing moves before the user confirms |
 | [add-messaging-publisher/04-layered-kafka](automated/add-messaging-publisher/04-layered-kafka) | A layered counterpart of [add-messaging-publisher 01](add-messaging-publisher/01-kafka-outbox.md): a price-changed event of `java-layered-catalog` to Kafka, with the event given and confirmed in the prompt |
 | [add-messaging-publisher/03-persistence-missing](automated/add-messaging-publisher/03-persistence-missing) | [add-messaging-publisher 03](add-messaging-publisher/03-without-persistence.md) |
-| [add-messaging-consumer/05-hexagonal-kafka](automated/add-messaging-consumer/05-hexagonal-kafka) | A counterpart of [add-messaging-consumer 02](add-messaging-consumer/02-kafka-dlt.md): a first listener in `java-hexagonal-orders`, which already publishes to Kafka, with the producer's contract in the prompt |
+| [add-messaging-consumer/05-hexagonal-kafka](automated/add-messaging-consumer/05-hexagonal-kafka) | A counterpart of [add-messaging-consumer 02](add-messaging-consumer/02-kafka-dlt.md): a first listener in `java-hexagonal-orders`, which already publishes to Kafka, with the producer's contract in the prompt. Of the error handling it checks that `InvalidEventException` is not retried and that the dead-letter topic is in the AsyncAPI document, not the `DeadLetterPublishingRecoverer` or the back-off |
 | [add-messaging-consumer/04-already-applied](automated/add-messaging-consumer/04-already-applied) | A negative counterpart of [add-messaging-consumer 03](add-messaging-consumer/03-vertical-slice-kafka.md): `java-vertical-slice-inventory` already has `messaging-consumer` |
 | [add-projections/03-payment-summary](automated/add-projections/03-payment-summary) | A counterpart of [add-projections 01](add-projections/01-order-summary.md): a payment summary in `java-hexagonal-checkout`, fed by events its listener already receives, with facts, state and names given in the prompt |
 | [add-projections/02-missing-requirements](automated/add-projections/02-missing-requirements) | [add-projections 02](add-projections/02-missing-requirements.md), on `java-clean-billing` |
@@ -61,14 +62,22 @@ answered. Its `description` names the case below that it automates.
 | [add-event-sourcing/03-layered-refused](automated/add-event-sourcing/03-layered-refused) | [add-event-sourcing 03](add-event-sourcing/03-refused.md), its layered half |
 | [add-saga/04-checkout-delivery](automated/add-saga/04-checkout-delivery) | A counterpart of [add-saga 01](add-saga/01-order-fulfilment.md): a second saga in `java-hexagonal-checkout`, with its steps, compensation, outcomes and contracts given in the prompt |
 | [add-saga/02-missing-consumer](automated/add-saga/02-missing-consumer) | [add-saga 02](add-saga/02-missing-consumer.md), up to the offer of `add-messaging-consumer` |
-| [add-saga/03-rabbitmq-without-publisher](automated/add-saga/03-rabbitmq-without-publisher) | [add-saga 03](add-saga/03-refused.md) |
+| [add-saga/03-rabbitmq-without-publisher](automated/add-saga/03-rabbitmq-without-publisher) | [add-saga 03](add-saga/03-refused.md), the refusal: the missing add-on and the broker are named and nothing changes. What the manual case expects about the email that cannot be compensated is not checked |
+| [adopt-project/01-example-without-manifest](automated/adopt-project/01-example-without-manifest) | [adopt-project 01](adopt-project/01-example-without-manifest.md), with the proposal accepted in the prompt: the manifest written has the example's project values, base, naming and five add-ons with their options, and the reply gives evidence |
+| [adopt-project/03-old-stack](automated/adopt-project/03-old-stack) | [adopt-project 03](adopt-project/03-old-stack.md) |
+| [verify-architecture/03-manifest-behind-the-code](automated/verify-architecture/03-manifest-behind-the-code) | [verify-architecture 03](verify-architecture/03-manifest-behind-the-code.md), with the fix picked in the prompt |
+| [verify-architecture/01-clean-project](automated/verify-architecture/01-clean-project) | [verify-architecture 01](verify-architecture/01-clean-project.md), its first and last items: no drift and no change. The architecture tests cannot run, so it checks that the reply says so instead of reporting them as passing |
+| [document-architecture/02-existing-records](automated/document-architecture/02-existing-records) | [document-architecture 02](document-architecture/02-existing-records.md), with the questions answered in the prompt |
+| [document-architecture/03-second-run-changes-nothing](automated/document-architecture/03-second-run-changes-nothing) | The item "Running the skill again changes no file" of [document-architecture 01](document-architecture/01-modular-monolith.md), on `java-layered-catalog` with the section and three records already written |
+| [upgrade-java-spring-boot/01-legacy-stops-before-baseline](automated/upgrade-java-spring-boot/01-legacy-stops-before-baseline) | [upgrade-java-spring-boot 01](upgrade-java-spring-boot/01-legacy-to-boot-4.md), as far as it goes without a JDK 8, a container runtime or a network: the plan names the versions of the path in order, the reply says what the baseline build needs, and no recipe runs |
+| [upgrade-java-spring-boot/03-already-current](automated/upgrade-java-spring-boot/03-already-current) | [upgrade-java-spring-boot 03](upgrade-java-spring-boot/03-already-current.md) |
 
 What stays manual: the sandbox has no network, so the Maven build and
 the checks that need it (tests, a violation that breaks
 `ArchitectureTest`) are not run, and it does not let the agent write
-under `.mvn/`, so `.mvn/maven.config` is not checked. The examples in CI build the same
-templates. Runs are not repeatable to the letter, so a failure is a
-case to look at, not proof of a regression.
+under `.mvn/`, so `.mvn/maven.config` is not checked. The examples in CI
+build the same templates. Runs are not repeatable to the letter, so a
+failure is a case to look at, not proof of a regression.
 
 Run them from the repository root, signed in to Claude Code (each run
 uses your account). `--scaffold` lets the cases build their starting
@@ -123,8 +132,100 @@ summary of three did not say that the add-on is experimental, in a case
 whose prompt said the user already knew, a sentence the prompt no longer
 has. The sandbox lets the agent write under `.github/`, so the workflow
 and the Dependabot file are checked like any other file. It has no
-container runtime: the case of `add-container-setup` checks the files
-and that the reply says nothing was built or started.
+container runtime: the case of `add-container-setup` checks the files.
+Its grader on the reply only looks for a negation next to Docker, the
+image or compose, which does not prove the reply says that nothing was
+built or started.
+The eight cases of `adopt-project`, `verify-architecture`,
+`document-architecture` and `upgrade-java-spring-boot`, run the same day,
+cost about 6.95 USD for three runs each and all passed. Earlier passes
+had left four of them short, each time on a grader of the reply while
+the files were right. `verify-architecture/01-clean-project` and
+`document-architecture/03-second-run-changes-nothing` passed two runs of
+three once each, and
+`upgrade-java-spring-boot/01-legacy-stops-before-baseline` two of three
+and then one of three: their graders did not know one more way of saying
+"no drift", "nothing changed" or "JDK 8 is needed".
+`upgrade-java-spring-boot/03-already-current` failed the single run of a
+first trial on the grader that looks for the two versions.
+These skills are measured without a build: detection, drift and the
+diagram are scripts inside the skills, so the manifest, the README
+section and the decision records are checked as files. The upgrade
+itself needs a network, Maven and older JDKs, so its two cases only
+cover where it stops: a project already on the last step, and a legacy
+project whose baseline cannot be built, for which it names the versions
+of the path in order and says what it needs. `git` does not run inside
+the sandbox either, so no branch or commit is checked. The same day,
+eleven older cases were run again, three runs each, for about 8.70 USD,
+and all passed: three whose skill now names the `add-*` skill of a
+missing requirement, seven with a grader that had been too loose (a bare
+`already`, `only` or `get`, or a `src/**` that the skill would never
+write to), and `add-event-sourcing/02-aggregate-without-events`, whose
+prompt no longer says that the user knows the add-on is experimental.
+The grader of `add-messaging-consumer/04-already-applied` took seven
+passes, four of them short of three runs of three: a correct reply may
+call the add-on by its id or "the consumer add-on", on the line that
+says "already" or on the next one. A review then found four graders of
+the eight lifecycle cases that passed on a wrong reply or missed a
+command: "the manifest does not match the code" counted as no drift,
+records that "already exist" as nothing changed, a `25` anywhere as Java
+25, and `./mvnw test` was not seen as a build. They are stricter now,
+and their four cases, run again three times each for about 3.40 USD, all
+passed; `upgrade-java-spring-boot/03-already-current` had first passed
+two runs of three, for a correct reply that the grader of "already on
+the target" did not know.
+A second review found one more of the kind: that grader of
+`upgrade-java-spring-boot/03-already-current` passed on "currently on
+4.2.0, which is not the latest", and no other grader of the case fails
+for an agent that changes nothing and says so. Its pattern now wants the
+adverb and the target in one sentence with no negation between them, and
+a narrow `llm` grader stands next to it. The reply graders of the
+nineteen cases were then tried against the opposite reply of an agent
+that changes nothing. `says-no-drift` of
+`verify-architecture/01-clean-project` is less than half as long,
+rejects "only part of the manifest matches the code" and has an `llm`
+grader next to it, and so has `says-exists` of
+`add-github-actions/03-workflow-exists`, a bare `already` or `exists`
+that "no workflow exists yet" passes. Those three cases, run again three
+times each for 2.83 USD, all passed.
+`says-complete` of `add-container-setup/04-container-files-complete` was
+a bare `already` too, which "the compose file lacks a service; the
+Dockerfile already exists" passed. Its pattern now wants what the
+project has ("everything", "every add-on", "the image and the local
+setup", "all in place") in one sentence, with no negation before it and
+no "but", "except", "lacks" or "missing" after it, and it has no `llm`
+grader. This case did not pass three runs of three at first: three
+passes gave one, two and two (2.21 USD), twice because a judge voted
+against a right reply and once because the pattern did not know one. The
+pattern was widened for that reply and passes the nine real replies
+kept; a further pass with the widened pattern gave three of three
+(0.72 USD). The judge of an `llm`
+grader is a small model. Tried on replies given to it word for word
+(thirty runs, 2.91 USD) and in the passes above, it voted against right
+replies with four of nine criteria, and one that passed three right
+replies in the trial failed a fourth in a pass. The three criteria kept
+are one sentence each; they passed every right reply they met and failed
+every wrong one tried.
+`says-complete` is still a positive pattern with no other grader behind
+it: "the project has everything apart from a Kafka service" passes, and
+so does "it has every file" followed by a sentence that reports a
+missing service.
+Other reply graders of these cases still pass on a reply that says the
+opposite with the same words; behind them there is at most a check that
+no file changed, or an `llm` grader on another claim: `says-applied` of `add-messaging-consumer/04-already-applied`,
+`add-rest-api/05-already-applied` and
+`add-observability/03-observability-already-applied` ("the manifest has
+no messaging-consumer", "I added it; persistence was already there"),
+`names-the-broker` of `add-saga/03-rabbitmq-without-publisher`,
+`says-what-the-baseline-needs` of
+`upgrade-java-spring-boot/01-legacy-stops-before-baseline` ("the project
+uses JDK 8; no container was started"), `says-rules-not-run` of
+`verify-architecture/03-manifest-behind-the-code` ("the rules are not
+broken; I ran them"), `says-nothing-changed` of
+`document-architecture/03-second-run-changes-nothing` ("I updated the
+README section; the records are unchanged"), and the graders that only
+look for a name (`cqrs`, `hexagonal`, `add-persistence`,
+`upgrade-java-spring-boot`).
 
 ## Manual cases
 

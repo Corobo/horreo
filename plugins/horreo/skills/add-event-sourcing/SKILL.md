@@ -69,7 +69,8 @@ gaps remain (listed in the reference), and it has no snapshots or upcasting of o
 5. Check the requirements with `has-addon`: `cqrs` (the query side reads
    views, never the aggregate) and `persistence` (the store is a table).
    For each one missing, say why it is needed and offer to apply it
-   first; stop until both are applied.
+   first, naming its skill (`add-cqrs`, `add-persistence`); stop until
+   both are applied.
 6. Read `stack.language` and `architecture.base` with
    `horreo_manifest.py get`. If `references/<language>.md` does not exist,
    say the language is not supported by this skill yet and stop. If that

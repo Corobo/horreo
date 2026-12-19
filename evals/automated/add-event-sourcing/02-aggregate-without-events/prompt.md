@@ -20,7 +20,7 @@ of every shipment. Its table only holds test data, nothing needs to be
 kept. Shipment records no events today; its only change of state is
 being prepared, so the one event is `ShipmentPrepared`, carrying the
 shipment id, the order id and the time, and setting the status to
-PREPARING. I know the add-on is experimental.
+PREPARING.
 
 I approve in advance the changes to existing files (Shipment, its
 persistence adapter and their tests, InMemoryShipmentRepository,
