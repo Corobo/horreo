@@ -87,14 +87,18 @@ that forbids a write only sees the `Write` and `Edit` tools; check what
 must exist with `file_exists` or a `regex` on the file.
 The twelve cases of `add-rest-api`, `add-cqrs`, `add-messaging-publisher`,
 `add-messaging-consumer`, `add-projections` and `add-scheduled-jobs`,
-run on 2026-12-19 with Claude Code 2.1.352, cost about 19.10 USD for
-three runs each and all passed, after one fix to the wording of three
-skills: a run that stopped early did not always name the skill to use
-next. `file_exists` only sees files created during the run, so a file
-the starting state already has (`pom.xml`, `horreo.toml`,
-`ArchitectureTest.java`) is checked with a `regex` on its content, and
-`path: src/**` with `exists: false` checks that a run that must stop
-created nothing.
+run on 2026-12-19 with Claude Code 2.1.352, cost about 18.80 USD for
+three runs each and all passed. A first pass had left three cases short:
+when `add-messaging-publisher` stopped for lack of `persistence` and when
+`add-messaging-consumer` found itself already applied, the reply did not
+always name the skill to use next, which their wording now asks for
+(and that of `add-rest-api`, for consistency); the third was a grader
+that did not allow more exceptions in a list. `file_exists` only sees
+files created during the run, so a file the starting state already has
+(`pom.xml`, `horreo.toml`, `ArchitectureTest.java`) is checked with a
+`regex` on its content, and `path: src/**` with `exists: false` checks
+that a run that must stop created nothing. Case names are unique across
+skills, because `--case` and the report go by the name alone.
 
 ## Manual cases
 
