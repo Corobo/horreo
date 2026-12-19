@@ -1,4 +1,4 @@
 ---
 type: regex
-pattern: 'changePrice[\s\S]*\bget\b|\bget\b[\s\S]*changePrice'
+pattern: 'changePrice[\s\S]*([`*|.#(]\s?get\s?[`*|(]|\bget\()|([`*|.#(]\s?get\s?[`*|(]|\bget\()[\s\S]*changePrice'
 ---
