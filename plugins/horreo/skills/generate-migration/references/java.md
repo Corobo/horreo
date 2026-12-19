@@ -8,39 +8,85 @@ in [java/layouts.md](java/layouts.md).
 `<base package>` is `project.base-package` from the manifest. The
 examples change the `coupon` table of a `Coupon`.
 
-Built: a required column with its check on `hexagonal` and `layered`,
-and a `unique` constraint on `layered`.
+Built, each with `./mvnw -B clean verify` against PostgreSQL:
 
-**Not built yet:** the other kinds of change in section 1; the
-three-step rename of section 3; `vertical-slice` and `modular-monolith`.
+- On `hexagonal`: a required column with its check, and a column
+  renamed in four releases (section 3), once with a partial index and
+  a derived query and once with a `check` and a primitive type.
+- On `layered`: a required column with its check; a `unique` and a
+  `check` constraint; an optional column; an index; a `varchar` made
+  longer; an optional column made required and back; a column renamed
+  in one step and in four releases (a text column, and one with a
+  `check` and a primitive type); a column dropped in one step.
+- On `vertical-slice`: a column of a model in `shared` renamed in one
+  step; a table of an entity owned by a feature renamed in one step; a
+  column of that entity dropped in one step.
+- The migration test of section 5 on the three bases.
+
+**Not built yet:**
+
+- Dropping a table; narrowing a type; a change of type that changes
+  the Java type (`integer` to `bigint`); changing the meaning or the
+  format of stored values.
+- A table renamed while the previous release still runs; a required
+  column added while it does; renaming an index that is not a
+  constraint (`alter index … rename to …`).
+- In the four releases of section 3: moving a `unique` constraint to
+  the new column; a removal on its own (releases 3 and 4 ran only as
+  the end of a rename); a release 3 without a migration, when the old
+  column was already optional; going back one release. On `hexagonal`
+  the row of the previous release was loaded through the views port
+  only, not through the repository port as the listing of section 5
+  shows.
+- Renaming a column and keeping the field, with `@Column(name = …)`;
+  a `varchar` turned into `text`.
+- On `hexagonal`: a rename or a drop in one step, and the kinds the
+  table of section 1 lists for `layered` only.
+- On `vertical-slice`: everything else, including the four releases;
+  section 4 says it is done as on `layered`, and that was not run.
+- `modular-monolith`.
 
 **Event sourcing:** not built yet. The event store table and the views
 of event-sourced aggregates are changed by hand.
 
 ## Before you start
 
-Run the build, make sure it passes, and note how many lines of its
-output contain `WARN`, to compare at the end:
+Run the build, make sure it passes, and note how many tests ran and how
+many lines of its output contain `WARN` or `ERROR`, to compare at the
+end (a later run for the next release of the same change may take the
+green build that ended the previous run):
 
 ```bash
-./mvnw -B verify
+./mvnw -B clean verify
 ```
 
 Then list `src/main/resources/db/migration/`, read the migrations that
-created and changed the table, and read its mapping.
+created and changed the table, and read its mapping. Search `src/` for
+the table and column names too: SQL written by hand (a `JdbcClient`
+statement, a native `@Query`, an insert in a test) names them and the
+compiler will not point at it.
 
 ## 1. Kinds of change
 
-| Change | Migrations | Also changes |
-|---|---|---|
-| Add an optional column | One | Mapping, model if it holds the value, test |
-| Add a required column | One, with a value for existing rows | Mapping, model, test |
-| Add an index | One | Nothing |
-| Add a `unique` or `check` constraint | One; existing rows must already satisfy it | For a `check`, the model if it does not enforce the rule yet. For a `unique`, nothing here: see below. A test that breaks the constraint |
-| Widen a type (`integer` to `bigint`, `varchar(n)` to a larger `n` or `text`) | One | Mapping and model if the Java type changes |
-| Rename a column or a table | One if old code never runs against the new schema; otherwise three steps (section 3) | Mapping |
-| Drop a column or a table | One, after the code stopped using it | Mapping and model, in an earlier step |
-| Change the meaning or the format of stored values | One, with an `update` | Whatever reads the values |
+| Change | Migrations | Also changes | Built on |
+|---|---|---|---|
+| Add an optional column | One | Mapping, model if it holds the value, test | `layered` |
+| Add a required column | One, with a value for existing rows | Mapping, model, test | `hexagonal`, `layered` |
+| Add an index | One | Nothing | `layered` |
+| Add a `unique` or `check` constraint | One; existing rows must already satisfy it | For a `check`, the model if it does not enforce the rule yet. For a `unique`, nothing here: see below. A test that breaks the constraint | `layered` |
+| Make a `varchar` longer, or `text` | One | The model's rule and its test | `layered` |
+| Widen a number (`integer` to `bigint`) | One | Mapping and model: the Java type changes | Not built |
+| Make a required column optional | One | Model: it accepts the absence. Test | `layered` |
+| Make an optional column required | One, with a value for the rows that have none | Model, test, migration test | `layered` |
+| Rename a column | One if the previous release never runs against the new schema; otherwise four releases (section 3) | Mapping, callers, SQL written by hand, migration test | One step: `layered`, `vertical-slice`. Four releases: `hexagonal`, `layered` |
+| Rename a table | One if the previous release never runs against the new schema | Mapping, SQL written by hand, migration test | One step: `vertical-slice`. Otherwise not built |
+| Drop a column | One if the previous release never runs against the new schema; otherwise two releases (section 3) | Mapping, model, callers and tests, in the same step or an earlier one | One step: `layered`, `vertical-slice` |
+| Drop a table | One, after the code stopped using it | Everything that used it | Not built |
+| Narrow a type | One; destroys what does not fit | Mapping, model | Not built |
+| Change the meaning or the format of stored values | One, with an `update` | Whatever reads the values, migration test | Not built |
+
+For a kind that is not built, say so before writing: the SQL below is
+still the rule, but nobody ran it with the code around it.
 
 ## 2. Writing the migration
 
@@ -54,6 +100,10 @@ PostgreSQL, lowercase.
 alter table coupon add column note text;
 ```
 
+When nothing provides the value yet, the model gets it through a method
+of its own (`describe(…)`), not through the constructor, so no caller
+changes; a blank text is stored as `null`.
+
 **Add a required column.** In one statement with a default, which
 PostgreSQL applies to existing rows without rewriting the table; then
 drop the default if new rows must always provide the value:
@@ -63,6 +113,10 @@ alter table coupon add column max_uses integer not null default 1
     constraint coupon_max_uses_check check (max_uses > 0);
 alter table coupon alter column max_uses drop default;
 ```
+
+When the previous release still runs during the rollout, keep the
+default in this migration, because that release inserts without the
+column, and drop it in the next release (written, not run).
 
 The new value then has to come from somewhere in the code. Ask the user
 which callers provide it; a caller that has no value yet gets the one
@@ -76,6 +130,44 @@ alter table coupon add column code_upper text;
 update coupon set code_upper = upper(code);
 alter table coupon alter column code_upper set not null;
 ```
+
+**Make an optional column required.** Existing rows without a value get
+the one the user names, in the same file, before the constraint:
+
+```sql
+update coupon set note = 'No note' where note is null;
+alter table coupon alter column note set not null;
+```
+
+The model then refuses the absence and takes the value where it is
+created (constructor or factory). The value the user names for callers
+that have none is passed at the edge: the controller, endpoint or
+inbound adapter, not the model or the service. This migration changes
+existing rows: write the migration test of section 5. A `not null`
+needs no test that breaks it.
+
+**Make a required column optional:**
+
+```sql
+alter table coupon alter column note drop not null;
+```
+
+The model accepts the absence (in the examples a blank text is stored
+as `null`), with a unit test and a mapping test that stores and loads
+one without the value.
+
+**Make a `varchar` longer:**
+
+```sql
+alter table coupon alter column code type varchar(64);
+```
+
+PostgreSQL does not rewrite the table for a longer `varchar` or for
+`text`. Change the length in the model's rule and its message, test the
+new limit in the model's unit test, and store and load a value of the
+new length in the mapping test. `integer` to `bigint` does rewrite the
+table and changes the Java type from `int` to `long` wherever the value
+travels (not built).
 
 **Index.** Named `<table>_<columns>_idx`; a partial index when the
 queries only look at some rows:
@@ -106,24 +198,69 @@ If existing rows may break the new constraint, the migration fails and
 nothing is applied. Agree with the user what happens to those rows and
 put that `update` or `delete` before the constraint, in the same file.
 
-**Rename, in one step:**
+**Rename a column, in one step.** Only when the previous release never
+runs against the new schema (it is stopped before the new one starts);
+otherwise section 3.
 
 ```sql
 alter table coupon rename column code to voucher_code;
+alter table coupon rename constraint coupon_code_key to coupon_voucher_code_key;
+alter index coupon_code_idx rename to coupon_voucher_code_idx;
 ```
 
-**Drop:**
+Constraints and indexes follow the column but keep their names. Rename
+each one whose name carries the old column name, so that names keep
+telling the truth; leave out the lines for those the column does not
+have. A constraint written without a name in an earlier migration has
+the name PostgreSQL gave it: `<table>_<column>_check`,
+`<table>_<column>_key`, `<table>_pkey`. PostgreSQL 18 also names every
+`not null` (`<table>_<column>_not_null`) and keeps that name through a
+rename; leave those alone, here and when a table is renamed: nothing
+refers to them by name. Then change the code as section 4 says and
+write the migration test of section 5. The file is
+`V<n>__rename_code_of_coupon_to_voucher_code.sql`.
+
+**Rename a table, in one step.** Under the same condition:
+
+```sql
+alter table coupon rename to voucher;
+alter table voucher rename constraint coupon_pkey to voucher_pkey;
+```
+
+Rows, constraints, indexes and foreign keys that point at the table
+follow it; rename the constraints and indexes whose names carry the old
+table name (`alter index … rename to …` for an index that is not a
+constraint). In the code only `@Table(name = …)` and SQL written by hand
+change: the class keeps its name unless the user asks to rename the
+concept too, which is a refactoring of its own. Write the migration
+test of section 5 (`RenameCouponTableMigrationTest`): a row inserted
+into the old table is read from the new one. The file is
+`V<n>__rename_coupon_to_voucher.sql`.
+
+**Drop a column, in one step.** Under the same condition, and after the
+explicit yes the skill asks for:
 
 ```sql
 alter table coupon drop column note;
 ```
+
+PostgreSQL drops the constraints and indexes on that column with it.
+The same step removes the field from the mapping and from the model
+(its parameter in constructors and factories, its accessor, its rule),
+fixes the callers, and removes the tests and the test data that were
+about it; a test that was about more keeps the rest. Search `src/` for
+the column name afterwards: earlier migrations and earlier migration
+tests still name it and stay as they are. A drop in one step gets no
+migration test. The file is `V<n>__drop_note_from_coupon.sql`.
 
 Rules:
 
 - Flyway runs each migration in a transaction on PostgreSQL: it applies
   completely or not at all. `create index concurrently` cannot run in a
   transaction; do not use it here, and tell the user if the table is
-  large enough for a plain `create index` to matter.
+  large enough for a plain `create index` to matter. The same goes for
+  an `update` of every row and for `set not null`, which reads the
+  whole table while holding a lock.
 - No statements that depend on the data of one environment (ids,
   customer names).
 - Types and checks follow the same table as the rest of the project:
@@ -137,22 +274,114 @@ Rules:
 - A column that holds the id of another aggregate has no foreign key;
   the parts of an aggregate have one to their root.
 
-## 3. Renames and removals while old code still runs
+## 3. Renames and removals while the previous release still runs
 
-When instances with the previous code keep running during a release,
-they must work against the new schema. Do the change in separate
-releases, each with its own migration, and tell the user that only the
-first is done now:
+In a rolling release the first new instance applies the migration while
+instances of the previous release keep serving. Two things follow, and
+every step below is built on them:
 
-1. **Expand.** Add the new column, fill it from the old one, and make
-   the code write both and read the new one.
-2. **Switch.** When no instance writes only the old column, stop writing
-   it.
-3. **Contract.** Drop the old column.
+- a migration must leave the SQL of the previous release working;
+- the code must cope with the rows the previous release writes while
+  both run.
 
-A removal is steps 2 and 3: first the code stops using the column (and
-the column becomes nullable if it was required), then a later release
-drops it.
+So a column is renamed in **four releases**, each with its own
+migration, its own run of this skill and its own green build. Do one
+per run, say which one it was and what the next one is, and tell the
+user the condition for releasing it: **a release goes out only when no
+instance older than the one before it is running**.
+
+| Release | Migration | The code |
+|---|---|---|
+| 1. Expand | Adds the new column, optional, and copies the old one into it | Writes both columns, still reads the old one |
+| 2. Switch | Copies again, makes the new column required, gives it the constraints and indexes of the old one | Reads the new column, still writes both |
+| 3. Stop writing | Makes the old column optional | No longer knows the old column |
+| 4. Contract | Drops the old column | Nothing changes |
+
+Why not fewer: reading the new column in release 1 would miss the rows
+that instances without the change write during that rollout, which
+leave it empty; stopping the writes in release 2 would hide new rows
+from release 1, which still reads the old column; and dropping the
+column in release 3 would break the inserts of release 2, which still
+names it.
+
+To find out where a rename stands, read the mapping and the latest
+migrations:
+
+| The project has | Next |
+|---|---|
+| Only the old column | Release 1 |
+| Both columns; the getter returns the old field, and the new field carries the comment "release 1 of 4" | Release 2 |
+| Both columns; the getter returns the new field, and the old field carries the comment "release 2 of 4" | Release 3 |
+| Both columns; the mapping has only the new field | Release 4 |
+| Only the new column | Nothing: the rename is finished |
+
+The examples rename `coupon.code` to `voucher_code`. The code of each
+release is in section 4 for the base, and the tests in section 5.
+
+**Release 1, expand** (`V<n>__add_voucher_code_to_coupon.sql`):
+
+```sql
+alter table coupon add column voucher_code text;
+update coupon set voucher_code = code;
+```
+
+The new column has the type of the old one (`text` here, because
+`code` is `text`; a `varchar(120)` stays a `varchar(120)`) and no
+`not null`, no default and no constraint yet: the previous release
+inserts without it.
+
+**Release 2, switch** (`V<n>__require_voucher_code_of_coupon.sql`):
+
+```sql
+update coupon set voucher_code = code where voucher_code is distinct from code;
+alter table coupon alter column voucher_code set not null;
+alter table coupon add constraint coupon_voucher_code_check check (voucher_code = upper(voucher_code));
+create index coupon_voucher_code_idx on coupon (voucher_code);
+```
+
+The `update` repairs the rows that instances without the change wrote or
+changed after release 1: they set only the old column. Then come, each
+only if the old column has it: `set not null`, each `check` and `unique`
+constraint, and each index, with names for the new column. Read them
+from the migrations; leave out the lines that do not apply. A check
+that was written without a name is found as section 2 says. The ones on
+the old column stay until it is dropped. A `check` or `unique` created
+here is a new constraint for section 5: it gets its test that breaks
+it, whose insert gives the old column a valid value and the new one
+the broken value, so that the new constraint is the one that refuses;
+from release 3 that insert names only the new column.
+
+**Release 3, stop writing** (`V<n>__stop_requiring_code_of_coupon.sql`):
+
+```sql
+alter table coupon alter column code drop not null;
+```
+
+Without this, the first insert of the new code, which no longer names
+the old column, fails. If the old column was already optional there is
+no migration in this release, only the code change; it is still a
+release of its own.
+
+**Release 4, contract** (`V<n>__drop_code_from_coupon.sql`):
+
+```sql
+alter table coupon drop column code;
+```
+
+The constraints and indexes of the old column go with it. This is a
+drop: say that the old column is destroyed and that its values live on
+in the new one, and wait for the explicit yes like for any other drop.
+
+Until release 4, going back one release is safe: the schema of each
+release still serves the code of the one before.
+
+**A removal** while the previous release still runs is releases 3 and 4
+on their own: first the code stops using the column, and the column
+becomes optional if it was required; a later release drops it. The
+explicit yes is asked before the first of the two, because from then on
+new rows no longer have the value.
+
+**A table** renamed while the previous release still runs is not built.
 
 ## 4. The mapping and the model
 
@@ -165,6 +394,21 @@ without a default then breaks every insert.
 Spring Boot maps a field `maxUses` to the column `max_uses` on its own;
 add `@Column(name = …)` only when the names differ or the project's
 other entities write it out.
+
+**What a renamed column renames in the code.** The field mapped to it
+takes the new name, with its getter and setter, and so do repository
+methods derived from the field name (`findByCode` becomes
+`findByVoucherCode`) and JPQL that names it. What calls them is fixed
+until the build compiles. Nothing else is renamed: methods that say
+what happens (`rename`, `redeem`), parameters, messages, comments and
+test names, the aggregate in `hexagonal`, the request and response
+types and the contract keep their names, and the summary says so. This
+is the default, also when the user only says that the API keeps its
+name. If the user wants the code left alone, keep the field
+and put `@Column(name = "voucher_code")` on it instead.
+
+SQL written by hand does not stop compiling. Search `src/` for the old
+column or table name and change every statement, in the tests too.
 
 ### Base `hexagonal`
 
@@ -198,6 +442,71 @@ that only if the user asked for it.
 An index, or a constraint the domain already enforces, changes no Java
 code.
 
+**A rename** stays inside the persistence package: the entity, the
+adapters that call its accessors (the views adapter too, with `cqrs`)
+and the Spring Data repository. The aggregate and its tests do not
+change.
+
+**A rename in four releases** (section 3). The entity is the one place
+that knows both columns, so the double write lives in its setter and
+the adapters never see it.
+
+Release 1: the entity gains the new field, and the setter of the old
+one fills both. No code reads the new field yet, so it has no getter.
+
+```java
+@Column(name = "code")
+private String code;
+
+// Rename of code to voucher_code, release 1 of 4: written together with code, not read yet.
+@Column(name = "voucher_code")
+private String voucherCode;
+
+void setCode(String code) {
+    this.code = code;
+    this.voucherCode = code;
+}
+```
+
+**The field that is written but not read is never a primitive.**
+Hibernate still loads its column, and the rows the other release writes
+have it empty: a `null` loaded into `long`, `int` or `boolean` fails
+with "Null value was assigned to a property of primitive type". When
+the column maps to a primitive, declare that one field with the wrapper
+type (`private Long voucherCents;`) for as long as it carries the
+comment: the new field in release 1, the old field in release 2. The
+field that is read keeps the primitive.
+
+Release 2: the accessors take the new name and read the new field; the
+setter still fills both. The adapters call the renamed accessors, and a
+derived query on the field is renamed in the Spring Data repository and
+where the adapter calls it.
+
+```java
+// Rename of code to voucher_code, release 2 of 4: still written, no longer read.
+@Column(name = "code")
+private String code;
+
+@Column(name = "voucher_code")
+private String voucherCode;
+
+String getVoucherCode() {
+    return voucherCode;
+}
+
+void setVoucherCode(String voucherCode) {
+    this.voucherCode = voucherCode;
+    this.code = voucherCode;
+}
+```
+
+With a primitive the two fields swap types here: the new one, now
+required and read, becomes `long`; the old one becomes `Long`, because
+release 3 will leave it empty while this release still runs.
+
+Release 3: the old field, its comment and its line in the setter go.
+Release 4 changes no code outside the tests.
+
 ### Base `layered`
 
 The model class in `model` is the entity: add the field, how it gets its
@@ -205,15 +514,66 @@ value, its rule and its getter there, and extend the model's unit test
 and the repository test in `repository`. Request and response types in
 `dto` are generated from the contract and are not changed here.
 
+**A rename** changes the field and its getter in the model class; the
+callers of the getter (the controller that fills the response, a
+service, the tests) are fixed.
+
+**A rename in four releases** (section 3). The model class knows both
+columns; every place that assigns the old field assigns both.
+
+Release 1: the new field, without a getter. The rule about primitives
+in the `hexagonal` section applies here too: the field that is written
+but not read has the wrapper type (`Long`, `Integer`, `Boolean`) when
+the other one is a primitive, and the two swap in release 2.
+
+```java
+private String code;
+
+// Rename of code to voucher_code, release 1 of 4: written together with code, not read yet.
+private String voucherCode;
+
+public void changeCode(String newCode) {
+    // the rule, unchanged
+    this.code = newCode.strip();
+    this.voucherCode = this.code;
+}
+```
+
+Release 2: the getter takes the new name and returns the new field; its
+callers are fixed; both are still assigned.
+
+```java
+// Rename of code to voucher_code, release 2 of 4: still written, no longer read.
+private String code;
+
+private String voucherCode;
+
+public void changeCode(String newCode) {
+    // the rule, unchanged
+    this.voucherCode = newCode.strip();
+    this.code = this.voucherCode;
+}
+
+public String getVoucherCode() {
+    return voucherCode;
+}
+```
+
+Release 3: the old field, its comment and its assignments go. Release 4
+changes no code outside the tests.
+
 ### Base `vertical-slice`
 
 As `layered`; the entity is in `shared.<concept>` or in the feature that
-owns it, with its tests in the matching test package.
+owns it, with its tests in the matching test package. A getter of an
+entity in `shared` is called from several features: fix each handler
+that calls it. The records a feature returns and the generated response
+types keep their component names.
 
 ### Base `modular-monolith`
 
-The table belongs to one module and its name starts with the module
-name. Follow the section of that module's base inside the module
+Not built. The table belongs to one module and its name starts with the
+module name. Follow the section of that module's base inside the module
 package. All modules share one migration history: the next number is
 the next for the whole project, and the file name says which module's
 table changes (`V7__add_max_uses_to_orders_coupon.sql`). A migration
@@ -236,6 +596,12 @@ class CouponRepositoryTest {
 with `DataJpaTest` from
 `org.springframework.boot.data.jpa.test.autoconfigure` and, in
 `hexagonal`, the adapter added to `@Import`.
+
+Inside a `@DataJpaTest`, `findById` right after a save returns the
+instance just saved. To prove that a value was stored, inject
+`TestEntityManager` (`org.springframework.boot.jpa.test.autoconfigure`)
+and call `flush()` and `clear()` before loading, or read the column
+with `JdbcClient` after `flush()`.
 
 **A new constraint**, including the `check` of a new column, gets a test
 that breaks it at the database, going around the model, in the same
@@ -264,29 +630,301 @@ private void insertCoupon(String code) {
 broken `unique` raises `org.springframework.dao.DuplicateKeyException`;
 a broken `check` or `not null` raises
 `org.springframework.dao.DataIntegrityViolationException`. The insert
-lists every required column of the table.
+lists every required column of the table. The broken statement is the
+last one of its test: PostgreSQL aborts the transaction after it.
 
-**Existing rows.** The build applies every migration to an empty
-database, so a migration that fills or fixes existing rows is not
-exercised by it. Say so in the summary. Do not add test data to a
-migration to work around it.
+**Existing rows: the migration test.** The build applies every
+migration to an empty database before any test runs, so what a
+migration does to rows that are already there is not exercised by it.
+For a migration that moves or rewrites existing values (a rename, each
+release of section 3, an `update` that fills or fixes rows) write a test
+that applies the migrations up to the one before, inserts rows as they
+were, applies the new one and reads them. Do not add test data to a
+migration instead.
+
+The test needs a helper, written once in the root test package (next to
+`TestcontainersConfiguration`) if the project does not have it:
+
+```java
+package <base package>;
+
+import java.util.concurrent.atomic.AtomicInteger;
+import org.flywaydb.core.Flyway;
+import org.postgresql.ds.PGSimpleDataSource;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+/**
+ * A schema of its own in the test database, migrated up to a chosen version. A test puts rows in it as they
+ * were before a migration, applies the migration and looks at what became of them.
+ */
+public final class ScratchSchema implements AutoCloseable {
+
+    private static final AtomicInteger COUNTER = new AtomicInteger();
+
+    private final String name = "scratch_" + COUNTER.incrementAndGet();
+
+    private final PGSimpleDataSource dataSource = new PGSimpleDataSource();
+
+    public ScratchSchema(PostgreSQLContainer postgres) {
+        dataSource.setUrl(postgres.getJdbcUrl());
+        dataSource.setUser(postgres.getUsername());
+        dataSource.setPassword(postgres.getPassword());
+        dataSource.setCurrentSchema(name);
+    }
+
+    public ScratchSchema migrateTo(int version) {
+        Flyway.configure().dataSource(dataSource).schemas(name).target(String.valueOf(version)).load().migrate();
+        return this;
+    }
+
+    public JdbcClient jdbc() {
+        return JdbcClient.create(dataSource);
+    }
+
+    @Override
+    public void close() {
+        jdbc().sql("drop schema if exists " + name + " cascade").update();
+    }
+}
+```
+
+It needs no new dependency: Flyway and the PostgreSQL driver are
+already on the test classpath. Its statements run outside the test's
+transaction, in a schema nothing else uses.
+
+The test is one class per change, in the root test package, named after
+the change (`RenameCouponCodeMigrationTest`,
+`RequireCouponNoteMigrationTest`), with one method per migration. The
+versions are written as numbers and never change later: the test keeps
+passing after newer migrations exist, because it stops at its own. For
+a one-step rename, where `V4` is the new migration:
+
+```java
+package <base package>;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.context.annotation.Import;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+@DataJpaTest
+@Import(TestcontainersConfiguration.class)
+class RenameCouponCodeMigrationTest {
+
+    @Autowired
+    PostgreSQLContainer postgres;
+
+    @Test
+    void existingCouponsKeepTheirCodeUnderTheNewName() {
+        try (var schema = new ScratchSchema(postgres).migrateTo(3)) {
+            var id = UUID.randomUUID();
+            schema.jdbc().sql("""
+                    insert into coupon (id, code, percent_off, expires_at)
+                    values (:id, 'WELCOME', 10, now() + interval '7 days')
+                    """).param("id", id).update();
+
+            schema.migrateTo(4);
+
+            assertThat(schema.jdbc().sql("select voucher_code from coupon where id = :id").param("id", id)
+                    .query(String.class).single()).isEqualTo("WELCOME");
+        }
+    }
+}
+```
+
+The inserts are SQL as the schema was at that version, not the model,
+which only knows the newest one. Compare a value that is awkward to
+pass as a parameter inside the query instead
+(`select count(*) from … where ordered_at = placed_at`, read as
+`Long.class`).
+
+**The four releases of section 3** add one method each to the same
+class, and each also runs statements shaped like those of the release
+before it against the new schema. That shows the migration leaves that
+SQL working; it does not run two versions of the application side by
+side. With
+`V4` to `V7` as the four migrations:
+
+```java
+@Test
+void addingTheVoucherCodeCopiesTheCodeOfExistingCoupons() {
+    try (var schema = new ScratchSchema(postgres).migrateTo(3)) {
+        var id = UUID.randomUUID();
+        schema.jdbc().sql("""
+                insert into coupon (id, code, percent_off, expires_at)
+                values (:id, 'WELCOME', 10, now() + interval '7 days')
+                """).param("id", id).update();
+
+        schema.migrateTo(4);
+
+        assertThat(schema.jdbc().sql("select voucher_code from coupon where id = :id").param("id", id)
+                .query(String.class).single()).isEqualTo("WELCOME");
+        // the release before still runs: it inserts without the new column and reads the old one
+        var late = UUID.randomUUID();
+        schema.jdbc().sql("""
+                insert into coupon (id, code, percent_off, expires_at)
+                values (:id, 'SPRING', 10, now() + interval '7 days')
+                """).param("id", late).update();
+        assertThat(schema.jdbc().sql("select code from coupon where id = :id").param("id", late)
+                .query(String.class).single()).isEqualTo("SPRING");
+    }
+}
+
+@Test
+void requiringTheVoucherCodeFillsItForCouponsTheReleasesBeforeWrote() {
+    try (var schema = new ScratchSchema(postgres).migrateTo(4)) {
+        var created = UUID.randomUUID();
+        var changed = UUID.randomUUID();
+        // instances without the change wrote only the code, also after the new column existed
+        schema.jdbc().sql("""
+                insert into coupon (id, code, percent_off, expires_at)
+                values (:id, 'WELCOME', 10, now() + interval '7 days')
+                """).param("id", created).update();
+        schema.jdbc().sql("""
+                insert into coupon (id, code, voucher_code, percent_off, expires_at)
+                values (:id, 'SPRING', 'SPRING', 10, now() + interval '7 days')
+                """).param("id", changed).update();
+        schema.jdbc().sql("update coupon set code = 'SUMMER' where id = :id").param("id", changed).update();
+
+        schema.migrateTo(5);
+
+        assertThat(schema.jdbc().sql("select voucher_code from coupon where id = :id").param("id", created)
+                .query(String.class).single()).isEqualTo("WELCOME");
+        assertThat(schema.jdbc().sql("select voucher_code from coupon where id = :id").param("id", changed)
+                .query(String.class).single()).isEqualTo("SUMMER");
+        // release 1 still runs: it writes both columns and reads the old one
+        var late = UUID.randomUUID();
+        schema.jdbc().sql("""
+                insert into coupon (id, code, voucher_code, percent_off, expires_at)
+                values (:id, 'AUTUMN', 'AUTUMN', 10, now() + interval '7 days')
+                """).param("id", late).update();
+        assertThat(schema.jdbc().sql("select code from coupon where id = :id").param("id", late)
+                .query(String.class).single()).isEqualTo("AUTUMN");
+    }
+}
+
+@Test
+void theCodeIsNoLongerRequiredWhileRelease2StillWritesIt() {
+    try (var schema = new ScratchSchema(postgres).migrateTo(6)) {
+        // this release writes only the new column
+        schema.jdbc().sql("""
+                insert into coupon (id, voucher_code, percent_off, expires_at)
+                values (:id, 'WELCOME', 10, now() + interval '7 days')
+                """).param("id", UUID.randomUUID()).update();
+        // release 2 still runs: it writes both columns and reads the new one
+        schema.jdbc().sql("""
+                insert into coupon (id, code, voucher_code, percent_off, expires_at)
+                values (:id, 'SPRING', 'SPRING', 10, now() + interval '7 days')
+                """).param("id", UUID.randomUUID()).update();
+
+        assertThat(schema.jdbc().sql("select voucher_code from coupon order by voucher_code")
+                .query(String.class).list()).containsExactly("SPRING", "WELCOME");
+    }
+}
+
+@Test
+void droppingTheCodeKeepsTheVoucherCodeOfExistingCoupons() {
+    try (var schema = new ScratchSchema(postgres).migrateTo(6)) {
+        var id = UUID.randomUUID();
+        schema.jdbc().sql("""
+                insert into coupon (id, voucher_code, percent_off, expires_at)
+                values (:id, 'WELCOME', 10, now() + interval '7 days')
+                """).param("id", id).update();
+
+        schema.migrateTo(7);
+
+        assertThat(schema.jdbc().sql("select voucher_code from coupon where id = :id").param("id", id)
+                .query(String.class).single()).isEqualTo("WELCOME");
+    }
+}
+```
+
+When release 3 has no migration (the old column was already optional),
+its method migrates to the version of release 2 instead.
+
+**The mapping test during the four releases** shows what the code
+writes, in the class that tests the mapping (`jdbc` is a `JdbcClient`
+and `entityManager` a `TestEntityManager`, both `@Autowired`):
+
+- Release 1: a new method saves, flushes and reads both columns with
+  `JdbcClient`; they are equal. Where the model can change the value
+  later, change it, save and flush again before reading. A second
+  method inserts a row as the previous release does, without the new
+  column, and loads it through the mapping.
+
+  ```java
+  @Test
+  void writesTheCodeToBothColumnsWhileItIsBeingRenamed() {
+      var coupon = newCoupon();
+
+      coupons.save(coupon);
+      entityManager.flush();
+
+      assertThat(jdbc.sql("select count(*) from coupon where id = :id and voucher_code = code")
+              .param("id", coupon.id().value()).query(Long.class).single()).isEqualTo(1);
+  }
+  ```
+
+  ```java
+  @Test
+  void loadsACouponThePreviousReleaseWroteWithoutTheNewColumn() {
+      var id = UUID.randomUUID();
+      jdbc.sql("""
+              insert into coupon (id, code, percent_off, expires_at)
+              values (:id, 'WELCOME', 10, now() + interval '7 days')
+              """).param("id", id).update();
+
+      assertThat(coupons.findById(new CouponId(id))).get().extracting(Coupon::code).isEqualTo("WELCOME");
+  }
+  ```
+
+  (`coupon.getId()`, `findById(id)` and `Coupon::getCode` where the
+  model class is the entity. In `hexagonal`, when the aggregate does
+  not receive the value in `restore` because it derives it, load the
+  row through the port that does read the column, the views port of
+  `cqrs`. A number is read as `Long.class` and compared with a `long`
+  literal such as `1200L`.)
+- Release 2: the first method stays; the second is removed, because the
+  new column is required now and such a row cannot exist. The other
+  tests follow the renamed accessors.
+- Release 3: the first becomes `noLongerWritesTheOldCodeColumn`, and
+  its query ends in `where id = :id and code is null` instead of
+  comparing the two columns.
+- Release 4: it is removed, with the injected fields nothing else
+  uses.
+
+SQL written by hand in other tests (an insert that prepares a row) names
+both columns from release 2, only the new one from release 3.
 
 ## 6. Build
 
 ```bash
-./mvnw -B verify
+./mvnw -B clean verify
 ```
 
-Expected: the build passes with no new `WARN` lines; Flyway reports the
-new version as applied; the tests pass.
+`clean` matters here: a migration file renamed or deleted while working
+stays in `target/` without it, and Flyway then finds two migrations
+with one version.
+
+Expected: the build passes with no new `WARN` or `ERROR` lines; Flyway
+reports the new version as applied; the tests pass, and their number
+changed only by the ones written and removed now.
 
 - "Schema-validation: missing column" or "wrong column type": the
   entity and the migration disagree. Fix whichever is wrong; never
   `ddl-auto`.
+- "column … does not exist" from a test: SQL written by hand still
+  names a renamed or dropped column. Search `src/` for it.
 - "Migration checksum mismatch" on a developer's database: an applied
   migration was edited. Restore it and put the change in a new file.
 - "Found more than one migration with version": two files share a
-  number; renumber the new one.
+  number; renumber the new one. If only one file has it, run with
+  `clean`.
 
 ## Without Python
 

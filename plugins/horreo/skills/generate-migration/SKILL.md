@@ -68,15 +68,22 @@ Ask in one round, offering the defaults.
 | The change | none | In the user's words: what is added, changed or removed, and on what |
 | Module | none | Only when the base is modular: the module that owns the table |
 | Existing rows | none | Only when the change adds something required, tightens a rule or removes data: what value existing rows get, or what happens to those that break the new rule |
-| Deployed together? | no | Whether old code may still run against the new schema while a release rolls out. It decides if a rename or a removal is one step or several |
+| Previous release still running? | no | Whether instances of the previous release keep serving while the new one starts (a rolling release), so that old code runs against the new schema. If they do, a rename takes four releases and a removal two; if the service is stopped first, one |
 
 Read the existing migrations and the mapping before asking: most answers
 are there.
 
+A change in several releases is done **one release per run**: this run
+writes one migration with its code and tests, leaves the build green,
+and the summary says which release it was, when the next one may go out
+and what it will do. When the user comes back for the next one, the
+reference tells how to see in the project where the change stands.
+
 Before writing, show the SQL and the list of classes that will change,
 and get confirmation. If the change destroys data (dropping a column or
 a table, narrowing a type), say so in those words and wait for an
-explicit yes.
+explicit yes. The last release of a rename drops the old column and is
+confirmed the same way.
 
 ## Steps
 
@@ -90,7 +97,10 @@ Load `references/<language>.md` and follow it, in this order:
    base keeps it. If the change adds or removes something the model
    holds, change the model too, through its own rules.
 4. **Extend the test** that stores and loads through that mapping so it
-   covers the change. A new constraint gets a test that breaks it.
+   covers the change. A new constraint gets a test that breaks it. A
+   migration that moves or rewrites existing values gets the
+   reference's migration test, which applies it to rows inserted
+   before it.
 5. **Follow the change outwards** only as far as the build demands:
    whatever no longer compiles. Anything beyond that (exposing a new
    field over HTTP, publishing it) is named in the summary, not done.
@@ -101,6 +111,9 @@ Load `references/<language>.md` and follow it, in this order:
   a new file.
 - Never write a migration that fails on existing rows: a required column
   comes with a value for them.
+- Never write a migration that breaks the release still running when the
+  user said one may be: no rename in place, no drop of a column that
+  release still writes, no new required column it does not fill.
 - Never destroy data without the explicit yes described above.
 - Do not change `ddl-auto` or disable schema validation to make the
   build pass.
@@ -117,14 +130,17 @@ The work is finished only when the build passes: every migration applied
 from the first one on an empty database, the mapping validated against
 the result, and the tests green.
 
-Say in the summary that the migration was verified on an empty database
-only. How it behaves on the data and the size of the real tables is for
-the user to judge; point out anything that locks or rewrites a large
-table.
+Say in the summary that the build applies the migration to an empty
+database only, and, if a migration test was written, which rows it
+covers. How the migration behaves on the data and the size of the real
+tables is for the user to judge; point out anything that locks or
+rewrites a large table.
 
 ## Finish
 
 The manifest is not changed. Summarise in three to five lines: the
 migration file and what it does, the classes changed, what existing rows
 get, the test that covers it, and what was left for the user to decide
-or do next.
+or do next. For a release of a change in several, the last of those
+lines says which release it was, what the next one does and when it may
+go out.
