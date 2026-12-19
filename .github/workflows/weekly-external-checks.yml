@@ -1,0 +1,37 @@
+name: weekly-external-checks
+
+# What depends on other people's servers: the external links of the
+# documentation and the major versions of the GitHub Actions. It runs once
+# a week and by hand, never on a push, so a site that is down cannot block
+# a pull request.
+on:
+  schedule:
+    # Mondays at 05:17 UTC, off the hour to avoid the busiest minute.
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: weekly-external-checks
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  external:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - name: Check external links
+        run: python tools/check_external.py --only links
+      - name: Check GitHub Actions versions
+        # Runs even when a link is broken, so one run shows both reports.
+        if: ${{ !cancelled() }}
+        run: python tools/check_external.py --only actions
+        env:
+          # Read-only token of the run, for the rate limit of the releases API.
+          GITHUB_TOKEN: ${{ github.token }}

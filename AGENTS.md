@@ -77,6 +77,21 @@ CI runs the same script. It covers:
 | Markdown links | `python3 tools/check_links.py` |
 | Commit attribution | `tools/check_no_ai_attribution.sh` |
 
+One check is **not** part of `tools/check.sh`, because it needs the network
+and depends on other people's servers:
+
+| Check | Command |
+|---|---|
+| External links and GitHub Actions versions | `python3 tools/check_external.py` |
+
+It fetches every external link of the tracked Markdown files and compares
+each pinned GitHub Action with the major version of its latest release.
+The `weekly-external-checks` workflow runs it every Monday and on demand
+(`gh workflow run weekly-external-checks.yml`); it fails when a link is
+broken or an action has a newer major. Run it by hand after adding
+external links or before a release. The exclusions are listed at the top
+of the script.
+
 After editing anything under `shared/` or `catalog/`, run
 `python3 tools/sync_shared.py` and commit the updated copies. After
 editing `catalog/`, also run `python3 tools/catalog_tables.py` to

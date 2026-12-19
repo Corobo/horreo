@@ -41,6 +41,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   created or adopted with. `scaffold-project` writes it with the new
   `stamp` command and `adopt-project` proposes it; other skills leave it
   alone. Optional, so existing manifests stay valid.
+- `tools/check_external.py` and the weekly `weekly-external-checks`
+  workflow: they fail when an external link of the documentation is broken
+  or a pinned GitHub Action has a newer major version. Not part of
+  `tools/check.sh`, which stays offline.
 
 ### Changed
 
