@@ -14,7 +14,7 @@
 # note     optional, for readers: what the case is there to tell apart
 # prompt   the user's words; it never names a skill
 # max_turns  optional: more turns than the default, for a request the
-#          agent reads the project before choosing a skill for
+#          agent reads the project before deciding what to do with
 #
 # A case that is known to fail sometimes keeps its place and gets a
 # `known_failure` line saying what it is confused with.
@@ -508,6 +508,9 @@ want to start over: I want horreo to work with what is here.
 """
 
 # --- Requests no horreo skill is for --------------------------------------
+# The ones that are a task rather than a question have four turns: with
+# two, the run was cut while the agent was still reading the project,
+# before it could have chosen a skill for it.
 
 [[case]]
 name = "trigger-none-spring-question"
@@ -534,6 +537,7 @@ How do virtual threads work in Java, and when should I not use them?
 name = "trigger-none-gradle"
 kind = "negative"
 group = "none"
+max_turns = 4
 state = "example:java-layered-catalog"
 expects = []
 note = """
@@ -547,6 +551,7 @@ Switch this project's build from Maven to Gradle.
 name = "trigger-none-frontend"
 kind = "negative"
 group = "none"
+max_turns = 4
 state = "empty"
 expects = []
 note = """
@@ -561,6 +566,7 @@ list.
 name = "trigger-none-node-bug"
 kind = "negative"
 group = "none"
+max_turns = 4
 state = "express-app"
 expects = []
 prompt = """
@@ -571,6 +577,7 @@ The /health route of this service always answers 500. Find out why.
 name = "trigger-none-rename-method"
 kind = "negative"
 group = "none"
+max_turns = 4
 state = "example:java-layered-catalog"
 expects = []
 note = """
@@ -596,6 +603,7 @@ keeping the first one of each.
 name = "trigger-none-helm-chart"
 kind = "negative"
 group = "none"
+max_turns = 4
 state = "example:java-modular-monolith-shop"
 expects = []
 note = """
