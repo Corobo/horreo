@@ -32,8 +32,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   both; on `vertical-slice` the second came from a second feature and
   moves the publisher to `shared`. The reference now has full listings
   for both bases, the AsyncAPI type table and the first event on a
-  document that has no channels yet. Not built: RabbitMQ, a project
-  without `rest-api`, a second event from the feature that owns the
+  document that has no channels yet (run on `layered` only). Not built:
+  RabbitMQ, a project without `rest-api`, an operation whose model
+  method takes the time, a second event from the feature that owns the
   publisher.
 - Automated evals for `claude plugin eval` in `evals/automated/`: five
   cases of `scaffold-project` and `add-persistence`, with scripts that
@@ -85,6 +86,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- `horreo_detect.py drift` no longer reports the `messaging` package
+  that the messaging add-ons write in a `layered` project as stray; the
+  layout reference lists it.
 - `generate-aggregate` names `add-persistence` in its summary when
   nothing stores the aggregate yet, as its eval expects.
 - `generate-tests` stops after listing the classes of a broad request,

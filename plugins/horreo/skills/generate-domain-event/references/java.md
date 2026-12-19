@@ -36,10 +36,13 @@ event from a hexagonal module.
 from a module; a second version of a published event. On `layered` and
 `vertical-slice`: a service or handler test that existed before the
 first event (the examples had none, so the tests were created); a
-project without `rest-api`. On `layered`: an operation whose model
-method takes the time. On `vertical-slice`: a second event from the
-feature that already owns the publisher, and a feature entered through
-a job. Creating `MessagingConfiguration` ran on `layered` only.
+project without `rest-api`; an operation whose model method takes the
+time (in both examples only the publisher got it). On `vertical-slice`:
+a second event from the feature that already owns the publisher, a
+feature entered through a job, and stopping because the project has no
+`messaging-publisher`. Creating `MessagingConfiguration` and the first
+event on a contract document without channels ran on `layered` only;
+a `send` channel next to a `receive` one ran on `vertical-slice` only.
 
 ## Before you start
 
@@ -788,7 +791,7 @@ this section says where they go and what differs.
 |---|---|
 | `<Aggregate>Events` and its payload records, while one feature publishes events of that model class | `<base package>.features.<feature>`, package-private |
 | The same, from the second feature that publishes events of that model class | `<base package>.shared.<concept>`, next to the model class |
-| `MessagingConfiguration` (it exists when the add-on is applied) | `<base package>.shared.messaging` |
+| `MessagingConfiguration` (create it as in section 3 if neither add-on left one) | `<base package>.shared.messaging` |
 | `ClockConfiguration` | `<base package>.shared.config` |
 
 ### The publisher in the feature
