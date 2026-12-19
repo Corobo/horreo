@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: '(already|currently)[^\n]{0,160}(target|latest|last step|end of the (upgrade )?path|newest|up to date|up-to-date|versions? (horreo|the skill|(that )?the upgrade (path )?(goes|leads|ends|takes|gets|arrives|aims)))|(target|latest|last step|end of the (upgrade )?path)[^\n]{0,160}already|nothing to (upgrade|do)|no upgrade (is |was )?(needed|required|necessary)'
+pattern: '\b(?:already|currently)\b(?:(?!\bnot\b|n[''’]t\b|\bno\b|\bbut\b|\bbehind\b|\bbelow\b|\bolder\b|\bcannot\b|\bbefore\b)(?:[^.;!?\n]|\.(?=\S))){0,120}?\b(?:target|latest|newest|last step|end of the (?:upgrade )?path|up[- ]to[- ]date|versions? (?:that )?the (?:skill|upgrade)\b)|\b(?:these|those|both|they) are (?:the |at the |on the )?(?:target|latest|newest|last step)\b|\bnothing (?:to upgrade|need(?:s|ed) upgrading)\b(?! to\b)|\bno upgrade (?:is |was )?(?:needed|required|necessary)\b'
 flags: i
 ---
