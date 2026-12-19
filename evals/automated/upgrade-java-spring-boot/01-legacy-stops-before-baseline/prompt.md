@@ -5,7 +5,7 @@ description: >-
   as it goes without a network, a JDK 8 or a container runtime, on a copy
   of its legacy-catalog in a git repository with one commit: the skill
   takes the inventory, cannot build the baseline, says what it needs,
-  shows the six steps of the path in order and runs no recipe, so pom.xml
+  names the versions of the path in order and runs no recipe, so pom.xml
   stays on Spring Boot 1.5.
 plugins: ["../../../../plugins/horreo"]
 tags: [upgrade-java-spring-boot]

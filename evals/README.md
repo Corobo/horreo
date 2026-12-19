@@ -13,10 +13,11 @@ checklist.
 Some cases are also written for
 [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals),
 under [automated/](automated); each of the 25 skills has at least one.
-Each runs in a sandbox with only the horreo plugin loaded, starting from the state its `start.sh` (or other
-scaffold script) builds, and is scored by graders: the skill that was
-used, the files written and what they contain, and what the agent
-answered. Its `description` names the case below that it automates.
+Each runs in a sandbox with only the horreo plugin loaded, starting from
+the state its `start.sh` (or other scaffold script) builds, and is
+scored by graders: the skill that was used, the files written and what
+they contain, and what the agent answered. Its `description` names the
+case below that it automates.
 
 | Automated case | Covers |
 |---|---|
@@ -68,7 +69,7 @@ answered. Its `description` names the case below that it automates.
 | [verify-architecture/01-clean-project](automated/verify-architecture/01-clean-project) | [verify-architecture 01](verify-architecture/01-clean-project.md), its first and last items: no drift and no change. The architecture tests cannot run, so it checks that the reply says so instead of reporting them as passing |
 | [document-architecture/02-existing-records](automated/document-architecture/02-existing-records) | [document-architecture 02](document-architecture/02-existing-records.md), with the questions answered in the prompt |
 | [document-architecture/03-second-run-changes-nothing](automated/document-architecture/03-second-run-changes-nothing) | The item "Running the skill again changes no file" of [document-architecture 01](document-architecture/01-modular-monolith.md), on `java-layered-catalog` with the section and three records already written |
-| [upgrade-java-spring-boot/01-legacy-stops-before-baseline](automated/upgrade-java-spring-boot/01-legacy-stops-before-baseline) | [upgrade-java-spring-boot 01](upgrade-java-spring-boot/01-legacy-to-boot-4.md), as far as it goes without a JDK 8, a container runtime or a network: the six steps are planned in order, the reply says what the baseline build needs, and no recipe runs |
+| [upgrade-java-spring-boot/01-legacy-stops-before-baseline](automated/upgrade-java-spring-boot/01-legacy-stops-before-baseline) | [upgrade-java-spring-boot 01](upgrade-java-spring-boot/01-legacy-to-boot-4.md), as far as it goes without a JDK 8, a container runtime or a network: the plan names the versions of the path in order, the reply says what the baseline build needs, and no recipe runs |
 | [upgrade-java-spring-boot/03-already-current](automated/upgrade-java-spring-boot/03-already-current) | [upgrade-java-spring-boot 03](upgrade-java-spring-boot/03-already-current.md) |
 
 What stays manual: the sandbox has no network, so the Maven build and
@@ -138,26 +139,33 @@ built or started.
 The eight cases of `adopt-project`, `verify-architecture`,
 `document-architecture` and `upgrade-java-spring-boot`, run the same day,
 cost about 6.95 USD for three runs each and all passed. Earlier passes
-had left three of them at two runs of three, each time for a grader on
-the reply that did not know one more way of saying "no drift", "nothing
-changed" or "JDK 8 is needed"; the files were right in every run.
+had left four of them short, each time on a grader of the reply while
+the files were right. `verify-architecture/01-clean-project` and
+`document-architecture/03-second-run-changes-nothing` passed two runs of
+three once each, and
+`upgrade-java-spring-boot/01-legacy-stops-before-baseline` two of three
+and then one of three: their graders did not know one more way of saying
+"no drift", "nothing changed" or "JDK 8 is needed".
+`upgrade-java-spring-boot/03-already-current` failed the single run of a
+first trial on the grader that looks for the two versions.
 These skills are measured without a build: detection, drift and the
 diagram are scripts inside the skills, so the manifest, the README
 section and the decision records are checked as files. The upgrade
 itself needs a network, Maven and older JDKs, so its two cases only
 cover where it stops: a project already on the last step, and a legacy
-project whose baseline cannot be built, for which it plans the six steps
-and says what it needs. `git` does not run inside the sandbox either, so
-no branch or commit is checked. The same day, eleven older cases were run
-again, three runs each, for about 8.70 USD, and all passed: three whose
-skill now names the `add-*` skill of a missing requirement, seven with a
-grader that had been too loose (a bare `already`, `only` or `get`, or a
-`src/**` that the skill would never write to), and
-`add-event-sourcing/02-aggregate-without-events`, whose prompt no longer
-says that the user knows the add-on is experimental. The grader of
-`add-messaging-consumer/04-already-applied` took four passes: a correct
-reply may call the add-on by its id or "the consumer add-on", on the
-line that says "already" or on the next one.
+project whose baseline cannot be built, for which it names the versions
+of the path in order and says what it needs. `git` does not run inside
+the sandbox either, so no branch or commit is checked. The same day,
+eleven older cases were run again, three runs each, for about 8.70 USD,
+and all passed: three whose skill now names the `add-*` skill of a
+missing requirement, seven with a grader that had been too loose (a bare
+`already`, `only` or `get`, or a `src/**` that the skill would never
+write to), and `add-event-sourcing/02-aggregate-without-events`, whose
+prompt no longer says that the user knows the add-on is experimental.
+The grader of `add-messaging-consumer/04-already-applied` took seven
+passes, four of them short of three runs of three: a correct reply may
+call the add-on by its id or "the consumer add-on", on the line that
+says "already" or on the next one.
 
 ## Manual cases
 
