@@ -165,8 +165,10 @@ any skill, and the skill the agent must choose for it, or none. There
 are 44: one plain request per skill, 11 that neighbouring skills compete
 for (for example one more route in a project that already has its API,
 which is for `generate-endpoint` and not `add-rest-api`) and 8 that no
-skill is for (general questions, another kind of project, and requests
-close to horreo but out of its scope, such as Gradle or a Helm chart).
+skill is for (general questions, a script and a project that have
+nothing to do with horreo, an ordinary refactoring inside a horreo
+project, and requests close to horreo but out of its scope, such as
+Gradle, a front end or a Helm chart).
 
 A case with an expected skill has two graders on the calls to the
 `Skill` tool: `expected-skill` passes when that skill was called at
@@ -176,16 +178,21 @@ has one, `no-horreo-skill`: none of the 25 was called. Nothing else is
 graded: not what the skill does afterwards, and not what the agent
 answers.
 
-To keep them cheap, a run is cut after two turns (four in one case), has
-only `Read`, `Glob`, `Grep` and `Skill`, and cannot start subagents.
-Every run that is cut is reported with the error "Reached maximum number
-of turns", which is expected here: the graders still score it. Two
-things follow. A run that is cut before the agent has chosen fails a
-case that expects a skill and passes a negative one, so a negative case
-only says that no skill was called in the first two turns. And, as in
-the automated cases, the sandbox loads only the horreo plugin: the
-skills compete with each other and with what Claude Code has built in,
-not with the skills of other plugins.
+To keep them cheap, a run is limited to two turns (four in six cases),
+is granted only `Read`, `Glob`, `Grep` and `Skill` (the session adds
+`ToolSearch` and `TaskStop` of its own) and cannot start subagents. A
+run that reaches the limit is reported with the error "Reached maximum
+number of turns", which is expected here: Claude Code 2.1.352 still
+scores it, although its documentation says the error usually lowers the
+score. Two things follow. A run that is cut before the agent has chosen
+fails a case that expects a skill and passes a negative one, so a
+negative case only says that no skill was called in the turns it had.
+That is why the five negative cases that are a task rather than a
+question have four turns, and so has one request the agent reads
+`horreo.toml` for before it chooses. And, as in the automated cases, the
+sandbox loads only the horreo plugin: the skills compete with each other
+and with what Claude Code has built in, not with the skills of other
+plugins.
 
 The cases are not written by hand. [triggering/cases.toml](triggering/cases.toml)
 holds the prompt, the starting state and the expected skill of each, and
@@ -209,18 +216,23 @@ calls in the `trace.jsonl` of the run.
 
 On 2026-12-19, with Claude Code 2.1.352 and the model its sandbox
 session used by default (`claude-opus-5-5`), three runs of each case
-cost 14.41 USD at API prices, about 0.11 USD a run. All 44 cases passed
+cost 15.68 USD at API prices, about 0.12 USD a run. All 44 cases passed
 their three runs: the expected skill and no other in the 108 runs that
 expect one, and no horreo skill in the 24 negative runs. In 89 of those
 108 runs the skill was the first tool the agent called; in the other 19
-it looked at the project first. No skill description had to change.
-One case was first cut too early: with two turns,
+it looked at the project first. All 108 reached their limit after the
+skill was called. Of the 24 negative runs, 22 ended by themselves and
+two (one of `trigger-none-gradle`, one of `trigger-none-helm-chart`)
+were still reading the project after four turns. No skill description
+had to change. Six cases were first cut too early, with two turns:
 `trigger-pair-one-more-route` passed one run of three, because in the
 other two the agent was still reading `horreo.toml` when the run ended
-and had called no skill. It has four turns since, and its row is from
-that pass. Three runs of 44 prompts written by one author who knew the
-descriptions say that these requests are routed well, not that no other
-wording would be confused.
+and had called no skill; and the five negative tasks passed, but 14 of
+their 15 runs were cut while the agent was still looking at the project,
+which proved little. They have four turns since, and their rows are from
+that pass. Three runs of 44
+prompts written by one author who knew the descriptions say that these
+requests are routed well, not that no other wording would be confused.
 
 One plain request per skill:
 
@@ -274,9 +286,9 @@ Requests no horreo skill is for:
 |---|---|---|---|---|
 | [trigger-none-spring-question](triggering/trigger-none-spring-question/case.yaml) | none | 3/3 | | 0.30 |
 | [trigger-none-java-question](triggering/trigger-none-java-question/case.yaml) | none | 3/3 | | 0.37 |
-| [trigger-none-gradle](triggering/trigger-none-gradle/case.yaml) | none | 3/3 | | 0.30 |
-| [trigger-none-frontend](triggering/trigger-none-frontend/case.yaml) | none | 3/3 | | 0.37 |
-| [trigger-none-node-bug](triggering/trigger-none-node-bug/case.yaml) | none | 3/3 | | 0.28 |
-| [trigger-none-rename-method](triggering/trigger-none-rename-method/case.yaml) | none | 3/3 | | 0.31 |
+| [trigger-none-gradle](triggering/trigger-none-gradle/case.yaml) | none | 3/3 | | 0.56 |
+| [trigger-none-frontend](triggering/trigger-none-frontend/case.yaml) | none | 3/3 | | 0.63 |
+| [trigger-none-node-bug](triggering/trigger-none-node-bug/case.yaml) | none | 3/3 | | 0.32 |
+| [trigger-none-rename-method](triggering/trigger-none-rename-method/case.yaml) | none | 3/3 | | 0.40 |
 | [trigger-none-python-script](triggering/trigger-none-python-script/case.yaml) | none | 3/3 | | 0.35 |
-| [trigger-none-helm-chart](triggering/trigger-none-helm-chart/case.yaml) | none | 3/3 | | 0.40 |
+| [trigger-none-helm-chart](triggering/trigger-none-helm-chart/case.yaml) | none | 3/3 | | 1.02 |
