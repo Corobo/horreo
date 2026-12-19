@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: 03-manifest-behind-the-code
+context:
+  scaffold_script: start.sh

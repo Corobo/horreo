@@ -1,5 +1,5 @@
 ---
 type: file_exists
-path: src/**
+path: compose/**
 exists: false
 ---
