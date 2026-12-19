@@ -25,6 +25,25 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `application/json`.
   [ADR 0021](docs/adr/0021-removals-load-first-and-lists-are-arrays.md)
   records the semantics.
+- `generate-migration` renames and drops columns. When the service is
+  stopped during the deploy, a column or a table is renamed and a
+  column dropped in one step; when the previous release keeps running,
+  a column is renamed in four releases (expand, switch, stop writing,
+  contract), one per run of the skill, each with a green build. The
+  four releases were built on `hexagonal` and `layered`; the one-step
+  column rename on `layered` and `vertical-slice`, the table rename on
+  `vertical-slice` only, the one-step drop on `layered` and
+  `vertical-slice`. Also built, on `layered` only: an optional column,
+  an index, a `check`, a longer `varchar`, and an optional column made
+  required and back. A migration that moves or rewrites existing values
+  now gets a migration test that applies it to rows inserted before it
+  (`ScratchSchema`). Not built, among others the reference lists:
+  dropping a table, narrowing a type, widening a number, a table
+  renamed under a rolling release, a removal on its own under a
+  rolling release, a one-step rename or drop on `hexagonal`, the four
+  releases on `vertical-slice`, `modular-monolith`.
+  [ADR 0022](docs/adr/0022-a-rolling-rename-takes-four-releases.md)
+  records why a rolling rename takes four releases.
 - `generate-domain-event` is built on `layered` and `vertical-slice`
   with Kafka: the service or handler tells a publisher component
   (`<Aggregate>Events`) what happened, and it appends the integration

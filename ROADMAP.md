@@ -73,8 +73,10 @@ rest under **Not built yet**. The largest gaps:
   inside a module, paged lists and an event for a removal through
   `generate-use-case` and `generate-endpoint`; events with RabbitMQ,
   from a module, or as a second version through
-  `generate-domain-event`; and renames, drops
-  and expand/contract changes through `generate-migration`.
+  `generate-domain-event`; and through `generate-migration`, dropping
+  a table, narrowing a type, renaming a table under a rolling release,
+  the four-release rename on `vertical-slice` and anything inside a
+  module.
 - `upgrade-java-spring-boot`: projects with Spring Security, Spring
   Cloud or messaging, starting from Java 11, and multi-module builds.
 - `adopt-project` on a modular monolith without a manifest.
