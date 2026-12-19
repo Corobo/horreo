@@ -223,16 +223,16 @@ expect one, and no horreo skill in the 24 negative runs. In 89 of those
 it looked at the project first. All 108 reached their limit after the
 skill was called. Of the 24 negative runs, 22 ended by themselves and
 two (one of `trigger-none-gradle`, one of `trigger-none-helm-chart`)
-were still reading the project after four turns. No skill description
-had to change. Six cases were first cut too early, with two turns:
+were cut after four turns, still at work with no skill called. No skill
+description had to change. Six cases were first cut too early, with two turns:
 `trigger-pair-one-more-route` passed one run of three, because in the
 other two the agent was still reading `horreo.toml` when the run ended
 and had called no skill; and the five negative tasks passed, but 14 of
 their 15 runs were cut while the agent was still looking at the project,
 which proved little. They have four turns since, and their rows are from
-that pass. Three runs of 44
-prompts written by one author who knew the descriptions say that these
-requests are routed well, not that no other wording would be confused.
+that pass. Three runs of 44 prompts written by one author who knew the
+descriptions say that these requests are routed well, not that no other
+wording would be confused.
 
 One plain request per skill:
 
