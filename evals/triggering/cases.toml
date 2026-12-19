@@ -13,6 +13,8 @@
 #          right; empty for a negative
 # note     optional, for readers: what the case is there to tell apart
 # prompt   the user's words; it never names a skill
+# max_turns  optional: more turns than the default, for a request the
+#          agent reads the project before choosing a skill for
 #
 # A case that is known to fail sometimes keeps its place and gets a
 # `known_failure` line saying what it is confused with.
@@ -386,10 +388,13 @@ kind = "pair"
 group = "http"
 state = "example:java-layered-catalog"
 expects = ["generate-endpoint"]
+max_turns = 4
 note = """
 Against add-rest-api: the project already has its API; this is one more
 operation. ProductService.get exists, so no new business logic is
-needed either.
+needed either. The agent reads horreo.toml to tell the two apart before
+it chooses, so the case has four turns: with two, two runs of three
+were cut before any skill was called.
 """
 prompt = """
 Add a REST API for checking whether a product exists: HEAD

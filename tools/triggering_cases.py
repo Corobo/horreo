@@ -106,7 +106,7 @@ def case_yaml(case: dict, defaults: dict, skills: list[str]) -> str:
         out += ["context:", "  scaffold_script: start.sh"]
     out += [
         "execution:",
-        f"  max_turns: {defaults['max_turns']}",
+        f"  max_turns: {case.get('max_turns', defaults['max_turns'])}",
         f"  timeout_seconds: {defaults['timeout_seconds']}",
         f"  allowed_tools: [{', '.join(defaults['allowed_tools'])}]",
         f"  disallowed_tools: [{', '.join(defaults['disallowed_tools'])}]",

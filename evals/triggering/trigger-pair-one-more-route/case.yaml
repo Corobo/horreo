@@ -6,13 +6,15 @@ description: >-
   Must make the agent choose generate-endpoint and no other horreo skill.
   Against add-rest-api: the project already has its API; this is one more
   operation. ProductService.get exists, so no new business logic is needed
-  either.
+  either. The agent reads horreo.toml to tell the two apart before it
+  chooses, so the case has four turns: with two, two runs of three were cut
+  before any skill was called.
 tags: [triggering, pair, http]
 plugins: ["../../../plugins/horreo"]
 context:
   scaffold_script: start.sh
 execution:
-  max_turns: 2
+  max_turns: 4
   timeout_seconds: 180
   allowed_tools: [Read, Glob, Grep, Skill]
   disallowed_tools: [Agent]

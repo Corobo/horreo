@@ -190,6 +190,13 @@ class TriggeringToolTest(unittest.TestCase):
         self.assertEqual(matching(graders["no-other-skill"]["match"], SKILLS), {"add-auth"})
         self.assertIn("(either is right)", tool.describe(data["case"][2]))
 
+    def test_a_case_can_have_more_turns_than_the_default(self):
+        data = sample()
+        data["case"][2]["max_turns"] = 4
+        files = tool.render(data, SKILLS)
+        self.assertIn("  max_turns: 4\n", files["trigger-c/case.yaml"])
+        self.assertIn("  max_turns: 2\n", files["trigger-a/case.yaml"])
+
     def test_known_failure_is_marked_in_the_description(self):
         case = copy.deepcopy(sample()["case"][0])
         case["known_failure"] = "confused with add-rest-api in 1 run of 3."
