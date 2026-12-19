@@ -25,6 +25,16 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `application/json`.
   [ADR 0021](docs/adr/0021-removals-load-first-and-lists-are-arrays.md)
   records the semantics.
+- `generate-domain-event` is built on `layered` and `vertical-slice`
+  with Kafka: the service or handler tells a publisher component
+  (`<Aggregate>Events`) what happened, and it appends the integration
+  event to the outbox. First and second event of a model class on
+  both; on `vertical-slice` the second came from a second feature and
+  moves the publisher to `shared`. The reference now has full listings
+  for both bases, the AsyncAPI type table and the first event on a
+  document that has no channels yet. Not built: RabbitMQ, a project
+  without `rest-api`, a second event from the feature that owns the
+  publisher.
 - Automated evals for `claude plugin eval` in `evals/automated/`: five
   cases of `scaffold-project` and `add-persistence`, with scripts that
   build their starting state, and a test of the suite's shape.

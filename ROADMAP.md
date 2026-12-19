@@ -71,8 +71,9 @@ rest under **Not built yet**. The largest gaps:
 - The `onion` naming has no example.
 - Generators: reads and removals in `hexagonal` without `cqrs` and
   inside a module, paged lists and an event for a removal through
-  `generate-use-case` and `generate-endpoint`; events in `layered` and
-  `vertical-slice` through `generate-domain-event`; and renames, drops
+  `generate-use-case` and `generate-endpoint`; events with RabbitMQ,
+  from a module, or as a second version through
+  `generate-domain-event`; and renames, drops
   and expand/contract changes through `generate-migration`.
 - `upgrade-java-spring-boot`: projects with Spring Security, Spring
   Cloud or messaging, starting from Java 11, and multi-module builds.
