@@ -57,8 +57,9 @@ Do not use it when:
    reference to them and skip the `add-addon` command in *Finish*. Stop
    only when no module is left.
 5. The lock table needs a database. If `has-addon persistence` fails, say
-   that `persistence` is required, offer to apply `add-persistence` first,
-   and stop until it is applied.
+   that `persistence` is required because ShedLock keeps its locks in a
+   table of the project's database, offer to apply `add-persistence`
+   first, naming that skill, and stop until it is applied.
 6. Read `stack.language` and `architecture.base` with
    `horreo_manifest.py get`. If `references/<language>.md` does not exist,
    say the language is not supported by this skill yet and stop. If that
