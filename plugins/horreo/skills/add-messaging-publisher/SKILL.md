@@ -49,7 +49,8 @@ Do not use it when:
    python3 <skill>/scripts/horreo_manifest.py has-addon messaging-publisher
    ```
 
-   Exit code 0 means it is applied.
+   Exit code 0 means it is applied. Name `generate-domain-event` as the skill
+   that publishes one more event.
 
    On a modular base (`modular-monolith`) an applied add-on only means
    that its project-wide part is done. Ask which modules still lack the
@@ -57,8 +58,9 @@ Do not use it when:
    reference to them and skip the `add-addon` command in *Finish*. Stop
    only when no module is left.
 5. The outbox needs a database. If `has-addon persistence` fails, say that
-   `persistence` is required, offer to apply `add-persistence` first, and
-   stop until it is applied.
+   `persistence` is required because the outbox is a table written in the
+   same transaction as the change, offer to apply `add-persistence` first,
+   naming that skill, and stop until it is applied.
 6. Read `stack.language` and `architecture.base` with
    `horreo_manifest.py get`. If `references/<language>.md` does not exist,
    say the language is not supported by this skill yet and stop. If that
