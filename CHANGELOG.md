@@ -73,6 +73,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   a wrong one (a bare `already`, `only` or `get`, a path the skill never
   writes) are stricter, and two rows and a note of the eval table no
   longer claim more than their graders check.
+- `add-messaging-consumer` says why it needs `persistence` and names
+  `add-persistence` when it stops for it, like `add-messaging-publisher`
+  and `add-scheduled-jobs`.
+- Three automated evals whose grader of the reply passed on the opposite
+  claim ("currently on 4.2.0, which is not the latest", "only part of
+  the manifest matches the code", "no workflow exists yet") have a
+  narrow `llm` grader next to it, and two of the patterns are stricter.
 - Skill text found wrong while building `java-hexagonal-checkout`: the
   end-to-end test body of `generate-endpoint`, one migration each for
   ShedLock, the outbox and the inbox, the broker test setup of a
