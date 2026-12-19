@@ -71,7 +71,9 @@ gaps remain (listed in the reference), and it has no timeouts yet.
 5. Check the requirements with `has-addon`: `messaging-publisher` (the
    commands go through the outbox) and `messaging-consumer` (the replies
    come through the inbox). For each one missing, say why it is needed
-   and offer to apply it first; stop until both are applied.
+   and offer to apply it first, naming its skill
+   (`add-messaging-publisher`, `add-messaging-consumer`); stop until both
+   are applied.
 6. Read `stack.language`, `architecture.base` and the brokers of both
    add-ons with `horreo_manifest.py get`. If `references/<language>.md`
    does not exist, or it has no section for the base or the broker, say

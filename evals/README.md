@@ -49,6 +49,19 @@ answered. Its `description` names the case below that it automates.
 | [add-projections/02-missing-requirements](automated/add-projections/02-missing-requirements) | [add-projections 02](add-projections/02-missing-requirements.md), on `java-clean-billing` |
 | [add-scheduled-jobs/03-layered-first-lock](automated/add-scheduled-jobs/03-layered-first-lock) | A layered counterpart of [add-scheduled-jobs 01](add-scheduled-jobs/01-expire-orders.md): a nightly job in `java-layered-catalog`, which has no ShedLock yet, with the job given and confirmed in the prompt |
 | [add-scheduled-jobs/02-without-persistence](automated/add-scheduled-jobs/02-without-persistence) | [add-scheduled-jobs 02](add-scheduled-jobs/02-without-persistence.md) |
+| [add-auth/04-layered-one-role](automated/add-auth/04-layered-one-role) | A layered counterpart of [add-auth 01](add-auth/01-modular-monolith-roles.md): one role on one operation of `java-layered-catalog`, with the role given and the changes approved in the prompt |
+| [add-auth/03-without-rest-api](automated/add-auth/03-without-rest-api) | [add-auth 03](add-auth/03-without-rest-api.md) |
+| [add-observability/01-vertical-slice-defaults](automated/add-observability/01-vertical-slice-defaults) | [add-observability 01](add-observability/01-vertical-slice-defaults.md), with the defaults accepted in the prompt |
+| [add-observability/03-observability-already-applied](automated/add-observability/03-observability-already-applied) | A negative counterpart of [add-observability 01](add-observability/01-vertical-slice-defaults.md): `java-modular-monolith-shop` already has `observability` |
+| [add-container-setup/02-kafka-publisher](automated/add-container-setup/02-kafka-publisher) | [add-container-setup 02](add-container-setup/02-kafka-publisher.md), up to the files: nothing is built or started |
+| [add-container-setup/04-container-files-complete](automated/add-container-setup/04-container-files-complete) | A negative counterpart of [add-container-setup 01](add-container-setup/01-modular-monolith-everything.md): `java-modular-monolith-shop` already has every file and service |
+| [add-github-actions/02-without-dockerfile](automated/add-github-actions/02-without-dockerfile) | [add-github-actions 02](add-github-actions/02-without-dockerfile.md), with the main branch and Dependabot answered in the prompt |
+| [add-github-actions/03-workflow-exists](automated/add-github-actions/03-workflow-exists) | A negative counterpart of [add-github-actions 01](add-github-actions/01-with-dockerfile.md): `java-modular-monolith-shop` already has `ci.yml` |
+| [add-event-sourcing/02-aggregate-without-events](automated/add-event-sourcing/02-aggregate-without-events) | [add-event-sourcing 02](add-event-sourcing/02-aggregate-without-events.md), with the event agreed and the changes approved in the prompt |
+| [add-event-sourcing/03-layered-refused](automated/add-event-sourcing/03-layered-refused) | [add-event-sourcing 03](add-event-sourcing/03-refused.md), its layered half |
+| [add-saga/04-checkout-delivery](automated/add-saga/04-checkout-delivery) | A counterpart of [add-saga 01](add-saga/01-order-fulfilment.md): a second saga in `java-hexagonal-checkout`, with its steps, compensation, outcomes and contracts given in the prompt |
+| [add-saga/02-missing-consumer](automated/add-saga/02-missing-consumer) | [add-saga 02](add-saga/02-missing-consumer.md), up to the offer of `add-messaging-consumer` |
+| [add-saga/03-rabbitmq-without-publisher](automated/add-saga/03-rabbitmq-without-publisher) | [add-saga 03](add-saga/03-refused.md) |
 
 What stays manual: the sandbox has no network, so the Maven build and
 the checks that need it (tests, a violation that breaks
@@ -99,6 +112,19 @@ files created during the run, so a file the starting state already has
 `regex` on its content, and `path: src/**` with `exists: false` checks
 that a run that must stop created nothing. Case names are unique across
 skills, because `--case` and the report go by the name alone.
+The thirteen cases of `add-auth`, `add-observability`,
+`add-container-setup`, `add-github-actions`, `add-event-sourcing` and
+`add-saga`, run the same day, cost about 19.90 USD for three runs each,
+7.10 of them for the second saga of `java-hexagonal-checkout`, and all
+passed. A first pass had left two cases of `add-saga` short: when
+`messaging-consumer` was missing, the reply offered to apply it without
+naming `add-messaging-consumer`, which its wording now asks for; and one
+summary of three did not say that the add-on is experimental, in a case
+whose prompt said the user already knew, a sentence the prompt no longer
+has. The sandbox lets the agent write under `.github/`, so the workflow
+and the Dependabot file are checked like any other file. It has no
+container runtime: the case of `add-container-setup` checks the files
+and that the reply says nothing was built or started.
 
 ## Manual cases
 
