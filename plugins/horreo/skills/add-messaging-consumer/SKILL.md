@@ -50,7 +50,8 @@ Do not use it when:
    python3 <skill>/scripts/horreo_manifest.py has-addon messaging-consumer
    ```
 
-   Exit code 0 means it is applied.
+   Exit code 0 means it is applied. Name `generate-event-handler` as the skill
+   that handles one more event.
 
    On a modular base (`modular-monolith`) an applied add-on only means
    that its project-wide part is done. Ask which modules still lack the

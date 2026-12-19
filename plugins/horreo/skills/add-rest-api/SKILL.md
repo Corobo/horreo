@@ -47,7 +47,8 @@ Do not use it when:
    python3 <skill>/scripts/horreo_manifest.py has-addon rest-api
    ```
 
-   Exit code 0 means it is applied.
+   Exit code 0 means it is applied. Name `generate-endpoint` as the skill
+   that adds one more operation.
 
    On a modular base (`modular-monolith`) an applied add-on only means
    that its project-wide part is done. Ask which modules still lack the

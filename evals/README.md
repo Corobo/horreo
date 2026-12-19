@@ -37,6 +37,18 @@ answered. Its `description` names the case below that it automates.
 | [generate-migration/04-destructive-asks](automated/generate-migration/04-destructive-asks) | A counterpart of [generate-migration 03](generate-migration/03-destructive.md): dropping a column of `java-layered-catalog` waits for an explicit yes |
 | [generate-tests/01-untested-use-case](automated/generate-tests/01-untested-use-case) | [generate-tests 01](generate-tests/01-untested-use-case.md) |
 | [generate-tests/02-broad-target](automated/generate-tests/02-broad-target) | [generate-tests 02](generate-tests/02-broad-target.md), up to the list |
+| [add-rest-api/04-hexagonal-read-model](automated/add-rest-api/04-hexagonal-read-model) | A counterpart of [add-rest-api 02](add-rest-api/02-hexagonal-cqrs.md): one `GET` on the query port of `java-hexagonal-shipping`, with the operation given and confirmed in the prompt |
+| [add-rest-api/05-already-applied](automated/add-rest-api/05-already-applied) | A negative counterpart of [add-rest-api 01](add-rest-api/01-layered-crud.md): `java-layered-catalog` already has `rest-api` |
+| [add-cqrs/01-empty-hexagonal](automated/add-cqrs/01-empty-hexagonal) | [add-cqrs 01](add-cqrs/01-empty-hexagonal.md), confirmed in the prompt |
+| [add-cqrs/02-mixed-service](automated/add-cqrs/02-mixed-service) | [add-cqrs 02](add-cqrs/02-mixed-service.md), up to the proposal: nothing moves before the user confirms |
+| [add-messaging-publisher/04-layered-kafka](automated/add-messaging-publisher/04-layered-kafka) | A layered counterpart of [add-messaging-publisher 01](add-messaging-publisher/01-kafka-outbox.md): a price-changed event of `java-layered-catalog` to Kafka, with the event given and confirmed in the prompt |
+| [add-messaging-publisher/03-persistence-missing](automated/add-messaging-publisher/03-persistence-missing) | [add-messaging-publisher 03](add-messaging-publisher/03-without-persistence.md) |
+| [add-messaging-consumer/05-hexagonal-kafka](automated/add-messaging-consumer/05-hexagonal-kafka) | A counterpart of [add-messaging-consumer 02](add-messaging-consumer/02-kafka-dlt.md): a first listener in `java-hexagonal-orders`, which already publishes to Kafka, with the producer's contract in the prompt |
+| [add-messaging-consumer/04-already-applied](automated/add-messaging-consumer/04-already-applied) | A negative counterpart of [add-messaging-consumer 03](add-messaging-consumer/03-vertical-slice-kafka.md): `java-vertical-slice-inventory` already has `messaging-consumer` |
+| [add-projections/03-payment-summary](automated/add-projections/03-payment-summary) | A counterpart of [add-projections 01](add-projections/01-order-summary.md): a payment summary in `java-hexagonal-checkout`, fed by events its listener already receives, with facts, state and names given in the prompt |
+| [add-projections/02-missing-requirements](automated/add-projections/02-missing-requirements) | [add-projections 02](add-projections/02-missing-requirements.md), on `java-clean-billing` |
+| [add-scheduled-jobs/03-layered-first-lock](automated/add-scheduled-jobs/03-layered-first-lock) | A layered counterpart of [add-scheduled-jobs 01](add-scheduled-jobs/01-expire-orders.md): a nightly job in `java-layered-catalog`, which has no ShedLock yet, with the job given and confirmed in the prompt |
+| [add-scheduled-jobs/02-without-persistence](automated/add-scheduled-jobs/02-without-persistence) | [add-scheduled-jobs 02](add-scheduled-jobs/02-without-persistence.md) |
 
 What stays manual: the sandbox has no network, so the Maven build and
 the checks that need it (tests, a violation that breaks
@@ -73,6 +85,20 @@ the tests of a broad request instead of listing them first. Agents often
 write files with `Bash` rather than `Write`, so a `tool_used` grader
 that forbids a write only sees the `Write` and `Edit` tools; check what
 must exist with `file_exists` or a `regex` on the file.
+The twelve cases of `add-rest-api`, `add-cqrs`, `add-messaging-publisher`,
+`add-messaging-consumer`, `add-projections` and `add-scheduled-jobs`,
+run on 2026-12-19 with Claude Code 2.1.352, cost about 18.80 USD for
+three runs each and all passed. A first pass had left three cases short:
+when `add-messaging-publisher` stopped for lack of `persistence` and when
+`add-messaging-consumer` found itself already applied, the reply did not
+always name the skill to use next, which their wording now asks for
+(and that of `add-rest-api`, for consistency); the third was a grader
+that did not allow more exceptions in a list. `file_exists` only sees
+files created during the run, so a file the starting state already has
+(`pom.xml`, `horreo.toml`, `ArchitectureTest.java`) is checked with a
+`regex` on its content, and `path: src/**` with `exists: false` checks
+that a run that must stop created nothing. Case names are unique across
+skills, because `--case` and the report go by the name alone.
 
 ## Manual cases
 
