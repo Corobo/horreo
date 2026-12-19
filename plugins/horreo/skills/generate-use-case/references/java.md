@@ -17,15 +17,20 @@ What this skill writes on each base:
 | `vertical-slice` | A new feature package | `<Feature>Handler` | Test of the handler against the container database |
 | `modular-monolith` | As the module's base says, inside the module package | As the module's base says | As the module's base says |
 
-Built: commands (creating and changing) on every base, with
-`persistence`; queries in `hexagonal` with `cqrs`; commands in
-`hexagonal` with the `clean` naming, without `cqrs`; hexagonal and
-layered modules of a `modular-monolith`, without `cqrs`.
+Built: commands that create and change on every base, with
+`persistence`; commands that remove, and queries that return one thing
+or a list, in `hexagonal` with `cqrs`, in `layered` and in
+`vertical-slice` (a removal that a rule of the model refuses, on
+`vertical-slice` only); commands in `hexagonal` with the `clean` naming,
+without `cqrs`; hexagonal and layered modules of a `modular-monolith`,
+without `cqrs`.
 
 **Not built yet:** a use case left unregistered because its port has no
-adapter (no `persistence`); `cqrs` on `layered` and `vertical-slice`; a
-query on those two bases; the `onion` naming; modules whose base is
-`vertical-slice`.
+adapter (no `persistence`); `cqrs` on `layered` and `vertical-slice`;
+removals, and queries that return a list, in `hexagonal` without `cqrs`
+and inside a module of a `modular-monolith`; a removal that records a
+domain event; a query that returns its list in pages; the `onion`
+naming; modules whose base is `vertical-slice`.
 
 ## Before you start
 
@@ -68,6 +73,42 @@ coupons.save(coupon);
 return coupon.id();
 ```
 
+**A command that removes** deletes the aggregate for good. It loads it
+first, like every other command, so that removing something that does
+not exist raises the same `<Aggregate>NotFoundException`:
+
+```java
+var coupon = coupons.findById(id).orElseThrow(() -> new CouponNotFoundException(id));
+coupon.checkCanBeDeleted();
+coupons.delete(coupon.id());
+```
+
+(`coupons.delete(coupon)` where the repository is a Spring Data
+interface, as the sections of `layered` and `vertical-slice` show.)
+
+- The middle line exists only when a rule can refuse the removal ("a
+  redeemed coupon is kept"). The rule is a method of the aggregate that
+  raises an exception of its own (named after the rule, a
+  `RuntimeException` next to the not-found one, even where the model's
+  other checks raise `IllegalArgumentException`: the caller must be able
+  to tell it from an invalid value) and changes nothing, with a unit
+  test in the aggregate's test class that calls it in both states. When nothing can refuse, leave the line out;
+  do not add an empty method.
+- The use case is named with the user's verb (`DeleteCoupon`,
+  `WithdrawCoupon`) and returns nothing.
+- If the business keeps the thing and only marks it (cancelled,
+  archived, withdrawn but still listed), that is a command that changes
+  state, not a removal. When the sentence could mean either, ask.
+- Look in the migrations for tables that refer to the aggregate's table.
+  Rows the aggregate owns (declared with `on delete cascade`, or mapped
+  as a collection of the entity) go with it. A foreign key from another
+  table without a cascade makes the database refuse the removal: tell
+  the user before writing, and let them choose between a rule in the
+  aggregate and a change of the schema (`generate-migration`).
+- A removal records no domain event here. If others must know that the
+  thing is gone, say that this is not built and name
+  `generate-domain-event` for the event itself.
+
 **Rules about the whole set.** "No two coupons share a code" cannot be
 checked by one coupon. The use case asks the repository before saving
 and raises `<Aggregate>AlreadyExistsException` (or a name that states
@@ -97,6 +138,10 @@ if (coupons.existsByCode(command.code())) {
   `generate-migration` if the table has none.
 
 **A query** reads and maps. It never calls a method that changes state.
+One that returns a list returns it in a stated order (by name, the most
+recent first), carried by the finder it calls, and every element it
+holds; it is not paged. An empty result is an empty list, never an
+error.
 
 **Time.** A use case that needs the current time takes a
 `java.time.Clock` in its constructor and passes `clock.instant()` to the
@@ -320,6 +365,96 @@ path that checks what was stored, one for "not found", and one for each
 refusal that the use case itself adds. The rules of the aggregate are
 covered in its own test.
 
+### A command that removes
+
+The port, the input record and the class are those of any command:
+
+```java
+package <use cases>.command;
+
+/**
+ * Deletes a coupon that exists.
+ */
+public class DeleteCouponService implements DeleteCouponUseCase {
+
+    private final CouponRepository coupons;
+
+    public DeleteCouponService(CouponRepository coupons) {
+        this.coupons = coupons;
+    }
+
+    @Override
+    public void delete(DeleteCouponCommand command) {
+        var coupon = coupons.findById(command.couponId())
+                .orElseThrow(() -> new CouponNotFoundException(command.couponId()));
+        coupons.delete(coupon.id());
+    }
+}
+```
+
+with `void delete(DeleteCouponCommand command)` in `DeleteCouponUseCase`
+and `record DeleteCouponCommand(CouponId couponId)`. It is registered
+with `readWrite`, like every command. It takes the repository and
+nothing else: no clock, and no port that publishes events even when the
+other commands of the aggregate take one, because a removal records
+none.
+
+If the repository port cannot remove yet, add the method everywhere the
+port is implemented, in the same change:
+
+| Where | What |
+|---|---|
+| The repository port | `void delete(CouponId id);` |
+| The persistence adapter | `coupons.deleteById(id.value());` on the Spring Data repository, in a `public void delete(CouponId id)` |
+| The in-memory fake | `coupons.remove(id);` |
+| The adapter's persistence test | The test below |
+
+```java
+@Test
+void deletesACoupon() {
+    var coupon = newCoupon();
+    coupons.save(coupon);
+    entityManager.flush();
+    entityManager.clear();
+
+    coupons.delete(coupon.id());
+    entityManager.flush();
+    entityManager.clear();
+
+    assertThat(coupons.findById(coupon.id())).isEmpty();
+}
+```
+
+`entityManager` is a `TestEntityManager`
+(`org.springframework.boot.jpa.test.autoconfigure.TestEntityManager`)
+injected with `@Autowired`; add the field if the test class has none.
+Build the aggregate the way the other tests of that class do.
+Flushing and clearing makes the test delete a stored row and read the
+table again, instead of asking the persistence context.
+
+The test of the use case has the same two cases as any command, with
+`coupons` an `InMemoryCouponRepository` and
+`service = new DeleteCouponService(coupons)`:
+
+```java
+@Test
+void deletesAnExistingCoupon() {
+    var coupon = Coupon.issue(CouponId.newId(), "WELCOME", new Discount(10),
+            Instant.parse("2026-01-17T10:00:00Z"), Instant.parse("2026-01-10T10:00:00Z"));
+    coupons.save(coupon);
+
+    service.delete(new DeleteCouponCommand(coupon.id()));
+
+    assertThat(coupons.findById(coupon.id())).isEmpty();
+}
+
+@Test
+void failsForAnUnknownCoupon() {
+    assertThatThrownBy(() -> service.delete(new DeleteCouponCommand(CouponId.newId())))
+            .isInstanceOf(CouponNotFoundException.class);
+}
+```
+
 ### A query
 
 **With `cqrs`**, the query does not go through the aggregate. It has a
@@ -402,11 +537,10 @@ public class GetCouponService implements GetCouponQuery {
 ```
 
 A query that returns one thing returns an `Optional`; whoever calls it
-decides what "missing" means. A query that returns many returns a
-`List`.
+decides what "missing" means.
 
 Its test passes the read port as a lambda or a small map; no shared fake
-is needed for a port with one method:
+is needed while the port has one method:
 
 ```java
 class GetCouponServiceTest {
@@ -461,6 +595,116 @@ class CouponViewsAdapter implements CouponViews {
 Cover it in the aggregate's existing persistence test: add the adapter
 to its `@Import`, inject the read port and add a test that saves an
 aggregate through the repository port and reads its view.
+
+**A query that returns a list** (`FindCouponsByDiscount`) has the same
+four pieces. The port returns a `List` of the view and takes what
+narrows the list as plain arguments:
+
+```java
+package <inbound ports>.query;
+
+import java.util.List;
+
+/**
+ * Answers with the coupons that give one discount, by code.
+ */
+public interface FindCouponsByDiscountQuery {
+
+    List<CouponView> find(int percentOff);
+}
+```
+
+The read port gains a finder whose name says what it returns, and its
+adapter implements it with a derived query of the Spring Data
+repository that carries the order:
+
+```java
+// in CouponViews
+List<CouponView> findByPercentOff(int percentOff);
+
+// in CouponJpaRepository
+List<CouponEntity> findByPercentOffOrderByCodeAsc(int percentOff);
+
+// in CouponViewsAdapter
+@Override
+public List<CouponView> findByPercentOff(int percentOff) {
+    return coupons.findByPercentOffOrderByCodeAsc(percentOff).stream().map(CouponViewsAdapter::toView).toList();
+}
+```
+
+A query without arguments (`ListCoupons`, `List<CouponView> list()`)
+calls a finder without a condition, `findAllByOrderByCodeAsc()`.
+
+The class passes the call on, as `GetCouponService` does:
+
+```java
+@Override
+public List<CouponView> find(int percentOff) {
+    return views.findByPercentOff(percentOff);
+}
+```
+
+A read port with a second method can no longer be written as a lambda.
+Give it a fake next to the others, and change the tests that passed a
+lambda to use it (show the diff):
+
+```java
+package <base package>.application;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Fake of {@link CouponViews} for use case tests.
+ */
+public class InMemoryCouponViews implements CouponViews {
+
+    private final List<CouponView> views = new ArrayList<>();
+
+    public void add(CouponView view) {
+        views.add(view);
+    }
+
+    @Override
+    public Optional<CouponView> findById(UUID couponId) {
+        return views.stream().filter(view -> view.id().equals(couponId)).findFirst();
+    }
+
+    @Override
+    public List<CouponView> findByPercentOff(int percentOff) {
+        return views.stream().filter(view -> view.percentOff() == percentOff)
+                .sorted(Comparator.comparing(CouponView::code))
+                .toList();
+    }
+}
+```
+
+```java
+class FindCouponsByDiscountServiceTest {
+
+    private final InMemoryCouponViews views = new InMemoryCouponViews();
+    private final FindCouponsByDiscountService service = new FindCouponsByDiscountService(views);
+
+    @Test
+    void returnsTheCouponsWithThatDiscountFromTheReadPort() {
+        var welcome = new CouponView(UUID.randomUUID(), "WELCOME", 10, Instant.parse("2026-01-17T10:00:00Z"), false);
+        var autumn = new CouponView(UUID.randomUUID(), "AUTUMN", 10, Instant.parse("2026-01-17T10:00:00Z"), false);
+        views.add(welcome);
+        views.add(autumn);
+        views.add(new CouponView(UUID.randomUUID(), "SUMMER", 25, Instant.parse("2026-01-17T10:00:00Z"), false));
+
+        assertThat(service.find(10)).containsExactly(autumn, welcome);
+        assertThat(service.find(50)).isEmpty();
+    }
+}
+```
+
+In the persistence test, save aggregates that match and one that does
+not, and assert the ids of the views in their order
+(`.extracting(CouponView::id).containsExactly(…)`).
 
 **Without `cqrs`**, a reading use case is a `<Name>UseCase` in the
 inbound ports package like any other. It may load the aggregate through
@@ -531,15 +775,37 @@ public class CouponService {
         return coupon;
     }
 
+    @Transactional
+    public void delete(UUID id) {
+        coupons.delete(get(id));
+    }
+
     @Transactional(readOnly = true)
     public Coupon get(UUID id) {
         return coupons.findById(id).orElseThrow(() -> new CouponNotFoundException(id));
     }
+
+    @Transactional(readOnly = true)
+    public List<Coupon> list() {
+        return coupons.findAllByOrderByCodeAsc();
+    }
 }
 ```
 
+`List` is `java.util.List`.
+
 - A method that changes state is `@Transactional`; one that only reads
   is `@Transactional(readOnly = true)`.
+- **A query** is a method that returns the model object, or a `List` of
+  them: `get(id)` for one, raising the not-found exception; `list()` or
+  `find…(…)` for many. The finder that gives the list its order is a
+  derived query added to the repository interface
+  (`List<Coupon> findAllByOrderByCodeAsc();`); cover it through the
+  service test.
+- **A removal** loads the object and hands it to the repository's
+  `delete`, which every Spring Data repository already has. When the
+  service has no `get`, load inline as the note below says. A rule that
+  can refuse it is a method of the model class, called between the two.
 - A loaded entity that is changed inside the transaction is saved when
   the transaction commits; `save` is needed only for a new object.
 - A creation generates the id and returns what `save` returns:
@@ -648,6 +914,43 @@ class CouponServiceTest {
 Leave out `FixedClock` when the service takes no clock. Each test runs in
 a transaction that is rolled back.
 
+A removal and a query that returns a list are tested the same way. If
+the service has no test class yet, create it with the annotations of the
+listing above and only the fields, imports and tests the new use case
+needs; the methods the service already had are not this run's to cover.
+
+```java
+@Test
+void deletesAnExistingCoupon() {
+    var coupon = coupons.saveAndFlush(
+            new Coupon(UUID.randomUUID(), "WELCOME", new Discount(10), NOW.plus(Duration.ofDays(7)), NOW));
+
+    service.delete(coupon.getId());
+    entityManager.flush();
+    entityManager.clear();
+
+    assertThat(coupons.findById(coupon.getId())).isEmpty();
+}
+
+@Test
+void failsToDeleteAnUnknownCoupon() {
+    assertThatThrownBy(() -> service.delete(UUID.randomUUID())).isInstanceOf(CouponNotFoundException.class);
+}
+
+@Test
+void listsTheCouponsByCode() {
+    coupons.saveAndFlush(new Coupon(UUID.randomUUID(), "WELCOME", new Discount(10), NOW.plus(Duration.ofDays(7)), NOW));
+    coupons.saveAndFlush(new Coupon(UUID.randomUUID(), "AUTUMN", new Discount(25), NOW.plus(Duration.ofDays(7)), NOW));
+
+    assertThat(service.list()).extracting(Coupon::getCode).containsExactly("AUTUMN", "WELCOME");
+}
+```
+
+`entityManager` is the `TestEntityManager` described next. These tests
+have a database of their own and roll back, so the tables are empty when
+a test starts and a list can be asserted whole (unless a migration
+inserts rows: then assert on the rows the test saved).
+
 Inside that transaction `findById` returns the same object the service
 just saved or changed, so asserting on it proves nothing about what was
 written. To assert on what is stored (after a creation, or after a
@@ -712,8 +1015,8 @@ record RedeemedCoupon(UUID id, Instant redeemedAt) {
 ```
 
 - The handler takes plain values (ids, strings, numbers) or a record of
-  the feature, and returns a record of the feature, or nothing; never
-  the entity, which stays inside the transaction.
+  the feature, and returns a record of the feature, a `List` of them, or
+  nothing; never the entity, which stays inside the transaction.
 - A handler that changes state is `@Transactional`; one that only reads
   is `@Transactional(readOnly = true)`.
 - A loaded entity that is changed is saved when the transaction commits;
@@ -772,6 +1075,168 @@ class RedeemCouponHandlerTest {
 
 with the imports of the test in section 3, and its note on
 `TestEntityManager` for a handler that returns nothing.
+
+**A query** is a feature like any other (`getcoupon`, `listcoupons`):
+a read-only handler that maps the entity to the feature's own record.
+
+```java
+package <base package>.features.listcoupons;
+
+import java.util.List;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Lists every coupon, by code.
+ */
+@Component
+class ListCouponsHandler {
+
+    private final CouponRepository coupons;
+
+    ListCouponsHandler(CouponRepository coupons) {
+        this.coupons = coupons;
+    }
+
+    @Transactional(readOnly = true)
+    List<CouponLine> list() {
+        return coupons.findAllByOrderByCodeAsc().stream()
+                .map(coupon -> new CouponLine(coupon.getId(), coupon.getCode(), coupon.getDiscount().percent(),
+                        coupon.getExpiresAt(), coupon.isRedeemed()))
+                .toList();
+    }
+}
+```
+
+```java
+package <base package>.features.listcoupons;
+
+import java.time.Instant;
+import java.util.UUID;
+
+record CouponLine(UUID id, String code, int percentOff, Instant expiresAt, boolean redeemed) {
+}
+```
+
+- The record belongs to this feature even when another feature has one
+  with the same fields: features do not depend on each other. Give it a
+  name of its own.
+- A handler that reads one thing returns its record and raises the
+  not-found exception when there is none:
+
+  ```java
+  @Transactional(readOnly = true)
+  CouponDetails get(UUID id) {
+      return coupons.findById(id)
+              .map(coupon -> new CouponDetails(coupon.getId(), coupon.getCode(), coupon.getDiscount().percent()))
+              .orElseThrow(() -> new CouponNotFoundException(id));
+  }
+  ```
+
+- A handler that reads one thing is tested like the one above: one test
+  that saves a row and asserts the record returned, one for the
+  not-found exception.
+- The finder that gives a list its order is a derived query added to the
+  repository interface (`List<Coupon> findAllByOrderByCodeAsc();`,
+  with `java.util.List`). The handler's test covers it.
+- Its test saves rows with `saveAndFlush` and asserts the records the
+  handler returns, in order
+  (`assertThat(handler.list()).containsExactly(new CouponLine(…), new CouponLine(…))`).
+  These tests have a database of their own and roll back, so the tables
+  are empty when a test starts, unless a migration inserts rows.
+
+**A removal** is a feature whose handler returns nothing:
+
+```java
+package <base package>.features.deletecoupon;
+
+import java.util.UUID;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Deletes a coupon that was never redeemed.
+ */
+@Component
+class DeleteCouponHandler {
+
+    private final CouponRepository coupons;
+
+    DeleteCouponHandler(CouponRepository coupons) {
+        this.coupons = coupons;
+    }
+
+    @Transactional
+    void delete(UUID id) {
+        var coupon = coupons.findById(id).orElseThrow(() -> new CouponNotFoundException(id));
+        coupon.checkCanBeDeleted();
+        coupons.delete(coupon);
+    }
+}
+```
+
+`checkCanBeDeleted` is the rule that can refuse, on the entity; leave
+the line out when there is none. The exception it raises lives next to
+the entity, in `shared.<concept>`, public:
+
+```java
+public void checkCanBeDeleted() {
+    if (redeemedAt != null) {
+        throw new CouponAlreadyRedeemedException(id);
+    }
+}
+```
+
+```java
+@DataJpaTest
+@Import({TestcontainersConfiguration.class, DeleteCouponHandler.class})
+class DeleteCouponHandlerTest {
+
+    private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MICROS);
+
+    @Autowired
+    DeleteCouponHandler handler;
+
+    @Autowired
+    CouponRepository coupons;
+
+    @Autowired
+    TestEntityManager entityManager;
+
+    @Test
+    void deletesAnExistingCoupon() {
+        var coupon = coupons.saveAndFlush(
+                new Coupon(UUID.randomUUID(), "WELCOME", new Discount(10), NOW.plus(Duration.ofDays(7)), NOW));
+
+        handler.delete(coupon.getId());
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(coupons.findById(coupon.getId())).isEmpty();
+    }
+
+    @Test
+    void keepsACouponThatWasRedeemed() {
+        var coupon = new Coupon(UUID.randomUUID(), "WELCOME", new Discount(10), NOW.plus(Duration.ofDays(7)), NOW);
+        coupon.redeem(NOW);
+        coupons.saveAndFlush(coupon);
+
+        assertThatThrownBy(() -> handler.delete(coupon.getId())).isInstanceOf(CouponAlreadyRedeemedException.class);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(coupons.findById(coupon.getId())).isPresent();
+    }
+
+    @Test
+    void failsForAnUnknownCoupon() {
+        assertThatThrownBy(() -> handler.delete(UUID.randomUUID())).isInstanceOf(CouponNotFoundException.class);
+    }
+}
+```
+
+`TestEntityManager` is in
+`org.springframework.boot.jpa.test.autoconfigure`.
 
 A handler on its own is not reachable from outside. Say so in the
 summary and name the skill that gives it a trigger: `generate-endpoint`
