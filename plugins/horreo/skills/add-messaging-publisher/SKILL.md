@@ -120,8 +120,14 @@ changes state through the application and reads the event from the
 broker. If no container runtime is available, say so and report the test
 as not run.
 
-The work is finished only when the build passes, including that test and
-the architecture tests.
+With no events yet (see the language reference), there is no publisher
+and no integration test: the build must pass with the outbox migration
+applied, the application context starting with the relay and the
+architecture tests green. Say that the integration test comes with the
+first event, through `generate-domain-event`.
+
+The work is finished only when the build passes, including that test
+when there is an event, and the architecture tests.
 
 ## Finish
 
