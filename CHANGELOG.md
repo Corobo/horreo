@@ -52,9 +52,26 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   moves the publisher to `shared`. The reference now has full listings
   for both bases, the AsyncAPI type table and the first event on a
   document that has no channels yet (run on `layered` only). Not built:
-  RabbitMQ, a project without `rest-api`, an operation whose model
+  a project without `rest-api`, an operation whose model
   method takes the time, a second event from the feature that owns the
   publisher.
+- RabbitMQ on `layered` and `vertical-slice`. `add-messaging-publisher`
+  and `add-messaging-consumer` were built with `broker = "rabbitmq"` on
+  both: the outbox and its relay to one topic exchange per service, a
+  queue per source (per feature on `vertical-slice`) with its binding,
+  the inbox, the retries and a dead-letter queue. `generate-domain-event`
+  and `generate-event-handler` were built with RabbitMQ too: on
+  `layered`, the first event of the service and a second event of a
+  source already read; on `vertical-slice`, a second event from a
+  second feature and a listener with its own queue on a new source. The
+  references have the full RabbitMQ tests (one reads the message from
+  the broker, one delivers an event twice and reads the dead letter)
+  and say that a dead letter logs two `WARN` lines with RabbitMQ.
+  `messaging.md` names the queues, the dead-letter destinations, the
+  `EVENTS` constant and the AsyncAPI channels of RabbitMQ. Not built:
+  on `layered`, the publisher applied together with its first event,
+  and a second published event; RabbitMQ in the generators on
+  `hexagonal`, inside a module and for `add-saga`.
 - Automated evals for `claude plugin eval` in `evals/automated/`: five
   cases of `scaffold-project` and `add-persistence`, with scripts that
   build their starting state, and a test of the suite's shape.
