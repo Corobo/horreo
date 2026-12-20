@@ -123,7 +123,10 @@ the queue belongs to a feature and is named after it (section 9).
 
 For Kafka the source is the topic (`orders.order-events`) and the dead
 letters go to the topic `<source topic>.<service>.dlt`, for example
-`orders.order-events.shipping.dlt`.
+`orders.order-events.shipping.dlt`. The `<source>` that names the
+constants, the listener and the channel is the topic without the
+producer's prefix: `order-events` gives `ORDER_EVENTS`,
+`ORDER_EVENTS_DEAD_LETTERS`, `OrderEventsListener` and `orderEvents`.
 
 ## 4. The inbox and the listener
 
@@ -506,7 +509,8 @@ static final ArchRule the_inbox_is_only_used_by_the_inbound_messaging_adapter =
 
 Built with RabbitMQ: a first listener for one source, cold, in a project
 that already published with RabbitMQ, calling a service method that
-publishes an event of its own. **Not built yet** on this base: Kafka, and
+publishes an event of its own. **Not built yet** on this base: Kafka
+(built only in a layered module of a modular monolith, section 10), and
 with RabbitMQ a project that does not publish. With RabbitMQ no test dead-lettered
 an event whose work fails (a product that does not exist): the
 dead-letter test sends an unreadable message.
@@ -662,49 +666,374 @@ static final ArchRule the_inbox_is_only_used_by_listeners =
 
 ## 10. Base `modular-monolith`
 
-**Not built yet.** This section follows the same split as the publisher,
-which was built: shared pieces once, the listener inside the module.
+Built with Kafka, in a module whose base is `layered` and in one whose
+base is `vertical-slice`: a first listener for one source, cold, in
+copies of `java-modular-monolith-shop` (which has no messaging add-on)
+to which the two modules had been added. Only in a spike written by
+hand: both modules reading the same topic in one project, which is also
+the only time the per-module part was applied to a project where the
+add-on already was. **Not built yet:** RabbitMQ inside a module, a
+module whose base is `hexagonal`, a second source, a project that also
+publishes, and a project with nothing to consume yet.
 
 This add-on is for events that come from outside the application. A
 module that reacts to another module of the same application listens to
 its public events instead (see [java/layouts.md](java/layouts.md)); no
 broker and no inbox are involved.
 
-**Once for the project:** sections 1 to 3, `InvalidEventException`,
-`Inbox` and `EventReader` from section 4, and the broker configuration
-of section 5 or 6, with these packages:
+The inbox, the reader, the retries and the dead letters belong to the
+application and exist once, in `shared`; the listener, its payload
+records and its identity as a consumer belong to the module.
 
-| Piece | Package |
-|---|---|
-| `<envelope package>` | `<base package>.shared.messaging` |
-| `Inbox`, `EventReader`, `InvalidEventException` | `<base package>.shared.messaging`, as `public` classes with `public` methods |
-| `MessagingConfiguration` | `<base package>.shared.messaging` |
+**Once for the project:**
 
-There is one inbox table for all modules.
+1. Sections 1 and 2 as they are. There is one inbox table for all
+   modules; it belongs to `shared`, so its name carries no module.
+2. Section 3 and, from section 4, `InvalidEventException`, `Inbox` and
+   `EventReader`, with these packages:
+
+   | Piece | Package |
+   |---|---|
+   | `<envelope package>`, `Destinations` | `<base package>.shared.messaging` |
+   | `Inbox`, `EventReader`, `InvalidEventException` | `<base package>.shared.messaging`, as `public` classes with `public` methods; their constructors stay as listed |
+   | `MessagingConfiguration` | `<base package>.shared.messaging`, whatever section 5 or 6 says about the configuration package |
+
+   The new package gets a `package-info.java` that says what it holds
+   (the envelope, the destination names, the inbox and the broker
+   configuration that the modules share). `EventReaderTest` (section
+   12) goes in the same package of the test sources; it cannot see the
+   payload records of a module, so it reads into a record of its own,
+   and its payload of the wrong shape has a value of the wrong type (a
+   text that is not a UUID).
+
+   With Kafka, for the source `warehouse.shipment-events` in an
+   application named `shop`:
+
+   ```java
+   package <base package>.shared.messaging;
+
+   /**
+    * Topics this application uses, as named in the AsyncAPI document.
+    */
+   public final class Destinations {
+
+       /** Kafka topic of shipment events, owned by warehouse-service. */
+       public static final String SHIPMENT_EVENTS = "warehouse.shipment-events";
+
+       /** Where records of {@link #SHIPMENT_EVENTS} go when this application cannot process them. */
+       public static final String SHIPMENT_EVENTS_DEAD_LETTERS = "warehouse.shipment-events.shop.dlt";
+
+       private Destinations() {
+       }
+   }
+   ```
+
+3. The broker configuration of section 5 or 6. `<service>` is the
+   application (`project.name` without a `-service` suffix), so with
+   Kafka the dead letters of a source go to one topic,
+   `<source topic>.<service>.dlt`, whatever the number of modules that
+   read the source. `@Bean` method names are global: name the
+   dead-letter topic after its source. With Kafka the whole class is:
+
+   ```java
+   package <base package>.shared.messaging;
+
+   import org.apache.kafka.clients.admin.NewTopic;
+   import org.apache.kafka.common.TopicPartition;
+   import org.springframework.beans.factory.annotation.Value;
+   import org.springframework.context.annotation.Bean;
+   import org.springframework.context.annotation.Configuration;
+   import org.springframework.kafka.config.TopicBuilder;
+   import org.springframework.kafka.core.KafkaTemplate;
+   import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
+   import org.springframework.kafka.listener.DefaultErrorHandler;
+   import org.springframework.util.backoff.ExponentialBackOff;
+
+   /**
+    * Retries and dead letters of every Kafka listener of this application, whatever its module.
+    */
+   @Configuration(proxyBeanMethods = false)
+   class MessagingConfiguration {
+
+       @Bean
+       DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> kafka,
+               @Value("${messaging.consumer.retries:2}") int retries) {
+           var recoverer = new DeadLetterPublishingRecoverer(kafka,
+                   (record, exception) -> new TopicPartition(record.topic() + ".shop.dlt", -1));
+           var backOff = new ExponentialBackOff(1000, 2);
+           backOff.setMaxAttempts(retries);
+           var handler = new DefaultErrorHandler(recoverer, backOff);
+           handler.addNotRetryableExceptions(InvalidEventException.class);
+           return handler;
+       }
+
+       @Bean
+       NewTopic shipmentEventsDeadLetters() {
+           return TopicBuilder.name(Destinations.SHIPMENT_EVENTS_DEAD_LETTERS).partitions(1).build();
+       }
+   }
+   ```
+
+   The suffix in the recoverer and the constant in `Destinations` must
+   give the same topic name. In `application.yaml`, `kafka` goes under
+   the `spring` key that is already there and `messaging` is a new
+   top-level key. The starter is
+   `org.springframework.boot:spring-boot-starter-kafka`, without a
+   version.
+4. The broker container and, with Kafka, the source topic, in the
+   `TestcontainersConfiguration` of the base package of the test
+   sources:
+
+   ```java
+   @Bean
+   @ServiceConnection
+   KafkaContainer kafka() {
+       return new KafkaContainer("apache/kafka:4.4.0");
+   }
+
+   /**
+    * The topic belongs to warehouse-service; in the tests nobody else creates it.
+    */
+   @Bean
+   NewTopic shipmentEvents() {
+       return TopicBuilder.name(Destinations.SHIPMENT_EVENTS).partitions(1).build();
+   }
+   ```
+
+   From now on every `@SpringBootTest` of the project starts the
+   listeners; those tests already import that class for the database,
+   and get the broker with it. So does every `@DataJpaTest` that
+   imports it: the build starts one more container per test context.
+5. One AsyncAPI document for the application (section 11). The
+   description of a channel names the consumer group, or the queue, of
+   each module that reads it, and the `summary` of a message says what
+   each of those modules does with it.
 
 **For each module that consumes**, follow the section of the module's
-base (7, 8 or 9) for the listener and the payload records, with
-`<base package>.<module>` in place of `<base package>`. Each module is a
-consumer of its own, so that two modules can react to the same event:
+base (7, 8 or 9) for the listener and the payload records only, with
+`<base package>.<module>` in place of `<base package>`. The table of
+packages of that section does not apply: nothing of the list above is
+repeated inside the module, and the listener imports the envelope,
+`Destinations`, `Inbox` and `EventReader` from
+`<base package>.shared.messaging`. Each module is a consumer of its own,
+so that two modules can react to the same event:
 
-- `CONSUMER` starts with the module name (`shipping-order-events`).
-- Kafka: the group id is `"${spring.application.name}.<module>"`.
-- RabbitMQ: the module has its own queue, `<service>.<module>.<source>`,
-  and its own dead-letter queue.
+| Module base | Listener and payload records | `CONSUMER` | Kafka group id |
+|---|---|---|---|
+| `hexagonal` | `<base package>.<module>.<inbound adapters>.messaging` | `<module>-<source>-listener` | `"${spring.application.name}.<module>"` |
+| `layered` | `<base package>.<module>.messaging.listener` | `<module>-<source>-listener` | `"${spring.application.name}.<module>"` |
+| `vertical-slice` | `<base package>.<module>.features.<feature>` | `<module>-<feature>` | `"${spring.application.name}." + CONSUMER` |
+
+In a layered module, for the source `warehouse.shipment-events` and the
+module `notifications`:
+
+```java
+static final String CONSUMER = "notifications-shipment-events-listener";
+```
+
+```java
+@KafkaListener(topics = Destinations.SHIPMENT_EVENTS, groupId = "${spring.application.name}.notifications")
+void on(String body) {
+    handle(body);
+}
+```
+
+In a vertical-slice module, for the feature `awardpoints` of the module
+`loyalty`:
+
+```java
+static final String CONSUMER = "loyalty-award-points";
+```
+
+```java
+@KafkaListener(topics = Destinations.SHIPMENT_EVENTS, groupId = "${spring.application.name}." + CONSUMER)
+void on(String body) {
+    handle(body);
+}
+```
+
+In a layered module the new packages `messaging` and
+`messaging.listener` each get a `package-info.java`; the module's
+`messaging` package holds nothing else. A vertical-slice module gets no
+`<module>.shared.messaging`.
+
+With RabbitMQ the module would have its own queue,
+`<service>.<module>.<source>`, and its own dead-letter queue.
 
 ### Architecture rules for `modular-monolith`
 
-In the `ArchitectureTest` of each module that consumes, append the
-broker rule of the module's base section. For a hexagonal module, write
-the inbox rule against the shared class:
+In the `ArchitectureTest` of each module that consumes, append the rules
+of the module's base section.
+
+- **`layered` module:** the two rules of section 8 as they are, with the
+  module's packages in the constants: `MESSAGING` is
+  `<base package>.<module>.messaging..`, `LISTENERS`
+  `<base package>.<module>.messaging.listener..` and `CONFIG`
+  `<base package>.<module>.config..`.
+- **`vertical-slice` module:** the two rules of section 9, where
+  `MESSAGING` and the name of `Inbox` are the application's, not the
+  module's:
+
+  ```java
+  private static final String MESSAGING = "<base package>.shared.messaging..";
+  ```
+
+  ```java
+  @ArchTest
+  static final ArchRule broker_apis_are_only_used_by_listeners_and_shared_messaging =
+          noClasses().that().resideOutsideOfPackage(MESSAGING).and().haveSimpleNameNotEndingWith("Listener")
+                  .should().dependOnClassesThat().resideInAnyPackage(
+                          "org.springframework.kafka..", "org.apache.kafka..",
+                          "org.springframework.amqp..", "com.rabbitmq..")
+                  .allowEmptyShould(true);
+
+  @ArchTest
+  static final ArchRule the_inbox_is_only_used_by_listeners =
+          noClasses().that().resideOutsideOfPackage(MESSAGING).and().haveSimpleNameNotEndingWith("Listener")
+                  .should().dependOnClassesThat().haveFullyQualifiedName("<base package>.shared.messaging.Inbox")
+                  .allowEmptyShould(true);
+  ```
+
+- **`hexagonal` module** (not built): the broker rule of section 7, and
+  the inbox rule against the shared class:
+
+  ```java
+  @ArchTest
+  static final ArchRule the_inbox_is_only_used_by_the_inbound_messaging_adapter =
+          noClasses().that().resideOutsideOfPackage(MESSAGING_IN)
+                  .should().dependOnClassesThat().haveFullyQualifiedName("<base package>.shared.messaging.Inbox")
+                  .allowEmptyShould(true);
+  ```
+
+In a vertical-slice module only the classes of the module are analysed,
+so `resideOutsideOfPackage(MESSAGING)` excludes nothing there; it keeps
+the rules equal to those of section 9. `ModularityTest` needs no change:
+`shared` is an open module.
+
+### The integration test of a module
+
+One `<Source>EventsConsumingIntegrationTest` per module and source, in
+the module's package of the test sources
+(`src/test/java/<base package path>/<module>/`, not the base package
+that section 12 names). In a vertical-slice module too it is named
+after the source, and it tests the feature that reads it. It is the
+test of section 12 with three differences: it imports
+`TestcontainersConfiguration` from the base package, it counts the
+inbox rows of the module's own `CONSUMER`, and it recognises the
+module's dead letter by the consumer group that gave the record up,
+because the dead-letter topic is shared with the other modules. With
+Kafka, for the layered module above:
 
 ```java
-@ArchTest
-static final ArchRule the_inbox_is_only_used_by_the_inbound_messaging_adapter =
-        noClasses().that().resideOutsideOfPackage(MESSAGING_IN)
-                .should().dependOnClassesThat().haveFullyQualifiedName("<base package>.shared.messaging.Inbox")
-                .allowEmptyShould(true);
+package <base package>.notifications;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.StreamSupport;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.kafka.core.ConsumerFactory;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.support.KafkaHeaders;
+
+/**
+ * Publishes shipment events to Kafka as warehouse-service would and checks what the notifications module does
+ * with them.
+ */
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class ShipmentEventsConsumingIntegrationTest {
+
+    private static final String SHIPMENT_DISPATCHED = "io.github.corobo.warehouse.shipment-dispatched.v1";
+    private static final String CONSUMER = "notifications-shipment-events-listener";
+    private static final String GROUP = "shop.notifications";
+
+    @Autowired
+    KafkaTemplate<String, String> kafka;
+
+    @Autowired
+    ConsumerFactory<String, String> consumers;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Test
+    void notifiesADispatchedOrderOnceEvenWhenTheEventIsDeliveredTwice() {
+        var orderId = UUID.randomUUID();
+        var eventId = UUID.randomUUID().toString();
+        send(orderId, shipmentDispatched(eventId, orderId));
+        send(orderId, shipmentDispatched(eventId, orderId));
+        var laterOrderId = UUID.randomUUID();
+        send(laterOrderId, shipmentDispatched(UUID.randomUUID().toString(), laterOrderId));
+
+        await().atMost(Duration.ofSeconds(30)).until(() -> notificationsOf(laterOrderId) == 1);
+        assertThat(notificationsOf(orderId)).isEqualTo(1);
+        assertThat(jdbc.sql("select count(*) from inbox_event where event_id = :id and consumer = :consumer")
+                .param("id", eventId).param("consumer", CONSUMER).query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void sendsAnUnreadableRecordToTheDeadLetterTopic() {
+        var body = "not an envelope " + UUID.randomUUID();
+        try (var consumer = consumers.createConsumer("notifications-dead-letters-test", null)) {
+            consumer.subscribe(List.of(Destinations.SHIPMENT_EVENTS_DEAD_LETTERS));
+            kafka.send(Destinations.SHIPMENT_EVENTS, "some-key", body);
+
+            await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+                var dead = consumer.poll(Duration.ofMillis(500));
+                assertThat(StreamSupport.stream(dead.spliterator(), false)
+                        .filter(record -> body.equals(record.value()))
+                        .map(record -> new String(
+                                record.headers().lastHeader(KafkaHeaders.DLT_ORIGINAL_CONSUMER_GROUP).value(),
+                                StandardCharsets.UTF_8)))
+                        .contains(GROUP);
+            });
+        }
+    }
+
+    private void send(UUID orderId, String body) {
+        kafka.send(Destinations.SHIPMENT_EVENTS, orderId.toString(), body);
+    }
+
+    private long notificationsOf(UUID orderId) {
+        return jdbc.sql("select count(*) from notifications_notification where order_id = :id").param("id", orderId)
+                .query(Long.class).single();
+    }
+
+    private static String shipmentDispatched(String eventId, UUID orderId) {
+        return """
+                {"specversion": "1.0", "id": "%s", "source": "/warehouse-service", "type": "%s",
+                 "subject": "%s", "time": "2026-12-01T10:00:00Z", "datacontenttype": "application/json",
+                 "data": {"shipmentId": "%s", "orderId": "%s", "customerId": "%s", "trackingCode": "TRK-1",
+                          "dispatchedAt": "2026-12-01T10:00:00Z"}}
+                """.formatted(eventId, SHIPMENT_DISPATCHED, orderId, UUID.randomUUID(), orderId, UUID.randomUUID());
+    }
+}
 ```
+
+The imports of the project's `TestcontainersConfiguration` and
+`Destinations` are left out. `GROUP` is the listener's group id with the
+application name written out (`spring.application.name`), and the name
+of the test's own consumer group starts with the module. The body of
+the unreadable record is different on every run, and the test looks for
+it among the dead letters: the topic may hold the records other modules
+and earlier tests gave up. In a vertical-slice module `CONSUMER` and
+`GROUP` are those of the feature (`loyalty-award-points`,
+`shop.loyalty-award-points`). The helpers follow what the module does
+with the event: the sample body takes as parameters the fields the
+module reads, and the count is of the rows its work writes.
+
+With Kafka the build output had no `WARN` or `ERROR` line, as section
+13 says: an unreadable record is not retried and goes straight to the
+dead letters.
 
 ## 11. AsyncAPI document
 
