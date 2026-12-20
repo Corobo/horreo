@@ -6,6 +6,19 @@ listener of `messaging-consumer`, which already deduplicates them with its
 inbox. Read [java/messaging.md](java/messaging.md) for the envelope and
 names, and [java/migrations.md](java/migrations.md) for migrations.
 
+Sections 1 to 3 show the pieces with the names of the `hexagonal` base.
+The section of each base (4 to 7) says where they go and what they are
+called there, with what was built on that base and what was not; the
+`layered` and `vertical-slice` sections have their own full listings.
+
+The listings leave out the imports of the project's own classes, and
+the test listings every import. `DataJpaTest` is
+`org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest`;
+`JdbcClient` can be injected in such a test. Where a section names "the
+consumer's reference", that is the reference of
+`add-messaging-consumer`, which is not part of this skill: the
+listeners the project already has show the same shape.
+
 `<base package>` is `project.base-package` and `<base package path>` the
 same with `/` instead of `.`.
 
@@ -20,7 +33,9 @@ Run the build and make sure it passes:
 ## How order and duplicates are handled
 
 - **Duplicates** never reach the projection: the listener's inbox skips
-  an event id it has already processed.
+  an event id it has already processed. (A projection fed by the events
+  of another module has no inbox; the upsert below absorbs them:
+  section 7.)
 - **Out of order.** Each row keeps `last_event_at`, the `time` of the
   newest event applied to it. One SQL statement applies an event:
   - facts carried by the event fill their columns whatever the order
@@ -41,6 +56,8 @@ same time keep the state of the one applied first.
 On a new project, create only the packages of the base section with
 their `package-info.java` files and the architecture rules. The first
 projection is added later with this reference's sections 1 to 3.
+**Not built yet** on `layered`, on `vertical-slice` and inside a module:
+there the add-on was only applied together with its first projection.
 
 ## 1. Migration
 
@@ -56,6 +73,11 @@ create table order_summary (
     last_event_at timestamp with time zone not null
 );
 ```
+
+A fact that is a text is a `varchar` wide enough for what the
+producer's contract allows, or `text` when the contract gives no
+length. `status` gets no `check`: its values are the producer's, and a
+new one must reach the table without a migration.
 
 ## 2. The store and its upsert
 
@@ -143,7 +165,10 @@ projection port; the listener builds them from the payload records and
 the envelope's `time`.
 
 In the existing listener, add one `case` per event type that calls the
-projection port, inside the same transaction as the inbox. An event may
+projection port, inside the same transaction as the inbox. (On
+`vertical-slice` the listener is a new one, of the feature that keeps
+the projection, with its own payload records, and a feature that
+handles the same event as a command keeps its own listener: section 6.) An event may
 feed a projection and trigger a command: call both in the same `case`.
 Add the payload records of new events next to the existing ones, add to
 existing payload records the fields the projection needs (only fields the
@@ -215,15 +240,396 @@ static final ArchRule projection_ports_use_only_jdk_types =
 
 ## 5. Base `layered`
 
+Built with Kafka, and only inside a layered module of a
+`modular-monolith` (section 7): cold, one projection fed by two event
+types of a source the module's listener already read. **Not built yet:**
+this section in a project whose base is `layered`, and RabbitMQ.
+
 | Piece | Package |
 |---|---|
-| Projection services (the projector), changes and facts | `<base package>.service.projection` |
-| Query services and views | `<base package>.service.query` |
-| Store and read queries | `<base package>.repository` (a class using `JdbcClient`) |
+| Projection service (the projector, `OrderSummaryProjector`) and its facts | `<base package>.service.projection` |
+| Store, change and row (`OrderSummaryStore`, `OrderSummaryChange`, `OrderSummaryRow`) | `<base package>.repository` |
+| Query service and view (`OrderSummaryQueryService`, `OrderSummaryView`) | `<base package>.service.query` |
 
-The listener calls the projection service; the query services read
-through the repository class. Projection services are `@Service` classes
-whose methods are `@Transactional`.
+The change and the row are records of `repository`, not of `service`:
+a repository class never depends on a service, and
+`layers_are_only_accessed_from_the_layer_above` fails if the store
+takes or returns a record of `service.projection` or `service.query`.
+The projector builds the change; the query service maps the row to the
+view.
+
+`service.projection` is a new package and gets a `package-info.java`:
+
+```java
+/**
+ * Projection services: they keep the read models up to date with the events of other services. Each method
+ * turns one event into one change of a projection, in a read-write transaction.
+ *
+ * <p>Called by the listeners. Never used by the command services, and never the source of their decisions.
+ */
+package <base package>.service.projection;
+```
+
+**The projector** is a `@Service` with one `@Transactional` method per
+event type; each takes a fact, a public record of JDK types in the same
+package:
+
+```java
+package <base package>.service.projection;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * An order was placed: what the summary keeps of it, and when it happened.
+ */
+public record OrderPlacedFact(UUID orderId, UUID customerId, long totalCents, Instant occurredAt) {
+}
+```
+
+```java
+package <base package>.service.projection;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * An order was cancelled, and when.
+ */
+public record OrderCancelledFact(UUID orderId, Instant occurredAt) {
+}
+```
+
+```java
+package <base package>.service.projection;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Decides what each order event contributes to the order summary.
+ */
+@Service
+public class OrderSummaryProjector {
+
+    private final OrderSummaryStore store;
+
+    public OrderSummaryProjector(OrderSummaryStore store) {
+        this.store = store;
+    }
+
+    @Transactional
+    public void orderPlaced(OrderPlacedFact fact) {
+        store.apply(new OrderSummaryChange(fact.orderId(), fact.occurredAt(), fact.customerId(),
+                fact.totalCents(), fact.occurredAt(), "PENDING"));
+    }
+
+    @Transactional
+    public void orderCancelled(OrderCancelledFact fact) {
+        store.apply(new OrderSummaryChange(fact.orderId(), fact.occurredAt(), null, null, null, "CANCELLED"));
+    }
+}
+```
+
+**The store** is a class of `repository` that uses `JdbcClient`, with
+the change it applies and the row it returns next to it:
+
+```java
+package <base package>.repository;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * What one event changes in the summary of an order: the facts it knows (null when it does not) and the status
+ * it sets.
+ */
+public record OrderSummaryChange(UUID orderId, Instant eventTime, UUID customerId, Long totalCents,
+        Instant placedAt, String status) {
+}
+```
+
+```java
+package <base package>.repository;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * A row of the order summary table. Facts are null until their event arrives.
+ */
+public record OrderSummaryRow(UUID orderId, UUID customerId, Long totalCents, Instant placedAt, String status) {
+}
+```
+
+```java
+package <base package>.repository;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/**
+ * Writes and reads the order summary table. Each change is one upsert that never moves the status backwards.
+ */
+@Repository
+public class OrderSummaryStore {
+
+    private final JdbcClient jdbc;
+
+    public OrderSummaryStore(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public void apply(OrderSummaryChange change) {
+        jdbc.sql("""
+                insert into order_summary (order_id, customer_id, total_cents, placed_at, status, last_event_at)
+                values (:orderId, :customerId, :totalCents, :placedAt, :status, :eventTime)
+                on conflict (order_id) do update set
+                    customer_id   = coalesce(order_summary.customer_id, excluded.customer_id),
+                    total_cents   = coalesce(order_summary.total_cents, excluded.total_cents),
+                    placed_at     = coalesce(order_summary.placed_at, excluded.placed_at),
+                    status        = case when excluded.last_event_at > order_summary.last_event_at
+                                         then excluded.status else order_summary.status end,
+                    last_event_at = greatest(order_summary.last_event_at, excluded.last_event_at)
+                """)
+                .param("orderId", change.orderId())
+                .param("customerId", change.customerId())
+                .param("totalCents", change.totalCents())
+                .param("placedAt", timestamp(change.placedAt()))
+                .param("status", change.status())
+                .param("eventTime", timestamp(change.eventTime()))
+                .update();
+    }
+
+    public Optional<OrderSummaryRow> findById(UUID orderId) {
+        return jdbc.sql("""
+                select order_id, customer_id, total_cents, placed_at, status from order_summary
+                where order_id = :orderId
+                """)
+                .param("orderId", orderId)
+                .query((rs, row) -> new OrderSummaryRow(rs.getObject("order_id", UUID.class),
+                        rs.getObject("customer_id", UUID.class), rs.getObject("total_cents", Long.class),
+                        instant(rs.getTimestamp("placed_at")), rs.getString("status")))
+                .optional();
+    }
+
+    private static Timestamp timestamp(Instant instant) {
+        return instant == null ? null : Timestamp.from(instant);
+    }
+
+    private static Instant instant(Timestamp timestamp) {
+        return timestamp == null ? null : timestamp.toInstant();
+    }
+}
+```
+
+**The query** is a service of `service.query` that returns a view:
+
+```java
+package <base package>.service.query;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * The summary of an order as callers read it. Facts are null until their event arrives.
+ */
+public record OrderSummaryView(UUID orderId, UUID customerId, Long totalCents, Instant placedAt, String status) {
+}
+```
+
+```java
+package <base package>.service.query;
+
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Reads the summary of an order.
+ */
+@Service
+public class OrderSummaryQueryService {
+
+    private final OrderSummaryStore store;
+
+    public OrderSummaryQueryService(OrderSummaryStore store) {
+        this.store = store;
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<OrderSummaryView> find(UUID orderId) {
+        return store.findById(orderId).map(row -> new OrderSummaryView(row.orderId(), row.customerId(),
+                row.totalCents(), row.placedAt(), row.status()));
+    }
+}
+```
+
+**The listener** gets the projector as one more constructor parameter
+and calls it as section 3 says, next to the service call that may
+already be in the `case`:
+
+```java
+case ORDER_PLACED -> {
+    var placed = reader.payload(envelope, OrderPlacedV1.class);
+    shipments.prepare(placed.orderId());
+    orderSummary.orderPlaced(new OrderPlacedFact(placed.orderId(), placed.customerId(),
+            placed.totalCents(), envelope.time()));
+}
+case ORDER_CANCELLED -> {
+    var cancelled = reader.payload(envelope, OrderCancelledV1.class);
+    orderSummary.orderCancelled(new OrderCancelledFact(cancelled.orderId(), envelope.time()));
+}
+```
+
+A new event type also gets its constant in the listener, its payload
+record in `messaging.listener`, with the fields the module reads, and
+its message in `asyncapi.yaml` (in the channel, in the `receive`
+operation and in the components, with its schema); the `summary` of a
+message that now also feeds the projection says so.
+Reword the `package-info.java` of `service` and of `messaging.listener`
+if what they say stops being true (that the classes of `service` live
+in `command` and `query`, that a listener calls one service method per
+event).
+
+**Tests.**
+
+- `OrderSummaryProjectorTest`, in `service.projection` of the test
+  sources, with a Mockito mock of the store, one test per event type:
+
+  ```java
+  class OrderSummaryProjectorTest {
+
+      private final OrderSummaryStore store = mock(OrderSummaryStore.class);
+      private final OrderSummaryProjector projector = new OrderSummaryProjector(store);
+
+      @Test
+      void aPlacedOrderContributesItsFactsAndIsPending() {
+          var placed = new OrderPlacedFact(UUID.randomUUID(), UUID.randomUUID(), 2400, Instant.now());
+
+          projector.orderPlaced(placed);
+
+          verify(store).apply(new OrderSummaryChange(placed.orderId(), placed.occurredAt(), placed.customerId(),
+                  2400L, placed.occurredAt(), "PENDING"));
+      }
+
+      @Test
+      void aCancellationContributesOnlyItsStatus() {
+          var cancelled = new OrderCancelledFact(UUID.randomUUID(), Instant.now());
+
+          projector.orderCancelled(cancelled);
+
+          verify(store).apply(new OrderSummaryChange(cancelled.orderId(), cancelled.occurredAt(), null, null,
+                  null, "CANCELLED"));
+      }
+  }
+  ```
+
+- `OrderSummaryStoreTest`, in `repository` of the test sources, against
+  the container database:
+
+  ```java
+  @DataJpaTest
+  @Import({TestcontainersConfiguration.class, OrderSummaryStore.class})
+  class OrderSummaryStoreTest {
+
+      private static final Instant PLACED_AT = Instant.now().truncatedTo(ChronoUnit.MICROS);
+      private static final Instant CANCELLED_AT = PLACED_AT.plus(Duration.ofMinutes(5));
+
+      @Autowired
+      OrderSummaryStore store;
+
+      @Test
+      void appliesEventsInOrder() {
+          var orderId = UUID.randomUUID();
+          var customerId = UUID.randomUUID();
+
+          store.apply(placed(orderId, customerId));
+          store.apply(cancelled(orderId));
+
+          assertThat(store.findById(orderId))
+                  .contains(new OrderSummaryRow(orderId, customerId, 2400L, PLACED_AT, "CANCELLED"));
+      }
+
+      @Test
+      void anOlderEventArrivingLateFillsInFactsButDoesNotMoveTheStatusBack() {
+          var orderId = UUID.randomUUID();
+          var customerId = UUID.randomUUID();
+
+          store.apply(cancelled(orderId));
+          assertThat(store.findById(orderId))
+                  .contains(new OrderSummaryRow(orderId, null, null, null, "CANCELLED"));
+
+          store.apply(placed(orderId, customerId));
+          store.apply(placed(orderId, customerId));
+
+          assertThat(store.findById(orderId))
+                  .contains(new OrderSummaryRow(orderId, customerId, 2400L, PLACED_AT, "CANCELLED"));
+      }
+
+      @Test
+      void findsNothingForAnUnknownOrder() {
+          assertThat(store.findById(UUID.randomUUID())).isEmpty();
+      }
+
+      private static OrderSummaryChange placed(UUID orderId, UUID customerId) {
+          return new OrderSummaryChange(orderId, PLACED_AT, customerId, 2400L, PLACED_AT, "PENDING");
+      }
+
+      private static OrderSummaryChange cancelled(UUID orderId) {
+          return new OrderSummaryChange(orderId, CANCELLED_AT, null, null, null, "CANCELLED");
+      }
+  }
+  ```
+
+  The instants are truncated to microseconds, which is what PostgreSQL
+  keeps.
+
+- The query service has no test of its own: the integration test
+  reads through it.
+- Through the broker, one more test in the integration test of the
+  source (`<Source>EventsConsumingIntegrationTest`), with the query
+  service injected as `orderSummaries`. It sends the newer event first
+  and the older one twice with the same event id, waits for an event
+  sent after them, and reads the projection through the query service:
+
+  ```java
+  @Test
+  void keepsTheOrderSummaryCancelledWhenTheCancellationArrivesFirstAndThePlacementTwice() {
+      var orderId = UUID.randomUUID();
+      var placedEventId = UUID.randomUUID().toString();
+      send(orderId, orderCancelled(UUID.randomUUID().toString(), orderId));
+      send(orderId, orderPlaced(placedEventId, orderId));
+      send(orderId, orderPlaced(placedEventId, orderId));
+      var laterOrderId = UUID.randomUUID();
+      send(laterOrderId, orderPlaced(UUID.randomUUID().toString(), laterOrderId));
+
+      await().atMost(Duration.ofSeconds(30)).until(() -> orderSummaries.find(laterOrderId).isPresent());
+      assertThat(orderSummaries.find(laterOrderId)).get()
+              .satisfies(summary -> assertThat(summary.status()).isEqualTo("PENDING"));
+      assertThat(orderSummaries.find(orderId)).get().satisfies(summary -> {
+          assertThat(summary.status()).isEqualTo("CANCELLED");
+          assertThat(summary.totalCents()).isEqualTo(2400L);
+          assertThat(summary.placedAt()).isEqualTo(Instant.parse("2026-11-25T10:00:00Z"));
+      });
+      assertThat(jdbc.sql("select count(*) from inbox_event where event_id = :id and consumer = :consumer")
+              .param("id", placedEventId).param("consumer", CONSUMER).query(Long.class).single()).isEqualTo(1);
+      assertThat(jdbc.sql("select count(*) from order_summary where order_id = :id").param("id", orderId)
+              .query(Long.class).single()).isEqualTo(1);
+  }
+  ```
+
+  `orderPlaced` and `orderCancelled` build the envelopes as the existing
+  helpers of that test do, with the `time` of the cancellation
+  (`2026-11-25T10:05:00Z`) after the `time` of the placement
+  (`2026-11-25T10:00:00Z`); `CONSUMER` is the constant of the listener,
+  copied into the test. Events of one order are sent with the same
+  record key or routing, so they arrive in the order they were sent.
 
 ### Architecture rules for `layered`
 
@@ -236,31 +642,425 @@ static final ArchRule command_services_do_not_depend_on_projections =
         noClasses().that().resideInAPackage(COMMAND_SERVICES)
                 .should().dependOnClassesThat().resideInAPackage(PROJECTION_SERVICES)
                 .allowEmptyShould(true);
+
+@ArchTest
+static final ArchRule projections_do_not_depend_on_command_services =
+        noClasses().that().resideInAPackage(PROJECTION_SERVICES)
+                .should().dependOnClassesThat().resideInAPackage(COMMAND_SERVICES)
+                .allowEmptyShould(true);
 ```
 
 ## 6. Base `vertical-slice`
 
-**Not built yet.** The pieces are the ones built on the other bases; only
-their packages and names are specific to this base.
+Built with Kafka: cold, on a copy of `java-vertical-slice-inventory`
+whose handlers had been renamed by hand as `add-cqrs` says, one
+projection fed by two event types of a topic that another feature
+already read, and one query. **Not built yet:** RabbitMQ, and a
+projection fed by a source that no feature reads yet.
 
 A projection is written by one feature and read by others, so its table
 access is shared:
 
 | Piece | Package |
 |---|---|
-| Store with the upsert and the read queries (a class using `JdbcClient`), the change record and the views | `<base package>.shared.<projection>`, for example `shared.ordersummary` |
-| The feature that keeps the projection up to date: `<Feature>Listener` and `<Feature>Projector` | `<base package>.features.<feature>`, for example `features.trackordersummary` |
-| Each query over the projection | Its own feature, with a query handler |
+| Store with the upsert and the read queries (`OrderSummaryStore`, a class using `JdbcClient`), the change record and the views | `<base package>.shared.<projection>`, for example `shared.ordersummary` |
+| The feature that keeps the projection up to date: `<Feature>Listener`, `<Feature>Projector`, its facts and its payload records | `<base package>.features.<feature>`, for example `features.trackordersummary` |
+| Each query over the projection: `<Feature>QueryHandler` | Its own feature, for example `features.findordersummary` |
 
-One feature keeps one projection: its listener has one `case` per event
-type that feeds it, and calls the projector inside the inbox
-transaction. The projector is the handler of section 3 as a `@Component`
-whose methods are `@Transactional`; it is named `…Projector`, not
-`…Handler`, so that the `cqrs` rule about handlers does not apply to it.
-Its facts are records in the same feature.
+One feature keeps one projection. The feature is named after what it
+does (`track order summary`), and a query feature after its question
+(`find order summary`).
 
-The listener follows the `vertical-slice` section of the consumer's
-reference: its own consumer name and its own consumer group or queue.
+**The store, the change and the view** are `public`, because features
+use them from other packages. The new `shared.<projection>` package
+gets a `package-info.java`:
+
+```java
+/**
+ * The order summary projection: a read model of the orders of orders-service, kept by one feature and read by
+ * others. Holds the store with its upsert and its read queries, the change it applies and the views it returns.
+ */
+package <base package>.shared.ordersummary;
+```
+
+```java
+package <base package>.shared.ordersummary;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * What one event changes in the summary of an order: the facts it knows (null when it does not) and the status
+ * it sets.
+ */
+public record OrderSummaryChange(UUID orderId, Instant eventTime, UUID customerId, Long totalCents,
+        Instant placedAt, String status) {
+}
+```
+
+```java
+package <base package>.shared.ordersummary;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * The summary of an order as callers read it. Facts are null until their event arrives.
+ */
+public record OrderSummaryView(UUID orderId, UUID customerId, Long totalCents, Instant placedAt, String status) {
+}
+```
+
+```java
+package <base package>.shared.ordersummary;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+/**
+ * Writes and reads the order summary table. Each change is one upsert that never moves the status backwards.
+ */
+@Component
+public class OrderSummaryStore {
+
+    private final JdbcClient jdbc;
+
+    OrderSummaryStore(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public void apply(OrderSummaryChange change) {
+        jdbc.sql("""
+                insert into order_summary (order_id, customer_id, total_cents, placed_at, status, last_event_at)
+                values (:orderId, :customerId, :totalCents, :placedAt, :status, :eventTime)
+                on conflict (order_id) do update set
+                    customer_id   = coalesce(order_summary.customer_id, excluded.customer_id),
+                    total_cents   = coalesce(order_summary.total_cents, excluded.total_cents),
+                    placed_at     = coalesce(order_summary.placed_at, excluded.placed_at),
+                    status        = case when excluded.last_event_at > order_summary.last_event_at
+                                         then excluded.status else order_summary.status end,
+                    last_event_at = greatest(order_summary.last_event_at, excluded.last_event_at)
+                """)
+                .param("orderId", change.orderId())
+                .param("customerId", change.customerId())
+                .param("totalCents", change.totalCents())
+                .param("placedAt", timestamp(change.placedAt()))
+                .param("status", change.status())
+                .param("eventTime", timestamp(change.eventTime()))
+                .update();
+    }
+
+    public Optional<OrderSummaryView> findById(UUID orderId) {
+        return jdbc.sql("""
+                select order_id, customer_id, total_cents, placed_at, status from order_summary
+                where order_id = :orderId
+                """)
+                .param("orderId", orderId)
+                .query((rs, row) -> new OrderSummaryView(rs.getObject("order_id", UUID.class),
+                        rs.getObject("customer_id", UUID.class), rs.getObject("total_cents", Long.class),
+                        instant(rs.getTimestamp("placed_at")), rs.getString("status")))
+                .optional();
+    }
+
+    private static Timestamp timestamp(Instant instant) {
+        return instant == null ? null : Timestamp.from(instant);
+    }
+
+    private static Instant instant(Timestamp timestamp) {
+        return timestamp == null ? null : timestamp.toInstant();
+    }
+}
+```
+
+**The feature that keeps the projection.** Its classes are
+package-private. The payload records hold only what this feature reads,
+even when another feature has a record of the same event:
+
+```java
+package <base package>.features.trackordersummary;
+
+import java.util.UUID;
+
+/**
+ * What this feature reads from the payload of {@code io.github.corobo.shop.orders.order-placed.v1}.
+ */
+record OrderPlacedV1(UUID orderId, UUID customerId, long totalCents) {
+}
+```
+
+```java
+package <base package>.features.trackordersummary;
+
+import java.util.UUID;
+
+/**
+ * What this feature reads from the payload of {@code io.github.corobo.shop.orders.order-cancelled.v1}.
+ */
+record OrderCancelledV1(UUID orderId) {
+}
+```
+
+The facts are records of JDK types in the feature, one per event type,
+each with the time the event happened:
+
+```java
+package <base package>.features.trackordersummary;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * An order was placed: what the summary keeps of it, and when it happened.
+ */
+record OrderPlacedFact(UUID orderId, UUID customerId, long totalCents, Instant occurredAt) {
+}
+```
+
+```java
+package <base package>.features.trackordersummary;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * An order was cancelled, and when.
+ */
+record OrderCancelledFact(UUID orderId, Instant occurredAt) {
+}
+```
+
+The projector is the handler of section 3 as a `@Component` whose
+methods are `@Transactional`. It is named `…Projector`, not
+`…Handler`, so that the `cqrs` rule about handlers does not apply to
+it:
+
+```java
+package <base package>.features.trackordersummary;
+
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Decides what each order event contributes to the order summary.
+ */
+@Component
+class TrackOrderSummaryProjector {
+
+    private final OrderSummaryStore store;
+
+    TrackOrderSummaryProjector(OrderSummaryStore store) {
+        this.store = store;
+    }
+
+    @Transactional
+    void orderPlaced(OrderPlacedFact fact) {
+        store.apply(new OrderSummaryChange(fact.orderId(), fact.occurredAt(), fact.customerId(),
+                fact.totalCents(), fact.occurredAt(), "PENDING"));
+    }
+
+    @Transactional
+    void orderCancelled(OrderCancelledFact fact) {
+        store.apply(new OrderSummaryChange(fact.orderId(), fact.occurredAt(), null, null, null, "CANCELLED"));
+    }
+}
+```
+
+The listener is the one the `vertical-slice` section of the consumer's
+reference describes: its own `CONSUMER`, the feature name in kebab case, and with
+Kafka its own consumer group, so it receives every record of the topic
+whatever the other features do. It has one `case` per event type that
+feeds the projection and calls the projector inside the inbox
+transaction. With Kafka:
+
+```java
+package <base package>.features.trackordersummary;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Keeps the order summary up to date with the order events, each applied exactly once.
+ */
+@Component
+class TrackOrderSummaryListener {
+
+    static final String CONSUMER = "track-order-summary";
+    static final String ORDER_PLACED = "io.github.corobo.shop.orders.order-placed.v1";
+    static final String ORDER_CANCELLED = "io.github.corobo.shop.orders.order-cancelled.v1";
+
+    private static final Logger log = LoggerFactory.getLogger(TrackOrderSummaryListener.class);
+
+    private final EventReader reader;
+    private final Inbox inbox;
+    private final TransactionTemplate transaction;
+    private final TrackOrderSummaryProjector projector;
+
+    TrackOrderSummaryListener(EventReader reader, Inbox inbox, TransactionTemplate transaction,
+            TrackOrderSummaryProjector projector) {
+        this.reader = reader;
+        this.inbox = inbox;
+        this.transaction = transaction;
+        this.projector = projector;
+    }
+
+    @KafkaListener(topics = Destinations.ORDER_EVENTS, groupId = "${spring.application.name}." + CONSUMER)
+    void on(String body) {
+        handle(body);
+    }
+
+    void handle(String body) {
+        var envelope = reader.envelope(body);
+        transaction.executeWithoutResult(status -> {
+            if (!inbox.firstDelivery(CONSUMER, envelope)) {
+                log.debug("Skipping duplicate event {}", envelope.id());
+                return;
+            }
+            switch (envelope.type()) {
+                case ORDER_PLACED -> {
+                    var placed = reader.payload(envelope, OrderPlacedV1.class);
+                    projector.orderPlaced(new OrderPlacedFact(placed.orderId(), placed.customerId(),
+                            placed.totalCents(), envelope.time()));
+                }
+                case ORDER_CANCELLED -> {
+                    var cancelled = reader.payload(envelope, OrderCancelledV1.class);
+                    projector.orderCancelled(new OrderCancelledFact(cancelled.orderId(), envelope.time()));
+                }
+                default -> log.debug("Ignoring event type {}", envelope.type());
+            }
+        });
+    }
+}
+```
+
+`Destinations`, `EventReader` and `Inbox` are the ones of
+`shared.messaging`. The topic, its dead-letter topic and its test topic
+exist already when another feature reads the source. In
+`asyncapi.yaml`, add the message of each new event type to the channel
+and to its `receive` operation, add to the schema of an event another
+feature already read the fields this feature reads (one event has one
+schema, with the fields of every feature that reads it), and say in the
+`summary` of each message what the projection keeps of it. The new
+feature packages get no `package-info.java`.
+
+**Each query is a feature** with a query handler that reads through the
+store:
+
+```java
+package <base package>.features.findordersummary;
+
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Finds the summary of an order, if any event about it has arrived.
+ */
+@Component
+class FindOrderSummaryQueryHandler {
+
+    private final OrderSummaryStore store;
+
+    FindOrderSummaryQueryHandler(OrderSummaryStore store) {
+        this.store = store;
+    }
+
+    @Transactional(readOnly = true)
+    Optional<OrderSummaryView> find(UUID orderId) {
+        return store.findById(orderId);
+    }
+}
+```
+
+No endpoint is written: `generate-endpoint` adds one to the query
+feature.
+
+**Tests.**
+
+- `OrderSummaryStoreTest`, in `shared.<projection>` of the test
+  sources. Its listing is the store test under **Tests** in section 5,
+  with `OrderSummaryView` in the place of `OrderSummaryRow`.
+- `TrackOrderSummaryProjectorTest`, in the feature's package of the
+  test sources. Its listing is the projector test of section 5, with
+  `TrackOrderSummaryProjector` in the place of `OrderSummaryProjector`.
+- `FindOrderSummaryQueryHandlerTest`, in the query feature's package,
+  with a Mockito mock of the store:
+
+  ```java
+  class FindOrderSummaryQueryHandlerTest {
+
+      private final OrderSummaryStore store = mock(OrderSummaryStore.class);
+      private final FindOrderSummaryQueryHandler handler = new FindOrderSummaryQueryHandler(store);
+
+      @Test
+      void returnsTheSummaryTheStoreHolds() {
+          var summary = new OrderSummaryView(UUID.randomUUID(), UUID.randomUUID(), 2400L, Instant.now(), "PENDING");
+          when(store.findById(summary.orderId())).thenReturn(Optional.of(summary));
+
+          assertThat(handler.find(summary.orderId())).contains(summary);
+          assertThat(handler.find(UUID.randomUUID())).isEmpty();
+      }
+  }
+  ```
+
+- Through the broker, one more test in the integration test of the
+  source (`<Source>EventsConsumingIntegrationTest`, in the base package
+  of the test sources). The handlers are package-private, so the test
+  injects the store as `orderSummaries` and reads the projection with
+  `findById`:
+
+  ```java
+  @Test
+  void keepsTheOrderSummaryCancelledWhenTheCancellationArrivesFirstAndThePlacementTwice() {
+      var orderId = UUID.randomUUID();
+      var placedEventId = UUID.randomUUID().toString();
+      send(orderId, orderCancelled(UUID.randomUUID().toString(), orderId));
+      send(orderId, orderPlaced(placedEventId, orderId));
+      send(orderId, orderPlaced(placedEventId, orderId));
+      var laterOrderId = UUID.randomUUID();
+      send(laterOrderId, orderPlaced(UUID.randomUUID().toString(), laterOrderId));
+
+      await().atMost(Duration.ofSeconds(30)).until(() -> orderSummaries.findById(laterOrderId).isPresent());
+      assertThat(orderSummaries.findById(laterOrderId)).get()
+              .satisfies(summary -> assertThat(summary.status()).isEqualTo("PENDING"));
+      assertThat(orderSummaries.findById(orderId)).get().satisfies(summary -> {
+          assertThat(summary.status()).isEqualTo("CANCELLED");
+          assertThat(summary.totalCents()).isEqualTo(2400L);
+          assertThat(summary.placedAt()).isEqualTo(Instant.parse("2026-11-25T10:00:00Z"));
+      });
+      assertThat(inboxRows(placedEventId, "track-order-summary")).isEqualTo(1);
+      assertThat(jdbc.sql("select count(*) from order_summary where order_id = :id").param("id", orderId)
+              .query(Long.class).single()).isEqualTo(1);
+  }
+
+  private long inboxRows(String eventId, String consumer) {
+      return jdbc.sql("select count(*) from inbox_event where event_id = :id and consumer = :consumer")
+              .param("id", eventId).param("consumer", consumer).query(Long.class).single();
+  }
+  ```
+
+  The helpers that build the envelopes follow the ones the test already
+  has; the `time` of the event sent first is later than the `time` of
+  the one sent after it.
+
+**An existing test changes.** The new feature is one more consumer of
+the source, and its listener records in the inbox every event of the
+topic, also the types it ignores: an event now leaves one inbox row per
+feature that listens to the source. A test that counted the inbox rows of an
+event id without naming the consumer can find two: make it count the rows
+of its own consumer (`inboxRows(eventId, "reserve-stock")`). That
+changes an existing test and needs confirmation. A record that no
+feature can read now reaches the dead-letter topic once per consumer
+group; a test that looks for it with `contains` needs no change. (In
+a vertical-slice module the existing tests already name their consumer:
+section 7.)
 
 ### Architecture rules for `vertical-slice`
 
@@ -278,23 +1078,216 @@ It relies on the store being named `<Projection>Store`.
 
 ## 7. Base `modular-monolith`
 
-**Not built yet,** neither fed by a broker nor by module events.
+Built with Kafka: cold, a projection in a module whose base is
+`layered` and one in a module whose base is `vertical-slice`, each fed
+by two event types of a topic the module already read, in copies of
+`java-modular-monolith-shop` to which the two modules, their consumer
+(section 10 of the consumer's reference) and, by hand, `cqrs` had been
+added. In the layered module the same projection was then also fed by
+a public event of another module. **Not built yet:** a module whose
+base is `hexagonal`, RabbitMQ, a projection fed by a source that the
+module does not read yet, a vertical-slice module fed by the events of
+another module, and a projection fed only by the events of another
+module, in a project without `messaging-consumer`.
 
-Projections are applied module by module: a projection, its table and
-its queries belong to one module. Nothing is set up for the project.
+Projections are applied module by module: a projection, its table, its
+store and its queries belong to one module. Nothing is set up for the
+project: the inbox, the reader and the broker configuration are the
+ones `messaging-consumer` put in the application's `shared.messaging`.
 
 For each module that gets a projection, follow the section of the
-module's base above with `<base package>.<module>` in place of
-`<base package>`, name the table with the module prefix, and append the
-rules to that module's `ArchitectureTest`.
+module's base above (4, 5 or 6) with `<base package>.<module>` in place
+of `<base package>`, with these differences:
 
-A projection can also be fed by the public events of **another module**
-instead of a broker. Then there is no listener of `messaging-consumer`
-and no inbox: an inbound method annotated with
-`@ApplicationModuleListener` builds the fact and calls the projection
-port or service. The public event must carry the time it happened, which
-becomes `last_event_at`. Spring Modulith may deliver an event again
-after a restart; the upsert already tolerates that.
+| | `layered` module | `vertical-slice` module |
+|---|---|---|
+| Table | `<module>_<projection>`, for example `shipping_order_summary`, in the migration and in every statement of the store and of the tests | The same |
+| Store | `<base package>.<module>.repository` | `<base package>.<module>.shared.<projection>`: the module's own `shared`, not the application's |
+| Listener | The module's listener of the source, in `<base package>.<module>.messaging.listener`; it keeps its `CONSUMER` and its group | A new feature of the module with its own listener: `CONSUMER` is `<module>-<feature>` (`shipping-track-order-summary`) and the group id `"${spring.application.name}." + CONSUMER` |
+| `Destinations`, `EventReader`, `Inbox` | Imported from `<base package>.shared.messaging` | The same |
+| Rules | Appended to the module's `ArchitectureTest`, with the module's packages in the constants | Appended to the module's `ArchitectureTest` |
+| Integration test | One more test in the module's `<Source>EventsConsumingIntegrationTest`, in the module's package of the test sources; it counts the inbox rows of the module's `CONSUMER` | The same; the test already names the consumer of another feature in a constant, so the new test names its own (`"shipping-track-order-summary"`) |
+
+The other tests go in the module's packages of the test sources and
+import `TestcontainersConfiguration` from the base package. The
+application has one `asyncapi.yaml`: the description of the channel
+names the consumer group of a new feature next to the others, and the
+`summary` of each message says what the module's projection keeps of
+it.
+
+In a vertical-slice module the existing tests of the module already
+count the inbox rows of their own consumer, and recognise their own
+dead letter by its consumer group, so they need no change.
+
+### Fed by the events of another module
+
+Built only in the layered module, after its projection was fed by the
+broker.
+
+A projection can also be fed by the public events of another module of
+the application (see [java/layouts.md](java/layouts.md)). No broker, no
+listener of `messaging-consumer` and no inbox are involved: a class
+with a method annotated with `@ApplicationModuleListener` builds the
+fact and calls the projector. The public event must carry the time it
+happened, which becomes `last_event_at`; if it does not, stop and say
+so. Nothing skips a repeated event here, and Spring Modulith may
+deliver one again after a restart: the upsert alone leaves the
+projection as it was.
+
+In a layered module the base puts the listeners of module events in
+`service`; this one goes in its sub-package `service.projection`, next
+to the projector, and is package-private. Reword the `package-info.java`
+of that package and the Javadoc of the projector, which until now spoke
+only of the events of other services. The manifest does not change, and
+neither does `asyncapi.yaml`: a module event is not an integration
+event.
+
+The times that guard the state then come from two clocks: the event of
+the other module carries the time of this application, the events of
+the broker the `time` their producer gave them. The status follows the
+real order only as far as those clocks agree.
+For a module `shipping` that listens to the `orders` module:
+
+```java
+package <base package>.shipping.service.projection;
+
+import <base package>.orders.OrderPlaced;
+import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.stereotype.Component;
+
+/**
+ * Feeds the order summary with the public events of the orders module.
+ */
+@Component
+class OrderEventsListener {
+
+    private final OrderSummaryProjector orderSummary;
+
+    OrderEventsListener(OrderSummaryProjector orderSummary) {
+        this.orderSummary = orderSummary;
+    }
+
+    @ApplicationModuleListener
+    void on(OrderPlaced event) {
+        orderSummary.orderPlaced(new OrderPlacedFact(event.orderId(), event.customerId(), event.totalCents(),
+                event.placedAt()));
+    }
+}
+```
+
+The module now depends on the module that publishes the event;
+`ModularityTest` fails if that closes a cycle. The projection rules of
+section 5 need no change.
+
+Its test publishes the event as the other module does, inside a
+transaction, and waits until its listeners have finished. With
+`completion-mode: delete`, which `scaffold-project` sets, a publication
+is deleted from `event_publication` when its listener completes. Every
+listener of the event runs, also the ones of other modules, each on its
+own thread: the test publishes the repeated event only after the first
+one has been handled, so that a listener of another module that checks
+and then inserts does not meet itself. Add a test of the new method to
+the projector's test too.
+
+```java
+package <base package>.shipping;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Publishes the public events of the orders module as that module does, inside a transaction, and checks what
+ * the shipping module keeps of them.
+ */
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class OrderEventsProjectionIntegrationTest {
+
+    private static final Instant PLACED_AT = Instant.parse("2026-11-25T10:00:00Z");
+
+    @Autowired
+    ApplicationEventPublisher events;
+
+    @Autowired
+    TransactionTemplate transaction;
+
+    @Autowired
+    OrderSummaryProjector projector;
+
+    @Autowired
+    OrderSummaryQueryService orderSummaries;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Test
+    void aPlacedOrderStartsItsSummaryOnceEvenWhenTheEventIsPublishedTwice() {
+        var orderId = UUID.randomUUID();
+        var customerId = UUID.randomUUID();
+        publish(new OrderPlaced(orderId, customerId, 2400, PLACED_AT));
+        await().atMost(Duration.ofSeconds(30)).until(() -> pendingPublications(orderId) == 0);
+        publish(new OrderPlaced(orderId, customerId, 2400, PLACED_AT));
+        var laterOrderId = UUID.randomUUID();
+        publish(new OrderPlaced(laterOrderId, UUID.randomUUID(), 1200, PLACED_AT));
+
+        await().atMost(Duration.ofSeconds(30)).until(() -> orderSummaries.find(laterOrderId).isPresent()
+                && pendingPublications(orderId) == 0);
+        assertThat(orderSummaries.find(orderId)).get().satisfies(summary -> {
+            assertThat(summary.status()).isEqualTo("PENDING");
+            assertThat(summary.totalCents()).isEqualTo(2400L);
+        });
+        assertThat(jdbc.sql("select count(*) from shipping_order_summary where order_id = :id")
+                .param("id", orderId).query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void aPlacementThatArrivesAfterTheCancellationDoesNotMoveTheStatusBack() {
+        var orderId = UUID.randomUUID();
+        projector.orderCancelled(new OrderCancelledFact(orderId, PLACED_AT.plus(Duration.ofMinutes(5))));
+        publish(new OrderPlaced(orderId, UUID.randomUUID(), 2400, PLACED_AT));
+
+        await().atMost(Duration.ofSeconds(30)).until(() -> pendingPublications(orderId) == 0);
+        assertThat(orderSummaries.find(orderId)).get().satisfies(summary -> {
+            assertThat(summary.status()).isEqualTo("CANCELLED");
+            assertThat(summary.totalCents()).isEqualTo(2400L);
+        });
+    }
+
+    private void publish(OrderPlaced event) {
+        transaction.executeWithoutResult(status -> {
+            events.publishEvent(event);
+            assertThat(pendingPublications(event.orderId())).isPositive();
+        });
+    }
+
+    /**
+     * Publications of the event that some listener, of any module, has not completed yet. A completed one is
+     * deleted.
+     */
+    private long pendingPublications(UUID orderId) {
+        return jdbc.sql("select count(*) from event_publication where serialized_event like :event")
+                .param("event", "%" + orderId + "%").query(Long.class).single();
+    }
+}
+```
+
+The publication is stored in the transaction that publishes the event,
+so `publish` finds it there; that also proves that `pendingPublications`
+finds the event. Give the event values that the listeners of the other
+modules accept (look for the methods that take the event type). When
+the event contributes no fact, the second test asserts the status and
+the facts the earlier change had set.
 
 ## 8. Build
 
