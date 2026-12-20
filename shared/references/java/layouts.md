@@ -19,9 +19,11 @@ base.
 | `config` | Framework configuration | anything |
 | `exception` | Application exceptions | `model` |
 | `messaging` | The event envelope, the outbox and its publishers, the listeners and the inbox | `model`; its listeners, `service` |
+| `scheduling` | Scheduled jobs | `service` |
 
-`controller` and `dto` are created by the `rest-api` add-on and
-`messaging` by the messaging add-ons; the base creates the rest.
+`controller` and `dto` are created by the `rest-api` add-on,
+`messaging` by the messaging add-ons and `scheduling` by
+`scheduled-jobs`; the base creates the rest.
 Services call the event publishers in `messaging.outbox`, and the
 listeners in `messaging.listener` call services.
 
