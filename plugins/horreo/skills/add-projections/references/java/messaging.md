@@ -96,11 +96,19 @@ type 'tools.jackson.databind.json.JsonMapper'".
 | Source | `/` + `project.name` | `/orders-service` |
 | Payload record | event name in camel case + `V<major>` | `OrderPlacedV1` |
 | Kafka topic | `<service short name>.<aggregate>-events` | `orders.order-events` |
-| RabbitMQ exchange | `<service short name>.events`, type `topic`, durable | `orders.events` |
+| RabbitMQ exchange | `<service short name>.events`, type `topic`, durable: one for all the events of the service | `orders.events` |
+| RabbitMQ queue of a consumer | `<service short name>.<source>`, durable; in `vertical-slice`, `<service short name>.<feature>`, one per feature | `shipping.order-events`, `inventory.reserve-stock` |
+| RabbitMQ dead-letter queue | the queue's name + `.dlq` | `shipping.order-events.dlq` |
+| RabbitMQ dead-letter exchange | `<service short name>.dead-letters`, type `direct`, one for the service | `shipping.dead-letters` |
 
 The service short name is `project.name` without a `-service` suffix.
 Topics and exchanges belong to the **publisher**: the consumer only
-subscribes to them.
+subscribes to them. Queues and dead-letter destinations belong to the
+**consumer**.
+
+In `Destinations`, the exchange a service publishes to is the constant
+`EVENTS`; an exchange it reads from is named after its source
+(`ORDER_EVENTS` for `orders.events`).
 
 A payload is a record of JDK types (strings, numbers, `Instant`,
 `UUID`, lists and nested records). Adding an optional field is a
@@ -191,7 +199,30 @@ components:
 
 The document is the contract other teams read: keep each payload schema
 identical to its record. For RabbitMQ, the channel address is the
-exchange name and the description states the routing key.
+exchange name and the description states the routing key. A service has
+one exchange, so it has one channel and one `send` operation for all the
+events it publishes:
+
+```yaml
+channels:
+  events:
+    address: orders.events
+    description: RabbitMQ topic exchange. The routing key is the event type.
+    messages:
+      orderPlacedV1:
+        $ref: '#/components/messages/orderPlacedV1'
+operations:
+  publishEvents:
+    action: send
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/orderPlacedV1'
+```
+
+The channel of an exchange the service reads from is named after its
+source (`orderEvents`, operation `receiveOrderEvents`); its description
+names the queue, the binding key and the dead-letter queue.
 
 ## Containers for the tests
 
