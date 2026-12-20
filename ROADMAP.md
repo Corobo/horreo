@@ -66,7 +66,8 @@ rest under **Not built yet**. The largest gaps:
   for the publisher and the consumer. Still not built with it: on
   `layered`, the publisher applied together with its first event, and
   a second published event; on `hexagonal`, the generators; anything
-  inside a module; a saga.
+  inside a module; a saga. The consumer was not built with Kafka on
+  `layered`.
 - Inside a modular monolith, modules whose base is `layered` or
   `vertical-slice` were built only for some add-ons; a consumer,
   projections, a job and RabbitMQ inside a module were not built (a
