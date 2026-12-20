@@ -62,10 +62,13 @@ become stable when these are built:
 Each skill's `references/java.md` says what was built and lists the
 rest under **Not built yet**. The largest gaps:
 
-- RabbitMQ was built on `hexagonal`, `layered` and `vertical-slice`
-  for the publisher and the consumer. Still not built with it: on
-  `layered`, the publisher applied together with its first event, and
-  a second published event; on `hexagonal`, the generators; anything
+- RabbitMQ was built for the consumer on `hexagonal`, `layered` and
+  `vertical-slice`, and for the publisher on `layered` and
+  `vertical-slice`; on `hexagonal` the publisher reference has the
+  RabbitMQ sender, but its publishing test was not run there. Still not
+  built with it: on `layered`, the publisher applied together with its
+  first event, a second published event, and a consumer in a project
+  that does not publish; on `hexagonal`, the generators; anything
   inside a module; a saga. The consumer was not built with Kafka on
   `layered`.
 - Inside a modular monolith, modules whose base is `layered` or

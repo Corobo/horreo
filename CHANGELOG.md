@@ -69,8 +69,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   and say that a dead letter logs two `WARN` lines with RabbitMQ.
   `messaging.md` names the queues, the dead-letter destinations, the
   `EVENTS` constant and the AsyncAPI channels of RabbitMQ. Not built:
-  on `layered`, the publisher applied together with its first event,
-  and a second published event; RabbitMQ in the generators on
+  on `layered`, the publisher applied together with its first event, a
+  second published event, a consumer in a project that does not
+  publish, and a listener for a new source through
+  `generate-event-handler`; on `vertical-slice`, a second feature on a
+  source another feature already reads; RabbitMQ in the generators on
   `hexagonal`, inside a module and for `add-saga`.
 - Automated evals for `claude plugin eval` in `evals/automated/`: five
   cases of `scaffold-project` and `add-persistence`, with scripts that
