@@ -71,7 +71,7 @@ test.** A helper in the test sources (`ScratchSchema`) applies the
 project's migrations to a schema of its own up to a chosen version;
 the test inserts rows as they were, applies the new migration and
 reads them. In the four releases the same test also runs statements
-shaped like those of the neighbouring release against the new schema.
+shaped like those of the release before it against the new schema.
 
 ## Consequences
 
