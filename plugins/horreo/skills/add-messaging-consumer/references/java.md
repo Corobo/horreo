@@ -506,8 +506,8 @@ static final ArchRule the_inbox_is_only_used_by_the_inbound_messaging_adapter =
 
 Built with RabbitMQ: a first listener for one source, cold, in a project
 that already published with RabbitMQ, calling a service method that
-publishes an event of its own. **Not built yet** with RabbitMQ on this
-base: a project that does not publish. With RabbitMQ no test dead-lettered
+publishes an event of its own. **Not built yet** on this base: Kafka, and
+with RabbitMQ a project that does not publish. With RabbitMQ no test dead-lettered
 an event whose work fails (a product that does not exist): the
 dead-letter test sends an unreadable message.
 
