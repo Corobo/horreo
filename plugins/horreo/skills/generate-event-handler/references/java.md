@@ -24,13 +24,18 @@ What this skill writes on each base, for an event from another service:
 Section 6 covers the other origin in a `modular-monolith`: a public
 event of another module.
 
-Built: a listener for a new source in `vertical-slice` with Kafka; a
-listener of another module's public event in a hexagonal module.
+Built: a listener for a new source in `vertical-slice`, with Kafka and,
+cold, with RabbitMQ (a second feature with its own queue, on a source
+the project did not read yet); in `layered` with RabbitMQ, cold, a
+second event of a source the listener already read; a listener of
+another module's public event in a hexagonal module.
 
-**Not built yet:** sections 3 (`hexagonal`) and 4 (`layered`), whose
-listener is the one the `messaging-consumer` add-on was verified with;
-the RabbitMQ subscription of section 2; an event from another service
-consumed inside a module.
+**Not built yet:** section 3 (`hexagonal`), whose listener is the one
+the `messaging-consumer` add-on was verified with; in `layered`, a
+listener for a new source, and anything with Kafka; in
+`vertical-slice` with RabbitMQ, a second feature on a source another
+feature already reads; an event from another service consumed inside a
+module.
 
 ## Before you start
 
@@ -114,9 +119,13 @@ them now (**not built yet**: this path has not been run end to end):
   `TestcontainersConfiguration`, from *Containers for the tests* in
   [java/messaging.md](java/messaging.md);
 - `org.awaitility:awaitility` with `test` scope (Spring Boot manages its
-  version). `<source>` is the aggregate or stream in the destination
-name (`order-events` gives the prefix `ORDER_EVENTS`), and `<service>`
-is this project's `project.name` without a `-service` suffix.
+  version).
+
+`<source>` is the aggregate or stream in the destination name: the
+Kafka topic `orders.order-events` and the RabbitMQ exchange
+`orders.events` both give `order-events` and the prefix `ORDER_EVENTS`
+(see *Names* in [java/messaging.md](java/messaging.md)). `<service>` is
+this project's `project.name` without a `-service` suffix.
 
 ### Kafka
 
@@ -221,6 +230,59 @@ publisher's exchange too is harmless and lets this service start before
 the publisher ever ran. Bind with the narrowest routing key that covers
 the handled types; a later event with another prefix needs another
 binding.
+
+**In `vertical-slice` the queue belongs to the feature**, not to the
+source: `<service>.<feature>`, with its dead-letter queue
+`<service>.<feature>.dlq`, and the constants and beans are named after
+the feature. The source exchange keeps the source's name; it and the
+dead-letter exchange are declared once, so add only what is missing:
+
+```java
+/** RabbitMQ exchange of orders-service. */
+public static final String ORDER_EVENTS = "orders.events";
+
+/** Queue of the release-coupon feature, bound to {@link #ORDER_EVENTS}. */
+public static final String RELEASE_COUPON_QUEUE = "coupons.release-coupon";
+
+/** Where messages of {@link #RELEASE_COUPON_QUEUE} go when they cannot be processed. */
+public static final String RELEASE_COUPON_DEAD_LETTERS = "coupons.release-coupon.dlq";
+```
+
+```java
+@Bean
+TopicExchange orderEventsExchange() {
+    return new TopicExchange(Destinations.ORDER_EVENTS, true, false);
+}
+
+@Bean
+Queue releaseCouponQueue() {
+    return QueueBuilder.durable(Destinations.RELEASE_COUPON_QUEUE)
+            .deadLetterExchange(Destinations.DEAD_LETTER_EXCHANGE)
+            .deadLetterRoutingKey(Destinations.RELEASE_COUPON_DEAD_LETTERS)
+            .build();
+}
+
+@Bean
+Binding releaseCouponBinding(Queue releaseCouponQueue, TopicExchange orderEventsExchange) {
+    return BindingBuilder.bind(releaseCouponQueue).to(orderEventsExchange)
+            .with("com.acme.orders.order-cancelled.v1");
+}
+
+@Bean
+Queue releaseCouponDeadLetterQueue() {
+    return QueueBuilder.durable(Destinations.RELEASE_COUPON_DEAD_LETTERS).build();
+}
+
+@Bean
+Binding releaseCouponDeadLetterBinding(Queue releaseCouponDeadLetterQueue, DirectExchange deadLetterExchange) {
+    return BindingBuilder.bind(releaseCouponDeadLetterQueue).to(deadLetterExchange)
+            .with(Destinations.RELEASE_COUPON_DEAD_LETTERS);
+}
+```
+
+The binding key is the type the feature handles. A feature therefore
+needs this subscription even when another feature already reads the
+same source: skip only the exchange.
 
 ## 3. Base `hexagonal`
 
@@ -332,6 +394,11 @@ case ORDER_CANCELLED -> {
 
 It calls one service method per event and never a repository. The
 service method's `@Transactional` joins the listener's transaction.
+With RabbitMQ the listener method is the `@RabbitListener` one shown at
+the end of section 3, which is the same on this base. A second event of a source the listener already reads is the
+type constant, the payload record and the `case`; the queue's binding
+covers it if it was made with the publisher's prefix and `#`, and
+otherwise needs a second `Binding` bean for the new type.
 
 ## 5. Base `vertical-slice`
 
@@ -398,8 +465,20 @@ with the imports of the listing in section 3.
   topic of section 2.
 - **RabbitMQ:** the feature has its own queue `<service>.<feature>`
   bound to the source exchange and its own dead-letter queue
-  `<service>.<feature>.dlq`; declare both as in section 2 with those
-  names, and add them to `Destinations`.
+  `<service>.<feature>.dlq`, declared as section 2 shows for this base.
+  The listener method receives the raw message:
+
+  ```java
+  @RabbitListener(queues = Destinations.RELEASE_COUPON_QUEUE)
+  void on(Message message) {
+      handle(new String(message.getBody(), StandardCharsets.UTF_8));
+  }
+  ```
+
+  with `org.springframework.amqp.core.Message`,
+  `org.springframework.amqp.rabbit.annotation.RabbitListener` and
+  `java.nio.charset.StandardCharsets` in the place of the
+  `KafkaListener` import.
 - The handler takes plain values or a record of the feature, never the
   payload record's envelope. Its `@Transactional` method joins the
   listener's transaction.
@@ -527,7 +606,8 @@ there and [java/messaging.md](java/messaging.md):
 - the message under `components.messages`, with the publisher's type
   string as its `name` and a `summary` of what this service does with
   it;
-- a payload schema with only the fields this service reads;
+- a payload schema with only the fields this service reads, with the
+  types of [java/messaging.md](java/messaging.md);
 - a reference to the message in the channel and in the `receive`
   operation of that channel. Each channel has its own operation: create
   `receive<Source>Events` with `action: receive` if the channel is new.
@@ -609,8 +689,10 @@ Write the arrange comments and `couponIsFree` out as code.
   event, wait for the later one's effect, and assert that the skipped
   event has its inbox row. That shows it was accepted, not retried.
 - When the reaction is idempotent by nature, a duplicate cannot show in
-  the effect; the inbox row count is then the only evidence, and the
-  test still documents that redelivery is expected.
+  the effect; the inbox row count is then the evidence, with anything
+  the work appends (one row in `outbox_event` for the subject, when the
+  use case also publishes), and the test still documents that
+  redelivery is expected.
 - Each test class uses its own consumer group name for reading dead
   letters (`"<source>-dead-letters-test"`).
 - **"Once" is proven by ordering.** Send the event twice, then a third,
@@ -628,19 +710,75 @@ Write the arrange comments and `couponIsFree` out as code.
   `org.springframework.jdbc.core.simple`, and `await` is
   `org.awaitility.Awaitility.await`.
 
-For RabbitMQ, send with
+For RabbitMQ:
 
 ```java
-rabbit.send(Destinations.ORDER_EVENTS, ORDER_CANCELLED, MessageBuilder
-        .withBody(body.getBytes(StandardCharsets.UTF_8))
-        .setContentType("application/cloudevents+json")
-        .build());
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class OrderEventsConsumingIntegrationTest {
+
+    private static final String ORDER_CANCELLED = "com.acme.orders.order-cancelled.v1";
+
+    @Autowired
+    RabbitTemplate rabbit;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Test
+    void releasesTheCouponOfACancelledOrderOnceEvenWhenTheEventIsDeliveredTwice() {
+        var orderId = UUID.randomUUID();
+        // arrange: a coupon redeemed for orderId, saved through its repository or with jdbc
+        var eventId = UUID.randomUUID().toString();
+
+        send(orderCancelled(eventId, orderId));
+        send(orderCancelled(eventId, orderId));
+        var laterOrderId = UUID.randomUUID();
+        // arrange a second coupon for laterOrderId
+        send(orderCancelled(UUID.randomUUID().toString(), laterOrderId));
+
+        await().atMost(Duration.ofSeconds(30)).until(() -> couponIsFree(laterOrderId));
+        assertThat(couponIsFree(orderId)).isTrue();
+        assertThat(jdbc.sql("select count(*) from inbox_event where event_id = :id").param("id", eventId)
+                .query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void sendsAnUnreadableMessageToTheDeadLetterQueue() {
+        send("not an envelope");
+
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+            Message dead = rabbit.receive(Destinations.ORDER_EVENTS_DEAD_LETTERS, 500);
+            assertThat(dead).isNotNull();
+            assertThat(new String(dead.getBody(), StandardCharsets.UTF_8)).isEqualTo("not an envelope");
+        });
+    }
+
+    private void send(String body) {
+        rabbit.send(Destinations.ORDER_EVENTS, ORDER_CANCELLED, MessageBuilder
+                .withBody(body.getBytes(StandardCharsets.UTF_8))
+                .setContentType("application/cloudevents+json")
+                .build());
+    }
+}
 ```
 
-(the routing key is the event type) and read the dead letter with
-`rabbit.receive(Destinations.ORDER_EVENTS_DEAD_LETTERS, 500)` inside an
-`await`. `RabbitTemplate` is in `org.springframework.amqp.rabbit.core`
-and `MessageBuilder` in `org.springframework.amqp.core`.
+with `orderCancelled` as in the Kafka listing.
+
+- The routing key is the event type; a message with a key the queue is
+  not bound with never arrives, the unreadable one included.
+- `RabbitTemplate` is in `org.springframework.amqp.rabbit.core`,
+  `Message` and `MessageBuilder` in `org.springframework.amqp.core`.
+- In `vertical-slice` the dead letter is read from the feature's queue
+  (`Destinations.RELEASE_COUPON_DEAD_LETTERS`), and a feature with a
+  queue of its own gets its dead-letter test even when the source
+  already had one for another feature.
+- When the existing test sends with a `send(routingKey, body)` method,
+  keep it and pass the new type.
+- The dead-letter test leaves two `WARN` lines in the build output,
+  each followed by a stack trace: `Retries exhausted for message` and
+  `Execution of Rabbit message listener failed`. They are how Spring
+  AMQP records a dead letter.
 
 ## 9. Build
 
@@ -649,8 +787,9 @@ and `MessageBuilder` in `org.springframework.amqp.core`.
 ```
 
 Expected: the build passes and its output has no line containing `WARN`
-that was not there before; the consuming test and `ArchitectureTest`
-pass.
+that was not there before, other than, with RabbitMQ, the two lines of
+a new dead-letter test (section 8); the consuming test and
+`ArchitectureTest` pass.
 
 - Warnings about an unknown topic or partition in a Kafka test: the
   source topic is not declared in `TestcontainersConfiguration`

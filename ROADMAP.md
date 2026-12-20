@@ -62,8 +62,12 @@ become stable when these are built:
 Each skill's `references/java.md` says what was built and lists the
 rest under **Not built yet**. The largest gaps:
 
-- RabbitMQ was built only on the `hexagonal` base; on the other bases
-  and in the generators only Kafka was built.
+- RabbitMQ was built on `hexagonal`, `layered` and `vertical-slice`
+  for the publisher and the consumer. Still not built with it: on
+  `layered`, the publisher applied together with its first event, and
+  a second published event; on `hexagonal`, the generators; anything
+  inside a module; a saga. The consumer was not built with Kafka on
+  `layered`.
 - Inside a modular monolith, modules whose base is `layered` or
   `vertical-slice` were built only for some add-ons; a consumer,
   projections, a job and RabbitMQ inside a module were not built (a
@@ -71,9 +75,9 @@ rest under **Not built yet**. The largest gaps:
 - The `onion` naming has no example.
 - Generators: reads and removals in `hexagonal` without `cqrs` and
   inside a module, paged lists and an event for a removal through
-  `generate-use-case` and `generate-endpoint`; events with RabbitMQ,
-  from a module, or as a second version through
-  `generate-domain-event`; and through `generate-migration`, dropping
+  `generate-use-case` and `generate-endpoint`; events from a module or
+  as a second version through `generate-domain-event`; a listener for
+  a new source on `layered` through `generate-event-handler`; and through `generate-migration`, dropping
   a table, narrowing a type, renaming a table under a rolling release,
   the four-release rename on `vertical-slice` and anything inside a
   module.

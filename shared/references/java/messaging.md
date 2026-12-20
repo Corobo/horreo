@@ -95,11 +95,25 @@ type 'tools.jackson.databind.json.JsonMapper'".
 | Source | `/` + `project.name` | `/orders-service` |
 | Payload record | event name in camel case + `V<major>` | `OrderPlacedV1` |
 | Kafka topic | `<service short name>.<aggregate>-events` | `orders.order-events` |
-| RabbitMQ exchange | `<service short name>.events`, type `topic`, durable | `orders.events` |
+| RabbitMQ exchange | `<service short name>.events`, type `topic`, durable: one for all the events of the service | `orders.events` |
+| RabbitMQ queue of a consumer | `<service short name>.<source>`, durable; in `vertical-slice`, `<service short name>.<feature>`, one per feature | `shipping.order-events`, `inventory.reserve-stock` |
+| RabbitMQ dead-letter queue | the queue's name + `.dlq` | `shipping.order-events.dlq` |
+| RabbitMQ dead-letter exchange | `<service short name>.dead-letters`, type `direct`, one for the service | `shipping.dead-letters` |
 
 The service short name is `project.name` without a `-service` suffix.
 Topics and exchanges belong to the **publisher**: the consumer only
-subscribes to them.
+subscribes to them. Queues and dead-letter destinations belong to the
+**consumer**.
+
+In `Destinations`, the exchange a service publishes to is the constant
+`EVENTS`; an exchange it reads from is named after its source
+(`ORDER_EVENTS` for `orders.events`). The `<source>` of an exchange
+`<other service>.events` is that service's short name in the singular
+followed by `-events`: `order-events` for `orders.events`,
+`supplier-events` for `suppliers.events`, `warehouse-events` for
+`warehouse.events`. It gives the constant prefix, the queue
+(`shipping.order-events`), the listener (`OrderEventsListener`) and the
+channel (`orderEvents`).
 
 A payload is a record of JDK types (strings, numbers, `Instant`,
 `UUID`, lists and nested records). Adding an optional field is a
@@ -190,7 +204,80 @@ components:
 
 The document is the contract other teams read: keep each payload schema
 identical to its record. For RabbitMQ, the channel address is the
-exchange name and the description states the routing key.
+exchange name and the description states the routing key. A service has
+one exchange, so it has one channel and one `send` operation for all the
+events it publishes:
+
+```yaml
+channels:
+  events:
+    address: orders.events
+    description: RabbitMQ topic exchange. The routing key is the event type.
+    messages:
+      orderPlacedV1:
+        $ref: '#/components/messages/orderPlacedV1'
+operations:
+  publishEvents:
+    action: send
+    channel:
+      $ref: '#/channels/events'
+    messages:
+      - $ref: '#/channels/events/messages/orderPlacedV1'
+```
+
+The channel of an exchange the service reads from is named after its
+source, with a `receive` operation; its description names the queue,
+the binding key and the dead-letter queue, and each message has a
+`summary` of what this service does with it:
+
+```yaml
+channels:
+  orderEvents:
+    address: orders.events
+    description: >-
+      RabbitMQ topic exchange of orders-service, routed by event type. This service reads it through the queue
+      shipping.order-events, bound with io.github.corobo.shop.orders.#. Messages that cannot be processed after
+      the retries go to the queue shipping.order-events.dlq.
+    messages:
+      orderPlacedV1:
+        $ref: '#/components/messages/orderPlacedV1'
+operations:
+  receiveOrderEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/orderEvents'
+    messages:
+      - $ref: '#/channels/orderEvents/messages/orderPlacedV1'
+components:
+  messages:
+    orderPlacedV1:
+      name: io.github.corobo.shop.orders.order-placed.v1
+      title: Order placed (v1)
+      summary: Starts the preparation of the order's shipment.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/orderPlacedV1'
+  schemas:
+    orderPlacedV1:
+      type: object
+      description: Only the fields this service reads; others are ignored.
+      required: [orderId]
+      properties:
+        orderId: { type: string, format: uuid }
+```
+
+Types in a payload schema, published or consumed: `UUID` is
+`{ type: string, format: uuid }`, `String` `{ type: string }`, `Instant`
+`{ type: string, format: date-time }`, `int`
+`{ type: integer, format: int32 }`, `long`
+`{ type: integer, format: int64 }`, `boolean` `{ type: boolean }` and a
+list `{ type: array, items: … }`. In the schema of a published payload
+every field of the record is `required`; in a consumed one, the fields
+this service reads.
 
 ## Containers for the tests
 

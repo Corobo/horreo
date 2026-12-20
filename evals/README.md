@@ -241,8 +241,8 @@ look for a name (`cqrs`, `hexagonal`, `add-persistence`,
 | [add-persistence](add-persistence) | 4 |
 | [add-rest-api](add-rest-api) | 3 |
 | [add-cqrs](add-cqrs) | 2 |
-| [add-messaging-publisher](add-messaging-publisher) | 3 |
-| [add-messaging-consumer](add-messaging-consumer) | 3 |
+| [add-messaging-publisher](add-messaging-publisher) | 4 (01 to 03 and 05; 04 is an automated case) |
+| [add-messaging-consumer](add-messaging-consumer) | 4 (01 to 03 and 06; 04 and 05 are automated cases) |
 | [add-projections](add-projections) | 2 |
 | [add-scheduled-jobs](add-scheduled-jobs) | 2 |
 | [add-auth](add-auth) | 3 |
@@ -254,8 +254,8 @@ look for a name (`cqrs`, `hexagonal`, `add-persistence`,
 | [generate-aggregate](generate-aggregate) | 3 |
 | [generate-use-case](generate-use-case) | 3 |
 | [generate-endpoint](generate-endpoint) | 4 |
-| [generate-domain-event](generate-domain-event) | 5 |
-| [generate-event-handler](generate-event-handler) | 3 |
+| [generate-domain-event](generate-domain-event) | 6 |
+| [generate-event-handler](generate-event-handler) | 4 (01 to 03 and 05; 04 is an automated case) |
 | [generate-migration](generate-migration) | 5 (01 to 03, 05 and 06; 04 is an automated case) |
 | [generate-tests](generate-tests) | 3 |
 | [upgrade-java-spring-boot](upgrade-java-spring-boot) | 3, plus the [legacy project](upgrade-java-spring-boot/legacy-catalog) they start from |

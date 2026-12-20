@@ -24,7 +24,7 @@ services:
 Section 5 covers the other audience of a `modular-monolith`: events for
 the other modules.
 
-Built, all with Kafka: the first and the second event of an aggregate
+Built with Kafka: the first and the second event of an aggregate
 in `hexagonal`; the first and the second event of a model class in
 `layered` (a change and a creation, from one service); in
 `vertical-slice`, the first event of a model class from a feature with
@@ -32,7 +32,14 @@ an endpoint, and a second event from a second feature, entered through
 a listener, which moves the publisher to `shared`; a public module
 event from a hexagonal module.
 
-**Not built yet:** RabbitMQ on any base; an integration event published
+Built with RabbitMQ: in `layered`, the first event of the service (a
+change), which creates the exchange, cold; in `vertical-slice`, a
+second event from a second feature, entered through a listener, which
+moves the publisher to `shared`, cold, and the first event of the
+service from a feature with an endpoint, in a spike.
+
+**Not built yet:** RabbitMQ on `hexagonal` and inside a module; with
+RabbitMQ on `layered`, a second event; an integration event published
 from a module; a second version of a published event. On `layered` and
 `vertical-slice`: a service or handler test that existed before the
 first event (the examples had none, so the tests were created); a
@@ -128,8 +135,16 @@ only if they are missing:
 
   `NewTopic` is `org.apache.kafka.clients.admin.NewTopic` and
   `TopicBuilder` is `org.springframework.kafka.config.TopicBuilder`.
-- With RabbitMQ, the service's exchange is shared by all its events. If
-  `Destinations` has no exchange constant yet, add it with its bean:
+- With RabbitMQ, the service's exchange is shared by all its events, so
+  this is done once, for the first event of the service. If
+  `Destinations` has no constant for the exchange the service publishes
+  to, add it with its bean in `MessagingConfiguration` (the same class
+  and package as for Kafka; create it as section 3 shows):
+
+  ```java
+  /** RabbitMQ exchange of the events of this service. */
+  public static final String EVENTS = "coupons.events";
+  ```
 
   ```java
   @Bean
@@ -139,6 +154,10 @@ only if they are missing:
   ```
 
   `TopicExchange` is `org.springframework.amqp.core.TopicExchange`.
+  Constants named after another service's exchange (`ORDER_EVENTS` for
+  `orders.events`) belong to the consumer and are not this one. In
+  every listing below that appends to a topic constant, the destination
+  is `Destinations.EVENTS`.
 
 **A new version of a published event** is a new payload record
 (`CouponRedeemedV2`) with a new type string (`….coupon-redeemed.v2`),
@@ -152,7 +171,10 @@ the document that is there and
 with exactly the fields of the record, a reference to the message in the
 channel of its destination, and a reference in the `send` operation of
 that channel. If the channel does not exist (first event of the
-aggregate with Kafka), add the channel and its `send` operation. If a
+aggregate with Kafka, first event of the service with RabbitMQ), add
+the channel and its `send` operation: with RabbitMQ they are `events`
+and `publishEvents`, as [java/messaging.md](java/messaging.md) shows.
+If a
 shared part of the document describes only what was there so far (an
 envelope `subject` described as "the order id", an `info.description`
 that speaks only of events the service consumes), reword it to cover
@@ -528,6 +550,28 @@ class MessagingConfiguration {
 }
 ```
 
+With RabbitMQ, for the exchange bean:
+
+```java
+package <base package>.config;
+
+import org.springframework.amqp.core.TopicExchange;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Exchanges and queues of this service.
+ */
+@Configuration(proxyBeanMethods = false)
+class MessagingConfiguration {
+
+    @Bean
+    TopicExchange eventsExchange() {
+        return new TopicExchange(Destinations.EVENTS, true, false);
+    }
+}
+```
+
 ### Handing over
 
 In the service, after the model method succeeded. Here the model
@@ -780,6 +824,112 @@ try (var consumer = consumers.createConsumer("coupon-issued-test", null)) {
     var key = coupon.getId().toString();
 ```
 
+With RabbitMQ the test binds a queue of its own to the service's
+exchange and reads from it:
+
+```java
+package <base package>;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.AmqpAdmin;
+import org.springframework.amqp.core.Binding;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Changes coupons through the service and reads the events the relay sends to RabbitMQ.
+ */
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class CouponEventsPublishingIntegrationTest {
+
+    private static final String QUEUE = "coupon-events-publishing-test";
+
+    @Autowired
+    CouponService service;
+
+    @Autowired
+    CouponRepository coupons;
+
+    @Autowired
+    AmqpAdmin amqp;
+
+    @Autowired
+    RabbitTemplate rabbit;
+
+    @Autowired
+    JsonMapper json;
+
+    @BeforeEach
+    void bindAQueueToTheExchange() {
+        amqp.declareQueue(new Queue(QUEUE));
+        amqp.declareBinding(new Binding(QUEUE, Binding.DestinationType.QUEUE, Destinations.EVENTS, "#", null));
+    }
+
+    @Test
+    void publishesCouponRedeemedInTheEnvelope() {
+        var now = Instant.now();
+        var coupon = coupons.save(
+                new Coupon(UUID.randomUUID(), "WELCOME", new Discount(10), now.plus(Duration.ofDays(7)), now));
+        var key = coupon.getId().toString();
+
+        service.redeem(coupon.getId());
+
+        var received = new ArrayList<Message>();
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+            for (var message = rabbit.receive(QUEUE, 500); message != null; message = rabbit.receive(QUEUE, 500)) {
+                if (envelope(message).subject().equals(key)) {
+                    received.add(message);
+                }
+            }
+            assertThat(received).extracting(message -> message.getMessageProperties().getReceivedRoutingKey())
+                    .containsExactly("com.acme.coupons.coupon-redeemed.v1");
+        });
+
+        var message = received.getFirst();
+        var redeemed = envelope(message);
+        assertThat(message.getMessageProperties().getContentType()).isEqualTo(EventEnvelope.MEDIA_TYPE);
+        assertThat(message.getMessageProperties().getMessageId()).isEqualTo(redeemed.id());
+        assertThat(redeemed.specversion()).isEqualTo("1.0");
+        assertThat(redeemed.source()).isEqualTo("/coupons-service");
+        assertThat(redeemed.type()).isEqualTo("com.acme.coupons.coupon-redeemed.v1");
+        assertThat(redeemed.data().get("percentOff").asInt()).isEqualTo(10);
+    }
+
+    private EventEnvelope envelope(Message message) {
+        return json.readValue(new String(message.getBody(), StandardCharsets.UTF_8), EventEnvelope.class);
+    }
+}
+```
+
+- One queue per test class, declared before each test so that it is
+  bound **before** the change: the broker drops what reaches an exchange
+  with no queue bound. Declaring it again does nothing.
+- `new Queue(name)` is durable, not exclusive and not auto-delete, which
+  is what RabbitMQ 4 accepts and what survives a `receive`. It outlives
+  the test and receives the events of every test that shares the
+  application context, so the test keeps only the messages whose
+  `subject` is the id it works with.
+- The routing key is the event type. `rabbit.receive(QUEUE, 500)`
+  returns `null` when the queue stays empty for half a second.
+- A second event of the same model class is a second test method that
+  uses the same queue. A creation has no set-up: call the service and
+  take the key from what it returns.
+
 ## 4. Base `vertical-slice`
 
 As `layered`, with the handler of the feature in the place of the
@@ -996,6 +1146,55 @@ class CouponEventsPublishingIntegrationTest {
   read the new event with `received.getLast()`.
 - A second event is a second test method with its own consumer group
   name, which may assert a sequence as above.
+
+With RabbitMQ the test is the one of section 3 for RabbitMQ (the queue
+bound in a `@BeforeEach`, the loop over `rabbit.receive`, the
+`envelope` method and its imports), with `@AutoConfigureMockMvc` and the
+request in the place of the service call:
+
+```java
+@Test
+void publishesCouponRedeemedInTheEnvelope() {
+    var now = Instant.now();
+    var coupon = coupons.save(new Coupon(UUID.randomUUID(), "WELCOME", new Discount(10), now.plus(Duration.ofDays(7)), now));
+    var key = coupon.getId().toString();
+
+    assertThat(mvc.post().uri("/coupons/{id}/redemption", coupon.getId())).hasStatus(HttpStatus.NO_CONTENT);
+
+    var received = new ArrayList<Message>();
+    await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+        for (var message = rabbit.receive(QUEUE, 500); message != null; message = rabbit.receive(QUEUE, 500)) {
+            if (envelope(message).subject().equals(key)) {
+                received.add(message);
+            }
+        }
+        assertThat(received).extracting(message -> message.getMessageProperties().getReceivedRoutingKey())
+                .containsExactly("com.acme.coupons.coupon-redeemed.v1");
+    });
+
+    var redeemed = envelope(received.getFirst());
+    assertThat(redeemed.source()).isEqualTo("/coupons-service");
+    assertThat(redeemed.data().get("percentOff").asInt()).isEqualTo(10);
+}
+```
+
+- A feature entered through a `<Feature>Listener` is driven by sending
+  the envelope it consumes to its source exchange, with the event type
+  as the routing key and a new envelope `id` each time:
+
+  ```java
+  rabbit.send(Destinations.ORDER_EVENTS, "com.acme.orders.order-placed.v1", MessageBuilder
+          .withBody(body.getBytes(StandardCharsets.UTF_8))
+          .setContentType("application/cloudevents+json")
+          .build());
+  ```
+
+  `body` is the envelope JSON, written in this test. `MessageBuilder` is
+  in `org.springframework.amqp.core`.
+- A sequence is asserted on the routing keys, in order:
+  `containsExactly("….stock-counted.v1", "….stock-reserved.v1")`, and the
+  new event is `envelope(received.getLast())`.
+- A second event is a second test method that uses the same queue.
 
 ## 5. Base `modular-monolith`
 
@@ -1216,7 +1415,8 @@ class CouponEventsPublishingIntegrationTest {
 - Do not create `src/test/resources/application.yaml`: it would replace
   the main one in every test.
 
-For RabbitMQ, declare in the test a queue bound to the exchange with `#`
+For RabbitMQ, sections 3 and 4 have the whole test for their bases. In
+short: declare in the test a queue bound to the exchange with `#`
 through an `AmqpAdmin`, perform the operation, then read with
 `RabbitTemplate.receive(queue, timeout)` and assert the routing key (the
 event type), the content type and the envelope. Declare the queue as

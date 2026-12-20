@@ -29,8 +29,12 @@ add-on), do every step except the event-specific ones: no outbound port,
 no adapter, no payload records, no topic or exchange bean and no
 integration test. Create the envelope, `Destinations` with a private
 constructor only, the outbox, the relay and the sender, and an
-`asyncapi.yaml` with `info`, `defaultContentType` and empty `channels`
-and `operations` (`{}`). The relay then runs and finds nothing to send.
+`asyncapi.yaml` with the `asyncapi`, `info` and `defaultContentType`
+lines of the example in [java/messaging.md](java/messaging.md), and
+empty `channels` and `operations` (`{}`). The relay then runs and finds
+nothing to send. The architecture rule of the base section is added
+now: the sender already uses the broker's API. With RabbitMQ the
+`EVENTS` constant and its exchange bean wait for the first event too.
 Keep all of step 1, test dependencies included (the broker's
 Testcontainers module, Awaitility) and the broker container in
 `TestcontainersConfiguration`: `generate-domain-event` adds the first
@@ -77,12 +81,14 @@ Boot):
 ## 2. Lock and scheduling
 
 Follow [java/shedlock.md](java/shedlock.md). It is skipped if ShedLock is
-already set up, for example by `scheduled-jobs`.
+already set up, for example by `scheduled-jobs`. Its migration comes
+before the one of the outbox, for example `V2__create_shedlock.sql`
+and then `V3__create_outbox_event.sql`.
 
 ## 3. Outbox table
 
 A new migration, numbered as [java/migrations.md](java/migrations.md)
-says, for example `V2__create_outbox_event.sql`:
+says, for example `V3__create_outbox_event.sql`:
 
 ```sql
 create table outbox_event (
@@ -99,10 +105,13 @@ create index outbox_event_unpublished_idx on outbox_event (created_at, id) where
 ```
 
 `id` is the envelope's id and `payload` the whole envelope as JSON.
+`destination` is the topic or, with RabbitMQ, the exchange; the relay
+uses `type` as the routing key.
 
 ## 4. Configuration
 
-Add to `application.yaml`:
+Add to `application.yaml` (the `spring` keys below go under the `spring`
+key that is already there):
 
 ```yaml
 outbox:
@@ -156,6 +165,14 @@ public final class Destinations {
     private Destinations() {
     }
 }
+```
+
+With RabbitMQ the service has one exchange for all its events, whatever
+the aggregate, and the constant is `EVENTS`:
+
+```java
+/** RabbitMQ exchange of the events of this service. */
+public static final String EVENTS = "orders.events";
 ```
 
 **`OutboxMessage`**, what the relay sends:
@@ -406,17 +423,36 @@ class RabbitMessageSender implements MessageSender {
 }
 ```
 
-The exchange is declared in `MessagingConfiguration`:
+The exchange is declared in a class named `MessagingConfiguration`, in
+the package the base section gives. Add the bean to it, or create it:
 
 ```java
-@Bean
-TopicExchange orderEventsExchange() {
-    return new TopicExchange(Destinations.ORDER_EVENTS, true, false);
+package <configuration package>;
+
+import org.springframework.amqp.core.TopicExchange;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Exchanges and queues of this service.
+ */
+@Configuration(proxyBeanMethods = false)
+class MessagingConfiguration {
+
+    @Bean
+    TopicExchange eventsExchange() {
+        return new TopicExchange(Destinations.EVENTS, true, false);
+    }
 }
 ```
 
-`TopicExchange` is `org.springframework.amqp.core.TopicExchange`; Spring
-Boot declares it on the broker when the application connects.
+Spring
+Boot declares it on the broker when the application connects. Every
+publisher component or adapter of the service appends to
+`Destinations.EVENTS`, where the listings of the base sections name a
+topic constant. A message that reaches the exchange while no queue is
+bound to it is dropped by the broker: that is how a topic exchange
+works, and the consumers' queues are theirs to declare.
 
 ## 6. Base `hexagonal`
 
@@ -533,6 +569,12 @@ package.
 
 ## 7. Base `layered`
 
+Built with RabbitMQ: the add-on applied before any event existed, cold;
+the first event then came from `generate-domain-event`. **Not built
+yet** with RabbitMQ on this base: applying the add-on and its first
+event in one run, which is what the listings of this section are for
+(they ran that way on `vertical-slice`).
+
 | Piece | Package |
 |---|---|
 | `<envelope package>` | `<base package>.messaging` |
@@ -541,25 +583,112 @@ package.
 | `MessagingConfiguration` | `<base package>.config` |
 
 Services publish by calling an event publisher component, one per model
-class, from inside their `@Transactional` methods:
+class, from inside their `@Transactional` methods. It has one public
+method per event, named as the event without the words of the model
+class's name (`priceChanged` for `PriceChanged`, `created` for
+`ProductCreated`, `counted` for the `StockCounted` of a `StockItem`),
+and each event has a payload record with a factory
+that copies from the model object; what the model does not hold, such
+as the time, is a parameter:
 
 ```java
-@Component
-public class ProductEvents {
+package <base package>.messaging.outbox;
 
-    private final Outbox outbox;
-    private final JsonMapper json;
-    …
+import java.time.Instant;
+import java.util.UUID;
 
-    public void priceChanged(Product product, Instant now) {
-        outbox.append(Destinations.PRODUCT_EVENTS, EventEnvelope.of(SOURCE, TYPE_PREFIX + "price-changed.v1",
-                product.getId().toString(), now, json.valueToTree(PriceChangedV1.from(product))));
+/**
+ * Payload of {@code price-changed.v1}: the price of a product changed.
+ */
+record PriceChangedV1(UUID productId, long priceCents, Instant changedAt) {
+
+    static PriceChangedV1 from(Product product, Instant changedAt) {
+        return new PriceChangedV1(product.getId(), product.getPriceCents(), changedAt);
     }
 }
 ```
 
-Add the publisher to the constructors of the services that must publish,
-and show the diff. In the tests of those services, mock it.
+```java
+package <base package>.messaging.outbox;
+
+import java.time.Instant;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Publishes what happens to products, through the outbox.
+ */
+@Component
+public class ProductEvents {
+
+    private static final String SOURCE = "/catalog-service";
+    private static final String TYPE_PREFIX = "io.github.corobo.shop.catalog.";
+
+    private final Outbox outbox;
+    private final JsonMapper json;
+
+    ProductEvents(Outbox outbox, JsonMapper json) {
+        this.outbox = outbox;
+        this.json = json;
+    }
+
+    public void priceChanged(Product product, Instant now) {
+        append("price-changed.v1", product, now, PriceChangedV1.from(product, now));
+    }
+
+    private void append(String type, Product product, Instant now, Object payload) {
+        outbox.append(Destinations.PRODUCT_EVENTS, EventEnvelope.of(SOURCE, TYPE_PREFIX + type,
+                product.getId().toString(), now, json.valueToTree(payload)));
+    }
+}
+```
+
+The imports of the project's own classes are left out. The subject is
+the id of the model object as a string, whatever its type. With
+RabbitMQ the destination is `Destinations.EVENTS`.
+
+The time of an event is read from a `java.time.Clock` that the service
+takes in its constructor, next to the publisher (show the diff):
+
+```java
+@Transactional
+public Product changePrice(UUID id, long priceCents) {
+    var product = get(id);
+    product.changePrice(priceCents);
+    events.priceChanged(product, clock.instant());
+    return product;
+}
+```
+
+If the project declares no `Clock` bean, add one in the configuration
+package (`config` here, `shared.config` in `vertical-slice`):
+
+```java
+package <base package>.config;
+
+import java.time.Clock;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * The clock the services read the time from.
+ */
+@Configuration(proxyBeanMethods = false)
+class ClockConfiguration {
+
+    @Bean
+    Clock clock() {
+        return Clock.systemUTC();
+    }
+}
+```
+
+The test of a service that publishes is a `@DataJpaTest` that imports
+the service and a fixed `Clock`, with the publisher as a `@MockitoBean`
+(a `@DataJpaTest` does not load the outbox); it asserts which publisher
+method was called, and with what. Tests that mock the service itself
+are not affected. New packages get a `package-info.java`, as the
+packages of the project have.
 
 ### Architecture rules for `layered`
 
@@ -580,7 +709,9 @@ If the rule already exists, leave it.
 
 ## 8. Base `vertical-slice`
 
-**Not built yet:** RabbitMQ on this base. It was built with Kafka; the
+Built with Kafka, and with RabbitMQ: the add-on applied together with
+a first event published from a feature that has an endpoint, cold, and
+applied before any event existed, in a spike written by hand. The
 sender is the same class as in the other bases.
 
 | Piece | Package |
@@ -592,12 +723,20 @@ sender is the same class as in the other bases.
 | Event publisher and payload records several features use | `<base package>.shared.<concept>` |
 
 The handler of a feature publishes by calling an event publisher
-component from inside its `@Transactional` method. The publisher is the
-component shown for `layered` in the previous section: it maps to the
-payload record, wraps it in the envelope and appends it to the outbox.
-It starts in the feature, package-private; when a second feature
-publishes events of the same model class, it moves to that class's
-package in `shared` and becomes public.
+component from inside its `@Transactional` method. The publisher, its
+payload record, the `Clock` and the handler's test are the ones shown
+for `layered` in the previous section, with the handler in the place of
+the service. The publisher and the record start in the feature, with
+the class and its event methods package-private; when a second feature
+publishes events of the same model class, they move to that class's
+package in `shared` and the class and its event methods become public.
+With RabbitMQ the destination is `Destinations.EVENTS`.
+
+Handlers are package-private, so the integration test of section 11,
+in the base package, goes through the feature's endpoint with
+`MockMvcTester` (`@AutoConfigureMockMvc` on the test class) instead of
+calling a use case. New packages get a `package-info.java`, as the
+packages of the project have.
 
 `ShedLock`'s `SchedulingConfiguration` goes in
 `<base package>.shared.config`.
@@ -669,16 +808,20 @@ static final ArchRule the_outbox_is_only_used_by_the_outbound_messaging_adapter 
 Write or extend `src/main/resources/asyncapi.yaml` as
 [java/messaging.md](java/messaging.md) describes: the channel for the
 destination, one message and one payload schema per event, and a `send`
-operation.
+operation. With RabbitMQ the channel is the service's exchange, as that
+file shows.
 
 ## 11. Tests
 
-**Mapping.** The command handler tests use the in-memory fake of the
-publisher port and assert which domain events were handed over.
+**Mapping.** In `hexagonal`, the command handler tests use the in-memory
+fake of the publisher port and assert which domain events were handed
+over. In `layered` and `vertical-slice` it is the service or handler
+test of section 7.
 
-**Integration**, in `src/test/java/<base package path>/`, through the
-whole path: change state through an inbound port or service, then read
-the message from the broker. Add the broker container to
+**Integration**, `<Aggregate>EventsPublishingIntegrationTest` in
+`src/test/java/<base package path>/`, through the whole path: change
+state through an inbound port, a service or (in `vertical-slice`) an
+endpoint, then read the message from the broker. Add the broker container to
 `TestcontainersConfiguration` first.
 
 For Kafka:
@@ -724,13 +867,80 @@ that name replaces the main one in the tests instead of adding to it.
 `ConsumerFactory` is `org.springframework.kafka.core.ConsumerFactory` and
 `await` is `org.awaitility.Awaitility.await`.
 
-For RabbitMQ, declare in the test a queue bound to the exchange with `#`
-through an `AmqpAdmin`, change state, then read with
-`RabbitTemplate.receive(queue, timeout)` and assert the message's routing
-key, content type and envelope. Declare it as `new Queue(name)` (durable,
-not exclusive, not auto-delete): RabbitMQ 4 refuses transient
-non-exclusive queues, and an auto-delete queue disappears after the first
-`receive`.
+For RabbitMQ, the test binds a queue of its own to the exchange, changes
+state and reads the message from that queue:
+
+```java
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class OrderEventsPublishingIntegrationTest {
+
+    private static final String QUEUE = "order-events-publishing-test";
+
+    @Autowired
+    PlaceOrderUseCase placeOrder;
+
+    @Autowired
+    AmqpAdmin amqp;
+
+    @Autowired
+    RabbitTemplate rabbit;
+
+    @Autowired
+    JsonMapper json;
+
+    @BeforeEach
+    void bindAQueueToTheExchange() {
+        amqp.declareQueue(new Queue(QUEUE));
+        amqp.declareBinding(new Binding(QUEUE, Binding.DestinationType.QUEUE, Destinations.EVENTS, "#", null));
+    }
+
+    @Test
+    void publishesAnOrderPlacedEventThroughTheOutbox() {
+        var id = placeOrder.place(…);
+        var key = id.value().toString();
+
+        var received = new ArrayList<Message>();
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+            for (var message = rabbit.receive(QUEUE, 500); message != null; message = rabbit.receive(QUEUE, 500)) {
+                if (envelope(message).subject().equals(key)) {
+                    received.add(message);
+                }
+            }
+            assertThat(received).extracting(message -> message.getMessageProperties().getReceivedRoutingKey())
+                    .containsExactly("io.github.corobo.shop.orders.order-placed.v1");
+        });
+
+        var message = received.getFirst();
+        var placed = envelope(message);
+        assertThat(message.getMessageProperties().getContentType()).isEqualTo(EventEnvelope.MEDIA_TYPE);
+        assertThat(message.getMessageProperties().getMessageId()).isEqualTo(placed.id());
+        assertThat(placed.source()).isEqualTo("/orders-service");
+        assertThat(placed.type()).isEqualTo("io.github.corobo.shop.orders.order-placed.v1");
+    }
+
+    private EventEnvelope envelope(Message message) {
+        return json.readValue(new String(message.getBody(), StandardCharsets.UTF_8), EventEnvelope.class);
+    }
+}
+```
+
+- The queue is bound **before** the change: the broker drops what
+  reaches an exchange with no queue bound.
+- `new Queue(name)` is durable, not exclusive and not auto-delete:
+  RabbitMQ 4 refuses transient non-exclusive queues, and an auto-delete
+  queue disappears after the first `receive`. It outlives the test, and
+  every test that shares the application context publishes to the same
+  exchange, so the test keeps only the messages whose `subject` is the
+  id it created. Declaring a queue and a binding that already exist does
+  nothing.
+- `rabbit.receive(queue, 500)` waits up to half a second and returns
+  `null` when the queue is empty.
+- `AmqpAdmin`, `Binding`, `Message` and `Queue` are in
+  `org.springframework.amqp.core`, `RabbitTemplate` in
+  `org.springframework.amqp.rabbit.core`.
+- This test ran on `layered` and `vertical-slice`, with a service and an
+  endpoint in the place of the use case. It was not run on `hexagonal`.
 
 ## 12. Build
 

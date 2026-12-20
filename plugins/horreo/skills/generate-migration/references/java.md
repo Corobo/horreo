@@ -23,6 +23,12 @@ Built, each with `./mvnw -B clean verify` against PostgreSQL:
   column of that entity dropped in one step.
 - The migration test of section 5 on the three bases.
 
+Not all of it went through a cold run of the skill by a fresh agent:
+on `layered` the index, the `check` constraint on its own, the longer
+`varchar`, the required column made optional and the rename and the
+drop in one step, and on `hexagonal` the partial index and the derived
+query in the four releases, ran only in a spike written by hand.
+
 **Not built yet:**
 
 - Dropping a table; narrowing a type; a change of type that changes
@@ -74,7 +80,7 @@ compiler will not point at it.
 | Add a required column | One, with a value for existing rows | Mapping, model, test | `hexagonal`, `layered` |
 | Add an index | One | Nothing | `layered` |
 | Add a `unique` or `check` constraint | One; existing rows must already satisfy it | For a `check`, the model if it does not enforce the rule yet. For a `unique`, nothing here: see below. A test that breaks the constraint | `layered` |
-| Make a `varchar` longer, or `text` | One | The model's rule and its test | `layered` |
+| Make a `varchar` longer | One | The model's rule and its test | `layered` |
 | Widen a number (`integer` to `bigint`) | One | Mapping and model: the Java type changes | Not built |
 | Make a required column optional | One | Model: it accepts the absence. Test | `layered` |
 | Make an optional column required | One, with a value for the rows that have none | Model, test, migration test | `layered` |

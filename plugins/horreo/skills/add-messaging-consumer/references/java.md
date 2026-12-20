@@ -112,7 +112,14 @@ public static final String ORDER_EVENTS_QUEUE = "shipping.order-events";
 
 /** Where messages of {@link #ORDER_EVENTS_QUEUE} go when they cannot be processed. */
 public static final String ORDER_EVENTS_DEAD_LETTERS = "shipping.order-events.dlq";
+
+/** Exchange that routes rejected messages to their dead-letter queues. */
+public static final String DEAD_LETTER_EXCHANGE = "shipping.dead-letters";
 ```
+
+The queue is `<service>.<source>` and the dead-letter exchange
+`<service>.dead-letters`, one for the whole service. In `vertical-slice`
+the queue belongs to a feature and is named after it (section 9).
 
 For Kafka the source is the topic (`orders.order-events`) and the dead
 letters go to the topic `<source topic>.<service>.dlt`, for example
@@ -128,7 +135,7 @@ All in `<consumer package>`.
 package <consumer package>;
 
 /**
- * A message that is not a valid event envelope or payload. It is dead-lettered at once instead of retried.
+ * A message that is not a valid event envelope or payload. It can never be processed and ends in the dead letters.
  */
 class InvalidEventException extends RuntimeException {
 
@@ -289,6 +296,12 @@ class OrderEventsListener {
 }
 ```
 
+`CONSUMER` is the source in kebab case plus `-listener`
+(`order-events-listener`), or the feature in `vertical-slice`. It is the
+inbox key: never change it once deployed. The `…` stands for private
+methods that map a payload to the input of what the listener calls,
+such as `toCommand`; a listener that needs none ends after `handle`.
+
 `TransactionTemplate` is the bean Spring Boot creates with the
 transaction manager of `persistence`. A use case behind a transactional
 port joins this transaction. If the work fails, the inbox row is rolled
@@ -364,9 +377,10 @@ void on(Message message) {
 
 where `Message` is `org.springframework.amqp.core.Message`.
 
-The topology, in `MessagingConfiguration` in the configuration package.
-The queue sends rejected messages to a dead-letter exchange, which routes
-them to the dead-letter queue:
+The topology, in `MessagingConfiguration` in the configuration package
+(create it, or add to it: the publisher may have left its exchange bean
+there). The queue sends rejected messages to a dead-letter exchange,
+which routes them to the dead-letter queue:
 
 ```java
 @Bean
@@ -377,7 +391,7 @@ TopicExchange orderEventsExchange() {
 @Bean
 Queue orderEventsQueue() {
     return QueueBuilder.durable(Destinations.ORDER_EVENTS_QUEUE)
-            .deadLetterExchange("<service>.dead-letters")
+            .deadLetterExchange(Destinations.DEAD_LETTER_EXCHANGE)
             .deadLetterRoutingKey(Destinations.ORDER_EVENTS_DEAD_LETTERS)
             .build();
 }
@@ -389,7 +403,7 @@ Binding orderEventsBinding(Queue orderEventsQueue, TopicExchange orderEventsExch
 
 @Bean
 DirectExchange deadLetterExchange() {
-    return new DirectExchange("<service>.dead-letters", true, false);
+    return new DirectExchange(Destinations.DEAD_LETTER_EXCHANGE, true, false);
 }
 
 @Bean
@@ -404,17 +418,28 @@ Binding orderEventsDeadLetterBinding(Queue orderEventsDeadLetterQueue, DirectExc
 }
 ```
 
-The types are in `org.springframework.amqp.core`. Declaring the
-producer's exchange too is harmless (declarations are idempotent) and lets
-the service start before the producer has ever run. Bind with the
-narrowest routing key that covers the handled types.
+The types are in `org.springframework.amqp.core`, and `RabbitListener`
+is `org.springframework.amqp.rabbit.annotation.RabbitListener`.
+Declaring the producer's exchange too is harmless (declarations are
+idempotent) and lets the service start before the producer has ever
+run. Bind with the narrowest routing key that covers the handled types:
+the producer's prefix (its event types up to the event name:
+`io.github.corobo.shop.orders.`) and `#` for a listener that handles, or is going
+to handle, several types of a source (one listener per source), the
+exact type for a listener that handles one (a feature's listener in
+`vertical-slice`).
 
 Retries are Spring Boot's listener retry. After the last attempt the
 message is rejected without requeue, and the queue dead-letters it. An
 unreadable message is retried too before it is dead-lettered (a few
 seconds with these settings); that is harmless, because reading it fails
-before the transaction starts. Add
-to `application.yaml`:
+before the transaction starts. When it gives a message up, Spring AMQP
+logs two `WARN` lines, each followed by a stack trace: `Retries
+exhausted for message` (`RejectAndDontRequeueRecoverer`) and `Execution
+of Rabbit message listener failed` (`ConditionalRejectingErrorHandler`).
+They are the record of a dead letter, not a defect. Add to
+`application.yaml`, under the `spring.rabbitmq` key that may already be
+there:
 
 ```yaml
 spring:
@@ -479,14 +504,35 @@ static final ArchRule the_inbox_is_only_used_by_the_inbound_messaging_adapter =
 
 ## 8. Base `layered`
 
+Built with RabbitMQ: a first listener for one source, cold, in a project
+that already published with RabbitMQ, calling a service method that
+publishes an event of its own. **Not built yet** on this base: Kafka, and
+with RabbitMQ a project that does not publish. With RabbitMQ no test dead-lettered
+an event whose work fails (a product that does not exist): the
+dead-letter test sends an unreadable message.
+
 | Piece | Package |
 |---|---|
 | `<envelope package>` | `<base package>.messaging` |
 | `<consumer package>` | `<base package>.messaging.listener` |
+| Payload records | `<consumer package>` |
 | `MessagingConfiguration` | `<base package>.config` |
 
 A listener calls one service method per event. It never uses
-repositories directly.
+repositories directly. It is the listener of section 4 with the service
+as its last constructor parameter, in the place of the use case:
+
+```java
+case PRICE_UPDATED -> {
+    var updated = reader.payload(envelope, PriceUpdatedV1.class);
+    products.changePrice(updated.productId(), updated.priceCents());
+}
+```
+
+The service's `@Transactional` method joins the listener's transaction.
+If it also publishes through the outbox, its event is stored in that
+same transaction, so a redelivery that the inbox skips publishes
+nothing. A new `messaging.listener` package gets a `package-info.java`.
 
 ### Architecture rules for `layered`
 
@@ -513,21 +559,23 @@ static final ArchRule listeners_do_not_use_repositories =
 
 ## 9. Base `vertical-slice`
 
-**Not built yet:** RabbitMQ on this base, with its queue per feature.
-It was built with Kafka.
+Built with Kafka, and with RabbitMQ: a first listener on the queue of
+its feature, cold, calling a handler that existed, in a project that
+already published with RabbitMQ.
 
 | Piece | Package |
 |---|---|
 | `<envelope package>` | `<base package>.shared.messaging` |
-| `Inbox`, `EventReader`, `InvalidEventException` | `<base package>.shared.messaging`, as `public` classes with `public` methods |
-| `MessagingConfiguration` | `<base package>.shared.messaging` |
+| `Inbox`, `EventReader`, `InvalidEventException` | `<base package>.shared.messaging`, as `public` classes with `public` methods; their constructors stay as listed |
+| `MessagingConfiguration` | `<base package>.shared.messaging`, whatever section 5 or 6 says about the configuration package |
 | Listener and payload records | `<base package>.features.<feature>` |
 
 **One listener per feature**, not one per source (see horreo's ADR
 0011). `<Feature>Listener` has the shape of the listener in section 4,
 with a `case` only for the event types its feature handles (usually
-one), and calls `<Feature>Handler` inside the inbox transaction; the handler's `@Transactional` method joins it. Each
-feature is a consumer of its own:
+one), and calls `<Feature>Handler`, in a field named `handler`, inside
+the inbox transaction; the handler's `@Transactional` method joins it.
+Each feature is a consumer of its own:
 
 - `CONSUMER` is the feature name in kebab case (`reserve-stock`).
 - **Kafka:** its own consumer group, so every feature receives every
@@ -544,8 +592,46 @@ feature is a consumer of its own:
   `<source topic>.<service>.dlt`.
 - **RabbitMQ:** its own queue `<service>.<feature>` bound to the
   source exchange, with its own dead-letter queue
-  `<service>.<feature>.dlq`; declare both in `MessagingConfiguration`
-  and add their names to `Destinations`.
+  `<service>.<feature>.dlq`. The constants and the beans are named
+  after the feature, not after the source:
+
+  ```java
+  /** RabbitMQ exchange of order events, owned by orders-service. */
+  public static final String ORDER_EVENTS = "orders.events";
+
+  /** Queue of the reserve-stock feature, bound to {@link #ORDER_EVENTS}. */
+  public static final String RESERVE_STOCK_QUEUE = "inventory.reserve-stock";
+
+  /** Where messages of {@link #RESERVE_STOCK_QUEUE} go when they cannot be processed. */
+  public static final String RESERVE_STOCK_DEAD_LETTERS = "inventory.reserve-stock.dlq";
+
+  /** Exchange that routes rejected messages to their dead-letter queues. */
+  public static final String DEAD_LETTER_EXCHANGE = "inventory.dead-letters";
+  ```
+
+  ```java
+  @RabbitListener(queues = Destinations.RESERVE_STOCK_QUEUE)
+  void on(Message message) {
+      handle(new String(message.getBody(), StandardCharsets.UTF_8));
+  }
+  ```
+
+  In `MessagingConfiguration`, the beans of section 6 with these names:
+  `orderEventsExchange`, `reserveStockQueue`, `reserveStockBinding`,
+  `deadLetterExchange`, `reserveStockDeadLetterQueue` and
+  `reserveStockDeadLetterBinding`. The binding key is the type the
+  feature handles:
+
+  ```java
+  @Bean
+  Binding reserveStockBinding(Queue reserveStockQueue, TopicExchange orderEventsExchange) {
+      return BindingBuilder.bind(reserveStockQueue).to(orderEventsExchange)
+              .with("io.github.corobo.shop.orders.order-placed.v1");
+  }
+  ```
+
+  The exchange of a source and the dead-letter exchange are declared
+  once, whatever the number of features that use them.
 
 Two features that react to the same event each process it once: the
 inbox key includes the consumer.
@@ -626,17 +712,24 @@ Write or extend `src/main/resources/asyncapi.yaml` as
 [java/messaging.md](java/messaging.md) describes, with a `receive`
 operation on the producer's channel and one message per handled type.
 Payload schemas list only the fields this service reads. Describe the
-dead-letter destination in the channel's description.
+dead-letter destination in the channel's description; with RabbitMQ,
+also the queue and its binding key. Each message has a `summary` of
+what this service does with it. If the document already describes
+what the service publishes, reword its `info.description` to cover both
+directions.
 
 ## 12. Tests
 
 **Unit.** The use cases behind the ports have their own tests with
-in-memory fakes. The reader can be tested without Spring: an unreadable
-body and a payload of the wrong shape both raise
+in-memory fakes. Write `EventReaderTest` next to the reader, without
+Spring, with `new EventReader(JsonMapper.builder().build())`: an
+envelope and its payload are read, and an unreadable body, an envelope
+without `id` and a payload of the wrong shape each raise
 `InvalidEventException`.
 
-**Integration**, in `src/test/java/<base package path>/`, with the broker
-container added to `TestcontainersConfiguration`. It publishes messages to
+**Integration**, `<Source>EventsConsumingIntegrationTest` (one per
+source, in `vertical-slice` too) in `src/test/java/<base package path>/`,
+with the broker container added to `TestcontainersConfiguration`. It publishes messages to
 the broker as the producer would and checks the effect through a port or
 the database:
 
@@ -665,6 +758,7 @@ class OrderEventsConsumingIntegrationTest {
 
 - RabbitMQ: send with `RabbitTemplate.send(exchange, routingKey, message)`
   and read the dead letter with `RabbitTemplate.receive(queue, timeout)`.
+  The whole test is below.
 - Kafka: send with `KafkaTemplate.send(topic, key, body)` and read the
   dead letter with a consumer from `ConsumerFactory`, subscribed to the
   dead-letter topic.
@@ -677,15 +771,120 @@ To check "once", count the rows the work created, or the inbox rows for
 the event id, after the second message has certainly been processed: send
 a third, different event and wait for its effect first.
 
+With RabbitMQ:
+
+```java
+package <base package>;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageBuilder;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+/**
+ * Publishes order events to RabbitMQ as orders-service would and checks what the service does with them.
+ */
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class OrderEventsConsumingIntegrationTest {
+
+    private static final String ORDER_PLACED = "io.github.corobo.shop.orders.order-placed.v1";
+
+    @Autowired
+    RabbitTemplate rabbit;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Test
+    void preparesOneShipmentPerOrderEvenWhenTheEventIsDeliveredTwice() {
+        var orderId = UUID.randomUUID();
+        var eventId = UUID.randomUUID().toString();
+
+        send(ORDER_PLACED, orderPlaced(eventId, orderId));
+        send(ORDER_PLACED, orderPlaced(eventId, orderId));
+        var laterOrderId = UUID.randomUUID();
+        send(ORDER_PLACED, orderPlaced(UUID.randomUUID().toString(), laterOrderId));
+
+        await().atMost(Duration.ofSeconds(30)).until(() -> shipmentsOf(laterOrderId) == 1);
+        assertThat(shipmentsOf(orderId)).isEqualTo(1);
+        assertThat(jdbc.sql("select count(*) from inbox_event where event_id = :id").param("id", eventId)
+                .query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void sendsAnUnreadableMessageToTheDeadLetterQueue() {
+        send(ORDER_PLACED, "not an envelope");
+
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+            Message dead = rabbit.receive(Destinations.ORDER_EVENTS_DEAD_LETTERS, 500);
+            assertThat(dead).isNotNull();
+            assertThat(new String(dead.getBody(), StandardCharsets.UTF_8)).isEqualTo("not an envelope");
+        });
+    }
+
+    private void send(String routingKey, String body) {
+        rabbit.send(Destinations.ORDER_EVENTS, routingKey, MessageBuilder.withBody(body.getBytes(StandardCharsets.UTF_8))
+                .setContentType("application/cloudevents+json")
+                .build());
+    }
+
+    private long shipmentsOf(UUID orderId) {
+        return jdbc.sql("select count(*) from shipment where order_id = :id").param("id", orderId)
+                .query(Long.class).single();
+    }
+
+    private static String orderPlaced(String eventId, UUID orderId) {
+        return """
+                {"specversion": "1.0", "id": "%s", "source": "/orders-service", "type": "%s",
+                 "subject": "%s", "time": "2026-11-25T10:00:00Z", "datacontenttype": "application/json",
+                 "data": {"orderId": "%s", "customerId": "%s", "totalCents": 2400}}
+                """.formatted(eventId, ORDER_PLACED, orderId, orderId, UUID.randomUUID());
+    }
+}
+```
+
+The import of the project's `Destinations` is left out. The routing key
+is the event type, and the sample body is the producer's full payload,
+with the fields this service ignores.
+
+- **The effect is read from the database**, with `JdbcClient`, or
+  through a port or an endpoint. When the work is idempotent by nature
+  (setting a price to the same value twice), the effect cannot show a
+  duplicate: the single inbox row is then the evidence, and so is
+  anything the work appends, such as one row in `outbox_event` for the
+  subject when the service method also publishes.
+- **Set up what the event needs** (the product whose price changes) with
+  `JdbcClient` or a repository before sending.
+- In `vertical-slice` each feature has its inbox rows and its
+  dead-letter queue: add `and consumer = '<CONSUMER>'` to the count, and
+  read the dead letter from the feature's queue
+  (`Destinations.RESERVE_STOCK_DEAD_LETTERS`). The routing key of the
+  unreadable message must be one the feature's queue is bound with.
+- The dead-letter test takes a few seconds, the time of the retries, and
+  leaves in the build output the two `WARN` lines of section 6.
+
 ## 13. Build
 
 ```bash
 ./mvnw -B verify
 ```
 
-Expected: the build passes with no warnings; the integration test starts
-PostgreSQL and the broker, the event is processed once and the unreadable
-message ends in the dead-letter destination.
+Expected: the build passes; the integration test starts PostgreSQL and
+the broker, the event is processed once and the unreadable message ends
+in the dead-letter destination. With Kafka the output has no warnings.
+With RabbitMQ it has the two `WARN` lines of section 6 for each
+dead-letter test, and no other.
 
 ## Without Python
 
