@@ -28,7 +28,7 @@ of these jobs.
 | `hexagonal` | `<inbound adapters>.scheduling`, calling inbound ports |
 | `layered` | `scheduling`, calling one service method; never a repository |
 | `vertical-slice` | A `<Feature>Job` in the feature it runs |
-| `modular-monolith` | The lock and scheduling configuration once in `shared.config`; the job in its module, as the base of the module (built in `layered` and `vertical-slice` modules; in a `hexagonal` module only in a spike) |
+| `modular-monolith` | The lock and scheduling configuration once in `shared.config`; the job in its module, as the base of the module (built in `layered` and `vertical-slice` modules; in a `hexagonal` module only in a spike; not built yet in a project where `messaging-publisher` has already set ShedLock up in `shared`) |
 
 A rule appended to `ArchitectureTest` keeps the scheduling and ShedLock
 APIs inside the jobs.

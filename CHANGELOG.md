@@ -93,6 +93,7 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   project where the add-on already was, and a job in a hexagonal
   module. Not built inside a module: RabbitMQ, a consumer in a
   hexagonal module, a second source, a project that also publishes,
+  a project with nothing to consume yet,
   projections; `add-persistence` was not applied to a vertical-slice
   module (its start state was written by hand).
   [ADR 0023](docs/adr/0023-the-application-owns-the-inbox-a-module-its-identity.md)

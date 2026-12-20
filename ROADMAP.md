@@ -76,7 +76,8 @@ rest under **Not built yet**. The largest gaps:
   and a job were built in a layered and in a vertical-slice module (a
   job in a hexagonal module only by hand), and a Kafka publisher from
   a hexagonal module. Not built inside a module: projections, RabbitMQ,
-  a consumer in a hexagonal module, a second source, a consumer or a
+  a consumer in a hexagonal module, a second source, a consumer in a
+  project with nothing to consume yet, a consumer or a
   job in a project that also publishes, a publisher from a module that
   is not hexagonal, the generators for events from other services, and
   `add-persistence` and `add-rest-api` applied to a vertical-slice
