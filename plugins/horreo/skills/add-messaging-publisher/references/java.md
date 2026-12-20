@@ -711,8 +711,10 @@ If the rule already exists, leave it.
 
 Built with Kafka, and with RabbitMQ: the add-on applied together with
 a first event published from a feature that has an endpoint, cold, and
-applied before any event existed, in a spike written by hand. The
-sender is the same class as in the other bases.
+applied before any event existed. Of that second path what is kept is a
+reconstruction, the first cold step with its event removed; the spike
+written by hand before it left no log. The sender is the same class as
+in the other bases.
 
 | Piece | Package |
 |---|---|

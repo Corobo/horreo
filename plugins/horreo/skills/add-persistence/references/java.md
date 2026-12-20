@@ -455,8 +455,15 @@ static final ArchRule endpoints_do_not_access_data =
 
 ## 8. Base `modular-monolith`
 
-**Not built yet:** a module whose base is `vertical-slice`. Hexagonal
-and layered modules were built with this section.
+Hexagonal and layered modules were built with this section. A module
+whose base is `vertical-slice` was built only by hand, as the start
+state of the work on `add-messaging-consumer` and `add-scheduled-jobs`
+inside modules: an entity and its repository in
+`<base package>.<module>.shared.<concept>`, two handlers that use them,
+one migration, a `@DataJpaTest` and the rule of section 7 appended to
+the module's `ArchitectureTest`. **Not built yet:** this skill applied
+cold to a vertical-slice module, and an entity that starts inside a
+feature of a module.
 
 The database, the migrations and the test container belong to the
 project; the mappings and repositories belong to each module. See

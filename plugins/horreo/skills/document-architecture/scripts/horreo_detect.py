@@ -81,7 +81,9 @@ HEXAGONAL_NAMINGS = {
         "roots": ("core", "infrastructure"),
     },
 }
-LAYERED_ROOTS = ("controller", "service", "repository", "model", "dto", "config", "exception", "messaging")
+LAYERED_ROOTS = (
+    "controller", "service", "repository", "model", "dto", "config", "exception", "messaging", "scheduling",
+)
 VERTICAL_SLICE_ROOTS = ("features", "shared")
 MODULAR_SHARED = "shared"
 

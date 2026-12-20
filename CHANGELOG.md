@@ -69,9 +69,34 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   and say that a dead letter logs two `WARN` lines with RabbitMQ.
   `messaging.md` names the queues, the dead-letter destinations, the
   `EVENTS` constant and the AsyncAPI channels of RabbitMQ. Not built:
-  on `layered`, the publisher applied together with its first event,
-  and a second published event; RabbitMQ in the generators on
+  on `layered`, the publisher applied together with its first event, a
+  second published event, a consumer in a project that does not
+  publish, and a listener for a new source through
+  `generate-event-handler`; on `vertical-slice`, a second feature on a
+  source another feature already reads; RabbitMQ in the generators on
   `hexagonal`, inside a module and for `add-saga`.
+- A Kafka consumer and scheduled jobs inside the modules of a
+  `modular-monolith`. `add-messaging-consumer` was built with Kafka in a
+  module whose base is `layered` and in one whose base is
+  `vertical-slice`: the inbox, the reader, the retries and one
+  dead-letter topic per source exist once in the application's
+  `shared.messaging`, and the module has the listener, with the module
+  in its inbox consumer and in its consumer group. Its reference has
+  the full Kafka configuration class and a module's integration test,
+  which recognises the module's dead letter by the consumer group
+  header. `add-scheduled-jobs` was built in the same two modules:
+  ShedLock once in `shared.config`, the job in the module with the
+  module in its lock and in its configuration key, a Mockito test for a
+  job that calls a class, and an integration test that runs the job
+  through its bean and finds the lock row. Built only by hand in a
+  spike: two modules reading the same topic, the per-module part on a
+  project where the add-on already was, and a job in a hexagonal
+  module. Not built inside a module: RabbitMQ, a consumer in a
+  hexagonal module, a second source, a project that also publishes,
+  projections; `add-persistence` was not applied to a vertical-slice
+  module (its start state was written by hand).
+  [ADR 0023](docs/adr/0023-the-application-owns-the-inbox-a-module-its-identity.md)
+  records where the shared pieces live and how modules are told apart.
 - Automated evals for `claude plugin eval` in `evals/automated/`: five
   cases of `scaffold-project` and `add-persistence`, with scripts that
   build their starting state, and a test of the suite's shape.
@@ -126,6 +151,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- `horreo_detect.py` no longer reports the `scheduling` package of a
+  layered base as stray, and `layouts.md` lists it; `layouts.md` also
+  says that the `shared.messaging` and `shared.config` of an add-on
+  reference are the application's inside a vertical-slice module.
 - `horreo_detect.py drift` no longer reports the `messaging` package
   that the messaging add-ons write in a `layered` project as stray; the
   layout reference lists it.

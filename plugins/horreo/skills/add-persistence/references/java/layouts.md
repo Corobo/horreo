@@ -20,9 +20,11 @@ base.
 | `config` | Framework configuration | anything |
 | `exception` | Application exceptions | `model` |
 | `messaging` | The event envelope, the outbox and its publishers, the listeners and the inbox | `model`; its listeners, `service` |
+| `scheduling` | Scheduled jobs | `service` |
 
-`controller` and `dto` are created by the `rest-api` add-on and
-`messaging` by the messaging add-ons; the base creates the rest.
+`controller` and `dto` are created by the `rest-api` add-on,
+`messaging` by the messaging add-ons and `scheduling` by
+`scheduled-jobs`; the base creates the rest.
 Services call the event publishers in `messaging.outbox`, and the
 listeners in `messaging.listener` call services.
 
@@ -130,6 +132,14 @@ place of the base package: a hexagonal `orders` module has
 `orders.domain`, `orders.application.port.in` and so on. Every other
 reference that says `<base package>` means the module package too, when
 it is applied to a module.
+
+The exception is what an add-on sets up once for the project, which the
+`modular-monolith` section of its reference puts in the application's
+`shared` module. Inside a vertical-slice module, the `shared.messaging`
+and `shared.config` of an add-on reference are therefore
+`<base package>.shared.messaging` and `<base package>.shared.config`,
+not packages of the module; `<base package>.<module>.shared` holds only
+what the features of that module share.
 
 **Modules use each other only through the public API**, in one of two
 ways:

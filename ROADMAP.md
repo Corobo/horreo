@@ -62,16 +62,25 @@ become stable when these are built:
 Each skill's `references/java.md` says what was built and lists the
 rest under **Not built yet**. The largest gaps:
 
-- RabbitMQ was built on `hexagonal`, `layered` and `vertical-slice`
-  for the publisher and the consumer. Still not built with it: on
-  `layered`, the publisher applied together with its first event, and
-  a second published event; on `hexagonal`, the generators; anything
+- RabbitMQ was built for the consumer on `hexagonal`, `layered` and
+  `vertical-slice`, and for the publisher on `layered` and
+  `vertical-slice`; on `hexagonal` the publisher reference has the
+  RabbitMQ sender, but its publishing test was not run there. Still not
+  built with it: on `layered`, the publisher applied together with its
+  first event, a second published event, and a consumer in a project
+  that does not publish; on `hexagonal`, the generators; anything
   inside a module; a saga. The consumer was not built with Kafka on
-  `layered`.
+  `layered` as the base of a project, only in a layered module.
 - Inside a modular monolith, modules whose base is `layered` or
-  `vertical-slice` were built only for some add-ons; a consumer,
-  projections, a job and RabbitMQ inside a module were not built (a
-  Kafka publisher from a hexagonal module was).
+  `vertical-slice` were built only for some add-ons. A Kafka consumer
+  and a job were built in a layered and in a vertical-slice module (a
+  job in a hexagonal module only by hand), and a Kafka publisher from
+  a hexagonal module. Not built inside a module: projections, RabbitMQ,
+  a consumer in a hexagonal module, a second source, a consumer or a
+  job in a project that also publishes, a publisher from a module that
+  is not hexagonal, the generators for events from other services, and
+  `add-persistence` and `add-rest-api` applied to a vertical-slice
+  module (its persistence was written by hand).
 - The `onion` naming has no example.
 - Generators: reads and removals in `hexagonal` without `cqrs` and
   inside a module, paged lists and an event for a removal through
