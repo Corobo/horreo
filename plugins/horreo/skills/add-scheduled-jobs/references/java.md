@@ -89,6 +89,25 @@ class ExpirePendingOrdersJobTest {
 When the port has a single method, a lambda or method reference is the
 fake.
 
+A service (`layered`) or a handler (`vertical-slice`) is a class, not an
+interface: the fake is a Mockito mock, which `spring-boot-starter-test`
+brings. Built inside the modules of a modular monolith (section 6):
+
+```java
+class PurgeNotificationsJobTest {
+
+    @Test
+    void startsTheService() {
+        var notifications = mock(NotificationService.class);
+        new PurgeNotificationsJob(notifications).run();
+
+        verify(notifications).purgeOld();
+    }
+}
+```
+
+with `mock` and `verify` imported statically from `org.mockito.Mockito`.
+
 ## 3. Base `hexagonal`
 
 Package names depend on the manifest's `naming`; use the table in
@@ -180,29 +199,169 @@ static final ArchRule scheduling_is_only_used_by_jobs =
 
 ## 6. Base `modular-monolith`
 
-**Not built yet:** a job inside a module. The shared ShedLock
-configuration was built, driving the outbox relay.
+Built: a first job in a module whose base is `layered` and in one whose
+base is `vertical-slice`, cold, each in a copy of
+`java-modular-monolith-shop` to which the two modules had been added,
+right after `add-messaging-consumer` and with no ShedLock yet. Only in
+a spike written by hand: a job in a `hexagonal` module, and jobs of
+three modules in one project. **Not built yet:** a job in a project
+where `messaging-publisher` has already set ShedLock up in `shared`.
 
 The lock is set up once for the project; each job belongs to a module.
 
 **Once for the project:** section 1, with `SchedulingConfiguration` in
-`<base package>.shared.config`.
+`<base package>.shared.config`. The `shedlock` table belongs to
+`shared`, so its name carries no module.
 
 **For each module that gets a job**, follow the section of the module's
 base above with `<base package>.<module>` in place of `<base package>`,
 and with these differences:
 
 - Lock names are unique in the project: start them with the module name
-  (`orders-expire-pending-orders`).
+  (`notifications-purge-notifications`).
 - Configuration keys carry the module too:
-  `jobs.<module>.<job>.fixed-delay`.
+  `jobs.<module>.<job>.fixed-delay` or `jobs.<module>.<job>.cron`:
+
+  ```java
+  @Scheduled(cron = "${jobs.notifications.purge-notifications.cron:0 0 3 * * *}", zone = "UTC")
+  @SchedulerLock(name = "notifications-purge-notifications", lockAtMostFor = "PT10M")
+  void run() {
+      notifications.purgeOld();
+  }
+  ```
+
+  ```yaml
+  jobs:
+    notifications:
+      purge-notifications:
+        cron: 0 0 3 * * *
+  ```
+
+- A new `scheduling` package of a layered module, or a new scheduling
+  adapter of a hexagonal one, gets a `package-info.java`. A feature
+  package of a vertical-slice module gets none.
+- When the work is new, write it as the module's base does: a
+  `@Transactional` method of the service in a layered module, a
+  `<Feature>Handler` with a `@Transactional` method in a vertical-slice
+  one, a port and its use case in a hexagonal one. The integration test
+  below is its test in the first two.
+- Nothing of section 1 is repeated inside the module: no
+  `SchedulingConfiguration` in the module's own configuration package.
+
+**Tests.** The unit test of section 2, in the module's test package
+that matches the job's package, and one integration test next to it,
+`<Job>IntegrationTest`. It runs the job through its bean, as the
+scheduler does, and checks the effect in the database and the row the
+lock leaves in `shedlock`, which proves that the shared lock reaches the
+module's job:
+
+```java
+package <base package>.notifications.scheduling;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+/**
+ * Runs the job as the scheduler would, through its bean, against the database.
+ */
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class PurgeNotificationsJobIntegrationTest {
+
+    @Autowired
+    PurgeNotificationsJob job;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Test
+    void deletesOldNotificationsUnderItsLock() {
+        var old = insert(Instant.now().minus(Duration.ofDays(91)));
+        var recent = insert(Instant.now().minus(Duration.ofDays(89)));
+
+        job.run();
+
+        assertThat(exists(old)).isFalse();
+        assertThat(exists(recent)).isTrue();
+        assertThat(jdbc.sql("select count(*) from shedlock where name = 'notifications-purge-notifications'")
+                .query(Long.class).single()).isEqualTo(1);
+    }
+
+    private UUID insert(Instant createdAt) {
+        var id = UUID.randomUUID();
+        jdbc.sql("insert into notifications_notification (id, order_id, text, created_at) values (:id, :orderId, 'x', :at)")
+                .param("id", id).param("orderId", UUID.randomUUID()).param("at", Timestamp.from(createdAt)).update();
+        return id;
+    }
+
+    private boolean exists(UUID id) {
+        return jdbc.sql("select count(*) from notifications_notification where id = :id").param("id", id)
+                .query(Long.class).single() == 1;
+    }
+}
+```
+
+The import of the project's `TestcontainersConfiguration`, which is in
+the base package of the test sources, is left out. Rows are written
+with `JdbcClient` (an instant as a `java.sql.Timestamp`), not through
+the module's classes, so the test needs nothing but the job. Adapt the
+table, its columns and the two ages to the job: one row just past the
+limit and one just short of it.
 
 ### Architecture rules for `modular-monolith`
 
 Append the rule of the module's base section to the `ArchitectureTest`
-of each module that has jobs, with the module's packages. In the list of
-allowed packages, the configuration package is the module's own; the
-shared one is outside the module and needs no entry.
+of each module that has jobs. The outbox relay and
+`SchedulingConfiguration` are in `shared`, outside the module, and that
+changes the packages the rule names:
+
+- **`hexagonal` module:** `SCHEDULING_ADAPTER` and `CONFIG`, without
+  `MESSAGING_OUT`:
+
+  ```java
+  @ArchTest
+  static final ArchRule scheduling_is_only_used_by_jobs =
+          noClasses().that().resideOutsideOfPackages(SCHEDULING_ADAPTER, CONFIG)
+                  .should().dependOnClassesThat().resideInAnyPackage(
+                          "org.springframework.scheduling..", "net.javacrumbs.shedlock..")
+                  .allowEmptyShould(true);
+  ```
+
+- **`layered` module:** `SCHEDULING` and `CONFIG`, without `MESSAGING`,
+  with `SCHEDULING = "<base package>.<module>.scheduling.."`; and
+  `jobs_do_not_use_repositories` as it is:
+
+  ```java
+  @ArchTest
+  static final ArchRule scheduling_is_only_used_by_jobs =
+          noClasses().that().resideOutsideOfPackages(SCHEDULING, CONFIG)
+                  .should().dependOnClassesThat().resideInAnyPackage(
+                          "org.springframework.scheduling..", "net.javacrumbs.shedlock..")
+                  .allowEmptyShould(true);
+  ```
+
+- **`vertical-slice` module:** the rule of section 5 as it is, where
+  `CONFIG` and `MESSAGING` are the application's packages, not the
+  module's:
+
+  ```java
+  private static final String CONFIG = "<base package>.shared.config..";
+  private static final String MESSAGING = "<base package>.shared.messaging..";
+  ```
+
+  If `messaging-consumer` already added `MESSAGING` with that value,
+  leave it. Only the classes of the module are analysed, so the two
+  packages exclude nothing there; they keep the rule equal to that of
+  section 5.
 
 ## 7. Build
 
