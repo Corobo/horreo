@@ -97,6 +97,7 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   module (its start state was written by hand).
   [ADR 0023](docs/adr/0023-the-application-owns-the-inbox-a-module-its-identity.md)
   records where the shared pieces live and how modules are told apart.
+- Automated evals for `claude plugin eval` in `evals/automated/`: five
   cases of `scaffold-project` and `add-persistence`, with scripts that
   build their starting state, and a test of the suite's shape.
 - Four automated evals of the generators: `generate-aggregate` with and
