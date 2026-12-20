@@ -10,10 +10,10 @@ for the case where the previous release keeps running: add the new
 column and "write both and read the new one", then stop writing the
 old one, then drop it.
 
-That outline does not hold. Flyway runs when the first instance of a
-release starts, while instances of the release before it keep serving
-([migrations](../../shared/references/java/migrations.md)). So two
-things are true during every rollout:
+That outline does not hold. Flyway is run by the application, so the
+migrations of a release are applied when its first instance starts,
+while instances of the release before it keep serving. So two things
+are true during every rollout:
 
 - the migration of release N must leave the SQL of release N-1 working;
 - the code of release N meets rows that release N-1 writes at the same
@@ -57,10 +57,7 @@ is running. A removal under a rolling release is the last two.
 entity in `hexagonal` and the model class elsewhere assign both fields
 for two releases, and each carries a comment with the release it is
 in, which is how a later run of the skill finds where the rename
-stands. A trigger that keeps the two columns equal would need two
-releases instead of four, but it puts behaviour in the database that
-no class shows, and the project's migrations are tables, constraints
-and indexes only.
+stands.
 
 **The field that is written but not read is never a primitive.**
 Hibernate loads every mapped column, and the rows of the other release
@@ -73,8 +70,8 @@ with its code and tests and leaves the build green.
 test.** A helper in the test sources (`ScratchSchema`) applies the
 project's migrations to a schema of its own up to a chosen version;
 the test inserts rows as they were, applies the new migration and
-reads them. In the four releases the same test also runs the
-statements of the release before against the new schema.
+reads them. In the four releases the same test also runs statements
+shaped like those of the neighbouring release against the new schema.
 
 ## Consequences
 
@@ -91,5 +88,19 @@ statements of the release before against the new schema.
 - Each migration test pins its versions, so it keeps passing, and
   keeps costing a schema and a few statements, for as long as the
   migrations exist.
-- Renaming a table under a rolling release would need a view under the
-  old name. It is not built.
+- Renaming a table under a rolling release is not built.
+
+## Alternatives considered
+
+- **Three releases**, as the old outline had: write both and read the
+  new column, stop writing the old one, drop it. Reading the new column
+  in the first release misses the rows that instances without the
+  change write during that rollout, and a release that stops writing
+  the old column cannot also drop it.
+- **A trigger that keeps the two columns equal.** It would need two
+  releases instead of four, but it puts behaviour in the database that
+  no class shows, and the project's migrations are tables, constraints
+  and indexes only.
+- **A view under the old name**, which is what renaming a table under a
+  rolling release would need. Not built: the skill renames a table only
+  in one step.
