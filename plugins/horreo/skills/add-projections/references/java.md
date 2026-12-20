@@ -1054,7 +1054,7 @@ feature.
 the source, and its listener records in the inbox every event of the
 topic, also the types it ignores: an event now leaves one inbox row per
 feature that listens to the source. A test that counted the inbox rows of an
-event id without naming the consumer finds two: make it count the rows
+event id without naming the consumer can find two: make it count the rows
 of its own consumer (`inboxRows(eventId, "reserve-stock")`). That
 changes an existing test and needs confirmation. A record that no
 feature can read now reaches the dead-letter topic once per consumer

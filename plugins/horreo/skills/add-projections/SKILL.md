@@ -10,8 +10,9 @@ metadata:
 
 Keeps read models in this service's database, fed by events from other
 services, so queries can be answered locally. Every projection applies
-each event at most once (the consumer's inbox), ignores events older than
-what it already holds, and never moves back to an earlier state. Records
+each event of a broker at most once (the consumer's inbox), is left as it
+was by an event that arrives again, ignores events older than what it
+already holds, and never moves back to an earlier state. Records
 the `projections` add-on in `horreo.toml`.
 
 `<skill>` stands for this skill's folder; `references/…` is relative to
