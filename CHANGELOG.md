@@ -94,10 +94,33 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   module. Not built inside a module: RabbitMQ, a consumer in a
   hexagonal module, a second source, a project that also publishes,
   a project with nothing to consume yet,
-  projections; `add-persistence` was not applied to a vertical-slice
+  projections (built later, see the next entry); `add-persistence` was
+  not applied to a vertical-slice
   module (its start state was written by hand).
   [ADR 0023](docs/adr/0023-the-application-owns-the-inbox-a-module-its-identity.md)
   records where the shared pieces live and how modules are told apart.
+- `add-projections` on `vertical-slice` and inside the modules of a
+  `modular-monolith`, with Kafka. On `vertical-slice` the store, its
+  change and its views live in `shared.<projection>`, one feature keeps
+  the projection with its own listener, consumer group and projector,
+  and each query is a feature; a test that counted inbox rows without
+  naming the consumer has to name it. Inside a modular monolith a
+  projection was built in a layered module (projector in
+  `service.projection`, store with its change and its row in
+  `repository`, query service in `service.query`, fed by the module's
+  listener) and in a vertical-slice module (a new feature of the
+  module, the store in the module's own `shared`), with the table named
+  after the module. In the layered module the projection was then also
+  fed by a public event of another module, through an
+  `@ApplicationModuleListener` and without an inbox. The reference has
+  the full listings of both bases and their tests, and a second rule on
+  `layered` (projections do not depend on command services). `cqrs` was
+  put in the three start states by hand. Not built: `layered` as the
+  base of a project, a hexagonal module, RabbitMQ on these bases, a
+  projection fed by a source that nothing reads yet, module events
+  feeding a vertical-slice module or a project without
+  `messaging-consumer`, and, on these bases, the add-on applied before
+  its first projection.
 - Automated evals for `claude plugin eval` in `evals/automated/`: five
   cases of `scaffold-project` and `add-persistence`, with scripts that
   build their starting state, and a test of the suite's shape.

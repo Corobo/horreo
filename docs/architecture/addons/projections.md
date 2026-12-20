@@ -34,9 +34,21 @@ applied first.
 | Base | Projector | Store | Queries |
 |---|---|---|---|
 | `hexagonal` | `<use cases>.projection`, behind a port in `<inbound ports>.projection` | Behind a port in `<outbound ports>.projection` | `<inbound ports>.query` and `<use cases>.query` |
-| `layered` | `service.projection` | A `JdbcClient` class in `repository` | `service.query` |
-| `vertical-slice` | A feature with a `<Feature>Listener` and a `<Feature>Projector` | `shared.<projection>` | One feature per query |
-| `modular-monolith` | Not built yet | | |
+| `layered` | `service.projection` | A `JdbcClient` class in `repository`, with its change and its row | `service.query`, which maps the row to a view |
+| `vertical-slice` | A feature with a `<Feature>Listener` and a `<Feature>Projector` | `shared.<projection>` | One feature per query, with a `<Feature>QueryHandler` |
+| `modular-monolith` | In the module, as the module's base says; nothing in the application's `shared` | In the module (`<module>.repository`, or `<module>.shared.<projection>` in a vertical-slice module); the table is `<module>_<projection>` | In the module |
+
+Built: `hexagonal` in the example below; `vertical-slice` with Kafka on
+a copy of `java-vertical-slice-inventory`; inside a modular monolith,
+with Kafka, in a layered module and in a vertical-slice module.
+`layered` was built only as the base of a module. In the layered module
+the projection was also fed by a public event of another module,
+through an `@ApplicationModuleListener` next to the projector, with no
+inbox: the upsert alone absorbs a repeated event. Not built yet: a
+`hexagonal` module, RabbitMQ on `layered`, on `vertical-slice` and
+inside a module, a projection fed by a source that nothing reads yet,
+and module events feeding a vertical-slice module or a project without
+`messaging-consumer`.
 
 Requires `cqrs` (projections are the query side), `messaging-consumer`
 and `persistence`. Rules appended to `ArchitectureTest` keep the command
