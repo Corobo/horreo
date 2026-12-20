@@ -119,9 +119,13 @@ them now (**not built yet**: this path has not been run end to end):
   `TestcontainersConfiguration`, from *Containers for the tests* in
   [java/messaging.md](java/messaging.md);
 - `org.awaitility:awaitility` with `test` scope (Spring Boot manages its
-  version). `<source>` is the aggregate or stream in the destination
-name (`order-events` gives the prefix `ORDER_EVENTS`), and `<service>`
-is this project's `project.name` without a `-service` suffix.
+  version).
+
+`<source>` is the aggregate or stream in the destination name: the
+Kafka topic `orders.order-events` and the RabbitMQ exchange
+`orders.events` both give `order-events` and the prefix `ORDER_EVENTS`
+(see *Names* in [java/messaging.md](java/messaging.md)). `<service>` is
+this project's `project.name` without a `-service` suffix.
 
 ### Kafka
 
@@ -390,8 +394,8 @@ case ORDER_CANCELLED -> {
 
 It calls one service method per event and never a repository. The
 service method's `@Transactional` joins the listener's transaction.
-With RabbitMQ the listener method is the `@RabbitListener` one shown in
-section 3. A second event of a source the listener already reads is the
+With RabbitMQ the listener method is the `@RabbitListener` one shown at
+the end of section 3, which is the same on this base. A second event of a source the listener already reads is the
 type constant, the payload record and the `case`; the queue's binding
 covers it if it was made with the publisher's prefix and `#`, and
 otherwise needs a second `Binding` bean for the new type.
@@ -471,9 +475,10 @@ with the imports of the listing in section 3.
   }
   ```
 
-  with `org.springframework.amqp.core.Message` and
-  `org.springframework.amqp.rabbit.annotation.RabbitListener` in the
-  place of the `KafkaListener` import.
+  with `org.springframework.amqp.core.Message`,
+  `org.springframework.amqp.rabbit.annotation.RabbitListener` and
+  `java.nio.charset.StandardCharsets` in the place of the
+  `KafkaListener` import.
 - The handler takes plain values or a record of the feature, never the
   payload record's envelope. Its `@Transactional` method joins the
   listener's transaction.
@@ -601,7 +606,8 @@ there and [java/messaging.md](java/messaging.md):
 - the message under `components.messages`, with the publisher's type
   string as its `name` and a `summary` of what this service does with
   it;
-- a payload schema with only the fields this service reads;
+- a payload schema with only the fields this service reads, with the
+  types of [java/messaging.md](java/messaging.md);
 - a reference to the message in the channel and in the `receive`
   operation of that channel. Each channel has its own operation: create
   `receive<Source>Events` with `action: receive` if the channel is new.
@@ -683,8 +689,10 @@ Write the arrange comments and `couponIsFree` out as code.
   event, wait for the later one's effect, and assert that the skipped
   event has its inbox row. That shows it was accepted, not retried.
 - When the reaction is idempotent by nature, a duplicate cannot show in
-  the effect; the inbox row count is then the only evidence, and the
-  test still documents that redelivery is expected.
+  the effect; the inbox row count is then the evidence, with anything
+  the work appends (one row in `outbox_event` for the subject, when the
+  use case also publishes), and the test still documents that
+  redelivery is expected.
 - Each test class uses its own consumer group name for reading dead
   letters (`"<source>-dead-letters-test"`).
 - **"Once" is proven by ordering.** Send the event twice, then a third,
