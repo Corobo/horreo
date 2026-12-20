@@ -486,9 +486,11 @@ with the imports of the listing in section 3.
 
 ## 6. Base `modular-monolith`
 
-**Not built yet:** an event from another service consumed inside a
-module. A listener of another module's public event was built in a
-hexagonal module.
+**Not built yet** with this generator: an event from another service
+consumed inside a module (`add-messaging-consumer` built the first
+listener of a layered and of a vertical-slice module, with Kafka). A
+listener of another module's public event was built in a hexagonal
+module.
 
 First settle the origin with the user:
 
