@@ -135,7 +135,7 @@ All in `<consumer package>`.
 package <consumer package>;
 
 /**
- * A message that is not a valid event envelope or payload. It is dead-lettered at once instead of retried.
+ * A message that is not a valid event envelope or payload. It can never be processed and ends in the dead letters.
  */
 class InvalidEventException extends RuntimeException {
 
@@ -296,6 +296,12 @@ class OrderEventsListener {
 }
 ```
 
+`CONSUMER` is the source in kebab case plus `-listener`
+(`order-events-listener`), or the feature in `vertical-slice`. It is the
+inbox key: never change it once deployed. The `…` stands for private
+methods that map a payload to the input of what the listener calls,
+such as `toCommand`; a listener that needs none ends after `handle`.
+
 `TransactionTemplate` is the bean Spring Boot creates with the
 transaction manager of `persistence`. A use case behind a transactional
 port joins this transaction. If the work fails, the inbox row is rolled
@@ -417,8 +423,11 @@ is `org.springframework.amqp.rabbit.annotation.RabbitListener`.
 Declaring the producer's exchange too is harmless (declarations are
 idempotent) and lets the service start before the producer has ever
 run. Bind with the narrowest routing key that covers the handled types:
-the producer's prefix and `#` for a listener that handles several types
-of a source, the exact type for a listener that handles one.
+the producer's prefix (its event types up to the event name:
+`io.github.corobo.shop.orders.`) and `#` for a listener that handles, or is going
+to handle, several types of a source (one listener per source), the
+exact type for a listener that handles one (a feature's listener in
+`vertical-slice`).
 
 Retries are Spring Boot's listener retry. After the last attempt the
 message is rejected without requeue, and the queue dead-letters it. An
@@ -497,7 +506,10 @@ static final ArchRule the_inbox_is_only_used_by_the_inbound_messaging_adapter =
 
 Built with RabbitMQ: a first listener for one source, cold, in a project
 that already published with RabbitMQ, calling a service method that
-publishes an event of its own.
+publishes an event of its own. **Not built yet** with RabbitMQ on this
+base: a project that does not publish. With RabbitMQ no test dead-lettered
+an event whose work fails (a product that does not exist): the
+dead-letter test sends an unreadable message.
 
 | Piece | Package |
 |---|---|
@@ -548,20 +560,22 @@ static final ArchRule listeners_do_not_use_repositories =
 ## 9. Base `vertical-slice`
 
 Built with Kafka, and with RabbitMQ: a first listener on the queue of
-its feature, cold, calling a handler that existed.
+its feature, cold, calling a handler that existed, in a project that
+already published with RabbitMQ.
 
 | Piece | Package |
 |---|---|
 | `<envelope package>` | `<base package>.shared.messaging` |
-| `Inbox`, `EventReader`, `InvalidEventException` | `<base package>.shared.messaging`, as `public` classes with `public` methods |
-| `MessagingConfiguration` | `<base package>.shared.messaging` |
+| `Inbox`, `EventReader`, `InvalidEventException` | `<base package>.shared.messaging`, as `public` classes with `public` methods; their constructors stay as listed |
+| `MessagingConfiguration` | `<base package>.shared.messaging`, whatever section 5 or 6 says about the configuration package |
 | Listener and payload records | `<base package>.features.<feature>` |
 
 **One listener per feature**, not one per source (see horreo's ADR
 0011). `<Feature>Listener` has the shape of the listener in section 4,
 with a `case` only for the event types its feature handles (usually
-one), and calls `<Feature>Handler` inside the inbox transaction; the handler's `@Transactional` method joins it. Each
-feature is a consumer of its own:
+one), and calls `<Feature>Handler`, in a field named `handler`, inside
+the inbox transaction; the handler's `@Transactional` method joins it.
+Each feature is a consumer of its own:
 
 - `CONSUMER` is the feature name in kebab case (`reserve-stock`).
 - **Kafka:** its own consumer group, so every feature receives every
@@ -699,19 +713,23 @@ Write or extend `src/main/resources/asyncapi.yaml` as
 operation on the producer's channel and one message per handled type.
 Payload schemas list only the fields this service reads. Describe the
 dead-letter destination in the channel's description; with RabbitMQ,
-also the queue and its binding key. If the document already describes
+also the queue and its binding key. Each message has a `summary` of
+what this service does with it. If the document already describes
 what the service publishes, reword its `info.description` to cover both
 directions.
 
 ## 12. Tests
 
 **Unit.** The use cases behind the ports have their own tests with
-in-memory fakes. The reader can be tested without Spring: an unreadable
-body and a payload of the wrong shape both raise
+in-memory fakes. Write `EventReaderTest` next to the reader, without
+Spring, with `new EventReader(JsonMapper.builder().build())`: an
+envelope and its payload are read, and an unreadable body, an envelope
+without `id` and a payload of the wrong shape each raise
 `InvalidEventException`.
 
-**Integration**, in `src/test/java/<base package path>/`, with the broker
-container added to `TestcontainersConfiguration`. It publishes messages to
+**Integration**, `<Source>EventsConsumingIntegrationTest` (one per
+source, in `vertical-slice` too) in `src/test/java/<base package path>/`,
+with the broker container added to `TestcontainersConfiguration`. It publishes messages to
 the broker as the producer would and checks the effect through a port or
 the database:
 
