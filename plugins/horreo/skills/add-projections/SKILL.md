@@ -20,15 +20,19 @@ it. Commands run from the project root.
 ## When to use / when not to use
 
 Use it when this service needs to query data owned by another service
-that publishes events about it.
+that publishes events about it. On a modular base a module's projection
+can also be fed by the public events of another module of the
+application; the reference says what was built.
 
 Do not use it when:
 
 - There is no `horreo.toml`. Offer `scaffold-project` or `adopt-project`.
 - The data belongs to this service. Its own queries read its own tables
   (the query side of `cqrs`).
-- The add-on is applied and the user wants one more projection. Follow
-  the reference's section on a projection directly.
+- The add-on is applied and the user wants one more projection, or one
+  more source of events for a projection that exists. Follow the
+  reference's section on a projection directly; the manifest does not
+  change.
 
 ## Preconditions
 
@@ -50,7 +54,9 @@ Do not use it when:
    python3 <skill>/scripts/horreo_manifest.py has-addon projections
    ```
 
-   Exit code 0 means it is applied.
+   Exit code 0 means it is applied. One more projection, or one more
+   source for a projection that exists, is not a second application:
+   see *When not to use* above.
 
    On a modular base (`modular-monolith`) an applied add-on only means
    that its project-wide part is done. Ask which modules still lack the
@@ -89,10 +95,11 @@ state follows the most recent event only.
 
 Load `references/<language>.md` and follow, in order:
 
-1. The section for the manifest's base: the projection port and handler,
-   the store and query ports, and where each piece lives.
+1. The section for the manifest's base: the projector, the store and
+   the query, what each is called on that base and where it lives.
 2. For each projection: the migration, the store with its guarded upsert,
-   the query, and the dispatch of its events in the existing listener.
+   the query, and the dispatch of its events in the listener that the
+   base section names (the existing one, or a new one of its own).
 3. The tests and the architecture rules of the reference.
 
 On a modular base (`modular-monolith`), the base section of the reference
