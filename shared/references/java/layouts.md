@@ -132,6 +132,14 @@ place of the base package: a hexagonal `orders` module has
 reference that says `<base package>` means the module package too, when
 it is applied to a module.
 
+The exception is what an add-on sets up once for the project, which the
+`modular-monolith` section of its reference puts in the application's
+`shared` module. Inside a vertical-slice module, the `shared.messaging`
+and `shared.config` of an add-on reference are therefore
+`<base package>.shared.messaging` and `<base package>.shared.config`,
+not packages of the module; `<base package>.<module>.shared` holds only
+what the features of that module share.
+
 **Modules use each other only through the public API**, in one of two
 ways:
 
