@@ -242,9 +242,9 @@ look for a name (`cqrs`, `hexagonal`, `add-persistence`,
 | [add-rest-api](add-rest-api) | 3 |
 | [add-cqrs](add-cqrs) | 2 |
 | [add-messaging-publisher](add-messaging-publisher) | 4 (01 to 03 and 05; 04 is an automated case) |
-| [add-messaging-consumer](add-messaging-consumer) | 4 (01 to 03 and 06; 04 and 05 are automated cases) |
+| [add-messaging-consumer](add-messaging-consumer) | 6 (01 to 03 and 06 to 08; 04 and 05 are automated cases) |
 | [add-projections](add-projections) | 2 |
-| [add-scheduled-jobs](add-scheduled-jobs) | 2 |
+| [add-scheduled-jobs](add-scheduled-jobs) | 4 (01, 02, 04 and 05; 03 is an automated case) |
 | [add-auth](add-auth) | 3 |
 | [add-observability](add-observability) | 2 |
 | [add-event-sourcing](add-event-sourcing) (experimental) | 3 |
