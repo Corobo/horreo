@@ -283,7 +283,8 @@ whose `Dockerfile` is built from the root:
 ```
 
 and the `kafka` block of [java/compose.md](java/compose.md) unchanged,
-only if the root file does not have it.
+only if the root file does not have it. Without `rest-api` and
+`observability` the application serves no HTTP: leave `ports` out.
 
 **Verify.** Build the image only; start nothing, so no port is taken
 from another project that may be running. Tag it with a name of its own
