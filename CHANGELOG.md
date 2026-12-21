@@ -8,6 +8,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
 ### Added
 
 - Skills work on a service that lives in a folder of a larger git
@@ -440,6 +442,7 @@ First release. Java 25 and Spring Boot 4.2 only.
   that must agree, re-syncs the skill copies and lists mentions in prose
   left to review.
 
-[Unreleased]: https://github.com/Corobo/horreo/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Corobo/horreo/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Corobo/horreo/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Corobo/horreo/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Corobo/horreo/releases/tag/v0.1.0
