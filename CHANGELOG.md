@@ -272,6 +272,38 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   and runs at most three examples at once.
 - `bump_version.py` now changes both versions in the Maven distribution
   URL.
+- The persistence tests the skills write now prove the mapping. The
+  adapter test listed by `generate-aggregate` and `generate-tests` on
+  `hexagonal` saved and read back inside one transaction: `findById`
+  returned the entity just saved, no `insert` reached PostgreSQL, and
+  the test passed with a broken mapping. Seen on
+  `java-hexagonal-orders`: with a column left out of the `insert`, its
+  three tests that read with `findById` passed and only the one that
+  runs a query, which flushes first, failed; with a value written
+  differently from how it is read, all four passed, also with a flush
+  and no clear. The listings now call `flush()` and `clear()` on a
+  `TestEntityManager` after every save that is read back, and the
+  hexagonal test of `add-persistence`, which had no body, shows them
+  too. The layered listing of `add-persistence`
+  clears after `saveAndFlush`, as the one of `generate-aggregate`
+  already did; `generate-use-case` says the same for the tests of a
+  view; `add-event-sourcing` keeps the calls, so that the view its
+  projector writes through JPA reaches the database in the repository
+  test. Changed in the persistence tests of the seven examples; none of
+  them failed afterwards, so no mapping defect was found. A cold run of
+  `generate-aggregate` was built on `hexagonal` and `layered`; the
+  listings of the other skills were not run again by an agent. Not
+  changed: tests of adapters that use `JdbcClient` (projections, sagas),
+  which have no persistence context, and the service and handler tests
+  of `layered` and `vertical-slice`.
+- `generate-aggregate` names the order column of a collection table
+  once. Its entity listing said `@OrderColumn(name = "line_number")`
+  while its table rules say `position`; written as listed, schema
+  validation stops the application ("missing column [line_number] in
+  table [order_line]"). The listing now says `position` and that the
+  name is the one in the migration. `java-hexagonal-orders`, the only
+  example with `line_number`, uses `position` too: its initial
+  migration was edited in place.
 
 ## [0.1.0] - 2026-12-15
 
