@@ -41,11 +41,13 @@ file.
     repository root (`.github/`, a `compose.yaml` that runs several
     projects, the files of other projects) is never written: the skill
     may read it, and gives the blocks to add to it after its summary,
-    naming the file each goes in. The git index is the repository's:
-    the skill does not change it.
-  - The build files the project inherits from the root, such as a parent
-    build file and the build wrapper, are used where they are; the
-    language's `versions.md` says how (*Inside a larger repository*).
+    naming the file each goes in. The skill does not change the git
+    index either (no `git update-index`).
+  - The one exception is the build files the project inherits from the
+    root, such as a parent build file and the build wrapper's settings:
+    a version or a build setting goes where the project already keeps
+    it, even at the root, with its diff shown. The language's
+    `versions.md` says how (*Inside a larger repository*).
   - Without git, when git cannot be run, or when both folders are the
     same, the project is on its own and everything is as above. When a
     skill depends on the difference, it says which case it found when

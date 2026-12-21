@@ -221,9 +221,10 @@ trailing `/`), and `<up>` the way back from it (`../..` for
   - It copies the root's wrapper, `pom.xml` and `.mvn/`, and only this
     project's `pom.xml` and `src/`: a change in another project does
     not rebuild this image; a change in the parent POM does.
-  - If the project has its own `mvnw` and `.mvn/`, copy them into
-    `<path>/` with its `pom.xml` and run `./mvnw` instead of
-    `<up>/mvnw`.
+  - If the project has its own `mvnw` and `.mvn/`, the build uses
+    them: copy only `pom.xml` from the root (`COPY pom.xml ./`), copy
+    the project's `mvnw` and `.mvn/` into `<path>/` with its `pom.xml`,
+    and run `./mvnw` instead of `<up>/mvnw`.
   - With the parent elsewhere than the repository root, copy each local
     parent POM to its own path before the project's.
 

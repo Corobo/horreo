@@ -290,6 +290,7 @@ to add to it. The blocks are the ones above, with these names:
   manifest needs one of them.
 - Without a root `compose.yaml`, give the whole file: the comment of the
   skeleton, `name:` with the repository folder's name, and the blocks.
+  If the root file has `services: {}`, the blocks replace the `{}`.
 - Paths in the blocks are relative to the repository root; a mounted
   folder of the project starts with `./<path>/`.
 

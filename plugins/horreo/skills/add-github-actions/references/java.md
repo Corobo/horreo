@@ -169,7 +169,8 @@ project uses (*Inside a larger repository* in
 | | `pom.xml` inherits from `spring-boot-starter-parent` | `pom.xml` inherits from a parent POM in the repository |
 |---|---|---|
 | `<build command>` | `./mvnw -B verify` | the same, with the wrapper the project uses (`../../mvnw -B verify` when it has none of its own) |
-| Root files in `paths` and `cache-dependency-path` | none | the parent `pom.xml` and, when the build uses them, `mvnw` and `.mvn/**` |
+| Root files in `paths` | none | the parent `pom.xml`; `mvnw` and `.mvn/**` too when the project has no wrapper of its own |
+| Root files in `cache-dependency-path` | none | the parent `pom.xml` |
 | Image `context` | `<path>` | `.` |
 
 A workflow of its own, rather than a job in a shared one, because the
@@ -260,8 +261,9 @@ jobs:
 ```
 
 - `../../mvnw` is the way from `<path>` to the root's wrapper; use the
-  project's own `./mvnw` when it has one, and the right number of `../`
-  for its depth.
+  project's own `./mvnw` when it has one (and leave `mvnw` and
+  `.mvn/**` out of `paths`), and the right number of `../` for its
+  depth.
 - For a project that inherits from `spring-boot-starter-parent`, leave
   the root files out of `paths` and `cache-dependency-path`, run
   `./mvnw -B verify`, and set `context: <path>`.
@@ -287,10 +289,12 @@ root (one file per repository), under `updates:`:
 ```
 
 - `docker` only with a `Dockerfile`.
-- `github-actions` with `directory: /`, `maven` with `directory: /` for
-  a parent POM at the root, and `docker-compose` with `directory: /` for
-  a root `compose.yaml` cover the whole repository: give them only if
-  the root file does not have them yet.
+- When the root `pom.xml` lists the project in its `<modules>`, one
+  `maven` entry with `directory: /` covers the root and the project:
+  give that one instead of `maven` with `/<path>`, once.
+- `github-actions` with `directory: /` and `docker-compose` with
+  `directory: /` for a root `compose.yaml` cover the whole repository:
+  give them only if the root file does not have them yet.
 - Without a root `dependabot.yml`, give the whole file: `version: 2`,
   `updates:` and the entries.
 
