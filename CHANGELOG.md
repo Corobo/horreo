@@ -175,6 +175,39 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- An operation without a response body (`204`) no longer answers `406`
+  to a request that accepts only `application/json`. The interface
+  generated from the contract serves a request only if its `Accept`
+  header matches a media type the contract lists for the operation, and
+  such an operation listed only the `application/problem+json` of its
+  errors; the `406` also replaced its `404` and `409`. The shared error
+  responses that `add-rest-api` and `add-auth` write now list
+  `application/json` next to `application/problem+json`, and
+  `generate-endpoint` adds the entry to a contract that lacks it before
+  adding such an operation. Problem details are still sent as
+  `application/problem+json`, and a request that accepts neither media
+  type is still answered `406`. This replaces the known limit of
+  `generate-endpoint`; its web tests gain two requests that accept only
+  `application/json`. Changed in the contracts and web tests of
+  `java-hexagonal-orders`, `java-hexagonal-checkout` and
+  `java-clean-billing`; the contracts of the other examples, which have
+  no such operation, still list one media type. Built on `hexagonal`
+  only.
+- A path parameter that breaks a constraint of the contract (`minLength`,
+  `maxLength`, `pattern`) is answered `400` as a problem detail instead
+  of failing with an unresolved `ConstraintViolationException`.
+  `add-rest-api` now always writes the `invalidParameter` method of
+  `ProblemDetailsHandler` (in a `modular-monolith`, in the handler of
+  `shared.web`), and `generate-endpoint` adds it to a handler that lacks
+  it. The detail names the operation, the parameter and the constraint
+  (`getStock.sku: size must be between 1 and 64`). Added, with web
+  tests, to `java-vertical-slice-inventory` and
+  `java-modular-monolith-shop`, whose `getStock` now lists `400`; the
+  handlers of the other examples, which have no constrained parameter,
+  do not have the method. Not built on `layered`, nor for a query
+  parameter. The handler listing of `add-rest-api` now names its method
+  `orderNotFound`, as `generate-endpoint` names them; the examples keep
+  their method names.
 - A use case that creates something unless it exists no longer fails
   when two deliveries arrive at the same moment. `generate-use-case`
   described it as a check followed by a save, and the second of two
