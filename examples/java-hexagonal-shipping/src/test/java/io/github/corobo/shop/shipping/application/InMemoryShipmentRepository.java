@@ -21,6 +21,11 @@ public class InMemoryShipmentRepository implements ShipmentRepository {
     }
 
     @Override
+    public boolean saveIfAbsent(Shipment shipment) {
+        return shipments.putIfAbsent(shipment.orderId(), shipment) == null;
+    }
+
+    @Override
     public Optional<Shipment> findByOrderId(OrderId orderId) {
         return Optional.ofNullable(shipments.get(orderId));
     }

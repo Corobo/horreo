@@ -32,4 +32,16 @@ class ShipmentPersistenceAdapterTest {
         assertThat(shipments.findByOrderId(shipment.orderId())).get().usingRecursiveComparison().isEqualTo(shipment);
         assertThat(shipments.findByOrderId(new OrderId(UUID.randomUUID()))).isEmpty();
     }
+
+    @Test
+    void storesAShipmentOnlyWhenItsOrderHasNone() {
+        var first = Shipment.prepare(ShipmentId.newId(), new OrderId(UUID.randomUUID()),
+                Instant.now().truncatedTo(ChronoUnit.MICROS));
+        var second = Shipment.prepare(ShipmentId.newId(), first.orderId(), first.preparedAt().plusSeconds(60));
+
+        assertThat(shipments.saveIfAbsent(first)).isTrue();
+        assertThat(shipments.saveIfAbsent(second)).isFalse();
+
+        assertThat(shipments.findByOrderId(first.orderId())).get().usingRecursiveComparison().isEqualTo(first);
+    }
 }

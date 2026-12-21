@@ -22,9 +22,6 @@ public class PrepareShipmentService implements PrepareShipmentUseCase {
 
     @Override
     public void prepare(PrepareShipmentCommand command) {
-        if (shipments.findByOrderId(command.orderId()).isPresent()) {
-            return;
-        }
-        shipments.save(Shipment.prepare(ShipmentId.newId(), command.orderId(), clock.instant()));
+        shipments.saveIfAbsent(Shipment.prepare(ShipmentId.newId(), command.orderId(), clock.instant()));
     }
 }
