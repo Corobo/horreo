@@ -112,8 +112,8 @@ same templates are rendered once per module.
    `src/test/java/<base package path>/<module>/`.
 
 3. Add Spring Modulith to `pom.xml`; in a child of a parent POM, the
-   property and the bill of materials go in the parent (section 5). The
-   version property, next to the others:
+   property and the bill of materials go in the parent, with the rest of
+   its diff (section 5). The version property, next to the others:
 
    ```xml
    <spring-modulith.version>2.2.0</spring-modulith.version>
@@ -208,25 +208,34 @@ project folder (section 5).
 The target is inside a git repository whose root is a folder above it.
 What the project builds with depends on whether there is a parent POM.
 
-**Find it.** From the nearest folder above the target that exists
-up to the repository root, take the nearest `pom.xml` with `<packaging>pom</packaging>`. It is the
-parent when its own chain of `<parent>` elements reaches
-`spring-boot-starter-parent` with a Spring Boot version of the same major
-as the one in [java/versions.md](java/versions.md). Otherwise:
+**Find it**, before writing anything. From the nearest folder above the
+target that exists up to the repository root, take the nearest `pom.xml`
+with `<packaging>pom</packaging>`. It is the parent when its own chain of
+`<parent>` elements reaches `spring-boot-starter-parent` with a Spring
+Boot version of the same major as the one in
+[java/versions.md](java/versions.md). Otherwise:
 
 - No such `pom.xml`: generate a complete project with section 1. It has
   its own wrapper and versions, and builds alone.
 - A parent that does not reach `spring-boot-starter-parent`, or another
   major of Spring Boot: say so and ask whether to generate a complete
-  project instead. Do not change what the parent inherits from.
+  project instead; if not, stop. Do not change what the parent inherits
+  from.
 - A usable parent, but the user prefers a complete project: section 1.
   Leave the parent as it is, without the project in its `<modules>`, and
   say that a build from the root does not include it. Its own wrapper is
   intended.
 
+Look for the wrapper too: the nearest `mvnw` in the folders above. With
+none, the child gets its own, unless one of those folders has a `.mvn/`,
+which a second one would hide: then stop before writing anything, and
+say that the repository needs its wrapper first (`mvn wrapper:wrapper`
+at the root, where a Maven installation is available).
+
 **Render the child**, instead of section 1. `<parent …>` are the parent's
-own coordinates (a `groupId` or `version` it does not declare comes from
-its `<parent>`), `<parent pom>` the relative path from the project folder
+own coordinates as its `pom.xml` writes them, in single quotes when one
+is an expression such as `'${revision}'` (a `groupId` or `version` it
+does not declare comes from its `<parent>`), `<parent pom>` the relative path from the project folder
 to the parent's `pom.xml` (`../../pom.xml` for `services/orders-service`),
 and `<wrapper>` the relative path to the nearest `mvnw` above
 (`../../mvnw`):
@@ -249,16 +258,16 @@ Two things depend on the repository:
 
 - If no folder above has a `mvnw`, pass `--var wrapper=./mvnw` and give
   the project its own: render `<skill>/assets/java/base/.mvn` to `.mvn`,
-  and `mvnw` and `mvnw.cmd` from the same folder. When a folder above has
-  a `.mvn/` without a wrapper, stop and say so instead: a second `.mvn/`
-  would hide it.
+  and `mvnw` and `mvnw.cmd` from the same folder. That wrapper builds the
+  parent as well, run from the parent's folder.
 - If `git check-ignore -q target/` fails in the project folder, the
   repository does not ignore the build output: render
   `<skill>/assets/java/base/.gitignore` to `.gitignore` too.
 
 **Complete the parent.** Run its build once before changing it, to have
 something to compare with. Read it and prepare, as one diff, only what is
-missing from this list. Keep the versions it already has, even when they
+missing from this list; what it inherits from a parent POM on disk is not
+missing. Keep the versions it already has, even when they
 are not the ones of the table, and say which ones differ.
 
 1. The project in `<modules>`, as the path from the parent's folder.
@@ -309,12 +318,17 @@ are not the ones of the table, and say which ones differ.
    </plugin>
    ```
 
-   Every child inherits this, and the tests of one without Mockito would
-   not start: the path of the agent would not resolve. Put it in the
-   parent only when it lists no other module, or when all of them have a
-   `horreo.toml`, or depend on `spring-boot-starter-test`, which brings
-   Mockito. Otherwise put both plugins in the project's own
-   `<build><plugins>`, and say so.
+   Put them in the parent only when it lists no other module. Otherwise
+   put both plugins in the project's own `<build><plugins>`, and say so:
+   in the parent they would change the tests of modules that already
+   work. Those of a module without Mockito would not start, and one that
+   measures coverage could lose it without a warning.
+
+   For the same reason, keep an `argLine` the parent already sets. If it
+   is surefire configuration, append the agent to it. If a plugin sets it
+   as a property, as JaCoCo does, write
+   `@{argLine} -javaagent:${org.mockito:mockito-core:jar} -Xshare:off`;
+   without such a property, `@{argLine}` makes the tests fail.
 4. `<java.version>` in `<properties>`, with the manifest's
    `[stack].java`, when the parent lists no other module. If it has
    another value, or other modules and no value, do not change it: write

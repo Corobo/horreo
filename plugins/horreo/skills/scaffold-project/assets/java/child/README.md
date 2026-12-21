@@ -2,7 +2,7 @@
 
 ## Build and test
 
-Requires JDK {{javaVersion}}. Maven is provided by the wrapper of the repository; run the commands from this folder.
+Requires JDK {{javaVersion}}. Maven is provided by the wrapper; run the commands from this folder.
 
 ```bash
 {{wrapper}} verify
