@@ -192,11 +192,28 @@ types are:
 | Java | Schema |
 |---|---|
 | `UUID` | `{ type: string, format: uuid }` |
-| `String`, an enum's name | `{ type: string }` |
+| `String` | `{ type: string }` |
+| `String` holding an enum's name | `{ type: string, enum: [<every constant of the enum>] }` |
 | `Instant` | `{ type: string, format: date-time }` |
 | `int` | `{ type: integer, format: int32 }` |
 | `long` | `{ type: integer, format: int64 }` |
 | `boolean` | `{ type: boolean }` |
+| A field that always carries the same value | The schema of its type with `const: <the value>` |
+
+A closed set of values is part of the contract: list the enum's
+constants as they are written in Java, so a receiver knows every value
+it can get.
+
+```yaml
+        reason:
+          type: string
+          enum: [CUSTOMER_REQUEST, PAYMENT_WINDOW_EXPIRED]
+```
+
+`const` is what the envelope of [java/messaging.md](java/messaging.md)
+uses for `specversion`; that file also says when the envelope's
+`source` may be declared that way. Keep the `enum` and `const` an
+existing schema already has when the document is edited.
 
 Nothing in the build reads this document: compare each schema with its
 record by eye before finishing.
