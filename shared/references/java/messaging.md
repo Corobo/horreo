@@ -41,7 +41,7 @@ import tools.jackson.databind.JsonNode;
  * @param specversion CloudEvents version, always {@value #SPEC_VERSION}
  * @param id unique id of the event; consumers use it to detect duplicates
  * @param source the producing service, as {@code /<service name>}
- * @param type {@code <base package>.<event-name>.v<major>}, or the project's own format
+ * @param type the event type, as the publisher's contract names it
  * @param subject id of the aggregate the event is about
  * @param time when the change happened
  * @param datacontenttype media type of {@code data}, always {@code application/json}
@@ -113,8 +113,20 @@ these placeholders:
 | `{service}` | The service short name | `orders` |
 | `{event-name}` | The event in kebab case | `order-placed` |
 | `{aggregate}` | The aggregate or model class in kebab case | `order` |
-| `{change}` | The event name without the words of the class's name | `placed` |
+| `{change}` | The event in kebab case without the words of the class's name; `price-changed` for `ProductPriceChanged` of `Product` | `placed` |
 | `{major}` | The major version of the payload | `1` |
+
+A format needs `{major}`, and `{event-name}` or both `{aggregate}` and
+`{change}`, so that no two events share a type; the rest is letters,
+digits and `. _ : / -`. In a `modular-monolith` it also needs
+`{base-package}` when two modules may have an event of the same name:
+no other placeholder names the module.
+
+When the user gives an example instead of a format, replace each part
+that is the value of a placeholder and keep the rest. For
+`catalog.product.created.v1` in `catalog-service`, that is
+`{service}.{aggregate}.{change}.v{major}`. Show them the format and the
+type of an event of two words before writing anything.
 
 With `{service}.{aggregate}.{change}.v{major}` that event is
 `orders.order.placed.v1`. In the listings, `TYPE_PREFIX` is what all the

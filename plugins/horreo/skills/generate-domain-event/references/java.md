@@ -106,7 +106,7 @@ factory, shown in the base section, copies from the model:
 
 ```java
 /**
- * Payload of {@code coupon-redeemed.v1}: a coupon was redeemed.
+ * Payload of the event {@code CouponRedeemed}, version 1: a coupon was redeemed.
  */
 record CouponRedeemedV1(UUID couponId, String code, int percentOff, Instant redeemedAt) {
 }
@@ -467,6 +467,10 @@ The `switch` has no `default`: over a sealed type, a new event that is
 not mapped does not compile. With RabbitMQ the destination is the
 exchange constant instead of a topic.
 
+The listings of this reference write the default type. With a format of
+the project's own, `TYPE_PREFIX`, the text of each event and the types in
+the tests and in `asyncapi.yaml` follow it.
+
 ## 3. Base `layered`
 
 There is no separate domain event: the service that performs the
@@ -491,7 +495,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Payload of {@code coupon-redeemed.v1}: a coupon was redeemed.
+ * Payload of the event {@code CouponRedeemed}, version 1: a coupon was redeemed.
  */
 record CouponRedeemedV1(UUID couponId, String code, int percentOff, Instant redeemedAt) {
 
