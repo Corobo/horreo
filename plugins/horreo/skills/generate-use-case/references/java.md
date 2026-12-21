@@ -861,7 +861,10 @@ class CouponViewsAdapter implements CouponViews {
 
 Cover it in the aggregate's existing persistence test: add the adapter
 to its `@Import`, inject the read port and add a test that saves an
-aggregate through the repository port and reads its view.
+aggregate through the repository port and reads its view, with
+`entityManager.flush()` and `entityManager.clear()` between the two (a
+`TestEntityManager`, as in *A command that removes*), so that the
+view is read from the table.
 
 **A query that returns a list** (`FindCouponsByDiscount`) has the same
 four pieces. The port returns a `List` of the view and takes what
@@ -972,7 +975,8 @@ class FindCouponsByDiscountServiceTest {
 ```
 
 In the persistence test, save aggregates that match and one that does
-not, and assert the ids of the views in their order
+not, flush and clear the entity manager, and assert the ids of the
+views in their order
 (`.extracting(CouponView::id).containsExactly(…)`).
 
 **Without `cqrs`**, a reading use case is a `<Name>UseCase` in the

@@ -567,7 +567,8 @@ create table coupon (
 ```
 
 **Integration test**, in the matching test package. It works through the
-port and compares the restored aggregate with the saved one:
+port, empties the persistence context after each save and compares the
+restored aggregate with the saved one:
 
 ```java
 package <outbound adapters>.persistence;
@@ -580,6 +581,7 @@ import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
@@ -591,11 +593,16 @@ class CouponPersistenceAdapterTest {
     @Autowired
     CouponRepository coupons;
 
+    @Autowired
+    TestEntityManager entityManager;
+
     @Test
     void storesAndRestoresACoupon() {
         var coupon = newCoupon();
 
         coupons.save(coupon);
+        entityManager.flush();
+        entityManager.clear();
 
         assertThat(coupons.findById(coupon.id())).get().usingRecursiveComparison().isEqualTo(coupon);
     }
@@ -604,9 +611,13 @@ class CouponPersistenceAdapterTest {
     void savingAgainUpdatesTheStoredCoupon() {
         var coupon = newCoupon();
         coupons.save(coupon);
+        entityManager.flush();
+        entityManager.clear();
 
         coupon.redeem(NOW);
         coupons.save(coupon);
+        entityManager.flush();
+        entityManager.clear();
 
         assertThat(coupons.findById(coupon.id())).get().extracting(Coupon::redeemedAt).isEqualTo(NOW);
     }
@@ -618,6 +629,14 @@ class CouponPersistenceAdapterTest {
 ```
 
 Leave the second test out when the aggregate has no operation yet.
+
+`entityManager.flush()` sends the pending statements to PostgreSQL and
+`entityManager.clear()` empties the persistence context. The test runs
+in one transaction, and without them `findById` hands back the entity
+the adapter has just saved: no `insert` is sent and no row is read, so
+the test passes whatever the mapping and the migration say. Call both
+after every `save` whose result the test reads back, also before a
+finder.
 `TestcontainersConfiguration` is the class `add-persistence` created in
 the base package of the test sources. If the aggregate has a field that
 collects pending domain events, add `.ignoringFields("<field>")` to the
