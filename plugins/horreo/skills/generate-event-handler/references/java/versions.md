@@ -28,6 +28,39 @@ are declared **without** one. That includes JUnit, Mockito, AssertJ, the
 Spring projects (Spring Kafka, Spring AMQP, Spring Security), Flyway, the
 PostgreSQL driver, Jackson, Testcontainers, Micrometer and OpenTelemetry.
 
+## A project's own versions
+
+The tables hold the defaults. For each component a project uses, take the
+first of these that exists:
+
+1. **The version its files already have**: `pom.xml` or the parent POM,
+   the wrapper, `compose.yaml`, and the image tags of the tests. The same
+   image has one tag in the tests and in `compose.yaml`.
+2. **`[versions]` in `horreo.toml`**: what the user chose. Read it with
+   `horreo_manifest.py get versions.<key>`, which exits 1 when there is
+   none.
+3. **The table.**
+
+If 1 and 2 differ, keep 1 and say so. The listings and templates of the
+skills are written with the versions of the tables; write the project's
+instead wherever they appear.
+
+| Key in `[versions]` | Component |
+|---|---|
+| `spring-boot` | Spring Boot; only another 4.x |
+| `maven` | Maven |
+| `archunit` | ArchUnit |
+| `openapi-generator` | OpenAPI Generator |
+| `shedlock` | ShedLock |
+| `spring-modulith` | Spring Modulith; each of its lines goes with one line of Spring Boot |
+| `postgres`, `kafka`, `rabbitmq`, `keycloak`, `otel-collector` | The image of that name in *Container images* |
+
+A value is an exact version or tag that exists: check it in the official
+source before writing it. horreo's examples build only with the tables, so
+say in the summary that a chosen version is verified by the project's own
+build and nothing else. Java is `[stack].java`, and the `eclipse-temurin`
+images follow it.
+
 ## Inside a larger repository
 
 How a skill builds and adds versions when the project is one of several
@@ -127,7 +160,8 @@ version; Dependabot proposes the updates.
 | `docker/metadata-action` | `v6` |
 | `docker/build-push-action` | `v7` |
 
-Do not use a version that is not in these tables. If a project needs a
+Do not use a version that is neither in these tables nor chosen by the
+user (*A project's own versions*). If a project needs a
 component that is missing here, look up its latest stable release in its
 official source and tell the user which version was chosen and where it
 came from.
