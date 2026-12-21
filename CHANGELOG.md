@@ -304,6 +304,57 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   name is the one in the migration. `java-hexagonal-orders`, the only
   example with `line_number`, uses `position` too: its initial
   migration was edited in place.
+- The listings of `add-auth` compile against what the other skills
+  generate. Pasted into a project generated cold with the current
+  skills, three of them did not: the role check named the request
+  `StockCountRequest` where `generate-endpoint` names it
+  `CountStockRequest` ("cannot find symbol"); the web test stubbed with
+  `StockItem.restore("MUG-1", …)` where `generate-aggregate` wraps a
+  natural key in a record ("String cannot be converted to Sku"); and
+  `AccessTokens` was package-private, so the end-to-end test of one
+  module, which `add-rest-api` puts in the module's test package, could
+  not use it ("not public in …; cannot be accessed from outside
+  package"). The role check now says `CountStockRequest`, as does the
+  `vertical-slice` endpoint listing of `add-rest-api`; the web test
+  listing shows only the request and leaves the stubbing to the types
+  the project has; `AccessTokens` and its `bearer` are `public`, and the
+  reference says that an end-to-end test stays in its package and
+  imports the two Keycloak test classes when that is not the base
+  package. `java-modular-monolith-shop`
+  and `java-vertical-slice-inventory` rename the schema to
+  `CountStockRequest`, and the monolith makes `AccessTokens` public.
+  The monolith keeps its plain `String` SKU.
+- `use-case-wiring.md` registered a query under its `cqrs` name
+  (`GetOrderQuery`) with the repository. Its listing now shows the form
+  without `cqrs` (`GetOrderUseCase` with `OrderRepository`, as in
+  `java-modular-monolith-shop`) and a second one says that with `cqrs`
+  the port is `<Name>Query` and its class takes the read port
+  (`OrderViews`, as in `java-hexagonal-orders`).
+- `conventions.md` said every use case is tested with in-memory fakes.
+  That is the `hexagonal` base; the tables of `generate-use-case` and
+  `generate-tests` test a `layered` service and a `vertical-slice`
+  handler against the database in a container, and the row now says so.
+- `add-persistence` gave two rules for `UseCaseTransactions` in a
+  `modular-monolith` with no use cases yet: skip it (section 6) and
+  create it in `shared.transaction` (section 8). It is created with the
+  add-on, and section 6 points there; only wrapping the beans waits for
+  the first use case.
+- `generate-domain-event` says how a closed set of values and a constant
+  are declared in the AsyncAPI document: the name of an enum is
+  `{ type: string, enum: […] }`, where the table said `{ type: string }`,
+  and a field with one value takes `const`. `messaging.md` says the same
+  and when the envelope's `source` may be a `const` (a document that
+  only publishes). Nothing in the build reads the document, so this
+  was not executed.
+- The service test of `generate-use-case` on `layered`
+  (`redeemsAnExistingCoupon`) read the coupon back from the persistence
+  context. It now calls `flush()` and `clear()` first, as the removal
+  test next to it did; it is one of the service tests the entry on the
+  persistence tests above left unchanged. Tried on the same shape in `java-layered-catalog`
+  (`ProductService.changePrice`): with a column made `updatable = false`
+  the test as it was passed and the new one fails; with `clear()` alone
+  the test fails on a correct mapping, because the pending update is
+  discarded.
 
 ## [0.1.0] - 2026-12-15
 
