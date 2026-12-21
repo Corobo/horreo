@@ -380,6 +380,8 @@ aggregate. Cover it in the same integration test.
 
 If there are no use cases yet, skip this part: the first use case
 generated later creates `UseCaseTransactions` and its configuration.
+(In a `modular-monolith` the class is created with the add-on, use
+cases or not, as section 8 says; only the wrapping waits for them.)
 
 Use cases carry no annotations; their transaction boundary is applied in
 the configuration package. Follow
@@ -557,9 +559,12 @@ project; the mappings and repositories belong to each module. See
 3. For hexagonal modules, `UseCaseTransactions` from
    [java/use-case-wiring.md](java/use-case-wiring.md), created once in
    `<base package>.shared.transaction` as a `public` class with `public`
-   methods. Each module's configuration class imports it. Beans that
-   are not specific to a module, such as a `Clock`, go in a
-   configuration class in `<base package>.shared.config`.
+   methods, also when no module has a use case yet: here the "skip" of
+   section 6 covers only the wrapping of the beans, so the use cases
+   generated later find the class. Each module's configuration class
+   imports it. Beans that are not specific to a module, such as a
+   `Clock`, go in a configuration class in
+   `<base package>.shared.config`.
 
 **For each module the add-on is applied to**, follow the section of the
 module's base (5, 6 or 7) with `<base package>.<module>` in place of
