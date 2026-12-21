@@ -10,12 +10,25 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Added
 
+- `add-github-actions` asks whether to publish the image. If not, the
+  image job only builds it, without permissions, login or tags.
+- Inside a monorepo, `add-github-actions` adds to `paths` the contracts
+  the project uses that are kept outside its folder.
 - `scaffold-project` generates a child when the target is inside a
   repository that has a parent POM: no wrapper, no versions of its own,
   a README with the repository's wrapper, and what the parent lacks as a
   diff to confirm
   ([ADR 0026](docs/adr/0026-scaffold-generates-a-child-of-the-parent-pom.md)).
   Without a parent POM it generates a complete project, as before.
+
+### Changed
+
+- The workflow of `add-github-actions` does not run when only Markdown
+  changes, except the Markdown under `src/`.
+- The Dependabot configuration leaves alone the versions horreo pins
+  (Spring Boot, Maven, ArchUnit, the OpenAPI Generator, ShedLock, Spring
+  Modulith and the images); it had proposed a Java 27 image for a Java 25
+  project. The user may ask for updates to them.
 
 ### Fixed
 

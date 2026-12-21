@@ -251,7 +251,7 @@ look for a name (`cqrs`, `hexagonal`, `add-persistence`,
 | [add-event-sourcing](add-event-sourcing) (experimental) | 3 |
 | [add-saga](add-saga) (experimental) | 3 |
 | [add-container-setup](add-container-setup) | 4 (01 to 03 and 05; 04 is an automated case) |
-| [add-github-actions](add-github-actions) | 3 |
+| [add-github-actions](add-github-actions) | 4 |
 | [generate-aggregate](generate-aggregate) | 3 |
 | [generate-use-case](generate-use-case) | 3 |
 | [generate-endpoint](generate-endpoint) | 4 |
