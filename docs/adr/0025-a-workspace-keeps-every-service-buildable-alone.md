@@ -72,8 +72,8 @@ once in the workspace, and a check fails when a `pom.xml` differs from
 that list; the same tool rewrites them. No parent POM and no BOM of the
 workspace exist.
 
-This keeps what [0008](0008-self-contained-skills.md) and
-[0014](0014-container-image-from-a-dockerfile.md) rely on: a service
+This keeps what a generated project has today and
+[0014](0014-container-image-from-a-dockerfile.md) relies on: a service
 builds from its own folder, its image builds with that folder as the
 context, and the folder can be copied out of the repository and still
 build. The price is duplication: 150 of the 159 lines of the shorter POM of
@@ -83,20 +83,20 @@ equal.
 
 **A contract has one source in `contracts/`, and each service holds a
 checked copy.** The publisher's event is described once, in
-`contracts/`. The `asyncapi.yaml` of each service that publishes or
-consumes it carries a copy of the schema, and a check fails when a copy
-disagrees with the source. A consumer may declare fewer fields than the
-publisher (it declares what it reads), so the check is one of
-compatibility, not of equality: every field a consumer declares exists
-in the source with the same type, and every field the source requires
-that the consumer reads is required there too. A consumer's generator
+`contracts/`. Each service that publishes or consumes it holds a copy
+of that file, and a check fails when a copy differs from the source.
+A consumer's own `asyncapi.yaml` may declare fewer fields than the
+publisher (it declares what it reads), so what it declares is checked
+for compatibility, not for equality: a field the consumer declares has
+the type the publisher gives it, and the consumer requires nothing the
+publisher does not require. A consumer's generator
 reads `contracts/` and the publisher's `horreo.toml`; it never invents
 a payload or a base package.
 
 **The event map is generated.** A script reads every `asyncapi.yaml`
 and writes who publishes and who consumes each event. It fails when a
-service consumes an event nobody publishes or when two schemas of one
-event are not compatible. What the skills write in `asyncapi.yaml`
+service consumes an event nobody publishes or when a consumer's schema
+is not compatible with the publisher's. What the skills write in `asyncapi.yaml`
 today is enough for it.
 
 **One workflow at the root builds what changed.** The mapping from
@@ -174,10 +174,13 @@ Run, with a log, on the two services of the spike:
   refuse.
 - The mapping from changed paths to services, with real commits in the
   local repository: 28 cases.
-- The root compose file with one Kafka, two databases and both
-  services: `POST /orders` answered `201` and the stock was reserved
-  about two seconds later, with the same event id in the outbox of one
-  service and the inbox of the other.
+- The root compose file, written by hand, with one Kafka, two
+  databases and both services: `POST /orders` answered `201` and the
+  stock was reserved about two seconds later, with the same event id in
+  the outbox of one service and the inbox of the other. The two
+  services agreed on the contract only because both agents copied the
+  names of the examples in the skills, so this run does not show that
+  the contract between services is solved.
 
 Not run:
 
@@ -188,6 +191,11 @@ Not run:
 - A build with a version changed through the check; the files it would
   touch were counted.
 - The compose files the skills write per service today.
+- A generator reading `contracts/` or a sibling's `horreo.toml`: the
+  copies were made by hand after the services existed.
+- The workspace manifest, the host ports and image tags taken from it,
+  and the record of which services have a compose file or a workflow.
+  They are design; the spike wrote those values by hand.
 - Anything with more than two services, a second broker or a
   modular-monolith service.
 
