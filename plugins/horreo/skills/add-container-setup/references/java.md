@@ -104,7 +104,9 @@ what to give instead.
 **An application that ends.** The JVM exits when the application has
 started and no thread keeps it alive. A web server does, and so do a
 listener (`@KafkaListener`, `@RabbitListener`) and a `@Scheduled` method
-with `@EnableScheduling`; a database connection does not. Without
+with `@EnableScheduling`; a database connection does not. A
+`modular-monolith` never ends: Spring Modulith keeps a scheduler thread
+of its own. Without
 `rest-api` and `observability`, search `src/main/java` for those
 annotations. With none of them the container ends with code 0 as soon as
 it starts: write the `Dockerfile`, and write `compose.yaml` only if the

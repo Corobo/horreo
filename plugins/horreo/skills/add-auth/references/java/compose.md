@@ -44,7 +44,7 @@ When the first `environment` or `depends_on` entry is added, replace the
 `{}` with the entries; if a key ends with none, leave it out. Without `rest-api` and `observability` the
 application serves no HTTP: leave the `ports` entry out. Without a
 listener or a scheduled job either, nothing keeps it running and its
-container ends as soon as it starts.
+container ends as soon as it starts (except a `modular-monolith`).
 
 Only the application, Keycloak (for tokens) and the collector (for an
 application run outside compose) publish ports to the host. Databases

@@ -77,7 +77,8 @@ Do not use it when:
    supported by this skill yet and stop. Do not improvise.
 8. Find out whether anything keeps the application running: a web server
    (`rest-api` or `observability`), a message listener, or a scheduled
-   job, the relay of `messaging-publisher` included. The language
+   job, the relay of `messaging-publisher` included. A
+   `modular-monolith` always runs: Spring Modulith has a scheduler. The language
    reference says how to look. With none, it starts and exits with code
    0, in a container too. Say so when asking the inputs and offer to wait
    until there is an API, a consumer or a job; the image can be built
