@@ -20,7 +20,9 @@ integration test.
 
 - [ ] The event name, type string and payload were shown and confirmed
       first.
-- [ ] No existing payload record or AsyncAPI schema changed.
+- [ ] No existing payload record or AsyncAPI schema changed: the `enum`
+      of `reason` and the `const` of the envelope's `source` are still
+      in `asyncapi.yaml`.
 - [ ] The adapter's `switch` has no `default`.
 - [ ] The integration test reads the new type from Kafka in the envelope.
 - [ ] `OrderEventPublisher`, its fake and the bean methods were reused, not
