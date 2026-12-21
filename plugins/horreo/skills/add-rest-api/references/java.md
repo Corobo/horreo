@@ -517,7 +517,7 @@ class CountStockEndpoint implements CountStockApi {
     }
 
     @Override
-    public ResponseEntity<StockResponse> countStock(String sku, StockCountRequest request) {
+    public ResponseEntity<StockResponse> countStock(String sku, CountStockRequest request) {
         var stock = handler.count(sku, request.onHand());
         return ResponseEntity.ok(new StockResponse(stock.sku(), stock.onHand(), stock.reserved()));
     }

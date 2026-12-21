@@ -285,7 +285,7 @@ interface) with:
 ```java
 @Override
 @PreAuthorize("hasRole('inventory-manager')")
-public ResponseEntity<StockResponse> countStock(String sku, StockCountRequest request) {
+public ResponseEntity<StockResponse> countStock(String sku, CountStockRequest request) {
 ```
 
 `PreAuthorize` is `org.springframework.security.access.prepost.PreAuthorize`.
@@ -376,7 +376,7 @@ answered 403). For each web test class:
 
    @Test
    void recordsACountAndAnswersWithTheStock() {
-       given(getStock.get("MUG-1")).willReturn(StockItem.restore("MUG-1", 5, 2));
+       …
 
        assertThat(mvc.put().uri("/stock/MUG-1").with(jwt().authorities(MANAGER))
                .contentType(MediaType.APPLICATION_JSON).content("{\"onHand\": 5}"))
@@ -384,7 +384,9 @@ answered 403). For each web test class:
    }
    ```
 
-   An existing test of an invalid request (a 400) keeps the role the
+   Only the request changes: the stubbing in place of `…` and the
+   assertions of an existing test stay as they are, with the types the
+   project has. An existing test of an invalid request (a 400) keeps the role the
    operation needs, so that it still tests validation, not security.
 
 3. Add the security cases: one request without a token per class, and,
@@ -476,7 +478,10 @@ library is not needed: the realm import does the setup. The
 `TestcontainersConfiguration` is a `GenericContainer` too, so tests never
 inject the container itself; they inject `AccessTokens`.
 
-Create `AccessTokens.java` in the same package:
+Create `AccessTokens.java` in the same package. The class and `bearer`
+are `public`, like `KeycloakTestConfiguration`, because an end-to-end
+test may live in another package (the test of one module of a
+`modular-monolith`):
 
 ```java
 package <base package>;
@@ -490,7 +495,7 @@ import tools.jackson.databind.JsonNode;
 /**
  * Gets access tokens from the Keycloak test container for the users of the test realm.
  */
-final class AccessTokens {
+public final class AccessTokens {
 
     private final RestClient client;
 
@@ -499,7 +504,7 @@ final class AccessTokens {
     }
 
     /** The user's password is the username, as in the realm file. */
-    String bearer(String username) {
+    public String bearer(String username) {
         var form = new LinkedMultiValueMap<String, String>();
         form.add("grant_type", "password");
         form.add("client_id", KeycloakTestConfiguration.REALM + "-cli");
@@ -550,7 +555,9 @@ class ShopApiIntegrationTest {
 and each request sends one with
 `.header(HttpHeaders.AUTHORIZATION, user)`, the role's user where the
 operation needs a role. Without `persistence`, import only
-`KeycloakTestConfiguration`.
+`KeycloakTestConfiguration`. The tests stay in the package they are in:
+one outside the base package imports `KeycloakTestConfiguration` and
+`AccessTokens` from it, like `TestcontainersConfiguration`.
 
 Add `ApiSecurityIntegrationTest` next to it, with the same annotations,
 fields and `@BeforeEach`, so the context and the tokens are shared:
@@ -665,8 +672,8 @@ ADR 0010.
    every module's tests may import `SecurityConfiguration`.
 3. `KeycloakTestConfiguration`, `AccessTokens` and
    `ApiSecurityIntegrationTest` in the base package of the test sources.
-   The end-to-end test that crosses modules gets tokens as section 7
-   says.
+   Every end-to-end test gets tokens as section 7 says, where it is:
+   one outside the base package imports the two classes from it.
 
 **For each module the add-on is applied to:**
 
