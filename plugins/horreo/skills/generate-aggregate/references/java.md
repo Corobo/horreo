@@ -478,13 +478,18 @@ class in the same package:
 ```java
 @ElementCollection
 @CollectionTable(name = "order_line", joinColumns = @JoinColumn(name = "order_id"))
-@OrderColumn(name = "line_number")
+@OrderColumn(name = "position")
 private List<OrderLineEmbeddable> lines = new ArrayList<>();
 ```
 
 with a getter, and a `replaceLines(List<OrderLineEmbeddable> newLines)`
 method that clears the list and adds the new elements, instead of a
-setter. The embeddable is one more file in the package. A list of ids of
+setter. The name in `@OrderColumn` is the order column of the collection
+table in the migration (section 1): `position`, unless the project's
+other collections name theirs differently. With `ddl-auto: validate` a
+name that differs from the migration stops the application at startup
+("Schema validation: missing column"). The embeddable is one more file
+in the package. A list of ids of
 another aggregate is mapped the same way, without an embeddable:
 
 ```java
