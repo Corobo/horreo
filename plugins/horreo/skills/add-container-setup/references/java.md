@@ -318,11 +318,11 @@ whose `Dockerfile` is built from the root:
 
 and the `kafka` block of [java/compose.md](java/compose.md) unchanged,
 only if the root file does not have it. When the application serves no
-HTTP (section 1), leave `ports` out. If
-nothing keeps it running (*An application that ends* in section 2), say
-so with the blocks, and that the application's one is better added when
-it has an API, a consumer or a job: until then `docker compose up --wait`
-reports success although its container has ended.
+HTTP (section 1), leave `ports` out. If nothing keeps it running (*An
+application that ends* in section 2), say so with the blocks, and that
+the application's one is better added when it has an API, a consumer or a
+job: until then `docker compose up --wait` may report success although
+its container ends.
 
 **Verify.** Build the image only; start nothing, so no port is taken
 from another project that may be running. Tag it with a name of its own
