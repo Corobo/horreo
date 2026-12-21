@@ -79,7 +79,7 @@ Do not use it when:
    supported by this skill yet and stop. Do not improvise.
 8. Find out whether anything keeps the application running: a web server,
    a message listener, or a scheduled job, the relay of
-   `messaging-publisher` included. A `modular-monolith` always runs:
+   `messaging-publisher` included. A `modular-monolith` normally runs:
    Spring Modulith has a scheduler. The language reference says how to
    look. With none, it starts and exits with code 0, in a container too.
    Say so before writing, and ask whether to wait until there is an API, a
@@ -125,7 +125,8 @@ Load `references/<language>.md` and follow, in order:
    `ports` if the project now serves HTTP and has none. Inside a larger
    repository, write no `compose.yaml`: prepare the blocks for the root
    one, as that reference says (*In a repository with several
-   projects*), leaving out what the root file already has.
+   projects*), leaving out what the root file already has and giving
+   the lines an existing block lacks.
 3. The verification run of the reference: build the image, start
    everything, call the application, stop it. Inside a larger
    repository, only the image is built.

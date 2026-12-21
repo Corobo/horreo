@@ -110,9 +110,10 @@ what to give instead.
 started and no thread keeps it alive. A web server does, and so do a
 listener (`@KafkaListener`, `@RabbitListener`) and a `@Scheduled` method
 with `@EnableScheduling`; a database connection does not. A
-`modular-monolith` never ends: Spring Modulith keeps a scheduler thread
-of its own. When the application serves no HTTP (section 1), search
-`src/main/java` for those annotations. With none of them the container
+`modular-monolith` with `spring-modulith-starter-core` does not end
+either: its Moments module has a scheduler, unless
+`spring.modulith.moments.enabled` is `false`. When the application
+serves no HTTP (section 1), search `src/main/java` for those annotations. With none of them the container
 ends with code 0 as soon as it starts: say so, and write the files the
 user still wants. Do not add anything to the project, or a restart policy
 to compose, to keep it alive.
@@ -132,7 +133,7 @@ Without `observability` the application has no health check, so
 started. Wait for the startup line first, or for the container to end:
 
 ```bash
-until docker compose logs app | grep -q "Started Application" \
+until docker compose logs app | grep -qE "Started [A-Za-z0-9_]+ in " \
   || [ "$(docker compose ps -a app --format '{{.State}}')" = "exited" ]; do sleep 2; done
 ```
 
@@ -187,7 +188,7 @@ With a messaging add-on, exercise the broker too:
   `/opt/kafka/bin/kafka-console-producer.sh` inside the `kafka`
   container.
 
-A service without HTTP (no `rest-api`, no `observability`) is verified
+A service without HTTP (section 1) is verified
 this way only.
 
 Look at the application's log for warnings and errors:
@@ -282,7 +283,10 @@ trailing `/`), and `<up>` the way back from it (`../..` for
 repository root's `compose.yaml` if there is one, and prepare the blocks
 it is missing, following *In a repository with several projects* in
 [java/compose.md](java/compose.md): the application as `<project>`, its
-database as `<project>-postgres`, the broker once. For a Kafka project
+database as `<project>-postgres`, the broker once. If the root file
+already has the application's block and it lacks something the project
+now needs (`ports` when it serves HTTP, the entries of a new add-on),
+give those lines and say which service they go in. For a Kafka project
 whose `Dockerfile` is built from the root:
 
 ```yaml
