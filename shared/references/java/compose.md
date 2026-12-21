@@ -7,8 +7,9 @@ section per backing service; each skill that adds a service writes the
 block from here, so every project gets the same one. The reasoning is in
 horreo's ADR 0013.
 
-Images and tags come from the container images table in
-[versions.md](versions.md).
+Images come from the container images table in
+[versions.md](versions.md), and their tags too unless the project has
+others (*A project's own versions*, in the same file).
 
 Every password in these listings is a local development value. Say so in
 a comment at the top of `compose.yaml`, and never copy them to a shared

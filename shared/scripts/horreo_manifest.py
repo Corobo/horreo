@@ -456,7 +456,7 @@ def _check_versions(data: dict, language: str | None, catalog: Catalog, errors: 
             continue
         where = f"[versions].{name}"
         if not isinstance(version, str) or not VERSION_RE.fullmatch(version):
-            errors.append(f"{where}: {version!r} is not an exact version such as \"1.2.3\"")
+            errors.append(f"{where}: {version!r} is not an exact version such as \"1.2.3\" or \"1.2-alpine\"")
             continue
         major = components[name].get("major")
         if major is not None and version.split(".")[0] != str(major):

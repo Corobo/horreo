@@ -23,7 +23,7 @@ the user chose, by component:
 
 ```toml
 [versions]
-postgres = "17.8-alpine"
+postgres = "17.12-alpine"
 ```
 
 The components are listed in the catalog, next to the language. The

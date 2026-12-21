@@ -180,6 +180,8 @@ says:
 - how to build and run the project; with no web server, message listener
   or scheduled job, that it starts and exits at once (not a
   `modular-monolith`, which keeps running),
+- any version the user chose, and that only this project's build has
+  verified it,
 - a suggested next step. A new project has no business code yet, so an
   API or a consumer applied now is empty: the usual next steps are
   `generate-aggregate`, `generate-use-case`, then `generate-endpoint`

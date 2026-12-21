@@ -23,7 +23,7 @@ build = "maven"
 
 # only if the user chose versions other than horreo's
 # [versions]
-# postgres = "17.8-alpine"
+# postgres = "17.12-alpine"
 
 [architecture]
 base = "hexagonal"               # layered | hexagonal | vertical-slice | modular-monolith

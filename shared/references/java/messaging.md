@@ -316,7 +316,8 @@ this service reads.
 ## Containers for the tests
 
 Add the broker container to the `TestcontainersConfiguration` class that
-`persistence` created, with the tag from [versions.md](versions.md).
+`persistence` created, with the project's tag or the default one from
+[versions.md](versions.md) (*A project's own versions*).
 
 ```xml
 <dependency>
