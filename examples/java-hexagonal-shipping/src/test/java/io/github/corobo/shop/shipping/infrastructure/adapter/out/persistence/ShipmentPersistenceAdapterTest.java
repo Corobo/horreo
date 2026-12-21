@@ -13,6 +13,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
@@ -22,12 +23,17 @@ class ShipmentPersistenceAdapterTest {
     @Autowired
     ShipmentRepository shipments;
 
+    @Autowired
+    TestEntityManager entityManager;
+
     @Test
     void storesAndFindsAShipmentByItsOrder() {
         var shipment = Shipment.prepare(ShipmentId.newId(), new OrderId(UUID.randomUUID()),
                 Instant.now().truncatedTo(ChronoUnit.MICROS));
 
         shipments.save(shipment);
+        entityManager.flush();
+        entityManager.clear();
 
         assertThat(shipments.findByOrderId(shipment.orderId())).get().usingRecursiveComparison().isEqualTo(shipment);
         assertThat(shipments.findByOrderId(new OrderId(UUID.randomUUID()))).isEmpty();
@@ -41,6 +47,8 @@ class ShipmentPersistenceAdapterTest {
 
         assertThat(shipments.saveIfAbsent(first)).isTrue();
         assertThat(shipments.saveIfAbsent(second)).isFalse();
+        entityManager.flush();
+        entityManager.clear();
 
         assertThat(shipments.findByOrderId(first.orderId())).get().usingRecursiveComparison().isEqualTo(first);
     }
