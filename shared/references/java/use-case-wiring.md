@@ -32,13 +32,22 @@ class UseCaseConfiguration {
     }
 
     @Bean
-    GetOrderQuery getOrderQuery(OrderRepository orders, PlatformTransactionManager transactions) {
-        return UseCaseTransactions.readOnly(GetOrderQuery.class, new GetOrderService(orders), transactions);
+    GetOrderUseCase getOrderUseCase(OrderRepository orders, PlatformTransactionManager transactions) {
+        return UseCaseTransactions.readOnly(GetOrderUseCase.class, new GetOrderService(orders), transactions);
     }
 }
 ```
 
 - The bean method is named after the port, with a lowercase initial.
+- With the `cqrs` add-on the port of a query is named `<Name>Query` and
+  its class takes the read port, not the repository:
+
+  ```java
+  @Bean
+  GetOrderQuery getOrderQuery(OrderViews views, PlatformTransactionManager transactions) {
+      return UseCaseTransactions.readOnly(GetOrderQuery.class, new GetOrderService(views), transactions);
+  }
+  ```
 - A use case that changes state uses `readWrite`; one that only reads
   uses `readOnly` (with the `cqrs` add-on: everything under the command
   and query sub-packages respectively).

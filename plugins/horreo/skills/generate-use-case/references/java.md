@@ -1173,6 +1173,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -1189,12 +1190,17 @@ class CouponServiceTest {
     @Autowired
     CouponRepository coupons;
 
+    @Autowired
+    TestEntityManager entityManager;
+
     @Test
     void redeemsAnExistingCoupon() {
         var coupon = coupons.saveAndFlush(
                 new Coupon(UUID.randomUUID(), "WELCOME", new Discount(10), NOW.plus(Duration.ofDays(7)), NOW));
 
         service.redeem(coupon.getId());
+        entityManager.flush();
+        entityManager.clear();
 
         assertThat(coupons.findById(coupon.getId())).get().extracting(Coupon::getRedeemedAt).isEqualTo(NOW);
     }
@@ -1250,10 +1256,11 @@ void listsTheCouponsByCode() {
 }
 ```
 
-`entityManager` is the `TestEntityManager` described next. These tests
-have a database of their own and roll back, so the tables are empty when
-a test starts and a list can be asserted whole (unless a migration
-inserts rows: then assert on the rows the test saved).
+`entityManager` is the `TestEntityManager` of the listing above,
+described next. These tests have a database of their own and roll back,
+so the tables are empty when a test starts and a list can be asserted
+whole (unless a migration inserts rows: then assert on the rows the
+test saved).
 
 Inside that transaction `findById` returns the same object the service
 just saved or changed, so asserting on it proves nothing about what was
@@ -1261,7 +1268,9 @@ written. To assert on what is stored (after a creation, or after a
 method that returns nothing), inject a `TestEntityManager`
 (`org.springframework.boot.jpa.test.autoconfigure.TestEntityManager`),
 and call `entityManager.flush()` and `entityManager.clear()` between the
-call and the assertion, so that the row is read back.
+call and the assertion, so that the row is read back. Both are needed:
+a change the service made to a loaded entity is written only at the
+flush, and `clear()` alone would throw it away.
 
 A method that creates unless the thing exists gets a test of the
 successful path and a test of a repeat in this class, which read the

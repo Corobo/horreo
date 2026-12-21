@@ -9,7 +9,7 @@ import tools.jackson.databind.JsonNode;
 /**
  * Gets access tokens from the Keycloak test container for the users of the test realm.
  */
-final class AccessTokens {
+public final class AccessTokens {
 
     private final RestClient client;
 
@@ -18,7 +18,7 @@ final class AccessTokens {
     }
 
     /** The user's password is the username, as in the realm file. */
-    String bearer(String username) {
+    public String bearer(String username) {
         var form = new LinkedMultiValueMap<String, String>();
         form.add("grant_type", "password");
         form.add("client_id", KeycloakTestConfiguration.REALM + "-cli");

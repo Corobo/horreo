@@ -204,7 +204,14 @@ components:
 ```
 
 The document is the contract other teams read: keep each payload schema
-identical to its record. For RabbitMQ, the channel address is the
+identical to its record. A field with a closed set of values lists them
+(`{ type: string, enum: [PENDING, CANCELLED] }`), and one that always
+has the same value states it with `const`, as `specversion` does above.
+The envelope's `source` is the service that produced the event: in a
+document with `send` operations only it may be narrowed to that service
+(`source: { type: string, const: /orders-service }`); in a document
+with a `receive` operation the same `envelope` schema describes events
+of other services, so `source` stays a plain string. For RabbitMQ, the channel address is the
 exchange name and the description states the routing key. A service has
 one exchange, so it has one channel and one `send` operation for all the
 events it publishes:
