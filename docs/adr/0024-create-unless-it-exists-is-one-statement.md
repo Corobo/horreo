@@ -23,7 +23,7 @@ That tolerates a repeat that arrives later. It does not tolerate two
 deliveries at the same moment: both find nothing, both insert, and the
 second breaks the key with a `DataIntegrityViolationException`. A test
 with two threads on `RequestPaymentUseCase` of the modular monolith
-example failed in its first round, and so did the same test on
+example failed every time it was run, and so did the same test on
 `PrepareShipmentUseCase` of the shipping example.
 
 How much that hurts depends on who delivers:
@@ -95,7 +95,8 @@ fails on the check-then-save form.
 - The SQL is PostgreSQL's, the only database of the catalog.
 - The model object is built on every call, also when nothing is stored.
   Its rules run on a repeat, and a repeat with invalid data fails as
-  the first delivery would.
+  the first delivery would; so does a late repeat when a rule depends
+  on the time.
 - The check that **refuses** a duplicate (`<Aggregate>AlreadyExistsException`)
   is unchanged and keeps its gap: two requests can pass it together,
   and with a `unique` constraint the loser fails with a persistence

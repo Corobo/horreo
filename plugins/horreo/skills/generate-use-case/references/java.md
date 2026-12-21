@@ -171,7 +171,10 @@ coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.di
 - The method returns whether it stored the row. The use case returns
   nothing, and so does its inbound port.
 - The model still builds the object first, so its rules run on every
-  call, also on a repeat.
+  call, also on a repeat. A rule that depends on the time (a coupon
+  must expire in the future) can then refuse a repeat that arrives
+  late, although the thing is stored; tell the user when the factory
+  has one.
 - Do not write it through `save`: the adapter's `save` reads the row
   and then writes it, which is the same gap in another place.
 - Where the method goes is in the section of the base. It was not built
@@ -711,7 +714,7 @@ class RegisterCouponConcurrencyIntegrationTest {
 ```
 
 - The barrier lets both calls go at once. With a use case that checks
-  and then saves, one of the two fails in the first rounds with a
+  and then saves, one of the two calls fails with a
   `DataIntegrityViolationException` and the test fails with it.
 - The test commits, unlike the persistence tests: it deletes the rows
   it stored, so that tests sharing its application context find the
