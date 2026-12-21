@@ -13,7 +13,8 @@ Usage:
     horreo_manifest.py check-catalog [--catalog DIR]
 
 Without --manifest, the manifest is the nearest horreo.toml in the current
-directory or above it, up to the root of the git repository. When there is
+directory or above it, up to the root of the git repository; outside a git
+repository, only the current directory is searched. When there is
 none above and there are some below (a repository with several projects),
 the command fails and lists them: run it from a project folder or pass
 --manifest.
@@ -122,14 +123,22 @@ def manifests_below(start: Path, depth: int = SEARCH_DEPTH) -> list[Path]:
 def find_manifest(start: Path | None = None) -> Path:
     """The nearest horreo.toml in start or above, up to the git repository root.
 
+    Outside a git repository only start itself is searched: with no
+    repository root to stop at, the search would climb to the filesystem
+    root and could pick up an unrelated manifest.
+
     Raises ManifestError when there is none, listing the manifests found
     below start so the caller can choose one.
     """
     start = (start or Path.cwd()).resolve()
-    for directory in (start, *start.parents):
+    candidates = (start, *start.parents)
+    git_root = next((directory for directory in candidates if (directory / ".git").exists()), None)
+    if git_root is None:
+        candidates = (start,)
+    for directory in candidates:
         if (directory / MANIFEST_NAME).is_file():
             return directory / MANIFEST_NAME
-        if (directory / ".git").exists():
+        if directory == git_root:
             break
     below = manifests_below(start)
     if not below:
@@ -688,7 +697,10 @@ def build_parser() -> argparse.ArgumentParser:
         sub = commands.add_parser(name, help=help_text)
         if manifest:
             sub.add_argument(
-                "--manifest", type=Path, help="default: the nearest horreo.toml here or above, within the git repository"
+                "--manifest",
+                type=Path,
+                help="default: the nearest horreo.toml here or above, within the git repository"
+                " (outside one, ./horreo.toml)",
             )
         if catalog:
             sub.add_argument("--catalog", type=Path, help="catalog directory (default: bundled)")

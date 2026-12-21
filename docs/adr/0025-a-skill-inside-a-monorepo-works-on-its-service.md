@@ -56,9 +56,11 @@ run on a service that lives there behaves well:
   document by path, or the contract as the user states it, or a sample
   message. With none, it asks and stops.
 - **The scripts find the manifest** upward from the current folder, up
-  to the repository root; with none above and some below, they list
-  them. `horreo_detect.py` follows local parent POMs by `relativePath`
-  and calls a parent that is not on disk a blocker.
+  to the repository root (outside a git repository, only in the current
+  folder); with none above and some below, they list them.
+  `horreo_detect.py` follows local parent POMs by `relativePath` and
+  calls a parent that is not on disk, is not valid XML or closes a cycle
+  a blocker.
 - Verification images are tagged `horreo-verify/<project>:<timestamp>`
   and only that tag is removed.
 
