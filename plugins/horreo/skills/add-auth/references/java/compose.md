@@ -41,7 +41,7 @@ services:
 ```
 
 When the first `environment` or `depends_on` entry is added, replace the
-`{}` with the entries. Without `rest-api` and `observability` the
+`{}` with the entries; if a key ends with none, leave it out. Without `rest-api` and `observability` the
 application serves no HTTP: leave the `ports` entry out. Without a
 listener or a scheduled job either, nothing keeps it running and its
 container ends as soon as it starts.
@@ -292,7 +292,9 @@ to add to it. The blocks are the ones above, with these names:
   projects, and the collector in a root `compose.yaml`. Say so when the
   manifest needs one of them.
 - Without a root `compose.yaml`, give the whole file: the comment of the
-  skeleton, `name:` with the repository folder's name, and the blocks.
+  skeleton, saying "Runs the services of this repository" and with the
+  line about passwords only if a block has one, `name:` with the
+  repository folder's name, and the blocks.
   If the root file has `services: {}`, the blocks replace the `{}`.
 - Paths in the blocks are relative to the repository root; a mounted
   folder of the project starts with `./<path>/`.
