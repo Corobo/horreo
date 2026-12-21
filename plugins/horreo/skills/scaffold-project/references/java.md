@@ -2,6 +2,8 @@
 
 Stack: Java, Spring Boot and Maven with the wrapper. Exact versions are in
 [java/versions.md](java/versions.md); the templates already pin them.
+If the manifest has `[versions]`, change those versions in the rendered
+files before the first build.
 Package layouts and architecture rules are in
 [java/layouts.md](java/layouts.md).
 

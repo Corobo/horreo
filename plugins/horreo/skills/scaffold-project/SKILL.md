@@ -62,6 +62,7 @@ recommend an option when the user is unsure; do not just list the choices.
 | Parent build file | the one found in the repository, if any | Only inside a larger repository. The user may prefer a complete project |
 | Naming | the base's `default_naming` | Only for a base with naming variants. Written in the manifest even when it is the default |
 | Modules | none | Only for a modular base: the name of each module (lowercase letters and digits, one per bounded context), its base from the catalog's `module_bases`, and its naming if that base has variants |
+| Versions | horreo's tables | Do not ask one by one: the summary lists the ones the project will use, and the user may change any that has a key in *A project's own versions* of `references/java/versions.md` |
 | Add-ons | the preset's, or none | The user may add to or remove from the preset |
 | Add-on options | catalog defaults | Ask for options that have no default, such as the broker |
 
@@ -80,7 +81,8 @@ example.
 
 Write `horreo.toml` with `schema`, `[project]`, `[stack]` and
 `[architecture]` (and `[[modules]]` for a modular base), following
-[references/manifest.md](references/manifest.md). **Do not write any
+[references/manifest.md](references/manifest.md). Add `[versions]` only
+with the versions the user changed. **Do not write any
 `[addons.*]` table yet**: each add-on records itself when it is applied.
 
 Record the horreo release and validate it:
