@@ -2,3 +2,4 @@
 shared/references/conventions.md
 shared/references/java/versions.md
 shared/references/manifest.md
+shared/references/java/layouts.md
