@@ -77,6 +77,11 @@ ADDONS = """
     type = "boolean"
     default = true
 
+    [addons.publisher.options.event-type]
+    type = "string"
+    format = "event-type"
+    default = "{base-package}.{event-name}.v{major}"
+
     [addons.cqrs]
     status = "stable"
     requires = []
@@ -183,6 +188,38 @@ class ValidateManifestTest(ManifestTestCase):
         data = self.manifest()
         data["stack"]["language"] = "cobol"
         self.assertIn("unknown language 'cobol'", self.errors(data))
+
+    def test_event_type_formats(self):
+        data = self.manifest()
+        for value in (
+            "{base-package}.{event-name}.v{major}",
+            "{service}.{aggregate}.{change}.v{major}",
+            "com.acme/{event-name}:{major}",
+        ):
+            data["addons"]["publisher"]["event-type"] = value
+            self.assertEqual(self.errors(data), "", value)
+        for value, problem in (
+            ("{base-package}.{event-name}", "needs {major}"),
+            ("{service}.v{major}", "needs {event-name}"),
+            ("{service}.{change}.v{major}", "needs {event-name}"),
+            ("{servicio}.{event-name}.v{major}", "unknown placeholder {servicio}"),
+            ("{event-name} v{major}", "only letters"),
+            ("orders.#.{event-name}.v{major}", "only letters"),
+            ("{event-name}.v{major}}", "only letters"),
+            ("{event-name}.v{major}\n", "only letters"),
+            (3, "is not a string"),
+        ):
+            data["addons"]["publisher"]["event-type"] = value
+            self.assertIn(problem, self.errors(data), value)
+
+    def test_add_addon_records_an_event_type(self):
+        text = MANIFEST.split("    [addons.publisher]")[0]
+        write(self.manifest_path, text)
+        value = "{service}.{aggregate}.{change}.v{major}"
+        argv = ("add-addon", "publisher", "--set", "broker=kafka", "--set", f"event-type={value}")
+        code, _, err = self.run_cli(*argv, "--manifest", str(self.manifest_path), "--catalog", str(self.catalog_dir))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.manifest()["addons"]["publisher"], {"broker": "kafka", "event-type": value})
 
     def test_versions_are_optional_and_exact(self):
         data = self.manifest()

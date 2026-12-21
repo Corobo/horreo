@@ -136,6 +136,7 @@ One table per applied add-on. The table may be empty. For each add-on:
 - every add-on in its `requires` is also in the manifest
 - no add-on in its `conflicts` is in the manifest
 - every key is one of its `options`, with an allowed value or the right type
+  (and the right format, for `event-type`)
 - every option without a default is present
 
 Options left out take the default from the catalog.

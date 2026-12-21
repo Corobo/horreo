@@ -61,6 +61,12 @@ VERSION_RE = re.compile(r"^[0-9]+(\.[0-9]+)+([._+-][A-Za-z0-9]+)*$")
 RELEASE_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 SCHEMA_LINE_RE = re.compile(r"^schema\s*=.*$", re.MULTILINE)
 
+PLACEHOLDER_RE = re.compile(r"\{([^{}]*)\}")
+EVENT_TYPE_PLACEHOLDERS = ("base-package", "service", "event-name", "aggregate", "change", "major")
+# What is left of an event type format without its placeholders. RabbitMQ
+# routes by the type, so it holds no spaces and no wildcards.
+EVENT_TYPE_TEXT_RE = re.compile(r"[A-Za-z0-9._:/-]*")
+
 TOP_LEVEL_KEYS = ("schema", "horreo-version", "project", "stack", "versions", "architecture", "modules", "addons")
 PROJECT_KEYS = ("name", "group", "base-package")
 ARCHITECTURE_KEYS = ("base", "naming")
@@ -193,6 +199,24 @@ def _unknown(values, known) -> list:
     return [value for value in values if value not in known]
 
 
+def _event_type_problem(value: str) -> str | None:
+    """Why `value` cannot be the format of the event types, None when it can."""
+    used = PLACEHOLDER_RE.findall(value)
+    unknown = _unknown(used, EVENT_TYPE_PLACEHOLDERS)
+    if unknown:
+        return f"unknown placeholder {{{unknown[0]}}} (known: {', '.join(EVENT_TYPE_PLACEHOLDERS)})"
+    if not EVENT_TYPE_TEXT_RE.fullmatch(PLACEHOLDER_RE.sub("", value)):
+        return "only letters, digits and . _ : / - may surround the placeholders"
+    if "major" not in used:
+        return "needs {major}: a breaking change publishes a new type"
+    if "event-name" not in used and not {"aggregate", "change"} <= set(used):
+        return "needs {event-name}, or both {aggregate} and {change}, to tell the events apart"
+    return None
+
+
+OPTION_FORMATS = {"event-type": _event_type_problem}
+
+
 def _option_errors(where: str, option: dict) -> list[str]:
     has_values = "values" in option
     has_type = "type" in option
@@ -210,6 +234,13 @@ def _option_errors(where: str, option: dict) -> list[str]:
             errors.append(f"{where}: unknown type {option['type']!r}")
         elif "default" in option and not _has_type(option["default"], option["type"]):
             errors.append(f"{where}: default {option['default']!r} is not a {option['type']}")
+        if "format" in option:
+            if option["type"] != "string" or option["format"] not in OPTION_FORMATS:
+                errors.append(f"{where}: unknown format {option['format']!r} for a {option['type']}")
+            elif isinstance(option.get("default"), str):
+                problem = OPTION_FORMATS[option["format"]](option["default"])
+                if problem:
+                    errors.append(f"{where}: default {option['default']!r}: {problem}")
     return errors
 
 
@@ -532,6 +563,10 @@ def _check_addon_options(where: str, given: dict, defined: dict, errors: list[st
                 )
         elif not _has_type(value, option["type"]):
             errors.append(f"{where}.{key}: {value!r} is not a {option['type']}")
+        elif "format" in option:
+            problem = OPTION_FORMATS[option["format"]](value)
+            if problem:
+                errors.append(f"{where}.{key}: {value!r}: {problem}")
     for key, option in defined.items():
         if key not in given and "default" not in option:
             errors.append(f"{where}.{key}: missing required option")
