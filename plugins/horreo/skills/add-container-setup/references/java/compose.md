@@ -42,7 +42,9 @@ services:
 
 When the first `environment` or `depends_on` entry is added, replace the
 `{}` with the entries. Without `rest-api` and `observability` the
-application serves no HTTP: leave the `ports` entry out.
+application serves no HTTP: leave the `ports` entry out. Without a
+listener or a scheduled job either, nothing keeps it running and its
+container ends as soon as it starts.
 
 Only the application, Keycloak (for tokens) and the collector (for an
 application run outside compose) publish ports to the host. Databases
@@ -316,5 +318,7 @@ docker compose up --build --wait
 docker compose down -v
 ```
 
-`--wait` returns when every service with a health check is healthy. `-v`
+`--wait` returns when every service with a health check is healthy and
+the others have started. It answers 0 even if one of those has already
+ended; `docker compose ps -a` shows it. `-v`
 removes the volumes, so the next start has an empty database.
