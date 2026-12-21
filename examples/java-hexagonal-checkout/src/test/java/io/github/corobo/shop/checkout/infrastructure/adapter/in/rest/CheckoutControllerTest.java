@@ -105,6 +105,32 @@ class CheckoutControllerTest {
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
     }
 
+    @Test
+    void cancelsACheckoutForARequestThatAcceptsOnlyJson() {
+        assertThat(cancelAcceptingOnlyJson(UUID.randomUUID())).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
+    void answersNotFoundAsAProblemToARequestThatAcceptsOnlyJson() {
+        var id = CheckoutId.newId();
+        willThrow(new CheckoutNotFoundException(id)).given(cancelCheckout)
+                .cancel(new CancelCheckoutCommand(id, "Changed my mind"));
+
+        assertThat(cancelAcceptingOnlyJson(id.value()))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().extractingPath("$.title").isEqualTo("Checkout not found");
+    }
+
+    private MvcTestResult cancelAcceptingOnlyJson(UUID id) {
+        return mvc.post().uri("/checkouts/{id}/cancellation", id).accept(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"reason": "Changed my mind"}
+                        """)
+                .exchange();
+    }
+
     private MvcTestResult cancel(UUID id, String reason) {
         return mvc.post().uri("/checkouts/{id}/cancellation", id).contentType(MediaType.APPLICATION_JSON)
                 .content("""

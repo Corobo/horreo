@@ -28,7 +28,10 @@ of a list answered as an array (`GET /coupons`) and removals
 `hexagonal` and none on the other two, and a removal that a rule
 refuses with `409` was built on `vertical-slice` only. Mapping a broken
 constraint of a path parameter to `400` (section 2) was built on
-`vertical-slice` only.
+`vertical-slice`, on a hexagonal module of a `modular-monolith` and on
+`hexagonal` with the `clean` naming. An operation without a response
+body answering a request that accepts only `application/json` was built
+on `hexagonal`, with `cqrs` and with the `clean` naming without it.
 
 **Not built yet:** reads and removals on `hexagonal` without `cqrs` and
 inside a module of a `modular-monolith`; a list answered in
@@ -36,14 +39,20 @@ pages, and optional query parameters; a removal answered `204` when the
 resource does not exist; `cqrs` on `layered` and `vertical-slice`; the
 `onion` naming; modules whose base is `vertical-slice`; creating the
 first error handler of a module; mapping a broken constraint of a path
-parameter to `400` on `hexagonal` and `layered`.
+parameter to `400` on `layered`, and of a query parameter on any base;
+the tests that accept only `application/json` on `layered` and
+`vertical-slice`.
 
-**Known limit.** An operation whose success has no body (`204`) is
-generated with `application/problem+json` as the only type it produces,
-so a request that accepts only something else (`Accept: application/json`
-alone) is answered `406`. It affects every such operation, the ones
-`rest-api` wrote included; clients that send no `Accept` header, or
-`*/*`, are not affected. Tell the user when adding one.
+**Requests that accept only JSON.** The generated interface serves a
+request only if its `Accept` header matches a media type the contract
+lists for the operation, and an operation whose success has no body
+(`204`) has only the media types of its error responses. The shared
+error responses therefore list `application/json` next to
+`application/problem+json` (section 2). With both, a request that sends
+`Accept: application/json` alone is answered `204`, and `404` or `409`
+with the problem detail as `application/problem+json`; so is a request
+with no `Accept` header or with `*/*`. A request that accepts neither
+media type (`Accept: text/plain`) is answered `406`.
 
 ## Before you start
 
@@ -111,9 +120,11 @@ Errors, each as a problem detail:
 
 ## 2. The contract
 
-Add to the document; never change what is there. The one exception is
-the first operation of a contract that has none: it replaces the empty
-`tags: []` and `paths: {}` that `rest-api` wrote. An operation with a
+Add to the document; never change what is there. There are two
+exceptions. The first operation of a contract that has none replaces the
+empty `tags: []` and `paths: {}` that `rest-api` wrote. And shared error
+responses that list only `application/problem+json` gain a second media
+type, as the rule on error responses below says. An operation with a
 body that creates something:
 
 ```yaml
@@ -283,11 +294,12 @@ Rules:
   `maximum`…), whether by this operation or by a path that already
   declares it for all its methods, is checked on the generated
   interface, and a request that breaks it raises
-  `jakarta.validation.ConstraintViolationException`. The handler that
-  `rest-api` wrote does not map it. The operation lists `'400'`, and
-  its web test sends one value that breaks the constraint and expects
-  `400` as a problem. If `ProblemDetailsHandler` has no method for the
-  exception yet, add it first:
+  `jakarta.validation.ConstraintViolationException`. The operation
+  lists `'400'`, and its web test sends one value that breaks the
+  constraint and expects `400` as a problem. `rest-api` writes the
+  method of `ProblemDetailsHandler` that maps the exception; if the
+  class has none (it was written before `rest-api` did), add it before
+  writing the web test:
 
   ```java
   @ExceptionHandler(ConstraintViolationException.class)
@@ -296,12 +308,60 @@ Rules:
   }
   ```
 
+  In a `modular-monolith` the method goes in the handler of
+  `<base package>.shared.web`, never in a module's. Without it the
+  request fails with the exception unresolved instead of answering
+  `400`. The detail names the operation, the parameter and the
+  constraint, which the test asserts; for a `code` of at most 32
+  characters in `/coupons/by-code/{code}`:
+
+  ```java
+  @Test
+  void rejectsACodeLongerThanTheContractAllowsAsAProblem() {
+      assertThat(mvc.get().uri("/coupons/by-code/{code}", "X".repeat(33)))
+              .hasStatus(HttpStatus.BAD_REQUEST)
+              .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+              .bodyJson().extractingPath("$.detail")
+              .isEqualTo("getCouponByCode.code: size must be between 1 and 32");
+  }
+  ```
+
+  The text after the colon is the validator's message for the
+  constraint: run the test once and copy it rather than guessing it. A
+  `pattern` gives `must match "^[A-Z]{3}$"`, whose quotes are escaped
+  in the Java string.
+
   A parameter with only a type or a `format` (`uuid`) is not a
   constrained one: a value that cannot be converted is already answered
   `400`, and needs neither the method nor a `'400'` entry.
 - **Every error** the operation can answer has a response entry that
   refers to a shared response. If `components.responses` lacks one that
   is needed, add it following the shape of the others.
+- **Every shared error response lists two media types**, both with the
+  `Problem` schema:
+
+  ```yaml
+      NotFound:
+        description: The resource does not exist.
+        content:
+          application/problem+json:
+            schema:
+              $ref: '#/components/schemas/Problem'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Problem'
+  ```
+
+  The problem detail is sent as `application/problem+json`; the second
+  entry is what lets a request that accepts only `application/json`
+  reach an operation without a response body. If the responses of the
+  document list only `application/problem+json` (the contract was
+  written before `rest-api` listed both), add the `application/json`
+  entry to every one of them before adding an operation whose success
+  has no body, and say so in the summary. It changes nothing in the
+  interfaces generated for operations that answer with a body, and it
+  also stops the `406` of the operations without one that the document
+  already had.
 - A parameter used by several operations is declared once under
   `components.parameters`.
 
@@ -535,11 +595,27 @@ class CouponControllerTest {
     }
 
     @Test
+    void redeemsACouponForARequestThatAcceptsOnlyJson() {
+        assertThat(mvc.post().uri("/coupons/{id}/redemption", UUID.randomUUID()).accept(MediaType.APPLICATION_JSON))
+                .hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
     void answersConflictWhenTheCouponWasAlreadyRedeemed() {
         var id = new CouponId(UUID.randomUUID());
         willThrow(new CouponAlreadyRedeemedException(id)).given(redeemCoupon).redeem(new RedeemCouponCommand(id));
 
         assertThat(mvc.post().uri("/coupons/{id}/redemption", id.value()))
+                .hasStatus(HttpStatus.CONFLICT)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
+    void answersConflictAsAProblemToARequestThatAcceptsOnlyJson() {
+        var id = new CouponId(UUID.randomUUID());
+        willThrow(new CouponAlreadyRedeemedException(id)).given(redeemCoupon).redeem(new RedeemCouponCommand(id));
+
+        assertThat(mvc.post().uri("/coupons/{id}/redemption", id.value()).accept(MediaType.APPLICATION_JSON))
                 .hasStatus(HttpStatus.CONFLICT)
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
     }
@@ -569,6 +645,12 @@ class CouponControllerTest {
 
 - When a port is added to an existing controller, add its `@MockitoBean`
   to the existing test, or every test of that class fails to start.
+- Every operation whose success has no body, a removal included, gets
+  the two tests above that accept only `application/json`: one answered
+  `204` and one answered with an error of the operation as a problem.
+  Both are answered `406` while an error response of the operation
+  lists only `application/problem+json`. An operation with no error
+  response has no media type at all and needs neither.
 - A list is tested with one element, with none and, when it has a
   required parameter, without the parameter:
 
@@ -1192,6 +1274,9 @@ end-to-end test and `ArchitectureTest` pass.
 - A web test that answers `500` where a `4xx` was expected, or fails
   with "Request failed unexpectedly" and the exception itself, means the
   exception has no method in `ProblemDetailsHandler`.
+- A web test that answers `406` where `204` or an error of the operation
+  was expected means a shared error response the operation refers to
+  lists only `application/problem+json`.
 - A use case port without a bean (see the summary of
   `generate-use-case`) makes the application context fail in
   `ApplicationTests` and in the end-to-end test, though not in the web

@@ -41,4 +41,12 @@ class CountStockEndpointTest {
         assertThat(mvc.put().uri("/stock/MUG-1").contentType(MediaType.APPLICATION_JSON).content("{\"onHand\": 1}"))
                 .hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
     }
+
+    @Test
+    void rejectsASkuLongerThanTheContractAllowsAsAProblem() {
+        assertThat(mvc.put().uri("/stock/{sku}", "X".repeat(65)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"onHand\": 5}"))
+                .hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().extractingPath("$.detail").isEqualTo("countStock.sku: size must be between 1 and 64");
+    }
 }
