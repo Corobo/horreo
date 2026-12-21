@@ -11,5 +11,11 @@ public interface ShipmentRepository {
 
     void save(Shipment shipment);
 
+    /**
+     * Stores the shipment unless its order already has one, and says whether it stored it. Two calls at the same
+     * time for the same order store one shipment and neither fails.
+     */
+    boolean saveIfAbsent(Shipment shipment);
+
     Optional<Shipment> findByOrderId(OrderId orderId);
 }

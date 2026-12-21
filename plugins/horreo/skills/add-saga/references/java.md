@@ -525,7 +525,11 @@ that can no longer go through the process (an order cancelled before
 the saga starts) is skipped. Each reply use case loads the saga, applies
 the reply, stops if it was not applied, saves, sends the commands and
 applies the outcome to the aggregate. A reply for a saga this service
-does not run is ignored:
+does not run is ignored. **Known limit:** starting looks for the saga
+and then saves it. The inbox keeps two deliveries of one message apart,
+but two different messages that start the same saga at the same moment
+would both find none, and the second would fail on the primary key and
+be left to the listener's retry. That was not tried:
 
 ```java
 package <base package>.application.usecase.command;

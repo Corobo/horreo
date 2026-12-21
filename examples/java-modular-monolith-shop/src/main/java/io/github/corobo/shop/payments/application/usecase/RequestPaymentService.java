@@ -18,9 +18,6 @@ public class RequestPaymentService implements RequestPaymentUseCase {
 
     @Override
     public void request(UUID orderId, long amountCents) {
-        if (payments.findByOrder(orderId).isPresent()) {
-            return;
-        }
-        payments.save(Payment.request(orderId, amountCents, clock.instant()));
+        payments.saveIfAbsent(Payment.request(orderId, amountCents, clock.instant()));
     }
 }

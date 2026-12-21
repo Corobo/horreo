@@ -25,7 +25,9 @@ list takes an argument in `hexagonal` and none in the other two);
 queries that return one thing in `hexagonal` with `cqrs` and in
 `vertical-slice`; commands in `hexagonal` with the `clean` naming,
 without `cqrs`; hexagonal and layered modules of a `modular-monolith`,
-without `cqrs`.
+without `cqrs`; a command that creates unless the thing exists, in
+`hexagonal` (the base with `cqrs`, and a module of a `modular-monolith`
+without it) and in `layered`.
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered` and `vertical-slice`;
@@ -36,7 +38,10 @@ in `hexagonal`, and one with an argument in `layered` and
 thing in `layered` through this skill (the listing is the `get` of the
 layered example, which was written by hand); a removal that records a
 domain event; a query that returns its list in pages; the `onion`
-naming; modules whose base is `vertical-slice`.
+naming; modules whose base is `vertical-slice`; a command that creates
+unless the thing exists on `vertical-slice`, for an aggregate with child
+rows or a `@Version`, for an event-sourced aggregate, or that does
+something more when it stored the thing (recording a domain event).
 
 ## Before you start
 
@@ -134,14 +139,53 @@ if (coupons.existsByCode(command.code())) {
   case that looks the aggregate up by that value.
 - Saving an object whose id already exists overwrites the stored one;
   with a natural key this check is what prevents it.
-- When the user wants a repeat to change nothing instead of failing (a
-  reaction to an event that may arrive twice), the use case returns
-  without saving and its port returns nothing.
 - A finder added for this is covered in the repository's integration
   test, with a row that matches and one that does not.
-- Two requests can pass the check at the same time. Tell the user that
+- Two requests can pass this check at the same time. Tell the user that
   only a `unique` constraint closes that gap, and name
   `generate-migration` if the table has none.
+
+**Create unless it exists.** When the user wants a repeat to change
+nothing instead of failing (a reaction to an event that may arrive
+twice: "when an order is placed, request its payment unless it has
+one"), the use case does **not** check and then save. Two deliveries at
+the same moment both pass the check and the second insert breaks the
+key: that delivery fails with a `DataIntegrityViolationException`. The
+repository gets a method that inserts the row unless it is there, in
+one statement, and the use case is that one call:
+
+```java
+coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.discount(), command.expiresAt(),
+        clock.instant()));
+```
+
+- The statement is `insert … on conflict (<key>) do nothing`. The
+  database decides, so two calls at the same moment store one row and
+  neither fails: the second waits for the first transaction to end and
+  then inserts nothing.
+- `<key>` is what "it exists" means: the columns of the primary key, or
+  of a `unique` constraint (one payment per order: `order_id`). If the
+  table has no such constraint PostgreSQL refuses the statement ("there
+  is no unique or exclusion constraint matching the ON CONFLICT
+  specification"): tell the user and name `generate-migration`.
+- The method returns whether it stored the row. The use case returns
+  nothing, and so does its inbound port.
+- The model still builds the object first, so its rules run on every
+  call, also on a repeat. A rule that depends on the time (a coupon
+  must expire in the future) can then refuse a repeat that arrives
+  late, although the thing is stored; tell the user when the factory
+  has one.
+- Do not write it through `save`: the adapter's `save` reads the row
+  and then writes it, which is the same gap in another place.
+- Where the method goes is in the section of the base. It was not built
+  for an aggregate with child rows or a `@Version` field (the statement
+  writes one row and knows nothing of either), nor with a null value
+  among its parameters.
+- Its tests are the ones the section of the base lists: a repeat that
+  changes nothing, and one that makes two calls at the same moment
+  against the container database (section 2, *A command that creates
+  unless the thing exists*). That last test fails on a use case that
+  checks and then saves.
 
 **A query** reads and maps. It never calls a method that changes state.
 One that returns a list returns it in a stated order (by name, the most
@@ -460,6 +504,223 @@ void failsForAnUnknownCoupon() {
             .isInstanceOf(CouponNotFoundException.class);
 }
 ```
+
+### A command that creates unless the thing exists
+
+See *Create unless it exists* in section 1. The port, the input record
+and the registration (`readWrite`) are those of any command.
+`RegisterCoupon` stores a coupon whose id was decided elsewhere (the
+event that announces it carries it), and a repeat changes nothing:
+
+```java
+package <use cases>.command;
+
+import java.time.Clock;
+
+/**
+ * Stores a coupon announced from outside unless it is already stored.
+ */
+public class RegisterCouponService implements RegisterCouponUseCase {
+
+    private final CouponRepository coupons;
+    private final Clock clock;
+
+    public RegisterCouponService(CouponRepository coupons, Clock clock) {
+        this.coupons = coupons;
+        this.clock = clock;
+    }
+
+    @Override
+    public void register(RegisterCouponCommand command) {
+        coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.discount(),
+                command.expiresAt(), clock.instant()));
+    }
+}
+```
+
+with `void register(RegisterCouponCommand command)` in
+`RegisterCouponUseCase` and
+`record RegisterCouponCommand(CouponId couponId, String code, Discount discount, Instant expiresAt)`.
+
+Add the method everywhere the repository port is implemented, in the
+same change:
+
+| Where | What |
+|---|---|
+| The repository port | `boolean saveIfAbsent(Coupon coupon);`, with the comment below |
+| The Spring Data repository | The `insertIfAbsent` below |
+| The persistence adapter | The `saveIfAbsent` below |
+| The in-memory fake | `return coupons.putIfAbsent(coupon.id(), coupon) == null;` |
+| The adapter's persistence test | The test below |
+
+```java
+/**
+ * Stores the coupon unless one with its id is already stored, and says whether it stored it. Two calls at the same
+ * time for the same id store one coupon and neither fails.
+ */
+boolean saveIfAbsent(Coupon coupon);
+```
+
+```java
+interface CouponJpaRepository extends JpaRepository<CouponEntity, UUID> {
+
+    /**
+     * Inserts the row unless one with that id is there, in one statement, and returns how many rows it inserted.
+     */
+    @Modifying
+    @Query(value = """
+            insert into coupon (id, code, percent_off, expires_at)
+            values (:id, :code, :percentOff, :expiresAt)
+            on conflict (id) do nothing
+            """, nativeQuery = true)
+    int insertIfAbsent(UUID id, String code, int percentOff, Instant expiresAt);
+}
+```
+
+```java
+@Override
+public boolean saveIfAbsent(Coupon coupon) {
+    return coupons.insertIfAbsent(coupon.id().value(), coupon.code(), coupon.discount().percent(),
+            coupon.expiresAt()) == 1;
+}
+```
+
+`Modifying` and `Query` are in `org.springframework.data.jpa.repository`.
+
+- The statement names the table and the columns as the migration does,
+  and has one parameter for each column a new object has a value for. A
+  column that is always null in a new object (`redeemed_at`) is left
+  out.
+- The adapter unwraps what the entity would: the value of an id or a
+  value object, `name()` for an enum stored as text. An `Instant` is
+  passed as it is.
+- When the key is not the id (`on conflict (order_id)`), the use case
+  generates the id as any creation does (`CouponId.newId()`), and a
+  repeat builds an object that is not stored. The fake is keyed by the
+  key, or looks for it before it stores:
+  `coupons.values().stream().noneMatch(…)`, then `put`. The tests give
+  the second object the key of the first and assert on what the first
+  call stored, through a finder of the port or the fake's own accessor.
+- The row is written by the statement, not through the entity. Reading
+  it afterwards (`findById`) loads it from the table.
+
+**Tests.** In the test of the use case, a repeat that changes nothing:
+
+```java
+@Test
+void keepsTheStoredCouponWhenTheSameOneArrivesAgain() {
+    var couponId = CouponId.newId();
+    var expiresAt = clock.instant().plus(Duration.ofDays(7));
+
+    service.register(new RegisterCouponCommand(couponId, "WELCOME", new Discount(10), expiresAt));
+    service.register(new RegisterCouponCommand(couponId, "OTHER", new Discount(50), expiresAt));
+
+    assertThat(coupons.findById(couponId)).get().extracting(Coupon::code).isEqualTo("WELCOME");
+}
+```
+
+In the adapter's persistence test, the method itself. Build the
+aggregates the way the other tests of that class do, the second with
+the key of the first and another value:
+
+```java
+@Test
+void storesACouponOnlyWhenItIsNotStoredYet() {
+    var first = Coupon.issue(CouponId.newId(), "WELCOME", new Discount(10), NOW.plus(Duration.ofDays(7)), NOW);
+    var second = Coupon.issue(first.id(), "OTHER", new Discount(50), NOW.plus(Duration.ofDays(7)), NOW);
+
+    assertThat(coupons.saveIfAbsent(first)).isTrue();
+    assertThat(coupons.saveIfAbsent(second)).isFalse();
+
+    assertThat(coupons.findById(first.id())).get().usingRecursiveComparison().isEqualTo(first);
+}
+```
+
+And `<Name>ConcurrencyIntegrationTest`, in the base package of the test
+sources (in a module, where section 5 says). It makes two calls for the same key at the same moment through
+the inbound port, each in its own transaction, twenty times over:
+
+```java
+package <base package>;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+/**
+ * Two requests to register the same coupon at the same moment, each in its own transaction, as two deliveries of
+ * one event would run them.
+ */
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class RegisterCouponConcurrencyIntegrationTest {
+
+    private static final int ROUNDS = 20;
+
+    @Autowired
+    RegisterCouponUseCase registerCoupon;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    private final List<UUID> couponIds = new ArrayList<>();
+
+    @AfterEach
+    void deleteTheCoupons() {
+        couponIds.forEach(id -> jdbc.sql("delete from coupon where id = ?").param(id).update());
+    }
+
+    @Test
+    void storesOneCouponWhenTheSameOneArrivesTwiceAtTheSameTime() throws Exception {
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            for (int round = 0; round < ROUNDS; round++) {
+                var couponId = UUID.randomUUID();
+                couponIds.add(couponId);
+                var command = new RegisterCouponCommand(new CouponId(couponId), "WELCOME", new Discount(10),
+                        Instant.now().plus(Duration.ofDays(7)));
+                var start = new CyclicBarrier(2);
+                Callable<Void> call = () -> {
+                    start.await(10, TimeUnit.SECONDS);
+                    registerCoupon.register(command);
+                    return null;
+                };
+
+                var first = executor.submit(call);
+                var second = executor.submit(call);
+
+                // get() rethrows what a call threw: neither may fail
+                first.get(30, TimeUnit.SECONDS);
+                second.get(30, TimeUnit.SECONDS);
+                assertThat(jdbc.sql("select count(*) from coupon where id = ?").param(couponId)
+                        .query(Long.class).single()).isEqualTo(1);
+            }
+        }
+    }
+}
+```
+
+- The barrier lets both calls go at once. With a use case that checks
+  and then saves, one of the two calls fails with a
+  `DataIntegrityViolationException` and the test fails with it.
+- The test commits, unlike the persistence tests: it deletes the rows
+  it stored, so that tests sharing its application context find the
+  table as they expect it.
+- Assert through an inbound port that reads the thing when the project
+  has one; otherwise count the rows, as here.
 
 ### A query
 
@@ -825,6 +1086,37 @@ public class CouponService {
   }
   ```
 
+- **Create unless it exists** (section 1). The statement is a method of
+  the repository interface, and the service builds the model object
+  first, so that its rules run, and passes its values:
+
+  ```java
+  /**
+   * Inserts the row unless one with that id is there, in one statement, and returns how many rows it inserted.
+   */
+  @Modifying
+  @Query(value = """
+          insert into coupon (id, code, percent_off, expires_at)
+          values (:id, :code, :percentOff, :expiresAt)
+          on conflict (id) do nothing
+          """, nativeQuery = true)
+  int insertIfAbsent(UUID id, String code, int percentOff, Instant expiresAt);
+  ```
+
+  ```java
+  @Transactional
+  public void register(UUID id, String code, int percentOff, Instant expiresAt) {
+      var coupon = new Coupon(id, code, new Discount(percentOff), expiresAt, clock.instant());
+      coupons.insertIfAbsent(coupon.getId(), coupon.getCode(), coupon.getDiscount().percent(),
+              coupon.getExpiresAt());
+  }
+  ```
+
+  `Modifying` and `Query` are in
+  `org.springframework.data.jpa.repository`. The notes on the statement
+  in section 2 (*A command that creates unless the thing exists*) apply.
+  The method returns nothing: the object it built may not be the one
+  stored.
 - Other methods return the model object when the caller needs it, and
   nothing otherwise.
 - If the method needs to load by id and the service has no method for
@@ -967,6 +1259,30 @@ method that returns nothing), inject a `TestEntityManager`
 and call `entityManager.flush()` and `entityManager.clear()` between the
 call and the assertion, so that the row is read back.
 
+A method that creates unless the thing exists gets a test of the
+successful path and a test of a repeat in this class, which read the
+row back as just described (the repository method has no test of its
+own):
+
+```java
+@Test
+void keepsTheStoredCouponWhenTheSameOneIsRegisteredAgain() {
+    var id = UUID.randomUUID();
+
+    service.register(id, "WELCOME", 10, NOW.plus(Duration.ofDays(7)));
+    service.register(id, "OTHER", 50, NOW.plus(Duration.ofDays(7)));
+    entityManager.flush();
+    entityManager.clear();
+
+    assertThat(coupons.findById(id)).get().extracting(Coupon::getCode).isEqualTo("WELCOME");
+}
+```
+
+and the `<Name>ConcurrencyIntegrationTest` of section 2 (*A command
+that creates unless the thing exists*), in the base package of the test
+sources, with the service in place of the inbound port
+(`service.register(couponId, "WELCOME", 10, expiresAt)`).
+
 Without `persistence` the service has no repository to call; write a
 plain unit test that builds the service with `new`.
 
@@ -1041,6 +1357,9 @@ record RedeemedCoupon(UUID id, Instant redeemedAt) {
 - If the handler takes a `Clock` and the project declares none, add
   `ClockConfiguration` (shown in section 3) in
   `<base package>.shared.config`.
+- **Not built yet** on this base: a handler that creates unless the
+  thing exists (section 1). It would call a repository method like the
+  one of section 3; say that it was not built here when you write it.
 
 **Test**, in the feature's test package, against the container database:
 
@@ -1282,6 +1601,8 @@ them all; a hexagonal module without a `naming` uses
   hexagonal module, an inbound adapter in `<inbound adapters>.api` that
   calls the inbound port). Add it only if the user asked for that.
 - **Tests** import `TestcontainersConfiguration` from the base package.
+  A `<Name>ConcurrencyIntegrationTest` goes in the module's test
+  package, and the table it reads and cleans has the module's prefix.
 
 ## 6. Build
 

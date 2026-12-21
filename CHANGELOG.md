@@ -175,6 +175,25 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- A use case that creates something unless it exists no longer fails
+  when two deliveries arrive at the same moment. `generate-use-case`
+  described it as a check followed by a save, and the second of two
+  concurrent calls broke the key with a
+  `DataIntegrityViolationException`. It now writes one
+  `insert … on conflict (<key>) do nothing` behind a `saveIfAbsent` of
+  the repository port (`hexagonal`) or an `insertIfAbsent` of the
+  repository interface (`layered`), with a test that makes two calls at
+  the same moment. `generate-event-handler` tells the user when the use
+  case behind a module event still checks and then saves. Fixed in the
+  examples that had it: `RequestPaymentService` of
+  `java-modular-monolith-shop` and `PrepareShipmentService` of
+  `java-hexagonal-shipping`. Not built on `vertical-slice`, for an
+  aggregate with child rows or a `@Version`, or for an event-sourced
+  aggregate. Not changed: the check that refuses a duplicate with an
+  exception, and the start of a saga in `add-saga`, whose reference now
+  lists it as a known limit.
+  [ADR 0024](docs/adr/0024-create-unless-it-exists-is-one-statement.md)
+  records the decision.
 - `horreo_detect.py` no longer reports the `scheduling` package of a
   layered base as stray, and `layouts.md` lists it; `layouts.md` also
   says that the `shared.messaging` and `shared.config` of an add-on

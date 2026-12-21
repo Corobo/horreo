@@ -30,6 +30,12 @@ class ShipmentPersistenceAdapter implements ShipmentRepository {
     }
 
     @Override
+    public boolean saveIfAbsent(Shipment shipment) {
+        return shipments.insertIfAbsent(shipment.id().value(), shipment.orderId().value(), shipment.status().name(),
+                shipment.preparedAt()) == 1;
+    }
+
+    @Override
     public Optional<Shipment> findByOrderId(OrderId orderId) {
         return shipments.findByOrderId(orderId.value()).map(entity -> Shipment.restore(new ShipmentId(entity.getId()),
                 new OrderId(entity.getOrderId()), entity.getPreparedAt(), entity.getStatus()));

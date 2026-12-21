@@ -555,6 +555,15 @@ What `@ApplicationModuleListener` means for the reaction:
   restart. The reaction must tolerate a second delivery: make it
   idempotent by what it does (releasing a coupon that is already
   released changes nothing), since there is no inbox here.
+- Two deliveries of one event can also run at the same moment, on two
+  threads. A reaction that creates something is not safe because its
+  use case looks first and saves afterwards: both deliveries find
+  nothing, and the second fails on the key with a
+  `DataIntegrityViolationException`. Read the use case the event will
+  call. If it checks and then saves, tell the user before writing the
+  listener and offer to change it to the single statement that
+  `generate-use-case` writes for a command that creates unless the
+  thing exists, with its test of two calls at the same moment.
 
 **Test.** In the base package of the test sources, because the flow
 crosses modules: perform the operation in the publishing module through

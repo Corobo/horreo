@@ -20,4 +20,9 @@ public class InMemoryPaymentRepository implements PaymentRepository {
     public void save(Payment payment) {
         payments.put(payment.orderId(), payment);
     }
+
+    @Override
+    public boolean saveIfAbsent(Payment payment) {
+        return payments.putIfAbsent(payment.orderId(), payment) == null;
+    }
 }
