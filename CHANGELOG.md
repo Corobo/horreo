@@ -10,9 +10,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Added
 
-- [ADR 0025](docs/adr/0025-a-workspace-keeps-every-service-buildable-alone.md),
+- [ADR 0025](docs/adr/0025-a-workspace-shares-one-parent-pom.md),
   proposed: how several services share one repository. Nothing is built
-  yet; the record says what a spike with two services ran.
+  yet; the record says what two spikes with two services ran.
 
 ## [0.2.0] - 2026-12-21
 
