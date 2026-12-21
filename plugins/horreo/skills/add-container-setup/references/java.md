@@ -60,10 +60,13 @@ ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
   them before the image is built.
 - `target/*.jar` matches one file: Spring Boot keeps the plain jar as
   `*.jar.original`.
-- `EXPOSE` only when the application serves HTTP, with `rest-api` or
-  `observability`. Otherwise leave the line out; when one of them is
-  applied later, a second run of this skill adds it with the port of
-  `compose.yaml`.
+- `EXPOSE` only when the application serves HTTP: with `rest-api`,
+  `observability`, or a web starter in `pom.xml`
+  (`spring-boot-starter-webmvc`, `-web` or `-webflux`), which an adopted
+  project may have without either add-on. Otherwise leave the line out.
+  If the project serves HTTP later, a second run of this skill adds
+  `EXPOSE 8080` before `ENTRYPOINT`, and the `ports` of the application
+  in `compose.yaml`.
 - Both tags come from the versions table. The Alpine runtime image
   brings `wget`, which the compose health check uses.
 
@@ -96,7 +99,9 @@ and `OTLP_ENDPOINT`.
 
 When `compose.yaml` exists, read it, list the services of the table in
 `SKILL.md` that are missing, and add only those, with their entries in
-the application's `environment` and `depends_on`.
+the application's `environment` and `depends_on`. If the application now
+serves HTTP and has no `ports`, add them too, with the `EXPOSE` of
+section 1, in the same diff.
 
 Inside a larger repository, write no `compose.yaml`: section 4 says
 what to give instead.
@@ -106,12 +111,11 @@ started and no thread keeps it alive. A web server does, and so do a
 listener (`@KafkaListener`, `@RabbitListener`) and a `@Scheduled` method
 with `@EnableScheduling`; a database connection does not. A
 `modular-monolith` never ends: Spring Modulith keeps a scheduler thread
-of its own. Without
-`rest-api` and `observability`, search `src/main/java` for those
-annotations. With none of them the container ends with code 0 as soon as
-it starts: write the `Dockerfile`, and write `compose.yaml` only if the
-user wants it anyway. Do not add anything to the project, or a restart
-policy to compose, to keep it alive.
+of its own. When the application serves no HTTP (section 1), search
+`src/main/java` for those annotations. With none of them the container
+ends with code 0 as soon as it starts: say so, and write the files the
+user still wants. Do not add anything to the project, or a restart policy
+to compose, to keep it alive.
 
 ## 3. Verify
 
@@ -125,21 +129,24 @@ docker compose up --build --wait
 
 Without `observability` the application has no health check, so
 `--wait` returns as soon as its container runs, before Spring Boot has
-started. Wait for the startup line first:
+started. Wait for the startup line first, or for the container to end:
 
 ```bash
-until docker compose logs app | grep -q "Started Application"; do sleep 2; done
+until docker compose logs app | grep -q "Started Application" \
+  || [ "$(docker compose ps -a app --format '{{.State}}')" = "exited" ]; do sleep 2; done
 ```
 
-Then check that it is still running. `--wait` answers 0 too when a
-container without a health check ends just after starting:
+Then check that it is still running, a few seconds later because an
+application with nothing to do takes a moment to end:
 
 ```bash
-docker compose ps -a app --format '{{.State}} {{.ExitCode}}'
+sleep 5; docker compose ps -a app --format '{{.State}} {{.ExitCode}}'
 ```
 
 `running 0` is right. `exited 0` means that nothing keeps it running
-(section 2), and any other code that it failed: read its log.
+(section 2), and any other code that it failed: read its log. `--wait`
+tells neither: it answers 0 if the container was up when compose looked,
+and fails with `exited (0)` if it had already ended.
 
 Call the application once. With `observability` the probe answers
 without a token:
@@ -244,7 +251,7 @@ trailing `/`), and `<up>` the way back from it (`../..` for
   ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
   ```
 
-  - `EXPOSE` as in section 1: only with `rest-api` or `observability`.
+  - `EXPOSE` as in section 1: only when the project serves HTTP.
   - It copies the root's wrapper, `pom.xml` and `.mvn/`, and only this
     project's `pom.xml` and `src/`: a change in another project does
     not rebuild this image; a change in the parent POM does.
@@ -310,8 +317,8 @@ whose `Dockerfile` is built from the root:
 ```
 
 and the `kafka` block of [java/compose.md](java/compose.md) unchanged,
-only if the root file does not have it. Without `rest-api` and
-`observability` the application serves no HTTP: leave `ports` out. If
+only if the root file does not have it. When the application serves no
+HTTP (section 1), leave `ports` out. If
 nothing keeps it running (*An application that ends* in section 2), say
 so with the blocks, and that the application's one is better added when
 it has an API, a consumer or a job: until then `docker compose up --wait`

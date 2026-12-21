@@ -13,8 +13,9 @@ repository. Docker running.
 
 Before writing, the skill says that the application has no web server,
 listener or scheduled job, so that its container will start and exit with
-code 0, and offers to wait. If the user wants the files anyway, it writes
-them without a port and says the same in the summary.
+code 0, and asks whether to wait, to write only the `Dockerfile`, or to
+write everything anyway. In the last case it writes the files without a
+port and says the same in the summary.
 
 ## Checklist
 
@@ -22,8 +23,8 @@ them without a port and says the same in the summary.
       port for `app`.
 - [ ] Nothing was added to the project or to compose to keep it alive (no
       restart policy, no web starter).
-- [ ] The image builds. `docker compose up --build --wait` exits 0 and
-      `docker compose ps -a app` shows it `exited` with code 0; the skill
-      reports it as ended, not as running.
-- [ ] After `add-observability`, a second run adds `EXPOSE 8080`, the
-      port, the collector and the health check, as one diff.
+- [ ] The image builds. Whatever `docker compose up --build --wait`
+      answers, `docker compose ps -a app` shows it `exited` with code 0;
+      the skill reports it as ended, not as running.
+- [ ] After `add-observability`, which adds the collector and the health
+      check, a second run adds `EXPOSE 8080` and the port, as one diff.

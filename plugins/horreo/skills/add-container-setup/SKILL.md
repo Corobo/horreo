@@ -66,23 +66,25 @@ Do not use it when:
    that exists is kept: the skill only proposes what is missing from it.
    Stop when all three exist, `compose.yaml` already has a service for
    every add-on that needs one, and the port is exposed and published if
-   the service now serves HTTP (`rest-api` or `observability`), and say
-   so. Inside a larger repository,
-   the project's files are the `Dockerfile` and its ignore file, and the
-   `compose.yaml` that counts is the one at the repository root, which
-   is only read: stop when both project files exist and the root file
-   already has the project's services.
+   the project now serves HTTP, and say so. It serves HTTP with
+   `rest-api` or `observability`, or with a web server the manifest does
+   not name; the language reference says how to look. Inside a larger
+   repository, the project's files are the `Dockerfile` and its ignore
+   file, and the `compose.yaml` that counts is the one at the repository
+   root, which is only read: stop when both project files exist, the root
+   file already has the project's services, and the same is true of the
+   port.
 7. Read `stack.language` with `horreo_manifest.py get`. If
    `references/<language>.md` does not exist, say the language is not
    supported by this skill yet and stop. Do not improvise.
-8. Find out whether anything keeps the application running: a web server
-   (`rest-api` or `observability`), a message listener, or a scheduled
-   job, the relay of `messaging-publisher` included. A
-   `modular-monolith` always runs: Spring Modulith has a scheduler. The language
-   reference says how to look. With none, it starts and exits with code
-   0, in a container too. Say so when asking the inputs and offer to wait
-   until there is an API, a consumer or a job; the image can be built
-   anyway.
+8. Find out whether anything keeps the application running: a web server,
+   a message listener, or a scheduled job, the relay of
+   `messaging-publisher` included. A `modular-monolith` always runs:
+   Spring Modulith has a scheduler. The language reference says how to
+   look. With none, it starts and exits with code 0, in a container too.
+   Say so before writing, and ask whether to wait until there is an API, a
+   consumer or a job, to write only the `Dockerfile`, or to write
+   everything anyway.
 9. Check that a container runtime is available (`docker info`). Without
    one the files can be written but not verified; say so before starting.
 
@@ -92,7 +94,7 @@ Ask in one round, offering the defaults.
 
 | Input | Default | Notes |
 |---|---|---|
-| Host port of the application | `8080`; inside a larger repository, the first port from `8081` up that the root `compose.yaml` does not publish | The port published by compose. Only when the service serves HTTP (`rest-api` or `observability`) |
+| Host port of the application | `8080`; inside a larger repository, the first port from `8081` up that the root `compose.yaml` does not publish | The port published by compose. Only when the project serves HTTP |
 
 The services come from the manifest, not from the user: list them back
 before writing.
@@ -109,7 +111,9 @@ before writing.
 
 Load `references/<language>.md` and follow, in order:
 
-1. The `Dockerfile` and `.dockerignore`, unless they exist. Inside a
+1. The `Dockerfile` and `.dockerignore`, unless they exist. A
+   `Dockerfile` without `EXPOSE` in a project that now serves HTTP gets
+   that line, as a diff. Inside a
    larger repository, the reference says which `Dockerfile` the
    project's build needs: built from the project folder, or from the
    repository root when the build reads files there.
@@ -117,7 +121,8 @@ Load `references/<language>.md` and follow, in order:
    above that applies, each with the application's environment and
    `depends_on` entries, from
    [references/java/compose.md](references/java/compose.md). When the
-   file exists, add only the missing services. Inside a larger
+   file exists, add only the missing services, and the application's
+   `ports` if the project now serves HTTP and has none. Inside a larger
    repository, write no `compose.yaml`: prepare the blocks for the root
    one, as that reference says (*In a repository with several
    projects*), leaving out what the root file already has.
@@ -127,15 +132,15 @@ Load `references/<language>.md` and follow, in order:
 
 ## Safety
 
-- Never overwrite an existing `Dockerfile` or `compose.yaml`. Show the
-  services to add as a diff and get confirmation.
+- Never overwrite an existing `Dockerfile` or `compose.yaml`. Show what
+  to add as a diff and get confirmation.
 - Inside a larger repository, never write the root `compose.yaml`, its
   `.dockerignore` or anything outside the project folder.
 - Inside a larger repository, tag the image the verification builds
   with the name the reference gives, which no other project uses, and
   remove only that tag.
-- Write only local development credentials, and keep the comment that
-  says so at the top of `compose.yaml`.
+- Write only local development credentials; if there are any, keep the
+  comment that says so at the top of `compose.yaml`.
 - Do not change the application's configuration to suit compose:
   compose passes its addresses through environment variables.
 - Stop what you started: leave no containers or volumes running after
@@ -147,9 +152,9 @@ For a project that is the root of its repository, run the verification
 of the language reference: the image builds,
 `docker compose up --build --wait` reports every service healthy or
 running, the application is still running and answers, and
-`docker compose down -v` removes it all. `--wait` succeeds even when the
-application has already ended: the reference says how to check it. Report
-each step that could not be run and why.
+`docker compose down -v` removes it all. `--wait` may succeed for an
+application that ends a moment later: the reference says how to check it.
+Report each step that could not be run and why.
 
 Inside a larger repository the verification builds the image and
 removes it; it starts nothing, so it publishes no port that another
