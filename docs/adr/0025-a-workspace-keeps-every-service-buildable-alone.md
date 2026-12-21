@@ -76,8 +76,8 @@ This keeps what [0008](0008-self-contained-skills.md) and
 [0014](0014-container-image-from-a-dockerfile.md) rely on: a service
 builds from its own folder, its image builds with that folder as the
 context, and the folder can be copied out of the repository and still
-build. The price is duplication: 94% of the lines of the two POMs of
-the spike are the same, and a version change touches every service.
+build. The price is duplication: 150 of the 159 lines of the shorter POM of
+the spike are also in the other, and a version change touches every service.
 The skills write those lines, not a person, and the check keeps them
 equal.
 
@@ -194,7 +194,7 @@ Not run:
 ## Alternatives considered
 
 - **A parent POM of the workspace.** The only option that reduces the
-  duplication (each POM of the spike goes from 159 lines to 111). A service then
+  duplication (the POMs of the spike go from 170 and 159 lines to 119 and 111). A service then
   builds only inside the repository, its image needs the root as the
   build context and a `Dockerfile` that knows the layout, and it cannot
   be taken out without publishing the parent. It gives up what makes a
