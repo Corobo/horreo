@@ -35,4 +35,14 @@ class GetStockEndpointTest {
         assertThat(mvc.get().uri("/stock/MUG-1")).hasStatus(HttpStatus.NOT_FOUND)
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
     }
+
+    @Test
+    void rejectsASkuLongerThanTheContractAllowsAsAProblem() {
+        assertThat(mvc.get().uri("/stock/{sku}", "X".repeat(65)))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().isLenientlyEqualTo("""
+                        {"status": 400, "title": "Invalid request", "detail": "getStock.sku: size must be between 1 and 64"}
+                        """);
+    }
 }
