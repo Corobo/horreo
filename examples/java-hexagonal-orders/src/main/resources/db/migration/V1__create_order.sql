@@ -10,9 +10,9 @@ create index customer_order_pending_idx on customer_order (placed_at) where stat
 
 create table order_line (
     order_id         uuid        not null references customer_order (id) on delete cascade,
-    line_number      integer     not null,
+    position         integer     not null,
     sku              varchar(64) not null,
     quantity         integer     not null check (quantity > 0),
     unit_price_cents bigint      not null check (unit_price_cents >= 0),
-    primary key (order_id, line_number)
+    primary key (order_id, position)
 );
