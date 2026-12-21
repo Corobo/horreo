@@ -55,10 +55,12 @@ NAME_RE = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 PACKAGE_RE = re.compile(r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)*$")
 MODULE_RE = re.compile(r"^[a-z][a-z0-9]*$")
 BARE_KEY_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+# A version or an image tag: it starts with a number and names no range or moving tag.
+VERSION_RE = re.compile(r"^[0-9]+(\.[0-9]+)+([._+-][A-Za-z0-9]+)*$")
 RELEASE_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 SCHEMA_LINE_RE = re.compile(r"^schema\s*=.*$", re.MULTILINE)
 
-TOP_LEVEL_KEYS = ("schema", "horreo-version", "project", "stack", "architecture", "modules", "addons")
+TOP_LEVEL_KEYS = ("schema", "horreo-version", "project", "stack", "versions", "architecture", "modules", "addons")
 PROJECT_KEYS = ("name", "group", "base-package")
 ARCHITECTURE_KEYS = ("base", "naming")
 MODULE_KEYS = ("name", "base", "naming")
@@ -233,6 +235,9 @@ def check_catalog(catalog: Catalog) -> list[str]:
         for key in ("frameworks", "builds", "version_key", "versions"):
             if not language.get(key):
                 errors.append(f"{where}: missing '{key}'")
+        for component, definition in language.get("components", {}).items():
+            if not isinstance(definition, dict) or not definition.get("row"):
+                errors.append(f"{where}.components.{component}: missing 'row'")
 
     for name, base in catalog.bases.items():
         where = f"bases.{name}"
@@ -406,6 +411,27 @@ def _check_stack(data: dict, catalog: Catalog, errors: list[str]) -> str | None:
     return language_name
 
 
+def _check_versions(data: dict, language: str | None, catalog: Catalog, errors: list[str]):
+    versions = data.get("versions", {})
+    if not isinstance(versions, dict):
+        errors.append("[versions]: must be a table")
+        return
+    if language is None:
+        return
+    components = catalog.languages[language].get("components", {})
+    errors.extend(_unknown_keys("[versions]", versions, components))
+    for name, version in versions.items():
+        if name not in components:
+            continue
+        where = f"[versions].{name}"
+        if not isinstance(version, str) or not VERSION_RE.fullmatch(version):
+            errors.append(f"{where}: {version!r} is not an exact version such as \"1.2.3\"")
+            continue
+        major = components[name].get("major")
+        if major is not None and version.split(".")[0] != str(major):
+            errors.append(f"{where}: {version!r} is not supported (the templates are written for {major}.x)")
+
+
 def _check_architecture(data: dict, language: str | None, catalog: Catalog, errors: list[str]) -> str | None:
     architecture = _table(data, "architecture", errors)
     if architecture is None:
@@ -535,6 +561,7 @@ def validate_manifest(data: dict, catalog: Catalog) -> list[str]:
         )
 
     language = _check_stack(data, catalog, errors)
+    _check_versions(data, language, catalog, errors)
     base = _check_architecture(data, language, catalog, errors)
     _check_addons(data, base, language, catalog, errors)
     return errors
