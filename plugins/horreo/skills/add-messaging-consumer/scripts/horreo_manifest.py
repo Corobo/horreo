@@ -35,7 +35,7 @@ import tomllib
 SCHEMA_VERSION = 1
 # The horreo release this script belongs to. tools/tests/test_release.py
 # keeps it equal to the plugin version.
-HORREO_VERSION = "0.1.0"
+HORREO_VERSION = "0.2.0"
 MANIFEST_NAME = "horreo.toml"
 STATUSES = ("stable", "experimental", "planned")
 OPTION_TYPES = {"boolean": bool, "integer": int, "string": str}
