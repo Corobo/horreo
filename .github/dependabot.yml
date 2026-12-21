@@ -8,9 +8,9 @@ updates:
       prefix: ci
 
   # The examples build with the versions the skills generate, so these
-  # pull requests fail test_versions.py on their own. Apply the update with
-  # tools/bump_version.py on a branch of its own and close the Dependabot
-  # pull request as superseded.
+  # pull requests fail test_versions.py on their own. Leave them alone: the
+  # owner decides whether a version changes (AGENTS.md, rule 4). Once
+  # decided, it is applied with tools/bump_version.py on its own branch.
   - package-ecosystem: maven
     directories:
       - /examples/*

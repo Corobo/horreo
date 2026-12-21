@@ -20,18 +20,23 @@ agent (or person) changing the repository itself.
    `main` through a pull request. An agent working for the owner merges
    its own pull requests, on two conditions: the CI of the final commit
    passed and its logs were read, not only its colour; and an agent that
-   did not write the change reviewed it and its findings are settled. A
-   pull request that starts no workflow needs the review and, in its
-   description, what was run locally. Everyone else's pull requests are
-   merged by the owner. Never change the repository visibility or its
-   rules, never create or rename the remote, and never force-push.
+   did not write the change reviewed it and its findings are settled. The
+   `main` ruleset asks for an approving review that the author's account
+   cannot give, so the agent merges with the owner's bypass
+   (`gh pr merge <n> --merge --admin`), only when both conditions hold.
+   Every pull request should start `repo-checks`: if none ran, find out
+   why first. One that really starts no workflow needs the review and,
+   in its description, what was run locally. Everyone else's pull
+   requests are merged by the owner. Never change the repository
+   visibility, its branch protection or its rulesets, never create or
+   rename the remote, and never force-push.
 4. **Versions are verified, not remembered.** Before pinning any dependency,
    plugin or GitHub Action, look up the latest stable release in its official
    source. Versions live in `shared/references/java/versions.md` and in the
    `pom.xml` files under `examples/`. Changing one that is already in the
-   table is the owner's decision, after looking at its stability and at how
-   it gets on with the other libraries; a Dependabot pull request is not a
-   reason by itself, and is left alone.
+   tables of `versions.md` is the owner's decision, after analysing its
+   stability and its compatibility with the other libraries. Dependabot
+   pull requests are not a reason by themselves, and are left alone.
 5. **Do not invent personal data** (profile URLs, emails, usernames). Leave a
    visible `TODO(adrian)` instead.
 6. **Nothing is done until it is verified.** Run the checks below before
@@ -45,9 +50,10 @@ agent (or person) changing the repository itself.
    `feat(skills): add add-messaging-consumer for java`.
 9. **Stop and ask the owner** before breaking existing `horreo.toml`
    files or generated projects, removing or renaming a skill, changing a
-   pinned version (rule 4), publishing a release, or anything about the
-   licence, the visibility, accounts, credentials or payments. The rest
-   does not wait for a confirmation.
+   version of the tables (rule 4), publishing a release, or anything about
+   the licence, accounts, credentials or payments. An agent working for
+   the owner does not wait for a confirmation for anything else these
+   rules allow; what they forbid stays forbidden.
 
 ## Setup after cloning
 
@@ -114,7 +120,7 @@ The triggering evals under `evals/triggering/` are rendered from
 `evals/triggering/cases.toml`: after editing it, run
 `python3 tools/triggering_cases.py` and commit the rewritten cases.
 
-Once the owner has decided to change a pinned Java version, verify it
+To change a pinned Java version, verify it and get the owner's decision
 (rule 4), then run
 `python3 tools/bump_version.py "<component>" <version>`. It rewrites the
 row in `versions.md`, the templates, the references and the example
