@@ -90,4 +90,21 @@ class InvoiceControllerTest {
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .bodyJson().extractingPath("$.title").isEqualTo("Invoice already paid");
     }
+
+    @Test
+    void paysAnInvoiceForARequestThatAcceptsOnlyJson() {
+        assertThat(mvc.post().uri("/invoices/{id}/payment", UUID.randomUUID()).accept(MediaType.APPLICATION_JSON))
+                .hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
+    void answersConflictAsAProblemToARequestThatAcceptsOnlyJson() {
+        var id = new InvoiceId(UUID.randomUUID());
+        willThrow(new InvoiceAlreadyPaidException(id)).given(payInvoice).pay(new PayInvoiceCommand(id));
+
+        assertThat(mvc.post().uri("/invoices/{id}/payment", id.value()).accept(MediaType.APPLICATION_JSON))
+                .hasStatus(HttpStatus.CONFLICT)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().extractingPath("$.title").isEqualTo("Invoice already paid");
+    }
 }
