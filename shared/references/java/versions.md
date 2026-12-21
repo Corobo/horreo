@@ -52,7 +52,8 @@ it finds the parent POM; without one, the project inherits from
     parent's `<dependencyManagement><dependencies>`;
   - a plugin, with its version, in the parent's
     `<build><pluginManagement><plugins>`; the rest of the plugin's
-    configuration and its executions stay in the project, as listed.
+    configuration and its executions stay in the project, as listed
+    (the Mockito agent of `scaffold-project` is the exception).
 
   If the parent already manages it, only the declaration without a
   version is added. The parent is an existing file: show its diff with
