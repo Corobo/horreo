@@ -332,7 +332,10 @@ From the project folder when the context is the project folder:
 
 Then give the blocks after the summary, and say that the project runs
 with the others once they are in the root `compose.yaml`:
-`docker compose up --build --wait` from the repository root.
+`docker compose up --build --wait` from the repository root. Without
+`observability` the application has no health check, so the command may
+return before it has started, or after it has ended:
+`docker compose ps -a <project>` and `docker compose logs <project>` tell.
 
 ## Without Python
 

@@ -142,7 +142,8 @@ Load `references/<language>.md` and follow, in order:
 
 ## Verification
 
-Run the verification of the language reference: the image builds,
+For a project that is the root of its repository, run the verification
+of the language reference: the image builds,
 `docker compose up --build --wait` reports every service healthy or
 running, the application is still running and answers, and
 `docker compose down -v` removes it all. `--wait` succeeds even when the
@@ -162,8 +163,8 @@ The manifest is unchanged: this skill only reads it.
 Summarise in three to five lines: the image and how it is built, the
 services in `compose.yaml`, the command to start and stop it, how to call
 the application (with a token from Keycloak when `auth` is applied), that
-it starts and exits at once if nothing keeps it running, and a suggested next step, such as `add-github-actions` to build the image
-in CI.
+it starts and exits at once if nothing keeps it running, and a suggested
+next step, such as `add-github-actions` to build the image in CI.
 
 Inside a larger repository, after the summary, give the blocks for the
 root `compose.yaml` as one YAML listing, say that the file belongs to the
