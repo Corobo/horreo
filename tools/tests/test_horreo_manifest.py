@@ -2,6 +2,7 @@ import contextlib
 import io
 import tomllib
 import unittest
+from pathlib import Path
 
 from support import REPO_ROOT, TempDirTestCase, write
 
@@ -461,3 +462,75 @@ class CommandLineTest(ManifestTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FindManifestTest(ManifestTestCase):
+    """Without --manifest, the nearest horreo.toml here or above is used."""
+
+    def setUp(self):
+        super().setUp()
+        self.manifest_path.unlink()
+        self.repo = self.tmp / "repo"
+        (self.repo / ".git").mkdir(parents=True)
+        self.orders = write(self.repo / "services/orders-service/horreo.toml", MANIFEST)
+        self.stock = write(self.repo / "services/stock-service/horreo.toml", MANIFEST.replace("orders", "stock"))
+        (self.repo / "services/orders-service/src/main/java").mkdir(parents=True)
+
+    def run_in(self, directory: Path, *argv: str) -> tuple[int, str, str]:
+        with contextlib.chdir(directory):
+            return self.run_cli(*argv)
+
+    def test_from_the_project_folder(self):
+        code, out, err = self.run_in(self.repo / "services/orders-service", "get", "project.name")
+        self.assertEqual((code, out.strip(), err), (0, "orders-service", ""))
+
+    def test_from_a_folder_inside_the_project(self):
+        code, out, err = self.run_in(self.repo / "services/orders-service/src/main/java", "get", "project.name")
+        self.assertEqual((code, out.strip()), (0, "orders-service"))
+        self.assertIn("using ../../../horreo.toml", err)
+
+    def test_from_the_repository_root_lists_the_projects(self):
+        code, out, err = self.run_in(self.repo, "validate", "--catalog", str(self.catalog_dir))
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("no horreo.toml in . or above; 2 below it", err)
+        self.assertIn("services/orders-service/horreo.toml", err)
+        self.assertIn("services/stock-service/horreo.toml", err)
+        self.assertIn("--manifest", err)
+
+    def test_one_project_below_is_listed_not_chosen(self):
+        self.stock.unlink()
+        code, _, err = self.run_in(self.repo, "has-addon", "persistence")
+        self.assertEqual(code, 2)
+        self.assertIn("1 below it", err)
+
+    def test_build_output_and_hidden_folders_are_not_searched(self):
+        self.orders.unlink()
+        self.stock.unlink()
+        write(self.repo / "services/orders-service/target/classes/horreo.toml", MANIFEST)
+        write(self.repo / ".claude/copy/horreo.toml", MANIFEST)
+        code, _, err = self.run_in(self.repo, "get", "project.name")
+        self.assertEqual(code, 2)
+        self.assertIn("file not found in . or above", err)
+
+    def test_the_search_stops_at_the_repository_root(self):
+        write(self.tmp / "horreo.toml", MANIFEST)
+        code, _, err = self.run_in(self.repo / "services", "get", "project.name")
+        self.assertEqual(code, 2)
+        self.assertIn("2 below it", err)
+
+    def test_without_git_the_search_goes_up_to_the_filesystem_root(self):
+        write(self.tmp / "plain/horreo.toml", MANIFEST)
+        (self.tmp / "plain/src").mkdir()
+        code, out, _ = self.run_in(self.tmp / "plain/src", "get", "project.name")
+        self.assertEqual((code, out.strip()), (0, "orders-service"))
+
+    def test_add_addon_writes_the_manifest_found(self):
+        code, _, _ = self.run_in(
+            self.repo / "services/orders-service/src", "add-addon", "cqrs", "--catalog", str(self.catalog_dir)
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("[addons.cqrs]", self.orders.read_text(encoding="utf-8"))
+
+    def test_an_explicit_manifest_wins(self):
+        code, out, _ = self.run_in(self.repo, "get", "project.name", "--manifest", str(self.stock))
+        self.assertEqual((code, out.strip()), (0, "stock-service"))
