@@ -28,7 +28,27 @@ file.
 - **Short summary.** Finish with three to five short lines of one
   sentence each, and nothing before or after them: what was created,
   what was changed, what the user should look at next. Lists of files or
-  packages the user did not ask for stay out.
+  packages the user did not ask for stay out. The one exception is a
+  project inside a larger repository (below): the blocks for the
+  repository root's files follow the summary.
+- **A project inside a larger repository.** The project root is the
+  folder of `horreo.toml`. When it is not the root of its git
+  repository (`git rev-parse --show-toplevel`, run in the project root,
+  names a folder above it), the project is one of several in one
+  repository, a monorepo, and:
+  - The skill works inside the project folder. What belongs to the
+    repository root (`.github/`, a `compose.yaml` that runs several
+    projects, the files of other projects) is never written: the skill
+    may read it, and gives the blocks to add to it after its summary,
+    naming the file each goes in. The git index is the repository's:
+    the skill does not change it.
+  - The build files the project inherits from the root, such as a parent
+    build file and the build wrapper, are used where they are; the
+    language's `versions.md` says how (*Inside a larger repository*).
+  - Without git, when git cannot be run, or when both folders are the
+    same, the project is on its own and everything is as above. When a
+    skill depends on the difference, it says which case it found when
+    it asks for its inputs, so the user can correct it.
 
 ## Generated projects
 
@@ -84,4 +104,6 @@ file.
 - No dead code, no commented-out code, and no `TODO` without an
   explanation of what is missing and why.
 - Versions are never guessed. They come from the versions table in the
-  language folder.
+  language folder. They are written where the project already keeps its
+  versions; for a project whose build inherits from another build file
+  in the repository, the language's `versions.md` says where.

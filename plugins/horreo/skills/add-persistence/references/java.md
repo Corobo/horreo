@@ -67,7 +67,9 @@ And for the tests:
 The Flyway parent POM declares two extra Maven repositories that refuse
 anonymous requests, and Maven warns about them on every build. Create
 `.mvn/maven.config` with this single line, or append it if the file
-exists:
+exists. A project without its own `.mvn/` folder uses the one above it:
+the line goes there (*Inside a larger repository* in
+[java/versions.md](java/versions.md)):
 
 ```text
 -Daether.remoteRepositoryFilter.prefixes.resolvePrefixFiles=false
