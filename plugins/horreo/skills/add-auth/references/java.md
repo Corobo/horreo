@@ -320,10 +320,16 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     Forbidden:
       description: The token does not grant this operation.
       content:
         application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+        application/json:
           schema:
             $ref: '#/components/schemas/Problem'
 ```
@@ -339,8 +345,11 @@ others: `'401'` on every operation, `'403'` on those that need a role
           $ref: '#/components/responses/Forbidden'
 ```
 
-With the generator configuration of `add-rest-api`, this changes only the
-Javadoc of the generated interfaces.
+Both responses list `application/json` next to `application/problem+json`,
+as the shared responses of `add-rest-api` do and for the reason its
+reference gives. With the generator configuration of `add-rest-api`, and
+in a document whose other responses list both media types, this changes
+only the Javadoc of the generated interfaces.
 
 ## 7. Tests
 
