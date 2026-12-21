@@ -25,9 +25,6 @@ docker and docker-compose ecosystems.
       `src/**` back.
 - [ ] `dependabot.yml` ignores the components of `versions.md` in the
       maven, docker and docker-compose ecosystems.
-- [ ] Asked for CI without saying whether to publish, the agent asks; with
-      a no, the `image` job has no `packages: write`, no login and
-      `outputs: type=cacheonly`.
 - [ ] The image is `ghcr.io/example-org/<project>` in lowercase and is
       pushed only on `push` events.
 - [ ] `./mvnw -B verify` and `docker build .` pass locally.
