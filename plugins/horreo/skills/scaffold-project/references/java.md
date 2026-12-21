@@ -2,8 +2,7 @@
 
 Stack: Java, Spring Boot and Maven with the wrapper. Exact versions are in
 [java/versions.md](java/versions.md); the templates already pin them.
-If the manifest has `[versions]`, change those versions in the rendered
-files before the first build.
+Versions the user chose go in the rendered files (section 4).
 Package layouts and architecture rules are in
 [java/layouts.md](java/layouts.md).
 
@@ -189,6 +188,20 @@ No sample classes are generated. Use the `generate-*` skills to add real
 code.
 
 ## 4. Build
+
+If the manifest has `[versions]`, first put the ones that apply in the
+rendered files, which the renderer writes with the defaults:
+
+| Key | Where |
+|---|---|
+| `spring-boot` | `<parent><version>` in `pom.xml` |
+| `archunit` | `<archunit.version>` in `pom.xml` |
+| `spring-modulith` | `<spring-modulith.version>` in `pom.xml` |
+| `maven` | `distributionUrl` in `.mvn/wrapper/maven-wrapper.properties`, where it appears twice |
+
+The other keys are read by the add-ons that need them. In a child of a
+parent POM, the versions of the parent win (section 5): tell the user
+when they chose another one.
 
 ```bash
 ./mvnw -B verify

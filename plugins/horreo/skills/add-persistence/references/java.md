@@ -126,7 +126,8 @@ public class TestcontainersConfiguration {
 }
 ```
 
-Take the image tag from the container images table in
+The tag of the listing is the default one. Use the project's if it has
+another: *A project's own versions* in
 [java/versions.md](java/versions.md). Other add-ons add their containers to
 this same class.
 

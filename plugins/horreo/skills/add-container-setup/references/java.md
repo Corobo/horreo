@@ -2,8 +2,9 @@
 
 A multi-stage `Dockerfile` that builds with the Maven wrapper and runs
 the layered Spring Boot jar on a JRE, and a `compose.yaml` assembled from
-[java/compose.md](java/compose.md). Image tags come from the container
-images table in [java/versions.md](java/versions.md). The reasoning is in
+[java/compose.md](java/compose.md). Image tags come from
+[java/versions.md](java/versions.md): the project's own, or the container
+images table. The reasoning is in
 horreo's ADRs 0013 and 0014.
 
 Built and run with compose: a modular monolith with PostgreSQL, Keycloak
