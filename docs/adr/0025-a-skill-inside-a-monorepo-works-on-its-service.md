@@ -1,6 +1,7 @@
 # 0025. A skill inside a monorepo works on its service and leaves the root to the root
 
-Status: accepted
+Status: accepted. [ADR 0026](0026-scaffold-generates-a-child-of-the-parent-pom.md)
+changes what it says about `scaffold-project`.
 
 ## Context
 
