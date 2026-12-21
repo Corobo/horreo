@@ -51,6 +51,16 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `horreo-verify/<project>:<timestamp>`, and only that tag is removed,
   so it cannot replace an image of another project.
 
+### Fixed
+
+- Outside a git repository the scripts look for `horreo.toml` only in
+  the current folder; `horreo_detect.py` reports a cycle of local parent
+  POMs and a parent `pom.xml` that is not valid XML as blockers.
+  `add-cqrs`, `add-container-setup`, `add-github-actions` and
+  `upgrade-java-spring-boot` carry the shared references their
+  conventions name, `add-persistence` writes the nearest wrapper in a
+  nested service's README, and `mvnw.cmd` keeps its CRLF line endings.
+
 ## [0.2.0] - 2026-12-21
 
 ### Added
