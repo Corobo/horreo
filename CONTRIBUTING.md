@@ -21,5 +21,11 @@ trailers. The same rule is checked on the whole history in CI.
 - Files shared between skills are edited in `shared/` only and copied into
   each skill by the sync tool. Never edit a synced copy.
 
+## Pull requests
+
+Every change reaches `main` through a pull request with green CI. The
+owner merges the pull requests of contributors; when an agent working
+for the owner may merge its own is in rule 3 of [AGENTS.md](AGENTS.md).
+
 The rules for agents working in this repository are in
 [AGENTS.md](AGENTS.md); they apply to human contributors too.

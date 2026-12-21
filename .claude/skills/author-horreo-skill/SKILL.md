@@ -57,7 +57,8 @@ the model.
   `hexagonal-namings.toml`).
 - **Versions are looked up, never remembered.** Check the official release
   metadata, then update `shared/references/java/versions.md`, the templates
-  and the examples together.
+  and the examples together. Changing a version already in the table is
+  the owner's decision (`AGENTS.md`, rule 4).
 - **Catalog status tells the truth.** An entry is `planned` until its skill
   exists and an example verifies it. Only then change it to `stable` or
   `experimental`. `experimental` means known gaps remain, listed in the
