@@ -257,6 +257,53 @@ the same add-on:
 `docker compose logs otel-collector` shows the batches arriving: traces
 a few seconds after a request, metrics once a minute.
 
+## In a repository with several projects
+
+When the project is one of several in a repository (*A project inside a
+larger repository* in [conventions.md](../conventions.md)), there is no
+`compose.yaml` in the project folder: one `compose.yaml` at the
+repository root runs every project together, on one network, with one
+broker. Nobody but its owner writes that file; a skill gives the blocks
+to add to it. The blocks are the ones above, with these names:
+
+| Placeholder | Value |
+|---|---|
+| `<project>` | `project.name`: the name of the application's service |
+| `<path>` | The project folder relative to the repository root (`git rev-parse --show-prefix`, without the trailing `/`) |
+| `<db>` | As above: `project.name` with `-` replaced by `_` |
+
+- **The application** is the service `<project>`, not `app`, and
+  `build` points at its `Dockerfile` with the context that `Dockerfile`
+  expects: `context: <path>` when it is built from the project folder,
+  or `context: .` and `dockerfile: <path>/Dockerfile` when it is built
+  from the repository root.
+- **Its host port** is not `8080`, which every project uses inside its
+  container: default to the first port from `8081` up that the root
+  `compose.yaml` does not publish yet, and ask.
+- **PostgreSQL** is one service per project, `<project>-postgres`, with
+  the database `<db>`; the application's `SPRING_DATASOURCE_URL` names
+  that service: `jdbc:postgresql://<project>-postgres:5432/<db>`.
+- **The broker** is shared: `kafka` once for the repository. If the root
+  `compose.yaml` already has it, give only the application's entries.
+- **Keycloak and the collector** are shared too, once each. **Not built
+  yet:** a shared RabbitMQ, Keycloak with the realms of several
+  projects, and the collector in a root `compose.yaml`. Say so when the
+  manifest needs one of them.
+- Without a root `compose.yaml`, give the whole file: the comment of the
+  skeleton, `name:` with the repository folder's name, and the blocks.
+  If the root file has `services: {}`, the blocks replace the `{}`.
+- Paths in the blocks are relative to the repository root; a mounted
+  folder of the project starts with `./<path>/`.
+
+Each project's services start in the order of their `depends_on`;
+nothing makes one project wait for another. A Kafka consumer that
+starts before the publisher has created its topic logs an
+`UNKNOWN_TOPIC_OR_PARTITION` warning, and may be assigned only part of
+the topic's partitions until its next metadata refresh (five minutes by
+default): an event on another partition arrives late, not lost. Seen
+once with two projects. Restarting the consumer once the publisher
+has started should avoid the wait; that was not tried.
+
 ## Run it
 
 ```bash

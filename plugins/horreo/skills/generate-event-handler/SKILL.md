@@ -78,14 +78,32 @@ Do not use it when:
 ## Inputs to ask the user
 
 Ask in one round. An event from another service is a contract owned by
-its publisher: ask for the publisher's event contract document or a
-sample message rather than guessing names.
+its publisher, and its destination, its type string and its fields come
+from that contract, never from a guess. The type string carries the
+publisher's base package, which this project cannot know. The contract
+is one of:
+
+- **The publisher's AsyncAPI document**, given as a path: in the same
+  repository (for example
+  `services/<publisher>/src/main/resources/asyncapi.yaml`) or anywhere
+  else the user can point to. Read it: the destination is the channel's
+  `address`, the type string is the message's `name` under
+  `components.messages`, and the fields and their types are the
+  schema of its `data`.
+- **The contract as the user states it**: the destination, the type
+  string and the fields with their types.
+- **A sample message** as the publisher sends it.
+
+If the request gives none of them, ask for the path to the publisher's
+AsyncAPI document and stop until you have it. Write nothing that the
+contract does not give.
 
 | Input | Default | Notes |
 |---|---|---|
-| The event | none | Its type string and version, for example `com.acme.orders.order-placed.v1` |
-| Where it arrives | none | The publisher's topic or exchange |
-| Its payload | none | From the publisher's contract. Only the fields the reaction reads are kept |
+| The publisher's contract | none | One of the three above; for a module event, nothing |
+| The event | none | Its type string and version from the contract, for example `com.acme.orders.order-placed.v1` |
+| Where it arrives | none | The publisher's topic or exchange, from the contract |
+| Its payload | none | From the contract. Only the fields the reaction reads are kept, with the contract's names and types |
 | Module | none | Only when the base is modular: the module that reacts |
 | The reaction | none | The existing use case to call, and how the payload maps to its input |
 

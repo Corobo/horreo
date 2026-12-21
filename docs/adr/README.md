@@ -29,3 +29,4 @@ consequences and the alternatives that were considered.
 | [0022](0022-a-rolling-rename-takes-four-releases.md) | A rename under a rolling release takes four releases |
 | [0023](0023-the-application-owns-the-inbox-a-module-its-identity.md) | In a modular monolith the application owns the inbox and the lock; a module owns its identity |
 | [0024](0024-create-unless-it-exists-is-one-statement.md) | "Create unless it exists" is one statement, decided by the database |
+| [0025](0025-a-skill-inside-a-monorepo-works-on-its-service.md) | A skill inside a monorepo works on its service and leaves the root to the root |

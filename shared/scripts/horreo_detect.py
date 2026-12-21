@@ -25,6 +25,17 @@ add-ons present but not recorded, and packages outside the places the
 base the manifest records defines. It exits 0 when there is no drift
 and 1 otherwise.
 
+Without --root, the project is the folder of the nearest horreo.toml in
+the current directory or above it (within the git repository); with none
+above, it is the current directory, unless there are manifests below it,
+in which case the command fails and lists them.
+
+A pom.xml whose parent is not spring-boot-starter-parent is read through
+its chain of local parents (`relativePath`, `../pom.xml` by default): the
+Spring Boot version, the properties, the dependencies and the build
+plugins they declare count as the project's. A parent that is not on disk
+is a blocker; nothing is downloaded.
+
 Detection reads files only and never runs the build. It knows Java
 projects built with Maven on Spring Boot, the only stack in the catalog.
 An add-on is reported only when the pieces horreo's own add-on leaves
@@ -48,6 +59,7 @@ import horreo_manifest as manifest_tools  # noqa: E402
 POM_NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 PACKAGE_RE = re.compile(r"^\s*package\s+([\w.]+)\s*;", re.MULTILINE)
 SUPPORTED_BOOT_MAJOR = 4
+BOOT_PARENT = "spring-boot-starter-parent"
 
 # Package roles of the hexagonal base, relative to the base package, for each
 # naming variant. Kept in step with shared/references/java/layouts.md.
@@ -102,6 +114,8 @@ class Project:
         self.plugins: set[str] = set()
         self.properties: dict[str, str] = {}
         self.parent: tuple[str, str] | None = None
+        self.parents: list[Path] = []
+        self.parent_problem: str | None = None
         self.group = self.artifact = None
         self.sources: dict[Path, str] = {}
         self.packages: dict[Path, str] = {}
@@ -139,6 +153,70 @@ class Project:
             artifact = text(plugin, "m:artifactId")
             if artifact:
                 self.plugins.add(artifact)
+        if parent is not None and self.parent[0] != BOOT_PARENT:
+            self._read_local_parents(self.pom, parent, text)
+
+    def _read_local_parents(self, pom: Path, parent, text):
+        """Follow the chain of local parents up to spring-boot-starter-parent.
+
+        Only what a child inherits is taken: properties (the child's win),
+        the dependencies of <dependencies> and the plugins of <build><plugins>.
+        Managed versions (dependencyManagement, pluginManagement) are not
+        dependencies of the project and are left out.
+        """
+        seen: set[Path] = set()
+        while parent is not None:
+            declared = (text(parent, "m:groupId"), text(parent, "m:artifactId"))
+            relative = parent.find("m:relativePath", POM_NS)
+            if relative is not None and not (relative.text or "").strip():
+                self.parent_problem = (
+                    f"parent {declared[0]}:{declared[1]} has an empty relativePath, so it is not read from disk;"
+                    " detection does not download it"
+                )
+                return
+            candidate = (pom.parent / ((relative.text or "").strip() if relative is not None else "../pom.xml"))
+            if candidate.is_dir():
+                candidate = candidate / "pom.xml"
+            candidate = candidate.resolve()
+            if not candidate.is_file() or candidate in seen:
+                self.parent_problem = (
+                    f"parent {declared[0]}:{declared[1]} is not on disk at {candidate};"
+                    " detection does not download it"
+                )
+                return
+            seen.add(candidate)
+            tree = ET.parse(candidate).getroot()
+            grand = tree.find("m:parent", POM_NS)
+            found = (
+                text(tree, "m:groupId") or (text(grand, "m:groupId") if grand is not None else None),
+                text(tree, "m:artifactId"),
+            )
+            if found != declared:
+                self.parent_problem = (
+                    f"parent {declared[0]}:{declared[1]} is not the pom.xml at {candidate}"
+                    f" ({found[0]}:{found[1]}); detection does not download it"
+                )
+                return
+            self.parents.append(candidate)
+            properties = tree.find("m:properties", POM_NS)
+            if properties is not None:
+                for child in properties:
+                    self.properties.setdefault(child.tag.split("}")[-1], (child.text or "").strip())
+            for dependency in tree.findall("m:dependencies/m:dependency", POM_NS):
+                artifact = text(dependency, "m:artifactId")
+                if artifact:
+                    self.dependencies.add(artifact)
+            for plugin in tree.findall("m:build/m:plugins/m:plugin", POM_NS):
+                artifact = text(plugin, "m:artifactId")
+                if artifact:
+                    self.plugins.add(artifact)
+            if grand is None:
+                self.parent = None
+                return
+            self.parent = (text(grand, "m:artifactId"), text(grand, "m:version"))
+            if self.parent[0] == BOOT_PARENT:
+                return
+            pom, parent = candidate, grand
 
     def classes(self) -> dict[str, list[str]]:
         """Simple class name -> packages that declare a file with that name."""
@@ -420,7 +498,9 @@ def detect(root: Path, catalog) -> dict:
     if not project.pom.is_file():
         report["blockers"].append("no pom.xml: only Java projects built with Maven can be detected")
         return report
-    if project.parent is None or project.parent[0] != "spring-boot-starter-parent":
+    if project.parent_problem:
+        report["blockers"].append(project.parent_problem)
+    elif project.parent is None or project.parent[0] != BOOT_PARENT:
         report["blockers"].append("pom.xml does not inherit from spring-boot-starter-parent")
     else:
         report["spring-boot"] = project.parent[1]
@@ -607,12 +687,28 @@ def drift(manifest: dict, report: dict, catalog) -> list[str]:
 # --------------------------------------------------------------------------
 
 
+def default_root() -> Path:
+    """The folder of the nearest manifest here or above; the current folder if there is none anywhere."""
+    try:
+        manifest = manifest_tools.find_manifest()
+    except manifest_tools.ManifestError:
+        if manifest_tools.manifests_below(Path.cwd()):
+            raise
+        return Path(".")
+    if manifest.parent != Path.cwd().resolve():
+        print(f"using {manifest_tools._display(manifest.parent)}", file=sys.stderr)
+    return manifest.parent
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Describe an existing project as a horreo manifest.")
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("detect", "propose", "drift"):
         command = sub.add_parser(name)
-        command.add_argument("--root", type=Path, default=Path("."), help="project root (default: .)")
+        command.add_argument(
+            "--root", type=Path,
+            help="project root (default: the folder of the nearest horreo.toml here or above, else the current folder)",
+        )
         command.add_argument("--catalog", type=Path, help="catalog directory (default: next to this script)")
         if name == "drift":
             command.add_argument("--manifest", type=Path, help="manifest (default: <root>/horreo.toml)")
@@ -633,6 +729,12 @@ def main(argv: list[str] | None = None) -> int:
     except manifest_tools.ManifestError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
+    if args.root is None:
+        try:
+            args.root = default_root()
+        except manifest_tools.ManifestError as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
     report = detect(args.root, catalog)
 
     if args.command == "detect":

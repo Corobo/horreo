@@ -18,7 +18,9 @@ ones and tell the user what was incomplete.
 ## Dependencies
 
 Versions come from [versions.md](versions.md). Add the property and the two
-dependencies:
+dependencies. If `pom.xml` inherits from a parent POM in the repository,
+the property and the versions go there instead (*Inside a larger
+repository* in the same file):
 
 ```xml
 <shedlock.version>7.12.0</shedlock.version>

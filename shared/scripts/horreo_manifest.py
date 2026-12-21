@@ -11,6 +11,12 @@ Usage:
     horreo_manifest.py stamp         [--manifest PATH]
     horreo_manifest.py check-catalog [--catalog DIR]
 
+Without --manifest, the manifest is the nearest horreo.toml in the current
+directory or above it, up to the root of the git repository. When there is
+none above and there are some below (a repository with several projects),
+the command fails and lists them: run it from a project folder or pass
+--manifest.
+
 Exit codes: 0 success, 1 validation failed (or has-addon: absent),
 2 usage, input or environment error.
 
@@ -21,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from dataclasses import dataclass, field
@@ -36,6 +43,10 @@ SCHEMA_VERSION = 1
 # keeps it equal to the plugin version.
 HORREO_VERSION = "0.2.0"
 MANIFEST_NAME = "horreo.toml"
+# Looking for manifests below the current directory: how deep, and which
+# folders never hold a project of their own.
+SEARCH_DEPTH = 4
+SKIPPED_DIRS = {"target", "build", "node_modules"}
 STATUSES = ("stable", "experimental", "planned")
 OPTION_TYPES = {"boolean": bool, "integer": int, "string": str}
 
@@ -77,6 +88,56 @@ def read_toml(path: Path) -> dict:
         raise ManifestError(f"{path}: file not found") from None
     except tomllib.TOMLDecodeError as error:
         raise ManifestError(f"{path}: invalid TOML: {error}") from None
+
+
+def _display(path: Path) -> str:
+    try:
+        return os.path.relpath(path)
+    except ValueError:
+        return str(path)
+
+
+def manifests_below(start: Path, depth: int = SEARCH_DEPTH) -> list[Path]:
+    """The manifests in the folders under start, at most `depth` levels down."""
+    found: list[Path] = []
+    level = [start]
+    for _ in range(depth):
+        following = []
+        for directory in level:
+            try:
+                children = sorted(child for child in directory.iterdir() if child.is_dir())
+            except OSError:
+                continue
+            for child in children:
+                if child.name.startswith(".") or child.name in SKIPPED_DIRS:
+                    continue
+                if (child / MANIFEST_NAME).is_file():
+                    found.append(child / MANIFEST_NAME)
+                following.append(child)
+        level = following
+    return sorted(found)
+
+
+def find_manifest(start: Path | None = None) -> Path:
+    """The nearest horreo.toml in start or above, up to the git repository root.
+
+    Raises ManifestError when there is none, listing the manifests found
+    below start so the caller can choose one.
+    """
+    start = (start or Path.cwd()).resolve()
+    for directory in (start, *start.parents):
+        if (directory / MANIFEST_NAME).is_file():
+            return directory / MANIFEST_NAME
+        if (directory / ".git").exists():
+            break
+    below = manifests_below(start)
+    if not below:
+        raise ManifestError(f"{MANIFEST_NAME}: file not found in {_display(start)} or above")
+    listing = "\n".join(f"  {_display(path)}" for path in below)
+    raise ManifestError(
+        f"no {MANIFEST_NAME} in {_display(start)} or above; {len(below)} below it:\n{listing}\n"
+        "Run the command from that project's folder, or pass --manifest <path> (--root <folder> for horreo_detect.py)."
+    )
 
 
 def default_catalog_dir() -> Path:
@@ -625,7 +686,9 @@ def build_parser() -> argparse.ArgumentParser:
     def command(name: str, help_text: str, manifest: bool = True, catalog: bool = True):
         sub = commands.add_parser(name, help=help_text)
         if manifest:
-            sub.add_argument("--manifest", type=Path, default=Path(MANIFEST_NAME), help="default: ./horreo.toml")
+            sub.add_argument(
+                "--manifest", type=Path, help="default: the nearest horreo.toml here or above, within the git repository"
+            )
         if catalog:
             sub.add_argument("--catalog", type=Path, help="catalog directory (default: bundled)")
         return sub
@@ -650,6 +713,10 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if getattr(args, "manifest", False) is None:
+            args.manifest = find_manifest()
+            if args.manifest.parent != Path.cwd().resolve():
+                print(f"using {_display(args.manifest)}", file=sys.stderr)
         if args.command == "check-catalog":
             return _report(check_catalog(load_catalog(args.catalog)), "catalog")
 

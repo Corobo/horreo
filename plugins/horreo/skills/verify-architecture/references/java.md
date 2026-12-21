@@ -77,7 +77,10 @@ python3 <skill>/scripts/horreo_manifest.py validate
 1. If `pom.xml` has no `archunit-junit5`, add the property
    `<archunit.version>1.5.1</archunit.version>` (the version is in
    [java/versions.md](java/versions.md)) and the dependency with `test`
-   scope and `<version>${archunit.version}</version>`.
+   scope and `<version>${archunit.version}</version>`. If `pom.xml`
+   inherits from a parent POM in the repository, the property and the
+   version go there instead (*Inside a larger repository* in
+   [java/versions.md](java/versions.md)).
 2. Render the base's test:
 
    ```bash

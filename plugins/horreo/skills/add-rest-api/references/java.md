@@ -60,7 +60,10 @@ And for the tests:
 
 ## 2. Code generator
 
-Add the version property next to the others:
+Add the version property next to the others. If `pom.xml` inherits
+from a parent POM in the repository, the property and the plugin's
+version go there instead: *Inside a larger repository* in
+[java/versions.md](java/versions.md).
 
 ```xml
 <openapi-generator.version>7.28.0</openapi-generator.version>

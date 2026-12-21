@@ -14,6 +14,11 @@ manifest's add-ons need. It is a delivery skill: it reads `horreo.toml`
 and never writes it (horreo's ADR 0013). The image decision is in
 ADR 0014.
 
+In a project that is one of several in a repository (a monorepo), it
+writes the project's `Dockerfile` and gives, instead of a `compose.yaml`
+of its own, the blocks to add to the `compose.yaml` at the repository
+root (horreo's ADR 0025).
+
 `<skill>` stands for this skill's folder; `references/…` is relative to
 it. Commands run from the project root.
 
@@ -53,14 +58,22 @@ Do not use it when:
    and read the brokers with
    `horreo_manifest.py get addons.messaging-publisher.broker` and
    `addons.messaging-consumer.broker` when those add-ons are present.
-5. Look for `Dockerfile`, `.dockerignore` and `compose.yaml`. Each one
+5. Find out whether the project is inside a larger repository, as
+   [references/conventions.md](references/conventions.md) says
+   (*A project inside a larger repository*), and say which case applies
+   when asking the inputs.
+6. Look for `Dockerfile`, `.dockerignore` and `compose.yaml`. Each one
    that exists is kept: the skill only proposes what is missing from it.
    Stop when all three exist and `compose.yaml` already has a service for
-   every add-on that needs one, and say so.
-6. Read `stack.language` with `horreo_manifest.py get`. If
+   every add-on that needs one, and say so. Inside a larger repository,
+   the project's files are the `Dockerfile` and its ignore file, and the
+   `compose.yaml` that counts is the one at the repository root, which
+   is only read: stop when both project files exist and the root file
+   already has the project's services.
+7. Read `stack.language` with `horreo_manifest.py get`. If
    `references/<language>.md` does not exist, say the language is not
    supported by this skill yet and stop. Do not improvise.
-7. Check that a container runtime is available (`docker info`). Without
+8. Check that a container runtime is available (`docker info`). Without
    one the files can be written but not verified; say so before starting.
 
 ## Inputs to ask the user
@@ -69,7 +82,7 @@ Ask in one round, offering the defaults.
 
 | Input | Default | Notes |
 |---|---|---|
-| Host port of the application | `8080` | The port published by compose. Only when the service serves HTTP (`rest-api` or `observability`) |
+| Host port of the application | `8080`; inside a larger repository, the first port from `8081` up that the root `compose.yaml` does not publish | The port published by compose. Only when the service serves HTTP (`rest-api` or `observability`) |
 
 The services come from the manifest, not from the user: list them back
 before writing.
@@ -86,19 +99,31 @@ before writing.
 
 Load `references/<language>.md` and follow, in order:
 
-1. The `Dockerfile` and `.dockerignore`, unless they exist.
+1. The `Dockerfile` and `.dockerignore`, unless they exist. Inside a
+   larger repository, the reference says which `Dockerfile` the
+   project's build needs: built from the project folder, or from the
+   repository root when the build reads files there.
 2. `compose.yaml`: the skeleton and one service per row of the table
    above that applies, each with the application's environment and
    `depends_on` entries, from
    [references/java/compose.md](references/java/compose.md). When the
-   file exists, add only the missing services.
+   file exists, add only the missing services. Inside a larger
+   repository, write no `compose.yaml`: prepare the blocks for the root
+   one, as that reference says (*In a repository with several
+   projects*), leaving out what the root file already has.
 3. The verification run of the reference: build the image, start
-   everything, call the application, stop it.
+   everything, call the application, stop it. Inside a larger
+   repository, only the image is built.
 
 ## Safety
 
 - Never overwrite an existing `Dockerfile` or `compose.yaml`. Show the
   services to add as a diff and get confirmation.
+- Inside a larger repository, never write the root `compose.yaml`, its
+  `.dockerignore` or anything outside the project folder.
+- Inside a larger repository, tag the image the verification builds
+  with the name the reference gives, which no other project uses, and
+  remove only that tag.
 - Write only local development credentials, and keep the comment that
   says so at the top of `compose.yaml`.
 - Do not change the application's configuration to suit compose:
@@ -113,6 +138,12 @@ Run the verification of the language reference: the image builds,
 running, the application answers, and `docker compose down -v` removes
 it all. Report each step that could not be run and why.
 
+Inside a larger repository the verification builds the image and
+removes it; it starts nothing, so it publishes no port that another
+project of the repository may be using. Say that the project runs once
+the blocks are in the root `compose.yaml`, with
+`docker compose up --build --wait` from the repository root.
+
 ## Finish
 
 The manifest is unchanged: this skill only reads it.
@@ -122,3 +153,8 @@ services in `compose.yaml`, the command to start and stop it, how to call
 the application (with a token from Keycloak when `auth` is applied), and
 a suggested next step, such as `add-github-actions` to build the image
 in CI.
+
+Inside a larger repository, after the summary, give the blocks for the
+root `compose.yaml` as one YAML listing, say that the file belongs to the
+repository root and is not written by the skill, and name the services
+it already had that the project reuses (the broker).

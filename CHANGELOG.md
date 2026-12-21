@@ -8,6 +8,49 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Added
+
+- Skills work on a service that lives in a folder of a larger git
+  repository (a monorepo), without generating the monorepo
+  ([ADR 0025](docs/adr/0025-a-skill-inside-a-monorepo-works-on-its-service.md)).
+  A project is inside a larger repository when the folder of its
+  `horreo.toml` is not the root of its git repository; otherwise
+  nothing changes. Built with two Kafka services, a publisher and a
+  consumer, children of a parent POM at the root, run together from a
+  root `compose.yaml`; not built with RabbitMQ, Keycloak or the
+  collector there, nor with more than two services.
+- `add-container-setup` inside a monorepo writes the service's
+  `Dockerfile` (built from the repository root when `pom.xml` inherits
+  from a parent POM there, with a `Dockerfile.dockerignore` next to it)
+  and no `compose.yaml`; it gives the blocks for the root one: the
+  application under its own name and host port, its own database and
+  one broker. Its verification only builds the image.
+- `add-github-actions` inside a monorepo writes nothing and leaves the
+  git index alone; it gives a workflow of the service's own for the
+  root, filtered by `paths`, and the Dependabot entries for its folder.
+  Neither workflow has run on GitHub.
+- Where a version goes when `pom.xml` inherits from a parent POM in the
+  repository (the parent's `dependencyManagement` or `pluginManagement`,
+  the service without a version), which wrapper runs the build when the
+  service has none, and which `.mvn/` a setting goes in, written once
+  in the shared `versions.md`.
+- `horreo_manifest.py` and `horreo_detect.py` find `horreo.toml` in the
+  current folder or above it, up to the git repository root; from a
+  folder with none above and several below they list them and say how
+  to choose. `horreo_detect.py` reads a chain of local parent POMs up
+  to `spring-boot-starter-parent`; a parent not on disk is a blocker.
+
+### Changed
+
+- `generate-event-handler` and `add-messaging-consumer` take the
+  destination, the type string and the fields of an event from the
+  publisher's AsyncAPI document given by path, the contract as the user
+  states it, or a sample message; with none of them they ask and stop
+  instead of guessing.
+- The image the verification of `add-github-actions` builds is tagged
+  `horreo-verify/<project>:<timestamp>`, and only that tag is removed,
+  so it cannot replace an image of another project.
+
 ## [0.2.0] - 2026-12-21
 
 ### Added

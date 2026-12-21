@@ -67,7 +67,10 @@ modular monolith). Show the user the changes below before making them.
 
 1. ArchUnit, if `pom.xml` does not have it: the property, added to the
    existing `<properties>` block, and the test dependency, with the
-   version from [java/versions.md](java/versions.md):
+   version from [java/versions.md](java/versions.md). If `pom.xml`
+   inherits from a parent POM in the repository, the property and the
+   version go there instead (*Inside a larger repository* in the same
+   file):
 
    ```xml
    <properties>
