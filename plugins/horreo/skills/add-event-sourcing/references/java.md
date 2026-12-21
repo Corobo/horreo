@@ -781,8 +781,12 @@ which runs in one transaction, the view's `insert` and `update` reach
 PostgreSQL only at a flush, and a finder or a view read afterwards
 hands back the entity still in the persistence context. Keep
 `entityManager.flush()` and `entityManager.clear()` after every `save`
-that a kept test reads back, and add them where they are missing, as
-in the first test above. Do not flush after the `save` that must fail.
+that a kept test follows with a finder or a read of a view, and after
+the saves of a test of the stream such as the first one above, where
+they send the projector's statements; add them where they are missing.
+`findById` alone replays the stream over JDBC and needs neither, which
+is why the conflict test reads without them. Do not flush after the
+`save` that must fail.
 
 If the aggregate has no operation after its creation, build the
 conflict with two new aggregates of the same id: both append at version

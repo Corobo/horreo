@@ -642,6 +642,7 @@ the adapter has just saved: no `insert` is sent and no row is read, so
 the test passes whatever the mapping and the migration say. Call both
 after every `save` whose result the test reads back, also before a
 finder.
+
 `TestcontainersConfiguration` is the class `add-persistence` created in
 the base package of the test sources. If the aggregate has a field that
 collects pending domain events, add `.ignoringFields("<field>")` to the
