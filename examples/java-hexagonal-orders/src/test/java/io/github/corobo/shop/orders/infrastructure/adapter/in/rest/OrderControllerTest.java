@@ -12,6 +12,7 @@ import io.github.corobo.shop.orders.application.port.in.query.GetOrderQuery;
 import io.github.corobo.shop.orders.application.port.in.query.OrderView;
 import io.github.corobo.shop.orders.domain.OrderAlreadyCancelledException;
 import io.github.corobo.shop.orders.domain.OrderId;
+import io.github.corobo.shop.orders.domain.OrderNotFoundException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -97,6 +98,34 @@ class OrderControllerTest {
         assertThat(mvc.post().uri("/orders/{id}/cancellation", id.value()))
                 .hasStatus(HttpStatus.CONFLICT)
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
+    void cancelsAnOrderForARequestThatAcceptsOnlyJson() {
+        assertThat(mvc.post().uri("/orders/{id}/cancellation", UUID.randomUUID()).accept(MediaType.APPLICATION_JSON))
+                .hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
+    void answersNotFoundAsAProblemToARequestThatAcceptsOnlyJson() {
+        var id = new OrderId(UUID.randomUUID());
+        willThrow(new OrderNotFoundException(id)).given(cancelOrder).cancel(new CancelOrderCommand(id));
+
+        assertThat(mvc.post().uri("/orders/{id}/cancellation", id.value()).accept(MediaType.APPLICATION_JSON))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().extractingPath("$.title").isEqualTo("Order not found");
+    }
+
+    @Test
+    void answersConflictAsAProblemToARequestThatAcceptsOnlyJson() {
+        var id = new OrderId(UUID.randomUUID());
+        willThrow(new OrderAlreadyCancelledException(id)).given(cancelOrder).cancel(new CancelOrderCommand(id));
+
+        assertThat(mvc.post().uri("/orders/{id}/cancellation", id.value()).accept(MediaType.APPLICATION_JSON))
+                .hasStatus(HttpStatus.CONFLICT)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().extractingPath("$.title").isEqualTo("Order already cancelled");
     }
 
     private static OrderView view() {
