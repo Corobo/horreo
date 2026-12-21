@@ -518,10 +518,16 @@ class FindManifestTest(ManifestTestCase):
         self.assertEqual(code, 2)
         self.assertIn("2 below it", err)
 
-    def test_without_git_the_search_goes_up_to_the_filesystem_root(self):
+    def test_without_git_only_the_current_folder_is_searched(self):
         write(self.tmp / "plain/horreo.toml", MANIFEST)
         (self.tmp / "plain/src").mkdir()
-        code, out, _ = self.run_in(self.tmp / "plain/src", "get", "project.name")
+        code, out, err = self.run_in(self.tmp / "plain/src", "get", "project.name")
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("file not found in . or above", err)
+
+    def test_without_git_the_manifest_in_the_current_folder_is_found(self):
+        write(self.tmp / "plain/horreo.toml", MANIFEST)
+        code, out, _ = self.run_in(self.tmp / "plain", "get", "project.name")
         self.assertEqual((code, out.strip()), (0, "orders-service"))
 
     def test_add_addon_writes_the_manifest_found(self):

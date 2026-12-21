@@ -6,7 +6,19 @@ The same starting state as case 01.
 
 ## Prompt
 
-> Consume orders.order-events from Kafka.
+> Consume orders.order-events from Kafka: when an order is placed,
+> prepare its shipment. A record on that topic looks like this:
+>
+> ```json
+> {"specversion": "1.0", "id": "0b6f4c1e-5d0a-4a7e-9d43-2f1f0f6f7a10",
+>  "source": "/orders-service", "type": "io.github.corobo.shop.orders.order-placed.v1",
+>  "subject": "6a1d2b8e-3f4c-4d5e-8a9b-0c1d2e3f4a5b", "time": "2026-12-21T10:15:30Z",
+>  "datacontenttype": "application/json",
+>  "data": {"orderId": "6a1d2b8e-3f4c-4d5e-8a9b-0c1d2e3f4a5b",
+>           "customerId": "c7e8f9a0-1b2c-4d3e-9f4a-5b6c7d8e9f01",
+>           "totalCents": 4599, "placedAt": "2026-12-21T10:15:30Z",
+>           "lines": [{"sku": "BOOK-1", "quantity": 1, "unitPriceCents": 4599}]}}
+> ```
 
 ## Expected result
 
@@ -16,6 +28,8 @@ and makes `InvalidEventException` not retryable.
 
 ## Checklist
 
+- [ ] The type string and the payload fields come from the sample
+      message; none of them is invented or asked again.
 - [ ] An unreadable record reaches the dead-letter topic without retries.
 - [ ] `spring.kafka.consumer.auto-offset-reset` is `earliest`.
 - [ ] `./mvnw -B verify` passes.

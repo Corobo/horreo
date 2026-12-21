@@ -415,6 +415,34 @@ class LocalParentTest(TempDirTestCase):
         self.assertEqual(len([b for b in report["blockers"] if "not on disk" in b]), 1)
         self.assertIsNone(report["spring-boot"])
 
+    def test_a_cycle_of_parents_is_a_blocker_not_a_missing_parent(self):
+        cycle = (
+            parent_pom()
+            .replace("org.springframework.boot", "com.acme", 1)
+            .replace("spring-boot-starter-parent", "company-parent")
+            .replace("<relativePath/>", "<relativePath>services/pom.xml</relativePath>")
+        )
+        write(
+            self.tmp / "services/pom.xml",
+            child_pom(relative_path="", parent_artifact="shop-parent")
+            .replace("<artifactId>orders-service</artifactId>", "<groupId>com.acme</groupId><artifactId>company-parent</artifactId>"),
+        )
+        report = self.detect(parent=cycle)
+        self.assertEqual(len([b for b in report["blockers"] if "a cycle" in b]), 1)
+        self.assertFalse(any("not on disk" in b for b in report["blockers"]))
+
+    def test_a_parent_naming_itself_is_a_cycle(self):
+        itself = parent_pom().replace("org.springframework.boot", "com.acme", 1).replace(
+            "spring-boot-starter-parent", "shop-parent"
+        ).replace("<relativePath/>", "<relativePath>pom.xml</relativePath>")
+        report = self.detect(parent=itself)
+        self.assertTrue(any("a cycle" in b for b in report["blockers"]))
+
+    def test_a_malformed_parent_is_a_blocker_not_a_traceback(self):
+        report = self.detect(parent="<project xmlns=\"http://maven.apache.org/POM/4.0.0\"><parent>")
+        self.assertEqual(len([b for b in report["blockers"] if "is not valid XML" in b]), 1)
+        self.assertIsNone(report["spring-boot"])
+
     def test_a_different_pom_at_the_path_is_a_blocker(self):
         report = self.detect(parent=parent_pom(artifact="other-parent"))
         self.assertTrue(any("is not the pom.xml at" in b for b in report["blockers"]))
@@ -472,4 +500,13 @@ class DefaultRootTest(TempDirTestCase):
         empty.mkdir()
         code, out, _ = self.run_in(empty, "detect")
         self.assertEqual(code, 0)
+        self.assertIn("no pom.xml", out)
+
+    def test_without_git_a_manifest_above_is_not_used(self):
+        (self.tmp / ".git").rmdir()
+        inside = self.tmp / "services/orders-service/src"
+        inside.mkdir(parents=True)
+        code, out, err = self.run_in(inside, "detect")
+        self.assertEqual(code, 0)
+        self.assertNotIn("using", err)
         self.assertIn("no pom.xml", out)

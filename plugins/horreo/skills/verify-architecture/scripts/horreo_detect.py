@@ -27,15 +27,17 @@ base the manifest records defines. It exits 0 when there is no drift
 and 1 otherwise.
 
 Without --root, the project is the folder of the nearest horreo.toml in
-the current directory or above it (within the git repository); with none
+the current directory or above it (within the git repository; outside
+one, only the current directory); with none
 above, it is the current directory, unless there are manifests below it,
 in which case the command fails and lists them.
 
 A pom.xml whose parent is not spring-boot-starter-parent is read through
 its chain of local parents (`relativePath`, `../pom.xml` by default): the
 Spring Boot version, the properties, the dependencies and the build
-plugins they declare count as the project's. A parent that is not on disk
-is a blocker; nothing is downloaded.
+plugins they declare count as the project's. A parent that is not on disk,
+is not valid XML or closes a cycle of parents is a blocker; nothing is
+downloaded.
 
 Detection reads files only and never runs the build. It knows Java
 projects built with Maven on Spring Boot, the only stack in the catalog.
@@ -165,7 +167,7 @@ class Project:
         Managed versions (dependencyManagement, pluginManagement) are not
         dependencies of the project and are left out.
         """
-        seen: set[Path] = set()
+        seen: set[Path] = {self.pom.resolve()}
         while parent is not None:
             declared = (text(parent, "m:groupId"), text(parent, "m:artifactId"))
             relative = parent.find("m:relativePath", POM_NS)
@@ -179,14 +181,27 @@ class Project:
             if candidate.is_dir():
                 candidate = candidate / "pom.xml"
             candidate = candidate.resolve()
-            if not candidate.is_file() or candidate in seen:
+            if candidate in seen:
+                self.parent_problem = (
+                    f"parent {declared[0]}:{declared[1]} at {candidate} is already in the chain of parents"
+                    " (a cycle); detection stops there"
+                )
+                return
+            if not candidate.is_file():
                 self.parent_problem = (
                     f"parent {declared[0]}:{declared[1]} is not on disk at {candidate};"
                     " detection does not download it"
                 )
                 return
             seen.add(candidate)
-            tree = ET.parse(candidate).getroot()
+            try:
+                tree = ET.parse(candidate).getroot()
+            except ET.ParseError as error:
+                self.parent_problem = (
+                    f"parent {declared[0]}:{declared[1]} at {candidate} is not valid XML ({error});"
+                    " fix it and run detection again"
+                )
+                return
             grand = tree.find("m:parent", POM_NS)
             found = (
                 text(tree, "m:groupId") or (text(grand, "m:groupId") if grand is not None else None),

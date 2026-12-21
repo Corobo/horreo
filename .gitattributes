@@ -1,0 +1,4 @@
+# mvnw.cmd is the Maven Wrapper's batch script, kept byte for byte as
+# upstream ships it, with CRLF line endings, which Windows batch files
+# need. -text stores it as is, so no core.autocrlf setting converts it.
+mvnw.cmd -text

@@ -1,7 +1,8 @@
 import os
+import re
 import unittest
 
-from support import TempDirTestCase, quiet, write
+from support import REPO_ROOT, TempDirTestCase, quiet, write
 
 import sync_shared
 
@@ -103,6 +104,23 @@ class SyncSharedTest(TempDirTestCase):
         self.assertEqual(quiet(sync_shared.main, ["--check", *root]), 0)
         self.declare("nope/x.md")
         self.assertEqual(quiet(sync_shared.main, ["--check", *root]), 2)
+
+
+class SyncedReferencesTest(unittest.TestCase):
+    """A shared reference copied into a skill names no other shared reference the skill lacks."""
+
+    def test_named_shared_references_are_in_the_skill(self):
+        shared = {path.name for path in (REPO_ROOT / "shared/references").rglob("*.md")}
+        missing = []
+        for skill in sorted((REPO_ROOT / sync_shared.SKILL_ROOTS[0]).iterdir()):
+            sources = [s for s in sync_shared.declared_sources(skill) if s.startswith("shared/references/")]
+            present = {path.name for path in skill.rglob("*.md")}
+            for source in sources:
+                text = (REPO_ROOT / source).read_text(encoding="utf-8")
+                for name in sorted(shared - present):
+                    if re.search(rf"(?<![\w/.-]){re.escape(name)}", text):
+                        missing.append(f"{skill.name}: {source} names {name}")
+        self.assertEqual(missing, [])
 
 
 if __name__ == "__main__":

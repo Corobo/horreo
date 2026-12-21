@@ -163,7 +163,11 @@ with `import org.springframework.context.annotation.Import;`.
 project's `README.md` has the `Run` section that `scaffold-project`
 writes, replace its command with `./mvnw spring-boot:test-run` and say,
 there and under `Build and test`, that a container runtime such as
-Docker is needed (show the diff first).
+Docker is needed (show the diff first). A project without a wrapper of
+its own gets the path to the nearest one above it instead of
+`./mvnw` in every command written to its README, as *The
+wrapper* in [java/versions.md](java/versions.md) says (for example
+`../../mvnw spring-boot:test-run`).
 
 ## 5. Base `layered`
 

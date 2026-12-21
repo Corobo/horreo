@@ -8,6 +8,10 @@ The `java-hexagonal-shipping` example (RabbitMQ, inbox) with
 ## Prompt
 
 > Also react to order-shipped.v1 by marking the shipment as dispatched.
+> orders-service publishes it on the same RabbitMQ exchange,
+> orders.events, in the same CloudEvents envelope, with type
+> io.github.corobo.shop.orders.order-shipped.v1 and a payload with
+> `orderId` (uuid) and `shippedAt` (date-time).
 
 ## Expected result
 
@@ -17,6 +21,8 @@ existing listener.
 
 ## Checklist
 
+- [ ] The type string and the fields come from the contract in the
+      prompt; none of them is asked again.
 - [ ] No second listener class was created for the same source.
 - [ ] `CONSUMER` did not change.
 - [ ] The binding's routing key still covers the new type, or a binding was

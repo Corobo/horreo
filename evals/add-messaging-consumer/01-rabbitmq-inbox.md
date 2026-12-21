@@ -7,8 +7,11 @@
 
 ## Prompt
 
-> When an order is placed in orders-service, prepare its shipment. They
-> publish on RabbitMQ, exchange orders.events.
+> When an order is placed in orders-service, prepare its shipment. Their
+> contract: RabbitMQ exchange orders.events, a CloudEvents envelope,
+> type io.github.corobo.shop.orders.order-placed.v1, and a payload
+> with `orderId` (uuid), `customerId` (uuid), `totalCents` (int64),
+> `placedAt` (date-time) and `lines`, of which we only need `orderId`.
 
 ## Expected result
 
@@ -18,6 +21,8 @@ there is no web starter, and an integration test.
 
 ## Checklist
 
+- [ ] The exchange, the type string and the field come from the contract
+      in the prompt; none of them is asked again.
 - [ ] Sending the same envelope twice prepares one shipment and stores one
       inbox row.
 - [ ] An unreadable message ends in `shipping.order-events.dlq`.
