@@ -11,6 +11,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
@@ -20,10 +21,15 @@ class PaymentPersistenceAdapterTest {
     @Autowired
     PaymentRepository payments;
 
+    @Autowired
+    TestEntityManager entityManager;
+
     @Test
     void storesAndRestoresAPayment() {
         var payment = Payment.request(UUID.randomUUID(), 2400, Instant.now().truncatedTo(ChronoUnit.MICROS));
         payments.save(payment);
+        entityManager.flush();
+        entityManager.clear();
 
         assertThat(payments.findByOrder(payment.orderId())).get().usingRecursiveComparison().isEqualTo(payment);
     }
@@ -35,6 +41,8 @@ class PaymentPersistenceAdapterTest {
 
         assertThat(payments.saveIfAbsent(first)).isTrue();
         assertThat(payments.saveIfAbsent(second)).isFalse();
+        entityManager.flush();
+        entityManager.clear();
 
         assertThat(payments.findByOrder(first.orderId())).get().usingRecursiveComparison().isEqualTo(first);
     }

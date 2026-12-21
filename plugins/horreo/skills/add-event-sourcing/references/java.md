@@ -733,9 +733,13 @@ JdbcClient jdbc;
 void savingAgainAppendsOnlyTheNewEvents() {
     var order = newOrder(NOW);
     orders.save(order);
+    entityManager.flush();
+    entityManager.clear();
 
     order.cancel(CancellationReason.CUSTOMER_REQUEST, NOW);
     orders.save(order);
+    entityManager.flush();
+    entityManager.clear();
 
     assertThat(orders.findById(order.id())).get().satisfies(stored -> {
         assertThat(stored.status()).isEqualTo(OrderStatus.CANCELLED);
@@ -768,6 +772,17 @@ void anOrderWithNoEventsIsNotFound() {
 
 The conflict must be the last statement of its test: after the unique
 violation PostgreSQL refuses every other statement of the transaction.
+
+`entityManager` is a `TestEntityManager`
+(`org.springframework.boot.jpa.test.autoconfigure.TestEntityManager`)
+injected with `@Autowired`. The events are written with `JdbcClient`
+at once, but the projector writes the view through JPA: in a test,
+which runs in one transaction, the view's `insert` and `update` reach
+PostgreSQL only at a flush, and a finder or a view read afterwards
+hands back the entity still in the persistence context. Keep
+`entityManager.flush()` and `entityManager.clear()` after every `save`
+that a kept test reads back, and add them where they are missing, as
+in the first test above. Do not flush after the `save` that must fail.
 
 If the aggregate has no operation after its creation, build the
 conflict with two new aggregates of the same id: both append at version

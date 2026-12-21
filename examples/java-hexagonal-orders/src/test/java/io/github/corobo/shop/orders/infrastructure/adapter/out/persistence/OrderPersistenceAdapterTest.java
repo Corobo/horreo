@@ -19,6 +19,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
@@ -33,11 +34,16 @@ class OrderPersistenceAdapterTest {
     @Autowired
     OrderViews views;
 
+    @Autowired
+    TestEntityManager entityManager;
+
     @Test
     void storesAndRestoresAnOrder() {
         var order = newOrder(NOW);
 
         orders.save(order);
+        entityManager.flush();
+        entityManager.clear();
 
         assertThat(orders.findById(order.id())).get().usingRecursiveComparison()
                 .ignoringFields("events").isEqualTo(order);
@@ -47,9 +53,13 @@ class OrderPersistenceAdapterTest {
     void savingAgainUpdatesTheStoredOrder() {
         var order = newOrder(NOW);
         orders.save(order);
+        entityManager.flush();
+        entityManager.clear();
 
         order.cancel(CancellationReason.CUSTOMER_REQUEST, NOW);
         orders.save(order);
+        entityManager.flush();
+        entityManager.clear();
 
         assertThat(orders.findById(order.id())).get().extracting(Order::status).isEqualTo(OrderStatus.CANCELLED);
     }
@@ -61,6 +71,8 @@ class OrderPersistenceAdapterTest {
         var cancelled = newOrder(NOW.minus(Duration.ofHours(1)));
         cancelled.cancel(CancellationReason.CUSTOMER_REQUEST, NOW);
         List.of(old, recent, cancelled).forEach(orders::save);
+        entityManager.flush();
+        entityManager.clear();
 
         assertThat(orders.findPendingPlacedUpTo(NOW.minus(Duration.ofMinutes(30))))
                 .extracting(Order::id).containsExactly(old.id());
@@ -70,6 +82,8 @@ class OrderPersistenceAdapterTest {
     void readsTheViewOfAnOrder() {
         var order = newOrder(NOW);
         orders.save(order);
+        entityManager.flush();
+        entityManager.clear();
 
         assertThat(views.findById(order.id().value())).get().satisfies(view -> {
             assertThat(view.status()).isEqualTo("PENDING");

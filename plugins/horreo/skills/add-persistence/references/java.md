@@ -219,10 +219,14 @@ For each model class to persist:
        @Autowired
        ProductRepository products;
 
+       @Autowired
+       TestEntityManager entityManager;
+
        @Test
        void storesAndLoadsAProduct() {
            var product = new Product(UUID.randomUUID(), "Mug", 1200);
            products.saveAndFlush(product);
+           entityManager.clear();
 
            assertThat(products.findById(product.getId())).get()
                    .extracting(Product::getName).isEqualTo("Mug");
@@ -231,8 +235,14 @@ For each model class to persist:
    ```
 
    `@DataJpaTest` is
-   `org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest`.
-   Each test runs in a transaction that is rolled back.
+   `org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest` and
+   `TestEntityManager` is
+   `org.springframework.boot.jpa.test.autoconfigure.TestEntityManager`.
+   Each test runs in a transaction that is rolled back. Inside it,
+   `findById` right after a save returns the object just saved without
+   reading the table: `entityManager.clear()` after `saveAndFlush`
+   makes the test load the row, so that it proves the mapping in both
+   directions.
 
 ### Architecture rules for `layered`
 
@@ -332,15 +342,31 @@ For each aggregate, in `<outbound adapters>.persistence`:
        @Autowired
        OrderRepository orders;
 
+       @Autowired
+       TestEntityManager entityManager;
+
        @Test
-       void storesAndRestoresAnOrder() { … }
+       void storesAndRestoresAnOrder() {
+           var order = …;
+
+           orders.save(order);
+           entityManager.flush();
+           entityManager.clear();
+
+           assertThat(orders.findById(order.id())).get().usingRecursiveComparison().isEqualTo(order);
+       }
    }
    ```
 
    It works through the port interface and compares the restored
-   aggregate with the saved one, for example with AssertJ's
-   `usingRecursiveComparison()`, ignoring the field that holds pending
-   domain events if the aggregate has one. Truncate instants to
+   aggregate with the saved one, ignoring the field that holds pending
+   domain events if the aggregate has one
+   (`.ignoringFields("<field>")`). `TestEntityManager` is
+   `org.springframework.boot.jpa.test.autoconfigure.TestEntityManager`.
+   Call `entityManager.flush()` and `entityManager.clear()` after every
+   `save` the test reads back: without them `findById` returns the
+   entity the adapter has just saved, nothing is written or read, and
+   the test passes whatever the mapping says. Truncate instants to
    microseconds in the test data: that is PostgreSQL's precision.
 
 **Read ports.** With the `cqrs` add-on, the outbound ports package has a

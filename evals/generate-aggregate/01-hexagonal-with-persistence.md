@@ -30,7 +30,8 @@ unit tests and an adapter test.
 - [ ] The migration has the next version number and a `check` for the amount
       and for the status values.
 - [ ] `RefundPersistenceAdapterTest` saves and restores through the port
-      against the container database.
+      against the container database, calling `flush()` and `clear()` on
+      a `TestEntityManager` between each save and the read that follows.
 - [ ] No use case, endpoint, event or `…NotFoundException` was created.
 - [ ] `horreo.toml` is unchanged and `./mvnw -B verify` passes with no new
       `WARN` lines.

@@ -26,6 +26,7 @@ configuration and a repository test.
       `versions.md`.
 - [ ] `.mvn/maven.config` disables prefix files, and the build prints no
       warnings.
-- [ ] `./mvnw -B verify` passes, including `ProductRepositoryTest`.
+- [ ] `./mvnw -B verify` passes, including `ProductRepositoryTest`, which
+      clears a `TestEntityManager` between `saveAndFlush` and the read.
 - [ ] A class in `service` that imports `jakarta.persistence` makes
       `ArchitectureTest` fail.

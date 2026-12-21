@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
@@ -16,12 +17,16 @@ class StockItemRepositoryTest {
     @Autowired
     StockItemRepository items;
 
+    @Autowired
+    TestEntityManager entityManager;
+
     @Test
     void storesAndLoadsAStockItem() {
         var item = new StockItem("MUG-" + UUID.randomUUID());
         item.count(5);
         item.reserve(2);
         items.saveAndFlush(item);
+        entityManager.clear();
 
         assertThat(items.findById(item.getSku())).get().satisfies(loaded -> {
             assertThat(loaded.getOnHand()).isEqualTo(5);

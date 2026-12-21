@@ -12,6 +12,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
@@ -21,11 +22,16 @@ class InvoicePersistenceAdapterTest {
     @Autowired
     InvoiceRepository invoices;
 
+    @Autowired
+    TestEntityManager entityManager;
+
     @Test
     void storesAndRestoresAnInvoice() {
         var invoice = newInvoice();
 
         invoices.save(invoice);
+        entityManager.flush();
+        entityManager.clear();
 
         assertThat(invoices.findById(invoice.id())).get().usingRecursiveComparison().isEqualTo(invoice);
     }
@@ -34,9 +40,13 @@ class InvoicePersistenceAdapterTest {
     void savingAgainUpdatesTheStoredInvoice() {
         var invoice = newInvoice();
         invoices.save(invoice);
+        entityManager.flush();
+        entityManager.clear();
 
         invoice.pay();
         invoices.save(invoice);
+        entityManager.flush();
+        entityManager.clear();
 
         assertThat(invoices.findById(invoice.id())).get().extracting(Invoice::status).isEqualTo(InvoiceStatus.PAID);
     }

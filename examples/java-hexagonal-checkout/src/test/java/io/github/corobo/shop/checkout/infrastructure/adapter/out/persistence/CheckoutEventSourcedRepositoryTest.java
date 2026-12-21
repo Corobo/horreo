@@ -17,6 +17,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -34,11 +35,16 @@ class CheckoutEventSourcedRepositoryTest {
     @Autowired
     JdbcClient jdbc;
 
+    @Autowired
+    TestEntityManager entityManager;
+
     @Test
     void storesAndRestoresACheckout() {
         var checkout = newCheckout();
 
         checkouts.save(checkout);
+        entityManager.flush();
+        entityManager.clear();
 
         assertThat(checkouts.findById(checkout.id())).get().usingRecursiveComparison().ignoringFields("unpublished")
                 .isEqualTo(checkout);
@@ -48,9 +54,13 @@ class CheckoutEventSourcedRepositoryTest {
     void savingAgainAppendsOnlyTheNewEvents() {
         var checkout = newCheckout();
         checkouts.save(checkout);
+        entityManager.flush();
+        entityManager.clear();
 
         checkout.cancel("Changed my mind", NOW);
         checkouts.save(checkout);
+        entityManager.flush();
+        entityManager.clear();
 
         assertThat(checkouts.findById(checkout.id())).get().satisfies(stored -> {
             assertThat(stored.cancellationReason()).isEqualTo("Changed my mind");

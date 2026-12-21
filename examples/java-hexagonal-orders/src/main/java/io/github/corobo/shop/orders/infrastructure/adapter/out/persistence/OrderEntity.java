@@ -40,7 +40,7 @@ class OrderEntity {
 
     @ElementCollection
     @CollectionTable(name = "order_line", joinColumns = @JoinColumn(name = "order_id"))
-    @OrderColumn(name = "line_number")
+    @OrderColumn(name = "position")
     private List<OrderLineEmbeddable> lines = new ArrayList<>();
 
     public OrderEntity() {

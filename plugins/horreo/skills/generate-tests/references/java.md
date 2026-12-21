@@ -198,16 +198,29 @@ class CouponPersistenceAdapterTest {
     @Autowired
     CouponRepository coupons;
 
+    @Autowired
+    TestEntityManager entityManager;
+
     @Test
     void storesAndRestoresACoupon() {
         var coupon = Coupon.issue(CouponId.newId(), "WELCOME", new Discount(10), NOW.plus(Duration.ofDays(7)), NOW);
 
         coupons.save(coupon);
+        entityManager.flush();
+        entityManager.clear();
 
         assertThat(coupons.findById(coupon.id())).get().usingRecursiveComparison().isEqualTo(coupon);
     }
 }
 ```
+
+After every `save` whose result the test reads back, call
+`entityManager.flush()` and `entityManager.clear()`, as above, also
+before a finder and between the two saves of an update. Without them
+`findById` hands back the entity the adapter has just saved, no row is
+written or read, and the test passes whatever the mapping says. If the
+existing class has tests that read back without them, add the calls to
+those tests too and say so.
 
 Cover: store and restore with every field set to a value other than its
 default; saving again after a change; each finder, with rows that match
