@@ -73,7 +73,8 @@ file.
 | What | How |
 |---|---|
 | Domain | Plain unit tests, no framework |
-| Use cases | Unit tests with in-memory fakes of the ports |
+| Use cases (`hexagonal`) | Unit tests with in-memory fakes of the ports |
+| Services (`layered`) and handlers (`vertical-slice`) | With a database, tests against the real one in a container |
 | Adapters | Integration tests against the real technology in containers |
 | Architecture | Rules generated from the base and the add-ons |
 
