@@ -62,6 +62,26 @@ class StockControllerTest {
     }
 
     @Test
+    void rejectsASkuLongerThanTheContractAllowsAsAProblem() {
+        assertThat(mvc.get().uri("/stock/{sku}", "X".repeat(65)).with(jwt()))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().isLenientlyEqualTo("""
+                        {"status": 400, "title": "Invalid request", "detail": "getStock.sku: size must be between 1 and 64"}
+                        """);
+        then(getStock).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void rejectsACountOfASkuLongerThanTheContractAllowsAsAProblem() {
+        assertThat(mvc.put().uri("/stock/{sku}", "X".repeat(65)).with(jwt().authorities(MANAGER))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"onHand\": 5}"))
+                .hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().extractingPath("$.detail").isEqualTo("countStock.sku: size must be between 1 and 64");
+        then(countStock).shouldHaveNoInteractions();
+    }
+
+    @Test
     void refusesACountWithoutTheManagerRole() {
         assertThat(mvc.put().uri("/stock/MUG-1").with(jwt())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"onHand\": 5}"))
