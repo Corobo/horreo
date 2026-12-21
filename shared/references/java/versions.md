@@ -40,7 +40,9 @@ first of these that exists:
    none.
 3. **The table.**
 
-If 1 and 2 differ, keep 1 and say so. The listings and templates of the
+If 1 and 2 differ, keep 1 and say so. A file just rendered from a
+template does not count for 1: put the versions of `[versions]` in it
+first. The listings and templates of the
 skills are written with the versions of the tables; write the project's
 instead wherever they appear.
 
@@ -54,8 +56,11 @@ instead wherever they appear.
 | `spring-modulith` | Spring Modulith; each of its lines goes with one line of Spring Boot |
 | `postgres`, `kafka`, `rabbitmq`, `keycloak`, `otel-collector` | The image of that name in *Container images* |
 
-A value is an exact version or tag that exists: check it in the official
-source before writing it. horreo's examples build only with the tables, so
+A value is an exact version or tag that exists. If the user names only a
+line ("PostgreSQL 17"), take its latest patch, with the variant of the
+default tag (`-alpine`), and show them the exact value. Check it before
+writing it: Maven Central's `maven-metadata.xml` for what Maven
+downloads, and the image's own registry for a tag. horreo's examples build only with the tables, so
 say in the summary that a chosen version is verified by the project's own
 build and nothing else. Java is `[stack].java`, and the `eclipse-temurin`
 images follow it.

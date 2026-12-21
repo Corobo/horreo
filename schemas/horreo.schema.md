@@ -88,7 +88,7 @@ skills). See
 ```toml
 [versions]
 spring-boot = "4.2.1"
-postgres = "17.8-alpine"
+postgres = "17.12-alpine"
 ```
 
 | Key | Type | Required | Rule |
