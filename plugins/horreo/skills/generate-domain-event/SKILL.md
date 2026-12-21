@@ -71,6 +71,13 @@ Do not use it when:
    python3 <skill>/scripts/horreo_manifest.py get addons.messaging-publisher.broker
    ```
 
+   ```bash
+   python3 <skill>/scripts/horreo_manifest.py get addons.messaging-publisher.event-type
+   ```
+
+   The last one exits 1 when the project uses the default format for its
+   event types.
+
    Exit code 1 from `has-addon` on a base that is not modular means there
    is nowhere to publish: stop and offer `add-messaging-publisher`.
 6. **Event-sourced aggregates.** If `has-addon event-sourcing` gives 0

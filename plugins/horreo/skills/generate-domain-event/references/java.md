@@ -81,7 +81,7 @@ style in what the listings leave open.
 | What | Value |
 |---|---|
 | Payload record | `CouponRedeemedV1` |
-| Event type | `com.acme.coupons.coupon-redeemed.v1` |
+| Event type | `com.acme.coupons.coupon-redeemed.v1`, or in the project's own format: *Another format for the event type* in [java/messaging.md](java/messaging.md) |
 | Source | `/coupons-service` |
 | Subject | The id of the aggregate, as a string |
 | Kafka topic (constant in `Destinations`) | `coupons.coupon-events`, as `COUPON_EVENTS`: one topic per aggregate |
@@ -1351,7 +1351,8 @@ in place of `<base package>`, and:
   `<base package>.shared.messaging` (the outbox in its `outbox`
   sub-package). `Destinations` lists the destinations of every module.
 - The event type carries the module:
-  `<base package>.<module>.<event-name>.v<major>`.
+  `<base package>.<module>.<event-name>.v<major>`, or the project's own
+  format with the module's package as `{base-package}`.
 - The topic bean goes in the shared `MessagingConfiguration`; its `@Bean`
   method name must be unique in the project.
 

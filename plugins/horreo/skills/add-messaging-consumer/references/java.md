@@ -430,7 +430,9 @@ the producer's prefix (its event types up to the event name:
 `io.github.corobo.shop.orders.`) and `#` for a listener that handles, or is going
 to handle, several types of a source (one listener per source), the
 exact type for a listener that handles one (a feature's listener in
-`vertical-slice`).
+`vertical-slice`). A producer may name its types in another format: take
+them from its contract, and when they share no prefix, declare one
+binding per type.
 
 Retries are Spring Boot's listener retry. After the last attempt the
 message is rejected without requeue, and the queue dead-letters it. An
