@@ -167,16 +167,25 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     NotFound:
       description: The resource does not exist.
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     Conflict:
       description: The request breaks a business rule.
       content:
         application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+        application/json:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
@@ -206,6 +215,15 @@ Rules for the document:
 
 - Every operation has a tag, an `operationId` in camel case and a
   response for each error it can return, using the shared responses.
+- Every shared error response lists two media types, as above. A
+  problem detail is sent as `application/problem+json`, also to a
+  request that accepts only `application/json`. The `application/json`
+  entry is for the generated interface, which serves a request only if
+  its `Accept` header matches a media type the contract lists for the
+  operation: without that entry, an operation whose success has no body
+  (`204`) lists nothing but `application/problem+json` and answers
+  `406` to a request that accepts only `application/json`, whether the
+  operation succeeds or fails.
 - Required properties are listed in `required`; constraints (`minLength`,
   `maximum`, `pattern`…) become bean validation annotations on the
   generated records.
@@ -217,8 +235,8 @@ Rules for the document:
 
 If nothing is exposed yet, write `info`, `tags: []`, `paths: {}` and the
 `components` block; the build then generates no interface, and the
-`ProblemDetailsHandler` maps only `IllegalArgumentException` until there
-are application exceptions.
+`ProblemDetailsHandler` maps only `IllegalArgumentException` and
+`ConstraintViolationException` until there are application exceptions.
 
 ## 4. Errors as problem details
 
@@ -230,6 +248,7 @@ base section, and map each application exception to a status:
 ```java
 package <handler package>;
 
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -243,12 +262,17 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(OrderNotFoundException.class)
-    ProblemDetail notFound(OrderNotFoundException exception) {
+    ProblemDetail orderNotFound(OrderNotFoundException exception) {
         return problem(HttpStatus.NOT_FOUND, "Order not found", exception);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     ProblemDetail invalid(IllegalArgumentException exception) {
+        return problem(HttpStatus.BAD_REQUEST, "Invalid request", exception);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    ProblemDetail invalidParameter(ConstraintViolationException exception) {
         return problem(HttpStatus.BAD_REQUEST, "Invalid request", exception);
     }
 
@@ -262,6 +286,17 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
 
 - Map only exceptions the application raises on purpose: not-found
   exceptions to 404, broken business rules to 409, invalid values to 400.
+- Always write `invalidParameter`, whether or not the contract has a
+  constrained parameter yet. A path or query parameter with a constraint
+  in the contract (`minLength`, `maximum`, `pattern`…) is checked on the
+  generated interface, and a value that breaks it raises
+  `ConstraintViolationException`, which Spring does not turn into a
+  problem detail by itself: without the method the request fails with
+  the exception unresolved. Its detail names the operation, the
+  parameter and the constraint, for example
+  `getStock.sku: size must be between 1 and 64`.
+- Name each method after its exception (`orderNotFound`), so that the
+  names stay unique when more exceptions are mapped.
 - Never map `Exception` or `RuntimeException`: an unexpected error stays a
   500 without internal details in the body.
 - The detail is the exception message, so messages must be safe to show to
@@ -332,7 +367,23 @@ class ProductControllerTest {
 `org.springframework.test.context.bean.override.mockito.MockitoBean` and
 `MockMvcTester` is `org.springframework.test.web.servlet.assertj.MockMvcTester`.
 Cover the success path and every error status of each operation,
-including a 400 for an invalid body.
+including a 400 for an invalid body and, for a path or query parameter
+with a constraint in the contract, a 400 for a value that breaks it.
+
+An operation whose success has no body (`204`) gets two more tests,
+which accept only `application/json`: the one below, and the same
+request answered with an error of the operation as a problem
+(`application/problem+json`). Both are answered `406` when an error
+response of the operation lacks the `application/json` entry of
+section 3:
+
+```java
+@Test
+void removesAProductForARequestThatAcceptsOnlyJson() {
+    assertThat(mvc.delete().uri("/products/{id}", UUID.randomUUID()).accept(MediaType.APPLICATION_JSON))
+            .hasStatus(HttpStatus.NO_CONTENT);
+}
+```
 
 ### Architecture rules for `layered`
 
@@ -396,7 +447,7 @@ application's own exceptions.
 
 **Web test** in the matching test package, one per controller, with the
 ports replaced by mocks (`@MockitoBean`) exactly as in the layered
-example above. The use cases have their own tests with fakes; this test
+example above, with the same tests. The use cases have their own tests with fakes; this test
 covers the HTTP mapping and the error statuses.
 
 ### Architecture rules for `hexagonal`
@@ -478,8 +529,9 @@ its endpoint, returning a `ProblemDetail` the same way.
 **Web test** in the feature's test package, one per endpoint, with the
 handler mocked, as in the layered example of section 5:
 `@WebMvcTest(CountStockEndpoint.class)` and a `@MockitoBean` of the
-handler. Cover the success path and every error status of the operation,
-including a 400 for an invalid body.
+handler. Cover what that section lists: the success path, every error
+status of the operation, and the test that accepts only
+`application/json` when the success has no body.
 
 ### Architecture rules for `vertical-slice`
 
@@ -539,9 +591,10 @@ has one web layer. See [java/layouts.md](java/layouts.md).
 
    When a module gets its API later, add one more execution.
 3. A `ProblemDetailsHandler` as in section 4, in
-   `<base package>.shared.web`, mapping only `IllegalArgumentException`.
-   It also turns malformed requests, failed validation and unknown paths
-   into problem details for every module.
+   `<base package>.shared.web`, mapping only `IllegalArgumentException`
+   and `ConstraintViolationException`. It also turns malformed requests,
+   failed validation and unknown paths into problem details for every
+   module.
 
 **For each module the add-on is applied to:**
 
@@ -561,7 +614,7 @@ has one web layer. See [java/layouts.md](java/layouts.md).
   class ProblemDetailsHandler {
 
       @ExceptionHandler(OrderNotFoundException.class)
-      ProblemDetail notFound(OrderNotFoundException exception) {
+      ProblemDetail orderNotFound(OrderNotFoundException exception) {
           var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
           problem.setTitle("Order not found");
           return problem;
