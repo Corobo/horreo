@@ -20,11 +20,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - The workflow of `add-github-actions` does not run when only Markdown
   changes, except the Markdown under `src/`.
 - The Dependabot configuration leaves alone the versions horreo pins
-  (Spring Boot, ArchUnit, the OpenAPI Generator, ShedLock, Spring
+  (Spring Boot, Maven, ArchUnit, the OpenAPI Generator, ShedLock, Spring
   Modulith and the images); it had proposed a Java 27 image for a Java 25
   project. The user may ask for updates to them.
-- Both workflows of `add-github-actions` ran on GitHub, from temporary
-  projects and without publishing the image.
 
 ## [0.3.0] - 2026-12-21
 

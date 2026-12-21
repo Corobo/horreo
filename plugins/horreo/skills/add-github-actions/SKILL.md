@@ -82,10 +82,10 @@ Ask in one round, offering the defaults.
 | Input | Default | Notes |
 |---|---|---|
 | Main branch | the repository's default branch, else `main` | Images are published only from it |
-| Publish the image | yes, to GitHub Container Registry | Only with a `Dockerfile`; always ask. If not, the image is built on every run to prove that it builds, and goes nowhere |
+| Publish the image | yes, to GitHub Container Registry | Only with a `Dockerfile`; always ask, naming the registry. Accepting the defaults is a yes; no answer is not. If not, the image is built on every run to prove that it builds, and goes nowhere |
 | Image name | `ghcr.io/<owner>/<project>`, lowercase | Only when it is published. `<owner>` comes from the `origin` remote; ask if there is none. Registry names must be lowercase |
 | Contracts outside the project | the ones found, if any | Only inside a larger repository that keeps event or HTTP contracts in a folder of its own (AsyncAPI or OpenAPI documents): the files this project publishes or reads. A change to one of them builds the project |
-| Dependabot | yes, without the versions horreo pins | Weekly updates for the actions and for the dependencies and images the project adds by itself. The versions of horreo's table are verified together, so Dependabot leaves them alone; the user may ask for updates to them too |
+| Dependabot | yes, without the versions horreo pins | Weekly updates for the actions and for the dependencies and images the project adds by itself. The versions of horreo's table, except the actions, are verified together, so Dependabot leaves them alone; the user may ask for updates to them too |
 
 ## Steps
 
@@ -106,8 +106,8 @@ folder.
   gives, which no other project uses, and remove only that tag.
 - Grant the workflow the least permissions it needs: read the contents,
   and write packages only in the job that publishes.
-- Publish nothing the user did not ask to publish: without a clear yes,
-  give the image job that only builds.
+- Publish nothing the user did not agree to publish: if they were not
+  asked or did not answer, give the image job that only builds.
 - Never put a secret in the workflow. Publishing to GHCR uses the
   `GITHUB_TOKEN` GitHub gives every run.
 - Do not push, open pull requests or change repository settings: the user

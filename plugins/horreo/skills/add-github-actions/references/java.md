@@ -154,10 +154,19 @@ updates:
       interval: weekly
     ignore:
       - dependency-name: "org.springframework.boot:*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "org.apache.maven:apache-maven"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "org.apache.maven.wrapper:maven-wrapper"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
       - dependency-name: "com.tngtech.archunit:*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
       - dependency-name: "org.openapitools:openapi-generator-maven-plugin"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
       - dependency-name: "net.javacrumbs.shedlock:*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
       - dependency-name: "org.springframework.modulith:*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -186,17 +195,21 @@ tags written in Java test code (Testcontainers); those stay with the
 versions table.
 
 **What it leaves alone.** The versions of
-[java/versions.md](java/versions.md) are the ones the skills write and
-were verified together. One proposed alone can break what the others
+[java/versions.md](java/versions.md), except the actions, are the ones
+the skills write and were verified together. One proposed alone can break what the others
 expect: a new major of `eclipse-temurin` changes the Java of the image
 and not the one of `pom.xml`, and a new tag in `compose.yaml` leaves the
 tests on the old one. Write each `ignore` whole: a component the project
 does not have costs nothing there, and an add-on may bring it later.
 
-- An entry with only a name stops the weekly version updates. Security
-  updates, where the repository has them on, still open their pull
-  request: Dependabot applies only the `versions` of an `ignore` to them,
-  and these entries have none.
+- The Maven entries list the three `update-types` instead of only the
+  name. That form is about the weekly version updates; an entry with only
+  a name also stops the security updates of that dependency, where the
+  repository has them on. `apache-maven` and `maven-wrapper` are what
+  `.mvn/wrapper/maven-wrapper.properties` pins.
+- The images have only the name: Dependabot has no security updates for
+  them. A fix in the JRE or in Alpine therefore comes with the versions
+  table, or by hand.
 - If the user wants Dependabot to propose those versions too, leave the
   `ignore` lists out, except for the image of the `Dockerfile`, whose
   Java is the manifest's:
@@ -227,8 +240,8 @@ docker image rm "$tag"
 ```
 
 Then tell the user that the workflow runs on their next push or pull
-request, and that the first push to the main branch creates the package
-in GitHub Container Registry.
+request and, when the image is published, that the first push to the main
+branch creates the package in GitHub Container Registry.
 
 ## 4. Inside a larger repository
 
@@ -365,8 +378,12 @@ jobs:
 - The `scope` of the layer cache keeps each project's image layers
   apart in the Actions cache.
 - When the image is not published, use the job of *An image that is not
-  published* in section 1 with `file: <path>/Dockerfile` and the `context`
-  and the cache `scope` of the listing above.
+  published* in section 1 with `file: <path>/Dockerfile`, the `context`
+  of the table above (`.` or `<path>`) and the cache `scope` of the
+  listing.
+- Every pull request that does not touch the project skips this workflow.
+  Do not let the user make its checks required without saying so
+  (section 1 explains why).
 - The rest is as in section 1. Without a `Dockerfile`, leave the
   `image` job out.
 
@@ -378,7 +395,7 @@ root (one file per repository), under `updates:`:
     directory: /<path>
     schedule:
       interval: weekly
-    ignore: <as in section 2>
+    # here, the whole ignore list of the maven entry of section 2
   - package-ecosystem: docker
     directory: /<path>
     schedule:
