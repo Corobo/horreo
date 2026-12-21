@@ -8,6 +8,21 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Added
+
+- `scaffold-project` generates a child when the target is inside a
+  repository that has a parent POM: no wrapper, no versions of its own,
+  a README with the repository's wrapper, and what the parent lacks as a
+  diff to confirm
+  ([ADR 0026](docs/adr/0026-scaffold-generates-a-child-of-the-parent-pom.md)).
+  Without a parent POM it generates a complete project, as before.
+
+### Fixed
+
+- The generated README and the summary of `scaffold-project` say that a
+  project with no web server, message listener or scheduled job starts
+  and exits at once.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added
