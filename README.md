@@ -196,8 +196,8 @@ in each base, with a diagram.
 | Generator | [`generate-event-handler`](plugins/horreo/skills/generate-event-handler) | Idempotent listener for an event, wired to a use case |
 | Generator | [`generate-migration`](plugins/horreo/skills/generate-migration) | Next Flyway migration with the model kept in step |
 | Generator | [`generate-tests`](plugins/horreo/skills/generate-tests) | Tests of the kind each layer calls for |
-| Delivery | [`add-container-setup`](plugins/horreo/skills/add-container-setup) | Multi-stage Dockerfile and a `compose.yaml` with what the add-ons need |
-| Delivery | [`add-github-actions`](plugins/horreo/skills/add-github-actions) | CI workflow: build, tests and image |
+| Delivery | [`add-container-setup`](plugins/horreo/skills/add-container-setup) | Multi-stage Dockerfile and a `compose.yaml` with what the add-ons need (for a service inside a monorepo, the blocks for the root one) |
+| Delivery | [`add-github-actions`](plugins/horreo/skills/add-github-actions) | CI workflow: build, tests and image (for a service inside a monorepo, given for the repository root) |
 | Upgrade | [`upgrade-java-spring-boot`](plugins/horreo/skills/upgrade-java-spring-boot) | Java 8 / Spring Boot 1.x–3.x to Java 25 / Spring Boot 4, one step at a time with OpenRewrite |
 
 Every skill has test cases, with a checklist that can be run, in
