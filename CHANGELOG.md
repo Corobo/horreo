@@ -8,6 +8,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Fixed
+
+- `add-container-setup` says when nothing keeps the application running
+  (no web server, listener or scheduled job): its container ends with
+  code 0 and `docker compose up --wait` still reports success. The
+  verification checks that the application is running, and `EXPOSE` is
+  written only when the service serves HTTP.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added
