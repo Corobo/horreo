@@ -301,9 +301,9 @@ starts before the publisher has created its topic logs an
 `UNKNOWN_TOPIC_OR_PARTITION` warning, and may be assigned only part of
 the topic's partitions until its next metadata refresh (five minutes by
 default): an event on another partition arrives late, not lost. This
-is reproducible with two projects: in two separate runs, 4 of 6 events
-were consumed within 15 seconds and the other 2 exactly five minutes
-later; none was lost. Restarting the consumer once the publisher has
+is reproducible with two projects: in two separate runs of 6 events,
+4 were consumed at once and the other 2 exactly five minutes later;
+none was lost. Restarting the consumer once the publisher has
 started should avoid the wait; that was not tried.
 
 ## Run it
