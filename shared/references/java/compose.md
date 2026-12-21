@@ -40,7 +40,8 @@ services:
 ```
 
 When the first `environment` or `depends_on` entry is added, replace the
-`{}` with the entries; if a key ends with none, leave it out. Without `rest-api` and `observability` the
+`{}` with the entries; if a key ends with none, leave it out. Without
+`rest-api`, `observability` or another web starter in `pom.xml` the
 application serves no HTTP: leave the `ports` entry out. Without a
 listener or a scheduled job either, nothing keeps it running and its
 container ends as soon as it starts (except a `modular-monolith`).
@@ -320,6 +321,6 @@ docker compose down -v
 ```
 
 `--wait` returns when every service with a health check is healthy and
-the others have started. It answers 0 even if one of those has already
-ended; `docker compose ps -a` shows it. `-v`
+the others have started. One of those may end a moment later, and
+`--wait` has already answered 0; `docker compose ps -a` shows it. `-v`
 removes the volumes, so the next start has an empty database.
