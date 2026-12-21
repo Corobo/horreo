@@ -85,7 +85,8 @@ a repository whose `pom.xml` does not inherit from a local parent;
 RabbitMQ, Keycloak and the collector in a root `compose.yaml`; more
 than two services; a `modular-monolith` service. The examples of this
 repository are themselves inside a larger repository by this rule; the
-evaluations copy them out first.
+automated evaluations (`evals/automated`) copy them out first; a
+manual case run on an example in place finds it nested.
 
 ## Alternatives
 

@@ -239,23 +239,23 @@ look for a name (`cqrs`, `hexagonal`, `add-persistence`,
 | [verify-architecture](verify-architecture) | 3 |
 | [document-architecture](document-architecture) | 2 |
 | [add-persistence](add-persistence) | 4 |
-| [add-rest-api](add-rest-api) | 3 |
+| [add-rest-api](add-rest-api) | 4 |
 | [add-cqrs](add-cqrs) | 2 |
 | [add-messaging-publisher](add-messaging-publisher) | 4 (01 to 03 and 05; 04 is an automated case) |
-| [add-messaging-consumer](add-messaging-consumer) | 6 (01 to 03 and 06 to 08; 04 and 05 are automated cases) |
+| [add-messaging-consumer](add-messaging-consumer) | 7 (01 to 03 and 06 to 09; 04 and 05 are automated cases) |
 | [add-projections](add-projections) | 5 (01, 02 and 04 to 06; 03 is an automated case) |
 | [add-scheduled-jobs](add-scheduled-jobs) | 4 (01, 02, 04 and 05; 03 is an automated case) |
 | [add-auth](add-auth) | 3 |
 | [add-observability](add-observability) | 2 |
 | [add-event-sourcing](add-event-sourcing) (experimental) | 3 |
 | [add-saga](add-saga) (experimental) | 3 |
-| [add-container-setup](add-container-setup) | 3 |
-| [add-github-actions](add-github-actions) | 2 |
+| [add-container-setup](add-container-setup) | 4 (01 to 03 and 05; 04 is an automated case) |
+| [add-github-actions](add-github-actions) | 3 |
 | [generate-aggregate](generate-aggregate) | 3 |
 | [generate-use-case](generate-use-case) | 3 |
 | [generate-endpoint](generate-endpoint) | 4 |
 | [generate-domain-event](generate-domain-event) | 6 |
-| [generate-event-handler](generate-event-handler) | 4 (01 to 03 and 05; 04 is an automated case) |
+| [generate-event-handler](generate-event-handler) | 5 (01 to 03, 05 and 06; 04 is an automated case) |
 | [generate-migration](generate-migration) | 5 (01 to 03, 05 and 06; 04 is an automated case) |
 | [generate-tests](generate-tests) | 3 |
 | [upgrade-java-spring-boot](upgrade-java-spring-boot) | 3, plus the [legacy project](upgrade-java-spring-boot/legacy-catalog) they start from |
