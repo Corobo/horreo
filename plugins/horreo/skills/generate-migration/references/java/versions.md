@@ -58,7 +58,8 @@ it finds the parent POM; without one, the project inherits from
   If the parent already manages it, only the declaration without a
   version is added. The parent is an existing file: show its diff with
   the project's. The listings of the skills show the single-project
-  form; write them this way instead.
+  form; write them this way instead. After changing the parent, also run
+  `-B verify` from its folder: the other modules inherit the change.
 - A parent POM that is not on disk (published to a repository): ask the
   user where the version goes before writing it.
 
