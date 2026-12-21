@@ -64,8 +64,10 @@ Do not use it when:
    when asking the inputs.
 6. Look for `Dockerfile`, `.dockerignore` and `compose.yaml`. Each one
    that exists is kept: the skill only proposes what is missing from it.
-   Stop when all three exist and `compose.yaml` already has a service for
-   every add-on that needs one, and say so. Inside a larger repository,
+   Stop when all three exist, `compose.yaml` already has a service for
+   every add-on that needs one, and the port is exposed and published if
+   the service now serves HTTP (`rest-api` or `observability`), and say
+   so. Inside a larger repository,
    the project's files are the `Dockerfile` and its ignore file, and the
    `compose.yaml` that counts is the one at the repository root, which
    is only read: stop when both project files exist and the root file
@@ -73,7 +75,14 @@ Do not use it when:
 7. Read `stack.language` with `horreo_manifest.py get`. If
    `references/<language>.md` does not exist, say the language is not
    supported by this skill yet and stop. Do not improvise.
-8. Check that a container runtime is available (`docker info`). Without
+8. Find out whether anything keeps the application running: a web server
+   (`rest-api` or `observability`), a message listener, or a scheduled
+   job, the relay of `messaging-publisher` included. The language
+   reference says how to look. With none, it starts and exits with code
+   0, in a container too. Say so when asking the inputs and offer to wait
+   until there is an API, a consumer or a job; the image can be built
+   anyway.
+9. Check that a container runtime is available (`docker info`). Without
    one the files can be written but not verified; say so before starting.
 
 ## Inputs to ask the user
@@ -135,8 +144,10 @@ Load `references/<language>.md` and follow, in order:
 
 Run the verification of the language reference: the image builds,
 `docker compose up --build --wait` reports every service healthy or
-running, the application answers, and `docker compose down -v` removes
-it all. Report each step that could not be run and why.
+running, the application is still running and answers, and
+`docker compose down -v` removes it all. `--wait` succeeds even when the
+application has already ended: the reference says how to check it. Report
+each step that could not be run and why.
 
 Inside a larger repository the verification builds the image and
 removes it; it starts nothing, so it publishes no port that another
@@ -150,8 +161,8 @@ The manifest is unchanged: this skill only reads it.
 
 Summarise in three to five lines: the image and how it is built, the
 services in `compose.yaml`, the command to start and stop it, how to call
-the application (with a token from Keycloak when `auth` is applied), and
-a suggested next step, such as `add-github-actions` to build the image
+the application (with a token from Keycloak when `auth` is applied), that
+it starts and exits at once if nothing keeps it running, and a suggested next step, such as `add-github-actions` to build the image
 in CI.
 
 Inside a larger repository, after the summary, give the blocks for the
