@@ -20,7 +20,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/StockCountRequest'
+              $ref: '#/components/schemas/CountStockRequest'
       responses:
         '200':
           description: The stock after recording the count.
@@ -74,7 +74,7 @@ components:
         status: { type: integer }
         detail: { type: string }
         instance: { type: string, format: uri }
-    StockCountRequest:
+    CountStockRequest:
       type: object
       required: [onHand]
       properties:
