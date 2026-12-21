@@ -8,8 +8,8 @@
 ## Prompt
 
 > When an order is placed in orders-service, prepare its shipment. Their
-> contract: RabbitMQ exchange orders.events, a CloudEvents envelope like
-> ours, type io.github.corobo.shop.orders.order-placed.v1, and a payload
+> contract: RabbitMQ exchange orders.events, a CloudEvents envelope,
+> type io.github.corobo.shop.orders.order-placed.v1, and a payload
 > with `orderId` (uuid), `customerId` (uuid), `totalCents` (int64),
 > `placedAt` (date-time) and `lines`, of which we only need `orderId`.
 

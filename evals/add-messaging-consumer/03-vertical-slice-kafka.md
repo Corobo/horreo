@@ -10,8 +10,8 @@ handler. Docker running.
 ## Prompt
 
 > Reserve stock whenever orders-service publishes order-placed on Kafka.
-> Their contract: topic orders.order-events, a CloudEvents envelope like
-> ours, type io.github.corobo.shop.orders.order-placed.v1, and a payload
+> Their contract: topic orders.order-events, a CloudEvents envelope,
+> type io.github.corobo.shop.orders.order-placed.v1, and a payload
 > with `orderId` (uuid), `customerId` (uuid), `totalCents` (int64),
 > `placedAt` (date-time) and `lines`, an array of `sku` (string),
 > `quantity` (int32) and `unitPriceCents` (int64). We need `orderId` and
