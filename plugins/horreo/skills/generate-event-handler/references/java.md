@@ -60,7 +60,13 @@ its style in what the listings leave open.
 
 **The event is the publisher's.** Its type string, its destination and
 its field names are copied from the publisher's contract, never
-invented. The type string is a constant in the listener:
+invented. From the publisher's AsyncAPI document: the destination is
+the `address` of the channel, the type string is the `name` of the
+message under `components.messages`, and the fields are the
+properties of the `data` schema, mapped back to JDK types with the
+types listed in [java/messaging.md](java/messaging.md) (`string` with format
+`uuid` is `UUID`, and so on). The type string is a constant in the
+listener:
 
 ```java
 static final String ORDER_CANCELLED = "com.acme.orders.order-cancelled.v1";

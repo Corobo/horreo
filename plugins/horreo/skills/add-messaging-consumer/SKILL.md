@@ -83,9 +83,18 @@ Ask in one round.
 | Retries | 2 retries after the first delivery (3 attempts), back-off from 1 s doubling | Configured as the number of retries; then the message is dead-lettered |
 | Modules | every module | Only when the base is modular: the modules that get this capability |
 
-Ask for the producer's AsyncAPI document if there is one: payload records
-must match it. Only the fields the consumer needs are mapped; unknown
-fields are ignored, so the producer can add fields freely.
+The source, the types and the fields come from the producer's
+contract, never from a guess: the type string carries the producer's
+base package. Take them from the producer's AsyncAPI document when the
+user gives its path (in a repository with several services, usually
+`<producer folder>/src/main/resources/asyncapi.yaml`): the source is the
+channel's `address`, each type is a message's `name` under
+`components.messages`, and the fields are the schema of its `data`.
+The user may state the contract instead, or give a sample message. If
+there are events to handle and none of these is given, ask for the
+path to the producer's AsyncAPI document and stop until you have it.
+Only the fields the consumer needs are mapped; unknown fields are
+ignored, so the producer can add fields freely.
 
 ## Steps
 
