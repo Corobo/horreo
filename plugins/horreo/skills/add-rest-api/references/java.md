@@ -533,7 +533,7 @@ its endpoint, returning a `ProblemDetail` the same way.
 handler mocked, as in the layered example of section 5:
 `@WebMvcTest(CountStockEndpoint.class)` and a `@MockitoBean` of the
 handler. Cover what that section lists: the success path, every error
-status of the operation, and the test that accepts only
+status of the operation, and the two tests that accept only
 `application/json` when the success has no body.
 
 ### Architecture rules for `vertical-slice`
