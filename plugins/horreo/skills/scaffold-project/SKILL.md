@@ -14,7 +14,8 @@ green build. Inside a repository that already has a parent build file (a
 monorepo), the project is generated as a child of it (horreo's ADR 0026).
 
 `<skill>` stands for this skill's folder; `references/…` and `assets/…`
-are relative to it. Commands run from the project root.
+are relative to it. Commands run from the project root;
+create the folder if it does not exist.
 
 ## When to use / when not to use
 
@@ -59,7 +60,7 @@ recommend an option when the user is unsure; do not just list the choices.
 | Base package | group + project name without hyphens or a `-service` suffix | For example `com.acme.orders` |
 | Starting point | none | A preset from `assets/catalog/presets.toml`, or a base chosen directly |
 | Parent build file | the one found in the repository, if any | Only inside a larger repository. The user may prefer a complete project |
-| Naming | the base's `default_naming` | Only for a base with naming variants |
+| Naming | the base's `default_naming` | Only for a base with naming variants. Written in the manifest even when it is the default |
 | Modules | none | Only for a modular base: the name of each module (lowercase letters and digits, one per bounded context), its base from the catalog's `module_bases`, and its naming if that base has variants |
 | Add-ons | the preset's, or none | The user may add to or remove from the preset |
 | Add-on options | catalog defaults | Ask for options that have no default, such as the broker |
@@ -109,7 +110,8 @@ add-on that caused it.
 
 ### 4. Apply the add-ons
 
-Compute the order:
+With no add-ons, skip this step: the build of step 3 is the final one.
+Otherwise compute the order:
 
 ```bash
 python3 <skill>/scripts/horreo_manifest.py order <addon> <addon> …
@@ -150,7 +152,7 @@ Do not commit; leave that to the user.
 ## Verification
 
 Run the full build described in the language reference once more after the
-last add-on. It includes the unit tests and the architecture tests.
+last add-on, if there was any. It includes the unit tests and the architecture tests.
 
 The work is finished only when:
 

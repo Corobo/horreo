@@ -203,8 +203,8 @@ project folder (section 5).
 The target is inside a git repository whose root is a folder above it.
 What the project builds with depends on whether there is a parent POM.
 
-**Find it.** From the folder above the target up to the repository root,
-take the nearest `pom.xml` with `<packaging>pom</packaging>`. It is the
+**Find it.** From the nearest folder above the target that exists
+up to the repository root, take the nearest `pom.xml` with `<packaging>pom</packaging>`. It is the
 parent when its own chain of `<parent>` elements reaches
 `spring-boot-starter-parent` with a Spring Boot version of the same major
 as the one in [java/versions.md](java/versions.md). Otherwise:
@@ -233,7 +233,10 @@ python3 <skill>/scripts/render.py <skill>/assets/java/base/src src --manifest ho
 ```
 
 The child has no version of its own, no properties and no wrapper: it
-inherits them. Then:
+inherits them. Then render the architecture with section 2, as for any
+project: without it there are no packages and no `ArchitectureTest`.
+
+Two things depend on the repository:
 
 - If no folder above has a `mvnw`, pass `--var wrapper=./mvnw` and give
   the project its own: render `<skill>/assets/java/base/.mvn` to `.mvn`,
@@ -298,7 +301,7 @@ are not the ones of the table, and say which ones differ.
 
    Every child inherits this, and the tests of one without Mockito would
    not start: the path of the agent would not resolve. Put it in the
-   parent only when all the modules it already lists have a
+   parent only when it lists no other module, or when all of them have a
    `horreo.toml`, or depend on `spring-boot-starter-test`, which brings
    Mockito. Otherwise put both plugins in the project's own
    `<build><plugins>`, and say so.
