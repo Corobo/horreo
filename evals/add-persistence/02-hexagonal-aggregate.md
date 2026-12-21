@@ -24,7 +24,8 @@ The agent implements `OrderRepository` in
 - [ ] `UseCaseConfiguration` registers every use case through
       `UseCaseTransactions.readWrite` or `readOnly`.
 - [ ] `OrderPersistenceAdapterTest` saves and restores an aggregate
-      against the container database.
+      against the container database, calling `flush()` and `clear()` on
+      a `TestEntityManager` between the save and the read.
 - [ ] `./mvnw -B verify` passes and `ArchitectureTest` includes
       `jpa_is_only_used_by_the_persistence_adapter`.
 - [ ] The agent showed the diff before changing `ApplicationTests`.
