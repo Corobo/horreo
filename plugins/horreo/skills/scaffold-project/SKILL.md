@@ -10,7 +10,8 @@ metadata:
 
 Creates a new project: interviews the user, writes and validates
 `horreo.toml`, generates the base, applies the chosen add-ons and leaves a
-green build.
+green build. Inside a repository that already has a parent build file (a
+monorepo), the project is generated as a child of it (horreo's ADR 0026).
 
 `<skill>` stands for this skill's folder; `references/…` and `assets/…`
 are relative to it. Commands run from the project root.
@@ -31,9 +32,15 @@ Do not use it when:
 1. Decide the target directory with the user. If it contains anything other
    than version-control metadata, a licence or a README, stop and explain
    the two cases above.
-2. Read [references/conventions.md](references/conventions.md). It applies
+2. Find out whether the target is inside a larger repository:
+   `git rev-parse --show-toplevel`, run in the nearest folder that already
+   exists, names a folder above the target. If it does, look for a parent
+   build file there, as the language reference says, and say what you
+   found when asking the inputs: with one, the project is generated as
+   its child; without one, as a complete project of its own.
+3. Read [references/conventions.md](references/conventions.md). It applies
    to everything this skill generates.
-3. Check that Python 3.11 or newer is available (`python3 --version`). If it
+4. Check that Python 3.11 or newer is available (`python3 --version`). If it
    is not, follow the manual path described in
    [references/manifest.md](references/manifest.md) and at the end of the
    language reference, and say so in the final summary.
@@ -51,6 +58,7 @@ recommend an option when the user is unsure; do not just list the choices.
 | Group | none | For example `com.acme` |
 | Base package | group + project name without hyphens or a `-service` suffix | For example `com.acme.orders` |
 | Starting point | none | A preset from `assets/catalog/presets.toml`, or a base chosen directly |
+| Parent build file | the one found in the repository, if any | Only inside a larger repository. The user may prefer a complete project |
 | Naming | the base's `default_naming` | Only for a base with naming variants |
 | Modules | none | Only for a modular base: the name of each module (lowercase letters and digits, one per bounded context), its base from the catalog's `module_bases`, and its naming if that base has variants |
 | Add-ons | the preset's, or none | The user may add to or remove from the preset |
@@ -87,7 +95,8 @@ Fix every reported problem before continuing.
 
 Load `references/<language>.md` for the manifest's language and follow it.
 It renders the templates under `assets/<language>/` and explains what each
-generated file is for.
+generated file is for. For a child of a parent build file it says which
+templates change and what the parent needs.
 
 If there is no reference for the language, tell the user the language is
 not supported yet and stop. Do not improvise a project layout.
@@ -131,6 +140,10 @@ Do not commit; leave that to the user.
 - The renderer skips files that already exist and reports them. Never pass
   `--force`. If a file was skipped, show the user the difference between it
   and the template and let them decide.
+- Outside the project folder, change only the parent build file the
+  project inherits from, and only what the reference lists. Show the diff
+  and get confirmation first. Never create a parent build file, and never
+  write anything else at the repository root.
 - Do not edit generated files to silence a failing test or architecture
   rule. Find the cause.
 
@@ -158,8 +171,10 @@ says:
 
 - the base, naming, modules and add-ons applied, and any add-on that was
   skipped,
-- where the code lives (the main packages),
-- how to build and run the project,
+- where the code lives (the main packages) and, for a child of a parent
+  build file, what changed in the parent,
+- how to build and run the project; with no web server, message listener
+  or scheduled job, that it starts and exits at once,
 - a suggested next step. A new project has no business code yet, so an
   API or a consumer applied now is empty: the usual next steps are
   `generate-aggregate`, `generate-use-case`, then `generate-endpoint`

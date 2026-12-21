@@ -13,3 +13,6 @@ Requires JDK {{javaVersion}}. Maven is provided by the wrapper.
 ```bash
 ./mvnw spring-boot:run
 ```
+
+With no web server, message listener or scheduled job there is nothing to keep it running: it starts and exits with
+code 0.
