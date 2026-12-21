@@ -13,6 +13,14 @@ with no HTTP (messages consumed, duplicates skipped). **Not built yet:**
 a Kafka consumer and a RabbitMQ publisher, which use the same service
 blocks.
 
+Inside a larger repository (section 4), built: two Kafka services whose
+`pom.xml` inherits from a parent POM at the repository root, each
+image built from the root, run together from a root `compose.yaml`
+with the blocks of section 4 (an event published by one consumed by
+the other). **Not built yet:** a project inside a larger repository
+whose `pom.xml` does not inherit from a local parent (section 1 as it
+is, with `context: <path>`), RabbitMQ, Keycloak and the collector there.
+
 ## 1. Dockerfile
 
 Create `Dockerfile` in the project root:
@@ -67,6 +75,8 @@ compose.yaml
 compose/
 ```
 
+Inside a larger repository, use section 4 to choose the `Dockerfile`.
+
 ## 2. compose.yaml
 
 Write the skeleton of [java/compose.md](java/compose.md) and, for each
@@ -84,7 +94,12 @@ When `compose.yaml` exists, read it, list the services of the table in
 `SKILL.md` that are missing, and add only those, with their entries in
 the application's `environment` and `depends_on`.
 
+Inside a larger repository, write no `compose.yaml`: section 4 says
+what to give instead.
+
 ## 3. Verify
+
+Inside a larger repository, verify as section 4 says instead.
 
 Build the image and start everything, waiting for the health checks:
 
@@ -153,6 +168,140 @@ Stop everything and remove the volumes:
 ```bash
 docker compose down -v
 ```
+
+## 4. Inside a larger repository
+
+The project is one of several in its git repository (*A project inside
+a larger repository* in [conventions.md](conventions.md)). `<path>` is
+the project folder relative to the repository root
+(`git rev-parse --show-prefix` in the project root, without the
+trailing `/`), and `<up>` the way back from it (`../..` for
+`services/orders-service`).
+
+**Which `Dockerfile`.** Read the `<parent>` of `pom.xml`:
+
+- `spring-boot-starter-parent`, and the project has its own `mvnw` and
+  `.mvn/`: the build needs nothing outside the project folder. Write
+  section 1 as it is; the context is the project folder.
+- A parent POM in the repository (*Inside a larger repository* in
+  [java/versions.md](java/versions.md)): Maven needs it to build, so
+  the context is the repository root. Write `Dockerfile` in the project
+  folder:
+
+  ```dockerfile
+  # syntax=docker/dockerfile:1
+  # Built from the repository root, where the parent POM is:
+  #   docker build -f <path>/Dockerfile .
+
+  # Build stage: compiles the application with the repository's Maven wrapper and splits the jar into layers.
+  FROM eclipse-temurin:25.0.5.1_2-jdk-alpine AS build
+  WORKDIR /workspace
+  COPY mvnw pom.xml ./
+  COPY .mvn/ .mvn/
+  COPY <path>/pom.xml <path>/
+  WORKDIR /workspace/<path>
+  RUN --mount=type=cache,target=/root/.m2 <up>/mvnw -B -q dependency:go-offline
+  COPY <path>/src/ src/
+  RUN --mount=type=cache,target=/root/.m2 <up>/mvnw -B -q package -DskipTests \
+      && java -Djarmode=tools -jar target/*.jar extract --layers --launcher --destination target/extracted
+
+  # Runtime stage: a JRE, the layers from the least to the most often changed, and a non-root user.
+  FROM eclipse-temurin:25.0.5.1_2-jre-alpine
+  RUN addgroup -S app && adduser -S app -G app
+  USER app
+  WORKDIR /app
+  COPY --from=build /workspace/<path>/target/extracted/dependencies/ ./
+  COPY --from=build /workspace/<path>/target/extracted/spring-boot-loader/ ./
+  COPY --from=build /workspace/<path>/target/extracted/snapshot-dependencies/ ./
+  COPY --from=build /workspace/<path>/target/extracted/application/ ./
+  EXPOSE 8080
+  ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
+  ```
+
+  - It copies the root's wrapper, `pom.xml` and `.mvn/`, and only this
+    project's `pom.xml` and `src/`: a change in another project does
+    not rebuild this image; a change in the parent POM does.
+  - If the project has its own `mvnw` and `.mvn/`, copy them into
+    `<path>/` with its `pom.xml` and run `./mvnw` instead of
+    `<up>/mvnw`.
+  - With the parent elsewhere than the repository root, copy each local
+    parent POM to its own path before the project's.
+
+  Instead of `.dockerignore`, write `Dockerfile.dockerignore` next to it,
+  in the project folder. Docker reads the ignore file of the context's
+  root, which is the repository's; a `<Dockerfile>.dockerignore` next to
+  the `Dockerfile` replaces it for this build, so the project's own
+  folder is enough. Its paths are relative to the repository root:
+
+  ```text
+  **/target/
+  .git/
+  **/.github/
+  **/.idea/
+  **/*.iml
+  **/compose.yaml
+  **/compose/
+  ```
+
+**The root `compose.yaml`.** Do not write one in the project. Read the
+repository root's `compose.yaml` if there is one, and prepare the blocks
+it is missing, following *In a repository with several projects* in
+[java/compose.md](java/compose.md): the application as `<project>`, its
+database as `<project>-postgres`, the broker once. For a Kafka project
+whose `Dockerfile` is built from the root:
+
+```yaml
+  <project>:
+    build:
+      context: .
+      dockerfile: <path>/Dockerfile
+    ports:
+      - "<host port>:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://<project>-postgres:5432/<db>
+      SPRING_DATASOURCE_USERNAME: <db>
+      SPRING_DATASOURCE_PASSWORD: <db>
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      <project>-postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  <project>-postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: <db>
+      POSTGRES_USER: <db>
+      POSTGRES_PASSWORD: <db>
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U <db> -d <db>"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+```
+
+and the `kafka` block of [java/compose.md](java/compose.md) unchanged,
+only if the root file does not have it.
+
+**Verify.** Build the image only; start nothing, so no port is taken
+from another project that may be running. Tag it with a name of its own
+and a timestamp, so it cannot replace an image of another project on the
+same machine, and remove exactly that tag afterwards. From the
+repository root when the context is the root:
+
+```bash
+tag="horreo-verify/<project>:$(date +%Y%m%d%H%M%S)"
+docker build -f <path>/Dockerfile -t "$tag" .
+docker image rm "$tag"
+```
+
+From the project folder when the context is the project folder:
+`docker build -t "$tag" .` with the same `tag` and removal.
+
+Then give the blocks after the summary, and say that the project runs
+with the others once they are in the root `compose.yaml`:
+`docker compose up --build --wait` from the repository root.
 
 ## Without Python
 
