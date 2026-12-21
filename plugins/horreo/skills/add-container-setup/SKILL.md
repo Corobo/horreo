@@ -121,8 +121,9 @@ Load `references/<language>.md` and follow, in order:
   services to add as a diff and get confirmation.
 - Inside a larger repository, never write the root `compose.yaml`, its
   `.dockerignore` or anything outside the project folder.
-- Tag the images the verification builds with the name the reference
-  gives, which no other project uses, and remove only those.
+- Inside a larger repository, tag the image the verification builds
+  with the name the reference gives, which no other project uses, and
+  remove only that tag.
 - Write only local development credentials, and keep the comment that
   says so at the top of `compose.yaml`.
 - Do not change the application's configuration to suit compose:
