@@ -29,4 +29,9 @@ class PaymentPersistenceAdapter implements PaymentRepository {
         entity.setRequestedAt(payment.requestedAt());
         payments.save(entity);
     }
+
+    @Override
+    public boolean saveIfAbsent(Payment payment) {
+        return payments.insertIfAbsent(payment.orderId(), payment.amountCents(), payment.requestedAt()) == 1;
+    }
 }

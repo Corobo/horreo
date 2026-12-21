@@ -27,4 +27,15 @@ class PaymentPersistenceAdapterTest {
 
         assertThat(payments.findByOrder(payment.orderId())).get().usingRecursiveComparison().isEqualTo(payment);
     }
+
+    @Test
+    void storesAPaymentOnlyWhenItsOrderHasNone() {
+        var first = Payment.request(UUID.randomUUID(), 2400, Instant.now().truncatedTo(ChronoUnit.MICROS));
+        var second = Payment.request(first.orderId(), 9999, first.requestedAt().plusSeconds(60));
+
+        assertThat(payments.saveIfAbsent(first)).isTrue();
+        assertThat(payments.saveIfAbsent(second)).isFalse();
+
+        assertThat(payments.findByOrder(first.orderId())).get().usingRecursiveComparison().isEqualTo(first);
+    }
 }
