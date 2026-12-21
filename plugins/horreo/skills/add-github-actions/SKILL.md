@@ -14,6 +14,11 @@ request runs the full build with its tests, and, when the project has a
 main branch. It is a delivery skill: it reads `horreo.toml` and never
 writes it (horreo's ADR 0013).
 
+In a project that is one of several in a repository (a monorepo), it
+writes nothing: GitHub reads workflows only from the repository root,
+which is not the project's to write, so it gives the workflow and the
+Dependabot entries to add there (horreo's ADR 0025).
+
 `<skill>` stands for this skill's folder; `references/…` is relative to
 it. Commands run from the project root.
 
@@ -43,19 +48,29 @@ Do not use it when:
    python3 <skill>/scripts/horreo_manifest.py validate
    ```
 
-4. Stop if `.github/workflows/ci.yml` exists, and say so. If other
-   workflows exist, read them and say which steps they already cover
-   before writing a new one.
-5. The project must be the root of its git repository: GitHub runs
-   workflows only from the root's `.github/workflows/`. If it is not, or
-   there is no repository yet, say so; the files are still written, and
-   they take effect once the project is pushed as a repository of its
-   own. `mvnw` must be committed as executable
-   (`git update-index --chmod=+x mvnw` if `git ls-files -s mvnw` does not
-   show `100755`).
-6. Note whether a `Dockerfile` exists. Without one the workflow only
+4. Find out whether the project is inside a larger repository, as
+   [references/conventions.md](references/conventions.md) says
+   (*A project inside a larger repository*), and say which case applies
+   when asking the inputs. GitHub runs workflows only from the
+   repository root's `.github/workflows/`.
+   - **The project is the repository root**, or there is no repository
+     yet: stop if `.github/workflows/ci.yml` exists, and say so. If
+     other workflows exist, read them and say which steps they already
+     cover before writing a new one. Without a repository, say so; the
+     files are still written, and they take effect once the project is
+     pushed as a repository of its own. `mvnw` must be committed as
+     executable (`git update-index --chmod=+x mvnw` if
+     `git ls-files -s mvnw` does not show `100755`).
+   - **Inside a larger repository**: write nothing, neither in the
+     project folder (GitHub would never run it) nor at the root (it is
+     not the project's). Read the root's `.github/workflows/` and
+     `.github/dependabot.yml`; stop if a workflow already builds this
+     project, and say which. The reference says what to give instead.
+     Do not change the git index; if `git ls-files -s` does not show
+     the wrapper the build uses as `100755`, say so.
+5. Note whether a `Dockerfile` exists. Without one the workflow only
    builds and tests; suggest `add-container-setup` in the summary.
-7. Read `stack.language` with `horreo_manifest.py get`. If
+6. Read `stack.language` with `horreo_manifest.py get`. If
    `references/<language>.md` does not exist, say the language is not
    supported by this skill yet and stop. Do not improvise.
 
@@ -73,11 +88,19 @@ Ask in one round, offering the defaults.
 
 Load `references/<language>.md` and follow it: the workflow, its image
 job when there is a `Dockerfile`, and the Dependabot configuration.
+Inside a larger repository, follow its section for that case: the same
+jobs, run only when the project's files change, given as a workflow
+for the repository root, with the Dependabot entries for the project's
+folder.
 
 ## Safety
 
 - Never overwrite an existing workflow or `dependabot.yml`: show the
   difference and get confirmation.
+- Inside a larger repository, write no file at all, and leave the git
+  index alone.
+- Tag the image the verification builds with the name the reference
+  gives, which no other project uses, and remove only that tag.
 - Grant the workflow the least permissions it needs: read the contents,
   and write packages only in the job that publishes.
 - Never put a secret in the workflow. Publishing to GHCR uses the
@@ -99,3 +122,8 @@ The manifest is unchanged: this skill only reads it.
 Summarise in three to five lines: when the workflow runs, what each job
 does, where the image is published and when, what Dependabot updates,
 and that the first run happens on the next push.
+
+Inside a larger repository, after the summary, give the workflow file
+and the Dependabot entries as listings, each with the path at the
+repository root where it goes, and say that nothing was written: those
+files belong to the repository root.
