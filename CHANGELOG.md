@@ -10,25 +10,36 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Added
 
+- `add-github-actions` asks whether to publish the image. If not, the
+  image job only builds it, without permissions, login or tags.
+- Inside a monorepo, `add-github-actions` adds to `paths` the contracts
+  the project uses that are kept outside its folder.
 - `scaffold-project` generates a child when the target is inside a
   repository that has a parent POM: no wrapper, no versions of its own,
   a README with the repository's wrapper, and what the parent lacks as a
   diff to confirm
   ([ADR 0026](docs/adr/0026-scaffold-generates-a-child-of-the-parent-pom.md)).
   Without a parent POM it generates a complete project, as before.
-
 - A project may choose the version of a component instead of the one in
   horreo's tables, in the optional `[versions]` table of `horreo.toml`;
   every skill that writes that version follows it
   ([ADR 0027](docs/adr/0027-a-project-may-choose-its-versions.md)).
   Without the table nothing changes, and existing manifests stay valid.
-
 - `messaging-publisher` has an optional `event-type`: the format of the
   types of the events a service publishes, for example
   `{service}.{aggregate}.{change}.v{major}`. `add-messaging-publisher`
   asks for it and `generate-domain-event` follows it
   ([ADR 0028](docs/adr/0028-a-project-may-choose-the-format-of-its-event-types.md)).
   The default is the format horreo has always used.
+
+### Changed
+
+- The workflow of `add-github-actions` does not run when only Markdown
+  changes, except the Markdown under `src/`.
+- The Dependabot configuration leaves alone the versions horreo pins
+  (Spring Boot, Maven, ArchUnit, the OpenAPI Generator, ShedLock, Spring
+  Modulith and the images); it had proposed a Java 27 image for a Java 25
+  project. The user may ask for updates to them.
 
 ### Fixed
 
