@@ -6,7 +6,9 @@ The repository of
 [add-container-setup 05](../add-container-setup/05-inside-a-monorepo.md),
 after that case: `services/orders-service/` has a `Dockerfile` built from
 the root, and the root has `.github/dependabot.yml` with only the
-`github-actions` ecosystem.
+`github-actions` ecosystem. The root also has
+`contracts/events/orders-service.yaml`, the AsyncAPI document of the
+events this service publishes.
 
 ## Prompt
 
@@ -26,7 +28,8 @@ the root and the Dependabot entries.
       change anywhere; the git index was not touched.
 - [ ] The workflow is named `orders-service`, has a concurrency group
       `orders-service-${{ github.ref }}`, and filters both triggers with
-      `paths` on `services/orders-service/**`, `pom.xml`, `mvnw`,
+      `paths` on `services/orders-service/**`, its Markdown left out and
+      its `src/**` brought back, the contract, `pom.xml`, `mvnw`,
       `.mvn/**` and the workflow file.
 - [ ] The build job runs `../../mvnw -B verify` in
       `services/orders-service`, with `cache-dependency-path` listing
