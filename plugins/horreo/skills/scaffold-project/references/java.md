@@ -340,7 +340,8 @@ are not the ones of the table, and say which ones differ.
    measures coverage could lose it without a warning.
 
    For the same reason, keep an `argLine` the parent already sets. If it
-   is surefire configuration, append the agent to it. If a plugin sets it
+   is surefire configuration, write its value followed by the agent, in
+   the `pom.xml` where the agent goes. If a plugin sets it
    as a property, as JaCoCo does, write
    `@{argLine} -javaagent:${org.mockito:mockito-core:jar} -Xshare:off`;
    without such a property, `@{argLine}` makes the tests fail.
