@@ -14,10 +14,10 @@ a Kafka consumer and a RabbitMQ publisher, which use the same service
 blocks.
 
 Inside a larger repository (section 4), built: two Kafka services whose
-`pom.xml` inherits from a parent POM at the repository root, each
-image built from the root, run together from a root `compose.yaml`
-with the blocks of section 4 (an event published by one consumed by
-the other). **Not built yet:** a project inside a larger repository
+`pom.xml` inherits from a parent POM at the repository root, one with
+its own wrapper and one using the root's, each image built from the
+root, run together from a root `compose.yaml` with the blocks of
+section 4 (an event published by one consumed by the other). **Not built yet:** a project inside a larger repository
 whose `pom.xml` does not inherit from a local parent (section 1 as it
 is, with `context: <path>`), RabbitMQ, Keycloak and the collector there.
 
