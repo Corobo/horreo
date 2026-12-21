@@ -295,9 +295,13 @@ to add to it. The blocks are the ones above, with these names:
   folder of the project starts with `./<path>/`.
 
 Each project's services start in the order of their `depends_on`;
-nothing makes one project wait for another. A consumer that starts
-before the publisher has created its topic logs a warning until the
-topic exists.
+nothing makes one project wait for another. A Kafka consumer that
+starts before the publisher has created its topic logs an
+`UNKNOWN_TOPIC_OR_PARTITION` warning, and may be assigned only part of
+the topic's partitions until its next metadata refresh (five minutes by
+default): an event on another partition arrives late, not lost. Seen
+once with two projects. Restarting the consumer once the publisher
+has started should avoid the wait; that was not tried.
 
 ## Run it
 
