@@ -21,7 +21,7 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 - The generated README and the summary of `scaffold-project` say that a
   project with no web server, message listener or scheduled job starts
-  and exits at once.
+  and exits at once (a `modular-monolith` keeps running).
 
 ## [0.3.0] - 2026-12-21
 

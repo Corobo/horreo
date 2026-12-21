@@ -18,8 +18,8 @@ where `horreo.toml` already exists and validates.
 
 ## 1. Render the common files
 
-For a project inside a larger repository, read section 5 first: with a
-parent POM there, it replaces this section.
+For a project inside a larger repository, read section 5 first: when the
+project inherits from a parent POM there, it replaces this section.
 
 ```bash
 python3 <skill>/scripts/render.py <skill>/assets/java/base . --manifest horreo.toml
@@ -111,8 +111,9 @@ same templates are rendered once per module.
    Each module gets its packages and its own `ArchitectureTest` in
    `src/test/java/<base package path>/<module>/`.
 
-3. Add Spring Modulith to `pom.xml`. The version property, next to the
-   others:
+3. Add Spring Modulith to `pom.xml`; in a child of a parent POM, the
+   property and the bill of materials go in the parent (section 5). The
+   version property, next to the others:
 
    ```xml
    <spring-modulith.version>2.2.0</spring-modulith.version>
@@ -162,6 +163,10 @@ same templates are rendered once per module.
 
    with
    `import org.springframework.context.annotation.FullyQualifiedAnnotationBeanNameGenerator;`.
+
+5. Remove the last paragraph of `README.md`, the one that says the
+   application starts and exits. Spring Modulith has a scheduler of its
+   own that keeps it running; `Ctrl+C` stops it.
 
 `ModularityTest` verifies the boundaries between modules with Spring
 Modulith; each module's `ArchitectureTest` verifies the rules of its own
@@ -214,6 +219,10 @@ as the one in [java/versions.md](java/versions.md). Otherwise:
 - A parent that does not reach `spring-boot-starter-parent`, or another
   major of Spring Boot: say so and ask whether to generate a complete
   project instead. Do not change what the parent inherits from.
+- A usable parent, but the user prefers a complete project: section 1.
+  Leave the parent as it is, without the project in its `<modules>`, and
+  say that a build from the root does not include it. Its own wrapper is
+  intended.
 
 **Render the child**, instead of section 1. `<parent …>` are the parent's
 own coordinates (a `groupId` or `version` it does not declare comes from
@@ -247,7 +256,8 @@ Two things depend on the repository:
   repository does not ignore the build output: render
   `<skill>/assets/java/base/.gitignore` to `.gitignore` too.
 
-**Complete the parent.** Read it and prepare, as one diff, only what is
+**Complete the parent.** Run its build once before changing it, to have
+something to compare with. Read it and prepare, as one diff, only what is
 missing from this list. Keep the versions it already has, even when they
 are not the ones of the table, and say which ones differ.
 
