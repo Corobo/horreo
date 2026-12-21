@@ -28,11 +28,15 @@ contract already has, with the `Products` tag, and are implemented in
 - [ ] `deleteProduct` calls `ProductService.delete` and nothing else: no
       repository, no `try`/`catch` around the not-found exception.
 - [ ] The proposal stated that deleting a product that does not exist
-      answers `404`, and mentioned the `406` limit of operations
-      without a body.
+      answers `404`.
+- [ ] The shared error responses of `openapi.yaml`, which listed only
+      `application/problem+json`, gained `application/json`, and the
+      summary says so.
 - [ ] `ProductControllerTest` covers the list with one element and with
       none, and the removal with `204` (verifying the service was
-      called) and `404` as `application/problem+json`.
+      called) and `404` as `application/problem+json`, plus the removal
+      for a request that accepts only `application/json`: `204`, and
+      `404` as a problem.
 - [ ] `ProductsApiIntegrationTest` gained a flow where a deleted product
       answers `404` to a read and to a second `DELETE`, and the list is
       asserted on the product the test created.
