@@ -94,9 +94,10 @@ it. Show that change as a diff.
 **What a command returns.** Nothing, or the id of what it created. It
 returns a small result of its own only when the user, or the caller being
 written, needs to know what the command did: a listener that has to log
-what was short, an API that answers with it. Section 2 says where the
-result goes; in `layered` and `vertical-slice`, whose methods return the
-model object or a record of the feature, those serve. It holds what this
+what was short, an API that answers with it. In `hexagonal` it is a
+record next to the port (section 2) and in `vertical-slice` a record of
+the feature (section 4); in `layered` the method returns the model object
+instead. The record holds what this
 call decided, not a copy of the aggregate, and a rule that refuses still
 raises its exception. An exception undoes the transaction: an outcome
 that has to stay stored is returned instead.
@@ -1702,6 +1703,10 @@ where `<feature>` is the use case name in lowercase without separators
 |---|---|
 | Handler | `<Feature>Handler`; with `cqrs`, `<Feature>CommandHandler` or `<Feature>QueryHandler` |
 | Result | A record named after what it holds (`RedeemedCoupon`); with `cqrs`, a query returns a `…View` record |
+
+A command returns nothing, or the id of what it created, unless its
+caller needs more (*What a command returns*, section 1). In this listing
+it does: the endpoint answers with the redemption.
 
 ```java
 package <base package>.features.redeemcoupon;
