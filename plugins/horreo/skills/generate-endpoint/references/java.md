@@ -125,12 +125,21 @@ lets it out when two requests create the same thing, offer
 
 ## 2. The contract
 
-Add to the document; never change what is there. There are two
+Add to the document; never change what is there. There are three
 exceptions. The first operation of a contract that has none replaces the
 empty `tags: []` and `paths: {}` that `rest-api` wrote. And shared error
 responses that list only `application/problem+json` gain a second media
-type, as the rule on error responses below says. An operation with a
-body that creates something:
+type, as the rule on error responses below says. The third is the next
+paragraph.
+
+**A new error of an existing operation.** When the use case behind an
+operation gains an exception, add three things: its response in that
+operation (`'409'` with `$ref: '#/components/responses/Conflict'`), its
+method in `ProblemDetailsHandler` and its web test. If the operation
+already lists that status, the contract does not change. Nothing else of
+the operation changes, and neither does the controller.
+
+An operation with a body that creates something:
 
 ```yaml
   /coupons:
@@ -812,8 +821,9 @@ An operation that answers with the changed resource returns
 - It passes plain values to the service and maps the model object the
   service returns to the generated record, in a private static method.
 - **Errors** go in `ProblemDetailsHandler` in `controller`, as in
-  section 4. Not-found exceptions are in `exception`; exceptions for
-  broken rules are in `model`.
+  section 4. The exceptions the service raises (not found, a duplicate)
+  are in `exception`; those the model raises for its own rules are in
+  `model`.
 
 **Web test**, `<Resource>ControllerTest` in the `controller` test
 package: `@WebMvcTest(<Resource>Controller.class)` with the service as a
@@ -1270,7 +1280,9 @@ summary.
 ```
 
 Expected: the build passes with no warnings, and the web test, the
-end-to-end test and `ArchitectureTest` pass.
+end-to-end test and `ArchitectureTest` pass. The `WARN` lines of
+`org.hibernate.orm.jdbc.error` that a `…ConcurrencyIntegrationTest`
+leaves are expected.
 
 With several operations in one run, this build runs once, after the
 last. After each one, run its web test and the architecture tests, for
