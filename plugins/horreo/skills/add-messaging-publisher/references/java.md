@@ -518,6 +518,10 @@ orders.save(order);
 events.publish(order.pullEvents());
 ```
 
+Where the handler creates unless the thing exists, the second line goes
+in an `if (orders.saveIfAbsent(order))`: a repeat stores nothing, and
+must not announce it.
+
 Add the port to the constructors of those handlers, to their bean methods
 in the configuration package, and to their tests with an in-memory fake
 that records what was published. Show these changes as one diff. If the

@@ -91,10 +91,12 @@ fails on the check-then-save form.
   compares the restored aggregate with the stored one and catches a
   column the statement forgot only when that column is `not null` or
   compared.
-- An optional value is passed as `null`. With the versions tried
-  (Hibernate 7.4.15, PostgreSQL driver 42.7.14) no cast was needed; if
-  PostgreSQL refuses the type of a parameter, a cast in the statement
-  gives it.
+- An optional value is passed as `null`. With Hibernate 7.4.15 and
+  PostgreSQL driver 42.7.14 no cast was needed for text, `integer`,
+  `bigint`, `boolean`, `numeric`, `double precision`, `date`, `timestamp
+  with time zone` and `uuid`. A `jsonb` column needs one, with a value
+  too. If PostgreSQL refuses the type of a parameter, a cast in the
+  statement gives it.
 - The statement writes one row. An aggregate with child rows or an
   event-sourced aggregate is not covered, and the reference says so. A
   `@Version` field is, by the default of its column

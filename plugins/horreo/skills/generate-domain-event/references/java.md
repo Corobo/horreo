@@ -1044,7 +1044,8 @@ When the model method takes no time, pass `clock.instant()` to the
 publisher only, as section 3 shows. If the handler read the time with
 `Instant.now()`, replace it with one instant read from the clock at the
 top of the method. A handler that finds or creates the object and saves
-it hands over the object it holds, after `save`. A handler that changes
+it hands over the object it holds, after `save` (one that uses
+`insertIfAbsent(…)`, only if it returned `1`). A handler that changes
 several objects of the model class calls the publisher once for each,
 after saving them; a private method of the handler may gain parameters
 for that. If the project declares no `Clock` bean, add the
@@ -1303,7 +1304,8 @@ class CouponEventsAdapter implements CouponEvents {
 ```
 
 The use case that produces the event calls `events.redeemed(coupon)`
-after saving; the port is added to its constructor, to its bean method
+after saving (where it creates unless the thing exists, only if
+`saveIfAbsent` returned `true`); the port is added to its constructor, to its bean method
 and to its test, where a small fake or a lambda records what it was
 told. Other use cases of the aggregate are not touched. There is one
 such port and adapter per aggregate: if this aggregate's exist, add one
@@ -1319,7 +1321,8 @@ test below is the whole verification. A new `<outbound adapters>.events` package
 
 **In a layered or vertical-slice module** the service or handler takes
 an `ApplicationEventPublisher` and calls `publishEvent(new …)` inside
-its transaction.
+its transaction; where it creates unless the thing exists, only if
+`insertIfAbsent(…)` returned `1`.
 
 With the `persistence` add-on the event publication registry stores the
 event in the publisher's transaction and delivers it to listeners after

@@ -80,7 +80,7 @@ compiler will not point at it.
 | Add a version that detects simultaneous changes | One | Mapping, test | `hexagonal`, `layered` |
 | Add a required column | One, with a value for existing rows | Mapping, model, test | `hexagonal`, `layered` |
 | Add an index | One | Nothing | `layered` |
-| Add a `unique` or `check` constraint | One; existing rows must already satisfy it | For a `check`, the model if it does not enforce the rule yet. For a `unique`, nothing here: see below. A test that breaks the constraint | `layered` |
+| Add a `unique` or `check` constraint | One; existing rows must already satisfy it | For a `check`, the model if it does not enforce the rule yet. For a `unique`, nothing here (see below), except over the rows of a list: the model refuses the repeat. A test that breaks the constraint | `layered` |
 | Make a `varchar` longer | One | The model's rule and its test | `layered` |
 | Widen a number (`integer` to `bigint`) | One | Mapping and model: the Java type changes | Not built |
 | Make a required column optional | One | Model: it accepts the absence. Test | `layered` |
@@ -237,12 +237,13 @@ that differ only in case or surrounding spaces count as the same, the
 model must normalise them or the index must be on the normalised
 expression.
 
-A `unique` over the rows of a list mapped with `@OrderColumn`
-(`unique (order_id, sku)`) ends in `deferrable initially deferred`:
-Hibernate updates those rows one by one, and moving or removing an
-element leaves a value twice for a moment. Only there: it is checked at
-the commit, where no `catch` of a use case sees it, so the model refuses
-the repeated value itself.
+Any `unique` over the table of a list mapped with `@OrderColumn`, of one
+column (`sku`) or several (`order_id, sku`), ends in `deferrable
+initially deferred`: Hibernate updates those rows one by one, and moving
+or removing an element leaves a value twice for a moment. Only there: it
+is checked at the commit, where no `catch` of a use case sees it. So the
+model refuses a value repeated in its list, and the use case checks one
+that another root may hold.
 
 If existing rows may break the new constraint, the migration fails and
 nothing is applied. For a `unique`, this query lists them. If case or
@@ -697,6 +698,28 @@ a broken `check` or `not null` raises
 `org.springframework.dao.DataIntegrityViolationException`. The insert
 lists every required column of the table. The broken statement is the
 last one of its test: PostgreSQL aborts the transaction after it.
+
+A `deferrable initially deferred` constraint does not refuse the second
+insert, and this test never commits. Do not remove the words to make it
+pass: insert both rows, with helpers like `insertCoupon`, and ask for the
+check:
+
+```java
+@Test
+void theDatabaseRefusesTheSameProductTwiceInAnOrder() {
+    var orderId = insertOrder();
+    insertLine(orderId, 0, "MUG-1");
+    insertLine(orderId, 1, "MUG-1");
+
+    assertThatThrownBy(() -> jdbc.sql("set constraints all immediate").update())
+            .isInstanceOf(DuplicateKeyException.class);
+}
+```
+
+A second test saves an aggregate with two parts, saves it again with the
+two swapped, and reads it back, with `entityManager.flush()` after each
+save and `clear()` before the read: without `flush()` nothing is written
+and it proves nothing.
 
 **Existing rows: the migration test.** The build applies every
 migration to an empty database before any test runs, so what a

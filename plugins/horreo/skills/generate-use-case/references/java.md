@@ -28,11 +28,11 @@ without `cqrs`; hexagonal and layered modules of a `modular-monolith`,
 without `cqrs`; a command that creates unless the thing exists, in
 `hexagonal` (the base with `cqrs`, and a module of a `modular-monolith`
 without it) and in `layered`, also with a domain event that is published
-only when it stored the thing (not in a module); the refusal of a
-duplicate when two requests arrive at the same time, for a `unique` and
-for a natural key, in `hexagonal` with `cqrs`, `layered` (also for a
-rename) and `vertical-slice`; a method that returns a page, in a service
-of `layered`.
+only when it stored the thing; the refusal of a duplicate when two
+requests arrive at the same time, for a `unique` and for a natural key,
+in `hexagonal` with `cqrs`, `layered` (also for a rename) and
+`vertical-slice`; a method that returns a page, in a service of
+`layered`.
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered` and `vertical-slice`;
@@ -47,9 +47,10 @@ method; the `onion` naming; modules whose base is `vertical-slice`; a
 command that creates unless the thing exists on `vertical-slice`; the
 same command, or one that refuses a natural key that exists, for an
 aggregate with child rows or an event-sourced one; that refusal of a
-natural key with a domain event; the refusal of a simultaneous duplicate
-in `hexagonal` without `cqrs` or with the `clean` naming, and inside a
-module of a `modular-monolith`.
+natural key with a domain event; a command that creates unless the thing
+exists with a domain event, inside a module of a `modular-monolith`; the
+refusal of a simultaneous duplicate in `hexagonal` without `cqrs` or
+with the `clean` naming, and inside a module of a `modular-monolith`.
 
 ## Before you start
 
@@ -751,9 +752,9 @@ public boolean saveIfAbsent(Coupon coupon) {
   wrapper type (`Integer`, not `int`); the persistence test then stores
   one object with the value and one without. No cast was needed for text,
   numbers, booleans, dates, instants or a `uuid` with the versions of
-  [java/versions.md](java/versions.md). If PostgreSQL refuses the type of
-  a parameter, write `cast(:reason as varchar)`, with the type of the
-  column.
+  [java/versions.md](java/versions.md); a `jsonb` column needs one. If
+  PostgreSQL refuses the type of a parameter, write
+  `cast(:code as varchar)`, with the type of the column.
 - The adapter unwraps what the entity would: the value of an id or a
   value object, `name()` for an enum stored as text. An `Instant` is
   passed as it is.
@@ -898,7 +899,8 @@ class RegisterCouponConcurrencyIntegrationTest {
   ```
 
   With a key that is not the id, the subject is another in each call:
-  check that each round adds one row to the whole table.
+  check that each round adds one row to the whole table. With such a key,
+  this is the only test that was run.
 
 ### A query
 
@@ -1304,7 +1306,8 @@ public class CouponService {
   in section 2 (*A command that creates unless the thing exists*) apply.
   The method returns nothing: the object it built may not be the one
   stored. If it publishes an event, the call to the publisher goes in an
-  `if (coupons.insertIfAbsent(…) == 1)`.
+  `if (coupons.insertIfAbsent(…) == 1)`. That was run with the classes of
+  the outbox copied by hand, without a broker.
 - Other methods return the model object when the caller needs it, and
   nothing otherwise.
 - If the method needs to load by id and the service has no method for
@@ -1482,7 +1485,9 @@ void keepsTheStoredCouponWhenTheSameOneIsRegisteredAgain() {
 }
 ```
 
-and the `<Name>ConcurrencyIntegrationTest` of section 2 (*A command
+(when it publishes an event, the publisher is a `@MockitoBean` and the
+test ends with `then(events).should().registered(any(), any());`, which
+fails on a second call), and the `<Name>ConcurrencyIntegrationTest` of section 2 (*A command
 that creates unless the thing exists*), in the base package of the test
 sources, with the service in place of the inbound port
 (`service.register(couponId, "WELCOME", 10, expiresAt)`).

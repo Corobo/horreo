@@ -171,11 +171,14 @@ create table promotion_product (
 The first column is `<root>_id`; the second is the order column, named
 as the project's other collections name theirs, or `position`; then the
 columns of the part, with their checks. The primary key is the root id
-and the order column. Any other `unique` over the parts of one root
-(`unique (order_id, sku)`) is `deferrable initially deferred`: when the
-list changes its order or loses an element, Hibernate updates row by row,
-and a value is there twice for a moment. It is then checked at the
-commit, so the model refuses the repeated value itself.
+and the order column. Any `unique` over this table, of one column
+(`sku`) or several (`order_id, sku`), ends in `deferrable initially
+deferred`: Hibernate updates its rows one by one, and moving or removing
+an element leaves a value twice for a moment. It is then checked at the
+commit, where no `catch` of a use case sees it. So the model refuses a
+value repeated in its list, and the use case checks one that another root
+may hold. The storage test saves the aggregate again with two parts
+swapped, with a `flush()` after each save.
 
 **Java to SQL:**
 
