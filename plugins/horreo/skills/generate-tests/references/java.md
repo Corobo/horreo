@@ -427,8 +427,10 @@ A job only triggers a use case, so its test builds it with `new` and a
 mock of what it calls, invokes the scheduled method directly, and
 verifies the call (`then(port).should().method(…)`, from
 `org.mockito.BDDMockito`, with `Mockito.mock(…)`). Scheduling and
-locking are the framework's and are not tested. Follow the job test
-that exists in the project, if there is one.
+locking are the framework's and are not tested. A job that calls the
+use case once for each of many things gets the case in which one fails
+and the others are still done. Follow the job test that exists in the
+project, if there is one.
 
 ## 8. What not to write
 

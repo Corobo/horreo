@@ -43,7 +43,7 @@ Add-ons split the layers or add packages beside them: `cqrs` splits
 `service` into `service.command` and `service.query`, projections go to
 `service.projection`, messaging to `messaging` (with listeners in
 `messaging.listener`) and jobs to `scheduling`. Listeners and jobs call
-one service method and never a repository. Each add-on page says where
+a service and never a repository. Each add-on page says where
 its pieces go.
 
 ## More
