@@ -92,9 +92,10 @@ not the current time.
 the use case in the same transaction. A redelivery finds the inbox row
 and is skipped; a failure rolls the row back with the work, so the retry
 is processed. The use case needs nothing special for this, but it must
-not do anything outside that transaction that cannot be repeated: a call
-to another system carries a key taken from the event, because a crash
-after the call repeats it.
+not do anything outside that transaction. A call to another system does
+not go there: store that the work is pending and let a job of
+`add-scheduled-jobs` make it, with a key taken from the event, because a
+crash after the call repeats it.
 
 **Order is not guaranteed across aggregates** and a redelivery may come
 late. If the reaction depends on something that may be missing, or may
@@ -729,8 +730,8 @@ Write the arrange comments and `couponIsFree` out as code.
 - **And by ordering.** Send a third event, with another id, and wait for
   its effect: by then the second message has certainly been seen. Only
   then assert the first effect, that the second message had none, and
-  the single inbox row. With Kafka the first two share the record key,
-  so they keep their order. With one listener per feature or per module
+  the single inbox row. With Kafka the three must reach one partition:
+  the topic of the tests has one. With one listener per feature or per module
   there is one inbox row per consumer; add
   `and consumer = '<CONSUMER>'` to the count.
 - The sample message is the **publisher's full payload**, with the

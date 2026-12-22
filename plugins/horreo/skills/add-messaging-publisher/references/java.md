@@ -352,11 +352,13 @@ the producer and in the broker), holds back every later one until
 somebody acts. When a payload carries free text or a list, tell the
 user and agree on a maximum in the model.
 
-**When an event is stuck.** The same id in the `WARN` of every run is
-that event, and the exception under it says why. No code should skip it:
-the later ones would overtake it, and it would be lost in silence. It is
-the first of the pending rows, and what to do with it is the user's
-decision, one of these:
+**When an event is stuck.** The `WARN` of every run names the first
+pending event, also while the broker cannot be reached: then there is
+nothing to do, and the relay goes on when the broker is back. The event
+itself is stuck only when the exception under the `WARN` is about that
+event (`RecordTooLargeException`) and the broker accepts others. No code
+should skip it: the later ones would overtake it, and it would be lost
+in silence. What to do with it is the user's decision, one of these:
 
 1. **Make the broker accept it.** Nothing is lost and the order stays.
    For the size in Kafka, raise `max.request.size` of the producer
@@ -366,7 +368,8 @@ decision, one of these:
 2. **Correct its `payload`** in the row, keeping the envelope, its `id`
    and the contract, when the content is what is wrong.
 3. **Give it up**, when the consumers can do without it. They never see
-   that change, so agree it with them first and note the id:
+   that change, so agree it with them first, and keep a copy of the
+   row: the purge deletes it after `outbox.retention`.
 
    ```sql
    update outbox_event set published_at = now() where id = '<id>';
@@ -388,6 +391,13 @@ ObservationPredicate noOutboxObservations() {
     return (name, context) -> !(context instanceof ScheduledTaskObservationContext task
             && task.getTargetClass().getSimpleName().equals("OutboxRelay"));
 }
+```
+
+And in `ObservabilityTest`, after the `await()` of the traced request,
+the line that fails without that bean:
+
+```java
+assertThat(spans.getFinishedSpanItems()).noneMatch(span -> span.getName().startsWith("task outboxRelay."));
 ```
 
 ### Kafka sender
