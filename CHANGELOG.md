@@ -29,6 +29,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   (Spring Boot, Maven, ArchUnit, the OpenAPI Generator, ShedLock, Spring
   Modulith and the images); it had proposed a Java 27 image for a Java 25
   project. The user may ask for updates to them.
+- `generate-use-case`, `generate-aggregate` and `generate-endpoint` take
+  several items in one run: one round of questions, each item confirmed,
+  generated and tested before the next, and one full build at the end.
 
 ### Fixed
 
@@ -43,6 +46,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - The generated README and the summary of `scaffold-project` say that a
   project with no web server, message listener or scheduled job starts
   and exits at once (a `modular-monolith` keeps running).
+- `generate-use-case` gives the second of two simultaneous requests that
+  create the same thing the exception of the check (a `409` with
+  `rest-api`). It used to be a `DataIntegrityViolationException` that
+  nothing maps, a `500`. `generate-migration` names the skill for it and
+  renames the constraint in the code too, and `generate-endpoint` and
+  `add-rest-api` say not to map that exception.
+- `add-persistence` and `generate-use-case` say how a `layered` service
+  reads a page, since `ArchitectureTest` refuses `Pageable` there.
 
 ## [0.3.0] - 2026-12-21
 
