@@ -60,8 +60,8 @@ class PurgeNotificationsJob {
 - `lockAtMostFor` is longer than the slowest expected run. Add
   `lockAtLeastFor` only if runs on several instances must be spaced out.
 - For a calendar schedule use `@Scheduled(cron = "${jobs.<job>.cron:0 0 3 * * *}", zone = "UTC")`.
-- Exceptions are left to propagate: Spring logs them and the next run
-  happens on schedule.
+- Exceptions are left to propagate (but see *Many independent things*):
+  Spring logs them and the next run happens on schedule.
 
 Write the defaults in `application.yaml` too, so they are visible:
 
@@ -174,7 +174,7 @@ schedule are those of any job.
   usual not-found exception, and the next run no longer lists it.
 - That check does not stop two runs at once, which happen when one
   outlives `lockAtMostFor`: both find the order pending and each
-  publishes its event. Only a `@Version` in the entity does
+  publishes its event. A `@Version` in the entity does
   (`generate-migration` adds it): the second one fails and is logged, an
   `ERROR` line although nothing is wrong.
 - The loop is in the job. In a method of the same service as the
