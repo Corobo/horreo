@@ -1,6 +1,8 @@
 # 0029. Simultaneous changes of an aggregate are detected by choice
 
-Status: accepted
+Status: accepted. [ADR 0030](0030-new-aggregates-refuse-simultaneous-changes.md)
+changes the default: a new aggregate has the version unless the user asks
+to leave it out.
 
 ## Context
 

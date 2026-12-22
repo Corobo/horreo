@@ -62,9 +62,10 @@ PostgreSQL refuse the statement when the table has no such constraint,
 instead of inserting duplicates.
 
 **It answers whether it stored the row** (`boolean`), and the use case
-returns nothing unless its caller needs to know. A use case that records a domain event publishes it only
-when the answer is yes, in the same transaction, so that a repeat, also a
-simultaneous one, announces the thing once.
+returns nothing unless its caller needs to know. A use case that records
+a domain event publishes it only when the answer is yes, in the same
+transaction, so that a repeat, also a simultaneous one, announces the
+thing once.
 
 **Where the statement lives follows the base.** It is a native query of
 the Spring Data repository, which every base has:

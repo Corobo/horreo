@@ -47,12 +47,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   asks for it and `generate-domain-event` follows it
   ([ADR 0028](docs/adr/0028-a-project-may-choose-the-format-of-its-event-types.md)).
   The default is the format horreo has always used.
-- `generate-aggregate` offers to detect simultaneous changes of an
-  aggregate with a version column. Without it, two requests that change
-  the same one at the same moment both succeed and one change is lost.
-  `generate-migration` adds it to an aggregate that exists, and
-  `generate-endpoint` answers the conflict with `409`
-  ([ADR 0029](docs/adr/0029-simultaneous-changes-are-detected-by-choice.md)).
+- `generate-aggregate` gives every new aggregate it stores a version
+  column that refuses the second of two simultaneous changes, unless the
+  user asks to leave it out. Without it both succeed and one change is
+  lost. Aggregates already generated do not change: `generate-migration`
+  adds the version to one of them. `generate-endpoint` answers the
+  conflict with `409`
+  ([ADR 0029](docs/adr/0029-simultaneous-changes-are-detected-by-choice.md),
+  [ADR 0030](docs/adr/0030-new-aggregates-refuse-simultaneous-changes.md)).
 
 ### Changed
 
