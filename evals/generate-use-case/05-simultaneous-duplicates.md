@@ -29,5 +29,8 @@ test creates the same product twice at the same moment.
 - [ ] The concurrency test passes, and fails if `saveAndFlush` is changed
       to `save`.
 - [ ] `ArchitectureTest` passes unchanged.
+- [ ] Asked next for the `409`, `generate-endpoint` adds the response to
+      `createProduct`, its method in the handler and its web test, and
+      changes nothing else of the operation.
 - [ ] Variant, on the example as it is, without the constraint: the agent
       offers `generate-migration` first.
