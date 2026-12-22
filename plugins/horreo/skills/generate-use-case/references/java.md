@@ -426,9 +426,9 @@ public class CouponNotFoundException extends RuntimeException {
 section 1 goes in the persistence adapter's `save`, around
 `coupons.saveAndFlush(entity)`: the application ring knows neither
 Spring nor Hibernate. The comment of `save` in the port says which
-exception it raises and when. For a natural key, the statement of
-section 1 instead. The fake does not imitate it, so that the
-test of the use case fails if the check is missing. Add a test to the
+exception it raises and when. The fake does not imitate it, so that the
+test of the use case fails if the check is missing. For a natural key,
+use the statement of section 1 instead of the `try`. Add a test to the
 adapter's persistence test, with the refused `save` as its last
 statement on the database:
 
