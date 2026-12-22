@@ -86,7 +86,7 @@ already set up, for example by `scheduled-jobs`. Its migration comes
 before the one of the outbox, for example `V2__create_shedlock.sql`
 and then `V3__create_outbox_event.sql`.
 
-If ShedLock was already set up, raise `spring.task.scheduling.pool.size`
+If ShedLock was already set up, set or raise `spring.task.scheduling.pool.size`
 in `application.yaml` to the number of `@Scheduled` methods of the
 application: the relay adds two.
 

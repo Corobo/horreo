@@ -21,11 +21,6 @@ Follow [java/shedlock.md](java/shedlock.md). If the `messaging-publisher`
 add-on is applied, ShedLock is usually set up already and that file says
 so; nothing is added twice.
 
-Whether it was set up or not, `spring.task.scheduling.pool.size` in
-`application.yaml` is the number of `@Scheduled` methods of the
-application, the new jobs included: with fewer threads, a slow job holds
-back the others and the relay of the outbox.
-
 ## 2. A job
 
 A job is a small class with one scheduled method that calls one use case
@@ -73,6 +68,10 @@ jobs:
   expire-pending-orders:
     fixed-delay: PT1M
 ```
+
+In the same file, set `spring.task.scheduling.pool.size` to the number of
+`@Scheduled` methods of the application, this one included: with fewer
+threads, a slow job holds back the others and the relay of the outbox.
 
 **Test.** A plain unit test calls `run()` with a fake of the use case or
 service and checks that it was called. The lock and the schedule are
@@ -252,6 +251,7 @@ and with these differences:
   below is its test in the first two.
 - Nothing of section 1 is repeated inside the module: no
   `SchedulingConfiguration` in the module's own configuration package.
+  The number of threads (section 2) counts the jobs of every module.
 
 **Tests.** The unit test of section 2, in the module's test package
 that matches the job's package, and one integration test next to it,

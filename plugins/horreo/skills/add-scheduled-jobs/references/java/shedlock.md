@@ -89,6 +89,9 @@ class SchedulingConfiguration {
 }
 ```
 
+`usingDbTime()` takes the time from the database, so clock drift between
+instances does not break the lock.
+
 Spring Boot runs every scheduled method of an instance on one thread, so
 a slow one holds back all the others, such as the relay of the outbox.
 Give each its own in `application.yaml`:
@@ -101,8 +104,9 @@ spring:
         size: 2 # one for each @Scheduled method
 ```
 
-`usingDbTime()` takes the time from the database, so clock drift between
-instances does not break the lock.
+With `spring.threads.virtual.enabled`, which no skill sets, that property
+does nothing and the methods with a fixed delay still share one thread:
+tell the user.
 
 ## Using it
 
