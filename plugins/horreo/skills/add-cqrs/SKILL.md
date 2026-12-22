@@ -77,8 +77,9 @@ The catalog defines no options for `cqrs`. Ask only:
 | Modules | every module | Only when the base is modular: the modules that get this capability |
 
 A method that both changes state and returns data is a command; it
-returns at most the id of what it created. If one cannot be classified,
-say so and propose how to split it.
+returns the id of what it created, or a small result that says what it
+did when its caller needs it, never the aggregate or a view. If one
+cannot be classified, say so and propose how to split it.
 
 ## Steps
 

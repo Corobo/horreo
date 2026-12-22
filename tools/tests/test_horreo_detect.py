@@ -285,6 +285,19 @@ class DriftTest(TempDirTestCase):
         lines = hd.drift({"architecture": {"base": "layered"}}, hd.detect(root, CATALOG), CATALOG)
         self.assertFalse([line for line in lines if line.startswith("stray packages")])
 
+    def test_the_client_package_of_a_layered_base_is_not_stray(self):
+        root = self.tmp / "catalog"
+        write(root / "pom.xml", pom())
+        for path, text in (
+            ("Application.java", "package com.acme.orders;\n@SpringBootApplication\nclass Application {}\n"),
+            ("service/ProductService.java", "package com.acme.orders.service;\nclass ProductService {}\n"),
+            ("model/Product.java", "package com.acme.orders.model;\nclass Product {}\n"),
+            ("client/LoyaltyClient.java", "package com.acme.orders.client;\nclass LoyaltyClient {}\n"),
+        ):
+            write(root / "src/main/java/com/acme/orders" / path, text)
+        lines = hd.drift({"architecture": {"base": "layered"}}, hd.detect(root, CATALOG), CATALOG)
+        self.assertFalse([line for line in lines if line.startswith("stray packages")])
+
     def test_propose_takes_the_base_from_the_user(self):
         root = self.tmp / "legacy"
         write(root / "pom.xml", pom())

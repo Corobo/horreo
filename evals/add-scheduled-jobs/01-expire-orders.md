@@ -28,5 +28,10 @@ lock; if split, as in [06](06-many-independent-things.md).
 - [ ] `spring.task.scheduling.pool.size` in `application.yaml` is the
       number of `@Scheduled` methods of the application.
 - [ ] `ExpirePendingOrdersJobTest` passes without Spring.
+- [ ] `src/test/resources/config/application.yaml` sets
+      `jobs.initial-delay: P1D`, there is no
+      `src/test/resources/application.yaml`, and an order whose window has
+      expired is still pending some seconds after an integration test
+      stores it.
 - [ ] A `@Scheduled` method in the REST adapter makes
       `scheduling_is_only_used_by_jobs` fail.

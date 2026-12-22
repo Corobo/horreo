@@ -57,6 +57,16 @@ class CommandLineTest(TempDirTestCase):
         self.assertIn('    layers_none["no layers yet"]', lines)
         self.assertIn('    outside["Outside the base: product, web"]', lines)
 
+    def test_layered_clients_hang_from_the_services(self):
+        for layer in ("service", "repository", "client"):
+            write(self.tmp / f"src/main/java/com/acme/catalog/{layer}/X.java",
+                  f"package com.acme.catalog.{layer};\nclass X {{}}\n")
+        manifest = {"project": {"base-package": "com.acme.catalog"}, "architecture": {"base": "layered"}}
+        lines = diagram_tool.diagram(self.tmp, manifest, CATALOG)
+        self.assertIn("    service --> client", lines)
+        self.assertNotIn("    client --> repository", lines)
+        self.assertFalse(any("outside" in line for line in lines))
+
     def test_empty_hexagonal_project_says_none_yet(self):
         write(self.tmp / "src/main/java/com/acme/orders/domain/package-info.java", "package com.acme.orders.domain;\n")
         manifest = {"project": {"base-package": "com.acme.orders"}, "architecture": {"base": "hexagonal"}}

@@ -35,6 +35,7 @@ consumer group.
       dead-letter topic.
 - [ ] `./mvnw -B verify` passes with no `WARN` line and one `ERROR` line
       for each dead letter; the integration test
-      sends the same event twice and the stock is reserved once.
+      sends the same event id twice, the second time with other data, and
+      only the first reserves stock.
 - [ ] An unreadable record ends in the dead-letter topic.
 - [ ] A handler that uses `KafkaTemplate` makes `ArchitectureTest` fail.

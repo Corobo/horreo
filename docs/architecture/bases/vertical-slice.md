@@ -38,6 +38,7 @@ classes carry the use case as a prefix:
 | `<Feature>Listener` | Passes the event to the handler (with `messaging-consumer`) |
 | `<Feature>Job` | Runs the handler on a schedule (with `scheduled-jobs`) |
 | `<Feature>Handler` | The logic and its transaction boundary |
+| `<System>Client` | Calls another service over HTTP (written by `generate-http-client`) |
 
 A class starts in its feature and moves to `shared` when a second
 feature needs it. Model classes in `shared` enforce their own

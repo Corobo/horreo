@@ -125,5 +125,6 @@ crashed instance releases the lock in the end.
 public void run() { … }
 ```
 
-Tests that do not exercise scheduling can disable it with the property of
-each task; the lock table is still created by the migrations.
+In the integration tests the relay of the outbox runs as usual: the test
+that reads the broker waits for it. The jobs of `scheduled-jobs` do not
+run on their own there; that skill's reference says how.

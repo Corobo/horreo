@@ -130,11 +130,11 @@ chosen module; the module's own base decides where its code goes.
 ## Verification
 
 Run the full build as the language reference describes. The integration
-test needs a container runtime: it publishes an event to the broker, the
-same event twice, and an unreadable message, and checks the effect, the
-deduplication, the dead letter and that an event outlasts a database that
-cannot be reached. If no container runtime is available,
-say so and report the test as not run.
+test needs a container runtime: it publishes an event to the broker,
+another message with the same event id and other data, and an unreadable
+message, and checks the effect, the deduplication, the dead letter and
+that an event outlasts a database that cannot be reached. If no container
+runtime is available, say so and report the test as not run.
 
 With nothing to consume yet (see the language reference), there is no
 listener and no integration test: the build must pass with the inbox

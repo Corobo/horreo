@@ -227,6 +227,9 @@ class EventReader {
     }
 
     <T> T payload(EventEnvelope envelope, Class<T> type) {
+        if (envelope.data().isNull()) {
+            throw new InvalidEventException("No payload for " + envelope.type(), null);
+        }
         try {
             return json.treeToValue(envelope.data(), type);
         } catch (JacksonException exception) {
@@ -237,7 +240,8 @@ class EventReader {
 ```
 
 The `NullPointerException` comes from the envelope's own checks when a
-required attribute is missing.
+required attribute is missing. `"data": null` passes them, because
+Jackson reads it as a node, so `payload` refuses it.
 
 **Payload records.** One per consumed event, with only the fields this
 service needs, named as in [java/messaging.md](java/messaging.md)
@@ -328,9 +332,12 @@ port joins this transaction. If the work fails, the inbox row is rolled
 back with it, so the retry is not mistaken for a duplicate.
 
 A use case that calls another system cannot have the inbox row, the call
-and its answer in one transaction. Give the call a key taken from the
-event, such as its id, by which the other system does it only once: a
-crash or a failure after the call repeats it.
+and its answer in one transaction, and this transaction would hold a
+connection while the other system answers. Do not make the call here:
+store that the work is pending and let a job of `add-scheduled-jobs`
+make it. Give the call a key taken from the event, such as its id, by
+which the other system does it only once: a crash or a failure after the
+call repeats it.
 
 ## 5. Kafka
 
@@ -1137,16 +1144,19 @@ class ShipmentEventsConsumingIntegrationTest {
     JdbcClient jdbc;
 
     @Test
-    void notifiesADispatchedOrderOnceEvenWhenTheEventIsDeliveredTwice() {
+    void handlesAnEventIdOnceEvenWhenItIsDeliveredTwice() {
         var orderId = UUID.randomUUID();
+        var repeatedOrderId = UUID.randomUUID();
         var eventId = UUID.randomUUID().toString();
         send(orderId, shipmentDispatched(eventId, orderId));
-        send(orderId, shipmentDispatched(eventId, orderId));
+        // The same id with other data: only the inbox can stop it.
+        send(orderId, shipmentDispatched(eventId, repeatedOrderId));
         var laterOrderId = UUID.randomUUID();
         send(laterOrderId, shipmentDispatched(UUID.randomUUID().toString(), laterOrderId));
 
         await().atMost(Duration.ofSeconds(30)).until(() -> notificationsOf(laterOrderId) == 1);
         assertThat(notificationsOf(orderId)).isEqualTo(1);
+        assertThat(notificationsOf(repeatedOrderId)).isZero();
         assertThat(jdbc.sql("select count(*) from inbox_event where event_id = :id and consumer = :consumer")
                 .param("id", eventId).param("consumer", CONSUMER).query(Long.class).single()).isEqualTo(1);
     }
@@ -1223,8 +1233,20 @@ directions.
 in-memory fakes. Write `EventReaderTest` next to the reader, without
 Spring, with `new EventReader(JsonMapper.builder().build())`: an
 envelope and its payload are read, and an unreadable body, an envelope
-without `id` and a payload of the wrong shape each raise
-`InvalidEventException`.
+without `id`, one with `"data": null` and a payload of the wrong shape
+each raise `InvalidEventException`. For the third:
+
+```java
+@Test
+void rejectsANullPayload() {
+    var envelope = reader.envelope("""
+            {"specversion": "1.0", "id": "1", "source": "/orders-service", "type": "t", "subject": "x",
+             "time": "2026-11-25T10:00:00Z", "data": null}
+            """);
+
+    assertThatThrownBy(() -> reader.payload(envelope, OrderPlacedV1.class)).isInstanceOf(InvalidEventException.class);
+}
+```
 
 **Integration**, `<Source>EventsConsumingIntegrationTest` (one per
 source, in `vertical-slice` too) in `src/test/java/<base package path>/`,
@@ -1239,11 +1261,12 @@ class OrderEventsConsumingIntegrationTest {
 
     @Test
     void handlesAnEventOnce() {
-        var envelope = …;            // a valid envelope of a handled type
-        send(envelope);
-        send(envelope);              // redelivery of the same id
+        send(envelope(eventId, orderId));
+        send(envelope(eventId, repeatedOrderId));   // the same event id with other data
+        send(envelope(laterEventId, laterOrderId));
 
-        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> …);   // the work was done once
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> …);   // the work of the later event was done
+        // the work of the first event was done, and none for repeatedOrderId
     }
 
     @Test
@@ -1262,13 +1285,18 @@ class OrderEventsConsumingIntegrationTest {
   dead letter with a consumer from `ConsumerFactory`, subscribed to the
   dead-letter topic.
   The source topic belongs to the publisher, so in the tests nobody
-  creates it: declare it as a `NewTopic` bean in
+  creates it: declare it as a `NewTopic` bean of one partition in
   `TestcontainersConfiguration`, or the listener starts against a
   missing topic and the client logs warnings until the first send.
 
-To check "once", count the rows the work created, or the inbox rows for
-the event id, after the second message has certainly been processed: send
-a third, different event and wait for its effect first.
+To check "once", send the event id twice, the second time with other
+data, and check that the second has no effect. Two equal messages prove
+nothing when the work is idempotent by itself: the effect is the same,
+and there is one inbox row, with or without the check of the inbox.
+Assert after the second message has certainly been processed: send a
+third event, with another id, and wait for its effect first. With Kafka
+the three must reach one partition: the topic of the tests has one, and
+the first two share the record key.
 
 **An outage of the database**, once per project, in the first of these
 classes, with either broker:
@@ -1335,17 +1363,20 @@ class OrderEventsConsumingIntegrationTest {
     JdbcClient jdbc;
 
     @Test
-    void preparesOneShipmentPerOrderEvenWhenTheEventIsDeliveredTwice() {
+    void handlesAnEventIdOnceEvenWhenItIsDeliveredTwice() {
         var orderId = UUID.randomUUID();
+        var repeatedOrderId = UUID.randomUUID();
         var eventId = UUID.randomUUID().toString();
 
         send(ORDER_PLACED, orderPlaced(eventId, orderId));
-        send(ORDER_PLACED, orderPlaced(eventId, orderId));
+        // The same id with other data: only the inbox can stop it.
+        send(ORDER_PLACED, orderPlaced(eventId, repeatedOrderId));
         var laterOrderId = UUID.randomUUID();
         send(ORDER_PLACED, orderPlaced(UUID.randomUUID().toString(), laterOrderId));
 
         await().atMost(Duration.ofSeconds(30)).until(() -> shipmentsOf(laterOrderId) == 1);
         assertThat(shipmentsOf(orderId)).isEqualTo(1);
+        assertThat(shipmentsOf(repeatedOrderId)).isZero();
         assertThat(jdbc.sql("select count(*) from inbox_event where event_id = :id").param("id", eventId)
                 .query(Long.class).single()).isEqualTo(1);
     }
@@ -1387,11 +1418,9 @@ is the event type, and the sample body is the producer's full payload,
 with the fields this service ignores.
 
 - **The effect is read from the database**, with `JdbcClient`, or
-  through a port or an endpoint. When the work is idempotent by nature
-  (setting a price to the same value twice), the effect cannot show a
-  duplicate: the single inbox row is then the evidence, and so is
-  anything the work appends, such as one row in `outbox_event` for the
-  subject when the service method also publishes.
+  through a port or an endpoint. When the event changes something that
+  exists (the price of a product), the second message carries another
+  value for the same thing, and the first value must stay.
 - **Set up what the event needs** (the product whose price changes) with
   `JdbcClient` or a repository before sending.
 - In `vertical-slice` each feature has its inbox rows and its

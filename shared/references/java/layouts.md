@@ -12,8 +12,9 @@ base.
 | Package | Holds | May depend on |
 |---|---|---|
 | `controller` | HTTP endpoints | `service`, `dto`, `model`, `exception` |
-| `service` | Business logic and transaction boundaries | `repository`, `model`, `dto`, `exception`, the event publishers of `messaging.outbox` |
+| `service` | Business logic and transaction boundaries | `repository`, `client`, `model`, `dto`, `exception`, the event publishers of `messaging.outbox` |
 | `repository` | Data access | `model` |
+| `client` | Calls to other services over HTTP | `model`, `exception` |
 | `model` | Entities and value types | nothing else in the project |
 | `dto` | Request and response types | `model` |
 | `config` | Framework configuration | anything |
@@ -22,8 +23,9 @@ base.
 | `scheduling` | Scheduled jobs | `service` |
 
 `controller` and `dto` are created by the `rest-api` add-on,
-`messaging` by the messaging add-ons and `scheduling` by
-`scheduled-jobs`; the base creates the rest.
+`messaging` by the messaging add-ons, `scheduling` by
+`scheduled-jobs` and `client` by `generate-http-client`; the base
+creates the rest.
 Services call the event publishers in `messaging.outbox`, and the
 listeners in `messaging.listener` call services.
 
@@ -50,7 +52,8 @@ Three rings. Dependencies point inwards only.
 | Configuration | Bean definitions, transactions, framework setup | Anything |
 
 Adapters get one sub-package per technology, for example
-`adapter.in.rest` or `adapter.out.persistence`.
+`adapter.in.rest`, `adapter.out.persistence` or, for the calls to other
+services, `adapter.out.http`.
 
 ### Naming variants
 
@@ -100,6 +103,7 @@ a prefix:
 | `<Feature>Listener` | Receives the event and passes it to the handler (with `messaging-consumer`) |
 | `<Feature>Job` | Runs the handler on a schedule (with `scheduled-jobs`) |
 | `<Feature>Handler` | The logic of the use case and its transaction boundary |
+| `<System>Client` | Calls another service over HTTP; named after that service, not the feature |
 | Records, entities, repositories | The feature's own input, output and data |
 
 `shared` has one sub-package per concept (`shared.stock`: a model class,

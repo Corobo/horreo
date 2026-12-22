@@ -25,7 +25,8 @@ Section 5 covers the other audience of a `modular-monolith`: events for
 the other modules.
 
 Built with Kafka: the first and the second event of an aggregate
-in `hexagonal`; the first and the second event of a model class in
+in `hexagonal`, and there, in a spike, the two results of one operation
+and then an event of another one; the first and the second event of a model class in
 `layered` (a change and a creation, from one service); in
 `vertical-slice`, the first event of a model class from a feature with
 an endpoint, and a second event from a second feature, entered through
@@ -111,6 +112,13 @@ factory, shown in the base section, copies from the model:
 record CouponRedeemedV1(UUID couponId, String code, int percentOff, Instant redeemedAt) {
 }
 ```
+
+**Two results of one operation**, such as `CouponRedeemed` and
+`CouponRefused`, are two events written together: the operation
+records or publishes one or the other, in the branch where it is decided.
+Each has its payload, its mapping and its message in the contract
+document, and each result gets its own test, with the assertion that the
+other event was not published.
 
 **The first event of an aggregate** also needs a destination. Do these
 only if they are missing:
@@ -371,9 +379,9 @@ coupons.save(coupon);
 events.publish(coupon.pullEvents());
 ```
 
-**First event of the aggregate.** Create the port, and for **every** use
-case that saves this aggregate (not only the one that produces the new
-event: any operation may record events later):
+**First event of the aggregate.** Create the port, and for every use
+case that records an event, which is each one that calls the method of
+the aggregate where the event is recorded:
 
 - add the port to the constructor and the two lines above (where the use
   case creates unless the thing exists, the second line goes in an
@@ -383,6 +391,9 @@ event: any operation may record events later):
   (see [java/use-case-wiring.md](java/use-case-wiring.md));
 - add a recording fake to its test, and assert what was handed over
   where the use case produces an event.
+
+A use case that saves the aggregate without recording an event does not
+change: it would hand over an empty list.
 
 The fake goes with the other fakes, in the test package that is the
 parent of the ports and use cases:
@@ -410,8 +421,8 @@ public class RecordingCouponEventPublisher implements CouponEventPublisher {
 assertThat(events.published()).singleElement().isInstanceOf(CouponRedeemed.class);
 ```
 
-If the port exists, only the use case that produces the new event gains
-an assertion.
+If the port exists, the use case that produces the new event gains an
+assertion and, if it recorded none until now, the port as above.
 
 ### Mapping and publishing
 
@@ -783,7 +794,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Properties;
 import java.util.UUID;
+import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -795,7 +808,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Changes coupons through the service and reads the events the relay sends to Kafka.
  */
-@SpringBootTest(properties = "spring.kafka.consumer.auto-offset-reset=earliest")
+@SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class CouponEventsPublishingIntegrationTest {
 
@@ -818,7 +831,7 @@ class CouponEventsPublishingIntegrationTest {
                 new Coupon(UUID.randomUUID(), "WELCOME", new Discount(10), now.plus(Duration.ofDays(7)), now));
         var key = coupon.getId().toString();
 
-        try (var consumer = consumers.createConsumer("coupon-redeemed-test", null)) {
+        try (var consumer = consumers.createConsumer("coupon-redeemed-test", null, null, fromTheStart())) {
             consumer.subscribe(List.of(Destinations.COUPON_EVENTS));
             service.redeem(coupon.getId());
 
@@ -840,6 +853,12 @@ class CouponEventsPublishingIntegrationTest {
             assertThat(redeemed.data().get("percentOff").asInt()).isEqualTo(10);
         }
     }
+
+    private static Properties fromTheStart() {
+        var properties = new Properties();
+        properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+        return properties;
+    }
 }
 ```
 
@@ -850,7 +869,7 @@ no set-up: subscribe first, call the service inside the `try` and take
 the key from what it returns:
 
 ```java
-try (var consumer = consumers.createConsumer("coupon-issued-test", null)) {
+try (var consumer = consumers.createConsumer("coupon-issued-test", null, null, fromTheStart())) {
     consumer.subscribe(List.of(Destinations.COUPON_EVENTS));
     var coupon = service.issue("WELCOME", 10, Instant.now().plus(Duration.ofDays(7)));
     var key = coupon.getId().toString();
@@ -1112,7 +1131,7 @@ the entry point of the feature, as the project's other integration
 tests do, and reads the topic as in section 6:
 
 ```java
-@SpringBootTest(properties = "spring.kafka.consumer.auto-offset-reset=earliest")
+@SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class CouponEventsPublishingIntegrationTest {
@@ -1135,7 +1154,7 @@ class CouponEventsPublishingIntegrationTest {
         var coupon = coupons.save(new Coupon(UUID.randomUUID(), "WELCOME", new Discount(10), now.plus(Duration.ofDays(7)), now));
         var key = coupon.getId().toString();
 
-        try (var consumer = consumers.createConsumer("coupon-redeemed-test", null)) {
+        try (var consumer = consumers.createConsumer("coupon-redeemed-test", null, null, fromTheStart())) {
             consumer.subscribe(List.of(Destinations.COUPON_EVENTS));
             assertThat(mvc.post().uri("/coupons/{id}/redemption", coupon.getId())).hasStatus(HttpStatus.NO_CONTENT);
 
@@ -1156,6 +1175,12 @@ class CouponEventsPublishingIntegrationTest {
             assertThat(redeemed.subject()).isEqualTo(key);
             assertThat(redeemed.data().get("percentOff").asInt()).isEqualTo(10);
         }
+    }
+
+    private static Properties fromTheStart() {
+        var properties = new Properties();
+        properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+        return properties;
     }
 }
 ```
@@ -1390,7 +1415,7 @@ flow when the new event follows another one of the same aggregate.
 For Kafka:
 
 ```java
-@SpringBootTest(properties = "spring.kafka.consumer.auto-offset-reset=earliest")
+@SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class CouponEventsPublishingIntegrationTest {
 
@@ -1412,7 +1437,7 @@ class CouponEventsPublishingIntegrationTest {
         var coupon = Coupon.issue(CouponId.newId(), "WELCOME", new Discount(10), now.plus(Duration.ofDays(7)), now);
         coupons.save(coupon);
 
-        try (var consumer = consumers.createConsumer("coupon-events-test", null)) {
+        try (var consumer = consumers.createConsumer("coupon-events-test", null, null, fromTheStart())) {
             consumer.subscribe(List.of(Destinations.COUPON_EVENTS));
             redeemCoupon.redeem(new RedeemCouponCommand(coupon.id()));
 
@@ -1434,11 +1459,18 @@ class CouponEventsPublishingIntegrationTest {
             assertThat(redeemed.data().get("percentOff").asInt()).isEqualTo(10);
         }
     }
+
+    private static Properties fromTheStart() {
+        var properties = new Properties();
+        properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+        return properties;
+    }
 }
 ```
 
 - `ConsumerFactory` is `org.springframework.kafka.core.ConsumerFactory`,
-  `ConsumerRecord` is `org.apache.kafka.clients.consumer.ConsumerRecord`,
+  `ConsumerConfig` and `ConsumerRecord` are in
+  `org.apache.kafka.clients.consumer`, `Properties` is `java.util.Properties`,
   `await` is `org.awaitility.Awaitility.await`, and `JsonMapper` is
   `tools.jackson.databind.json.JsonMapper`.
 - Use a consumer group name no other test uses.
@@ -1448,6 +1480,10 @@ class CouponEventsPublishingIntegrationTest {
   `asInt()` or `asLong()`.
 - Filtering by key keeps the test independent of what other tests wrote
   to the topic.
+- The offset is set on the consumer: a property on `@SpringBootTest`
+  would start one more application context, with its own containers. A
+  test that exists and has that property keeps it, unless the user wants
+  it changed.
 - Do not create `src/test/resources/application.yaml`: it would replace
   the main one in every test.
 
@@ -1465,6 +1501,10 @@ disappears after the first `receive`.
 ```bash
 ./mvnw -B verify
 ```
+
+With several events in one run, this build runs once, after the last.
+After each one, run its tests and the architecture tests, for example
+`./mvnw -B test -Dtest='Coupon*Test,RedeemCoupon*Test,ArchitectureTest'`.
 
 Expected: the build passes and its output has no line containing `WARN`
 that was not there before; the unit tests, the publishing test and

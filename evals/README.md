@@ -12,7 +12,7 @@ checklist.
 
 Some cases are also written for
 [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals),
-under [automated/](automated); each of the 25 skills has at least one.
+under [automated/](automated); each of the 26 skills has at least one.
 Each runs in a sandbox with only the horreo plugin loaded, starting from
 the state its `start.sh` (or other scaffold script) builds, and is
 scored by graders: the skill that was used, the files written and what
@@ -37,6 +37,8 @@ case below that it automates.
 | [generate-event-handler/03-no-consumer](automated/generate-event-handler/03-no-consumer) | [generate-event-handler 03](generate-event-handler/03-no-consumer.md) |
 | [generate-migration/02-unique-constraint](automated/generate-migration/02-unique-constraint) | [generate-migration 02](generate-migration/02-unique-constraint.md), with the question about duplicates answered in the prompt |
 | [generate-migration/04-destructive-asks](automated/generate-migration/04-destructive-asks) | A counterpart of [generate-migration 03](generate-migration/03-destructive.md): dropping a column of `java-layered-catalog` waits for an explicit yes |
+| [generate-http-client/04-layered-loyalty-client](automated/generate-http-client/04-layered-loyalty-client) | A layered counterpart of [generate-http-client 01](generate-http-client/01-hexagonal-read.md): a read in `java-layered-catalog`, with the contract given and the changes approved in the prompt |
+| [generate-http-client/05-call-without-contract](automated/generate-http-client/05-call-without-contract) | [generate-http-client 02](generate-http-client/02-layered-contract-from-a-path.md), its first run: it asks for the contract and writes nothing |
 | [generate-tests/01-untested-use-case](automated/generate-tests/01-untested-use-case) | [generate-tests 01](generate-tests/01-untested-use-case.md) |
 | [generate-tests/02-broad-target](automated/generate-tests/02-broad-target) | [generate-tests 02](generate-tests/02-broad-target.md), up to the list |
 | [add-rest-api/04-hexagonal-read-model](automated/add-rest-api/04-hexagonal-read-model) | A counterpart of [add-rest-api 02](add-rest-api/02-hexagonal-cqrs.md): one `GET` on the query port of `java-hexagonal-shipping`, with the operation given and confirmed in the prompt |
@@ -137,8 +139,10 @@ container runtime: the case of `add-container-setup` checks the files.
 Its grader on the reply only looks for a negation next to Docker, the
 image or compose, which does not prove the reply says that nothing was
 built or started.
+The two cases of `generate-http-client`, run on 2026-12-22, cost 2.89 USD
+for three runs each and all passed.
 The eight cases of `adopt-project`, `verify-architecture`,
-`document-architecture` and `upgrade-java-spring-boot`, run the same day,
+`document-architecture` and `upgrade-java-spring-boot`, run on 2026-12-19,
 cost about 6.95 USD for three runs each and all passed. Earlier passes
 had left four of them short, each time on a grader of the reply while
 the files were right. `verify-architecture/01-clean-project` and
@@ -257,17 +261,18 @@ look for a name (`cqrs`, `hexagonal`, `add-persistence`,
 | [generate-endpoint](generate-endpoint) | 4 |
 | [generate-domain-event](generate-domain-event) | 6 |
 | [generate-event-handler](generate-event-handler) | 5 (01 to 03, 05 and 06; 04 is an automated case) |
+| [generate-http-client](generate-http-client) | 3 (01 to 03; 04 and 05 are automated cases) |
 | [generate-migration](generate-migration) | 5 (01 to 03, 05 and 06; 04 is an automated case) |
 | [generate-tests](generate-tests) | 3 |
 | [upgrade-java-spring-boot](upgrade-java-spring-boot) | 3, plus the [legacy project](upgrade-java-spring-boot/legacy-catalog) they start from |
 
 ## Triggering cases
 
-The 25 skills compete for the same requests through their
+The 26 skills compete for the same requests through their
 `description`. The cases under [triggering/](triggering) measure only
 that choice: each is something a user would type, without the name of
 any skill, and the skill the agent must choose for it, or none. There
-are 44: one plain request per skill, 11 that neighbouring skills compete
+are 46: one plain request per skill, 12 that neighbouring skills compete
 for (for example one more route in a project that already has its API,
 which is for `generate-endpoint` and not `add-rest-api`) and 8 that no
 skill is for (general questions, a script and a project that have
@@ -278,8 +283,8 @@ Gradle, a front end or a Helm chart).
 A case with an expected skill has two graders on the calls to the
 `Skill` tool: `expected-skill` passes when that skill was called at
 least once, by its plain name or as `horreo:<name>`, and
-`no-other-skill` when none of the other 24 was called. A negative case
-has one, `no-horreo-skill`: none of the 25 was called. Nothing else is
+`no-other-skill` when none of the other 25 was called. A negative case
+has one, `no-horreo-skill`: none of the 26 was called. Nothing else is
 graded: not what the skill does afterwards, and not what the agent
 answers.
 
@@ -321,9 +326,15 @@ calls in the `trace.jsonl` of the run.
 
 On 2026-12-19, with Claude Code 2.1.352 and the model its sandbox
 session used by default (`claude-opus-5-5`), three runs of each case
-cost 15.68 USD at API prices, about 0.12 USD a run. All 44 cases passed
-their three runs: the expected skill and no other in the 108 runs that
-expect one, and no horreo skill in the 24 negative runs. In 89 of those
+cost 15.68 USD at API prices, about 0.12 USD a run. The two cases of
+`generate-http-client` did not exist yet. They ran on 2026-12-22, with
+Claude Code 2.1.354, together with the other cases of the groups `http`,
+`messaging` and `none`, which its description could have taken: every
+run chose the expected skill, or none. The rest of the cases have not
+been run again with that description among the others. All 44 cases of
+2026-12-19 passed their three runs: the expected skill and no other in
+the 108 runs that expect one, and no horreo skill in the 24 negative
+runs. In 89 of those
 108 runs the skill was the first tool the agent called; in the other 19
 it looked at the project first. All 108 reached their limit after the
 skill was called. Of the 24 negative runs, 22 ended by themselves and
@@ -366,6 +377,7 @@ One plain request per skill:
 | [trigger-expiry-by-hand](triggering/trigger-expiry-by-hand/case.yaml) | `generate-endpoint` | 3/3 | | 0.29 |
 | [trigger-tell-others-order-shipped](triggering/trigger-tell-others-order-shipped/case.yaml) | `generate-domain-event` | 3/3 | | 0.35 |
 | [trigger-react-to-refund](triggering/trigger-react-to-refund/case.yaml) | `generate-event-handler` | 3/3 | | 0.34 |
+| [trigger-ask-the-carrier](triggering/trigger-ask-the-carrier/case.yaml) | `generate-http-client` | 3/3 | | 0.40 |
 | [trigger-product-weight](triggering/trigger-product-weight/case.yaml) | `generate-migration` | 3/3 | | 0.30 |
 | [trigger-service-without-tests](triggering/trigger-service-without-tests/case.yaml) | `generate-tests` | 3/3 | | 0.28 |
 
@@ -377,6 +389,7 @@ Requests that neighbouring skills compete for:
 | [trigger-pair-unique-name](triggering/trigger-pair-unique-name/case.yaml) | `generate-migration` | 3/3 | | 0.33 |
 | [trigger-pair-keep-suppliers](triggering/trigger-pair-keep-suppliers/case.yaml) | `generate-aggregate` | 3/3 | | 0.32 |
 | [trigger-pair-one-more-route](triggering/trigger-pair-one-more-route/case.yaml) | `generate-endpoint` | 3/3 | | 0.43 |
+| [trigger-pair-tell-the-tax-office](triggering/trigger-pair-tell-the-tax-office/case.yaml) | `generate-http-client` | 3/3 | | 0.42 |
 | [trigger-pair-one-more-announcement](triggering/trigger-pair-one-more-announcement/case.yaml) | `generate-domain-event` | 3/3 | | 0.34 |
 | [trigger-pair-what-is-this-project](triggering/trigger-pair-what-is-this-project/case.yaml) | `adopt-project` | 3/3 | | 0.33 |
 | [trigger-pair-manifest-still-true](triggering/trigger-pair-manifest-still-true/case.yaml) | `verify-architecture` | 3/3 | | 0.33 |

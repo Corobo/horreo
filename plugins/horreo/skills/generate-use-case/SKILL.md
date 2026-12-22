@@ -90,7 +90,7 @@ Ask in one round, offering the defaults.
 | Kind | command if it changes state (creates, changes or removes something), query if it only reads | State it back to the user; with `cqrs` it decides where the code goes. For a removal, confirm that the thing is deleted for good and not only marked |
 | Works on | the aggregate named in the sentence | Must exist |
 | Input | what the sentence needs | Ids and values the caller provides |
-| Result | nothing for a command, or the id of what it created; a read model for a query, or a list of them in a stated order | |
+| Result | nothing for a command, or the id of what it created (a small result of its own only if the caller needs to know what it did); a read model for a query, or a list of them in a stated order | A list is returned whole. In pages only if the user asks for it |
 | Rule involved | none | If the operation is not yet a method of the aggregate, what it must check |
 
 Stop if a use case with that name already exists: say where it is. The

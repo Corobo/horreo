@@ -10,6 +10,33 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Added
 
+- `add-messaging-publisher` writes a test of the outbox: a transaction
+  that is rolled back leaves no event. The build used to stay green if
+  `Outbox.append` stopped joining the transaction of its caller. An
+  existing project gets it by adding `OutboxIntegrationTest` from the
+  skill's reference.
+- `add-messaging-publisher` says what to do with an event that the broker
+  never accepts and that holds back the later ones, and the `WARN` of the
+  relay says so, with the type of the event.
+- `generate-use-case` and `generate-endpoint` write a list in pages when
+  it is asked for, with optional filters, on `hexagonal` with `cqrs`,
+  `layered` and `vertical-slice`. The answer is still an array
+  ([ADR 0031](docs/adr/0031-a-page-is-an-array-too.md)).
+- `generate-endpoint` describes a `409` whose body carries fields of its
+  own, as an extension of the shared problem schema with its own `type`.
+  An existing `409` may be changed to it.
+- `generate-endpoint` no longer lists a `400` for a plain string without
+  constraints that is not a required query parameter.
+- `generate-use-case` writes "create unless it exists", and the refusal of
+  a natural key that exists, for an aggregate with child rows: two calls
+  at the same moment leave one aggregate with the children of one of
+  them. It also works in `vertical-slice`
+  ([ADR 0024](docs/adr/0024-create-unless-it-exists-is-one-statement.md)).
+- A command may return a small result of its own when its caller needs to
+  know what it did. Nothing, or an id, is still the default.
+- `generate-use-case` offers `generate-migration` when a finder it adds
+  filters by a column without an index, and says when "create unless it
+  exists" leaves a `save` that nothing calls.
 - `add-github-actions` asks whether to publish the image. If not, the
   image job only builds it, without permissions, login or tags.
 - Inside a monorepo, `add-github-actions` adds to `paths` the contracts
@@ -42,9 +69,44 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   machine. By default there is no limit, as before.
 - In a repository with several projects, `add-container-setup` shares one
   Keycloak in the root `compose.yaml`, with the realm of each project.
+- `generate-migration` may write a required column without a value for
+  existing rows, only when the user says that no value is right and that
+  the table is empty: the migration then fails if there are rows. It used
+  to need a value, even an invented one.
+- `generate-aggregate` gives every new aggregate it stores a version
+  column that refuses the second of two simultaneous changes, unless the
+  user asks to leave it out. Without it both succeed and one change is
+  lost. Aggregates already generated do not change: `generate-migration`
+  adds the version to one of them. `generate-endpoint` answers the
+  conflict with `409`
+  ([ADR 0029](docs/adr/0029-simultaneous-changes-are-detected-by-choice.md),
+  [ADR 0030](docs/adr/0030-new-aggregates-refuse-simultaneous-changes.md)).
+- `generate-http-client`, a new skill: a call to another service over
+  HTTP with Spring's `RestClient`, with its address and timeouts as
+  configuration, two exceptions (refused and unavailable) instead of
+  those of the HTTP library, no redirects and no retries, tests against
+  a stub server, and the call kept outside any transaction. It has been
+  built on `hexagonal`, `layered`, `vertical-slice` and a hexagonal module
+  ([ADR 0032](docs/adr/0032-calls-to-other-services-are-a-generated-adapter.md)).
+  In a project with `rest-api` it proposes a change to the rule of
+  `ArchitectureTest` about `org.springframework.web`, which the user
+  confirms; manifests and projects that do not use it do not change.
 
 ### Changed
 
+- `add-rest-api` offers to write the configuration of the code generator
+  once, in the parent POM, when a second project of the same repository
+  needs it. A project then keeps only its two packages.
+- `add-container-setup` adds the addresses of the services the project
+  calls, `add-messaging-consumer` leaves a call to another system to a
+  job, and `add-scheduled-jobs` says how long to lock a job that
+  calls another service.
+- `add-rest-api` leaves the HTTP clients out of its architecture rule
+  when the project already has some.
+- `add-persistence` and the wiring reference leave a use case that calls
+  another service over HTTP without a transaction.
+- A `client` package is part of the `layered` base: the detector no
+  longer reports it as stray, and the diagram draws it.
 - The workflow of `add-github-actions` does not run when only Markdown
   changes, except the Markdown under `src/`.
 - The Dependabot configuration leaves alone the versions horreo pins
@@ -54,6 +116,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-use-case`, `generate-aggregate` and `generate-endpoint` take
   several items in one run: one round of questions, each item confirmed,
   generated and tested before the next, and one full build at the end.
+  `generate-domain-event` does the same, with the two results of one
+  operation as one item.
+- `generate-domain-event` changes only the use cases that record an event
+  when it adds the first one of an aggregate, not each one that saves it.
+  Its Kafka test, and the one of `generate-tests`, read from the start of
+  the topic without a property of their own, which started one more
+  application context.
 - `generate-use-case` writes a command that creates unless the thing
   exists also when a value is optional or when it publishes a domain
   event, in `hexagonal` and `layered`: the event goes out only if the row
@@ -74,6 +143,27 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   machine. An existing project gets the same with
   `.withStartupTimeout(Duration.ofMinutes(5))` on the `Wait` of its
   `KeycloakTestConfiguration`.
+- The jobs of `add-scheduled-jobs` no longer run on their own in the
+  integration tests, where they changed the rows of other tests. An
+  existing project gets the same with `initialDelayString =
+  "${jobs.initial-delay:PT0S}"` in its jobs with a fixed delay and the
+  `src/test/resources/config/application.yaml` of the skill's reference.
+- The test of `add-observability` looks only at the span of the server: it
+  failed in a project with another instrumented client, such as Redis or
+  an HTTP client. An existing project gets the same with
+  `.filteredOn(span -> span.getKind() == SpanKind.SERVER)` before its
+  `.singleElement()`.
+- `add-messaging-consumer` treats an event with `"data": null` as
+  invalid, so with Kafka it goes to the dead letters without retries. Its
+  payload used to be a Java `null`, which failed in the listener with
+  `NullPointerException`. An existing project gets the same with the first lines of
+  `payload` in the `EventReader` of the skill's reference.
+- The test of a repeated event that `add-messaging-consumer` and
+  `generate-event-handler` write sends the second message with the same
+  id and other data. With two equal messages it stayed green without the
+  inbox when the use case was idempotent by itself.
+- The publishing test that `add-messaging-publisher` writes for Kafka no
+  longer starts an application context, and containers, of its own.
 - `add-container-setup` says when nothing keeps the application running
   (no web server, listener or scheduled job): its container ends with
   code 0 and `docker compose up --wait` may still report success. The
