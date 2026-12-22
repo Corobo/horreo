@@ -620,8 +620,9 @@ event in one run, which is what the listings of this section are for
 | `MessagingConfiguration` | `<base package>.config` |
 
 Services publish by calling an event publisher component, one per model
-class, from inside their `@Transactional` methods. It has one public
-method per event, named as the event without the words of the model
+class, from inside their `@Transactional` methods (after an
+`insertIfAbsent`, only if it returned `1`: a repeat stores nothing and
+must not be announced). It has one public method per event, named as the event without the words of the model
 class's name (`priceChanged` for `PriceChanged`, `created` for
 `ProductCreated`, `counted` for the `StockCounted` of a `StockItem`),
 and each event has a payload record with a factory

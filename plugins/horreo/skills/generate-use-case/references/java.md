@@ -1485,12 +1485,14 @@ void keepsTheStoredCouponWhenTheSameOneIsRegisteredAgain() {
 }
 ```
 
-(when it publishes an event, the publisher is a `@MockitoBean` and the
-test ends with `then(events).should().registered(any(), any());`, which
-fails on a second call), and the `<Name>ConcurrencyIntegrationTest` of section 2 (*A command
-that creates unless the thing exists*), in the base package of the test
+and the `<Name>ConcurrencyIntegrationTest` of section 2 (*A command that
+creates unless the thing exists*), in the base package of the test
 sources, with the service in place of the inbound port
-(`service.register(couponId, "WELCOME", 10, expiresAt)`).
+(`service.register(couponId, "WELCOME", 10, expiresAt)`). When the
+service publishes an event, the publisher is a `@MockitoBean` in the
+first test, which ends with
+`then(events).should().registered(any(), any());`: it fails on a second
+call.
 
 Without `persistence` the service has no repository to call; write a
 plain unit test that builds the service with `new`.
