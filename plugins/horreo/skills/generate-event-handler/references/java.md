@@ -92,7 +92,9 @@ not the current time.
 the use case in the same transaction. A redelivery finds the inbox row
 and is skipped; a failure rolls the row back with the work, so the retry
 is processed. The use case needs nothing special for this, but it must
-not do anything outside that transaction that cannot be repeated.
+not do anything outside that transaction that cannot be repeated: a call
+to another system carries a key taken from the event, because a crash
+after the call repeats it.
 
 **Order is not guaranteed across aggregates** and a redelivery may come
 late. If the reaction depends on something that may be missing, or may

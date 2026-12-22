@@ -326,6 +326,11 @@ transaction manager of `persistence`. A use case behind a transactional
 port joins this transaction. If the work fails, the inbox row is rolled
 back with it, so the retry is not mistaken for a duplicate.
 
+A use case that calls another system cannot have the inbox row, the call
+and its answer in one transaction. Give the call a key taken from the
+event, such as its id, by which the other system does it only once: a
+crash or a failure after the call repeats it.
+
 ## 5. Kafka
 
 The listener method:
