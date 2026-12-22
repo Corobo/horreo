@@ -10,8 +10,8 @@ metadata:
 
 Adds an HTTP API whose source of truth is an OpenAPI document: the build
 generates the server interfaces and models from it, hand-written
-controllers implement them, and every error is an RFC 9457 problem
-detail. Records the `rest-api` add-on in `horreo.toml`.
+controllers implement them, and the errors it expects are RFC 9457
+problem details. Records the `rest-api` add-on in `horreo.toml`.
 
 `<skill>` stands for this skill's folder; `references/…` is relative to
 it. Commands run from the project root.

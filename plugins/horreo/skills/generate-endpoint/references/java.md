@@ -294,7 +294,7 @@ Rules:
   stricter than the model.
 - An operation with a body, with a required query parameter, or with a
   path or query parameter that is constrained or is not a plain string
-  (a `uuid`, a number, an enum), can answer `400`: list `BadRequest`
+  (a `uuid`, a number, a date), can answer `400`: list `BadRequest`
   among its responses.
   Leave path parameters unconstrained unless the user asks otherwise.
 - **A path or query parameter that is constrained** (`minLength`,
@@ -340,7 +340,10 @@ Rules:
 
   A parameter with only a type or a `format` (`uuid`) is not a
   constrained one and needs no method: a value that cannot be converted
-  is already answered `400`. The operation lists `'400'` all the same.
+  is already answered `400`. The operation lists
+  `'400'` all the same, and needs no web test for it. An inline `enum`
+  arrives as a `String`: the answer is `400` only if the controller
+  converts it to the model's enum.
 - **Every error** the operation can answer has a response entry that
   refers to a shared response. If `components.responses` lacks one that
   is needed, add it following the shape of the others.

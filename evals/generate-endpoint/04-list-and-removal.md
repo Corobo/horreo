@@ -14,8 +14,8 @@ then deletes it) through `generate-use-case`. Docker running.
 
 Two runs, one operation each. The agent proposes `GET /products`
 answering `200` with an array of `ProductResponse`, and
-`DELETE /products/{id}` answering `204` and `404`, and says that a
-repeated `DELETE` answers `404`. Both go under the path keys the
+`DELETE /products/{id}` answering `204`, `400` (a malformed id) and
+`404`, and says that a repeated `DELETE` answers `404`. Both go under the path keys the
 contract already has, with the `Products` tag, and are implemented in
 `ProductController`.
 

@@ -103,8 +103,9 @@ section for the manifest's base, in this order:
 5. **Web test.** The success path, each error status, and, when the
    operation takes a body, a required query parameter or constrained
    parameters, a rejected invalid request, with the use case replaced by
-   a test double. The test of a removal also checks that the use case
-   was called.
+   a test double. A `400` that only a malformed id can cause needs no
+   test: Spring answers it. The test of a removal also checks that the
+   use case was called.
 6. **End-to-end test.** If the project has one for this API, extend it or
    add a flow for the new operation, as the reference says.
 

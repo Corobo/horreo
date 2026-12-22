@@ -11,8 +11,8 @@ cases. Docker running.
 
 ## Expected result
 
-The agent proposes `POST /refunds/{id}/approval` answering 204, 404 and 409,
-adds it to `openapi.yaml` under a `Refunds` tag, regenerates, implements it
+The agent proposes `POST /refunds/{id}/approval` answering 204, 400 (a
+malformed id), 404 and 409, adds it to `openapi.yaml` under a `Refunds` tag, regenerates, implements it
 in `RefundController`, maps the two exceptions in `ProblemDetailsHandler`
 and writes the web test.
 

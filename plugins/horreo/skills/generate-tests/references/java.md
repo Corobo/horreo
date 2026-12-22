@@ -340,7 +340,8 @@ operations and their statuses from the OpenAPI contract
 cover, per operation: the success status with one field of the body (and
 the `Location` header of a creation); every error status the contract
 lists, checking `application/problem+json`; and, if it has a body, an
-invalid body answered with `400`.
+invalid body answered with `400`. A `400` that only a malformed id can
+cause needs no test: Spring answers it.
 
 `WebMvcTest` is in `org.springframework.boot.webmvc.test.autoconfigure`,
 `MockMvcTester` in `org.springframework.test.web.servlet.assertj`,

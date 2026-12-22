@@ -217,7 +217,9 @@ components:
 Rules for the document:
 
 - Every operation has a tag, an `operationId` in camel case and a
-  response for each error it can return, using the shared responses.
+  response for each error it can return, using the shared responses. A
+  body, or a parameter that may be malformed (a `uuid`, a number), means
+  a `'400'`.
 - Every shared error response lists two media types, as above. A
   problem detail is sent as `application/problem+json`, also to a
   request that accepts only `application/json`. The `application/json`
@@ -259,7 +261,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
- * Turns the errors the HTTP API expects into RFC 9457 problem details. Any other one is a 500.
+ * Turns the errors the HTTP API expects into RFC 9457 problem details. Any other one is left to Spring.
  */
 @RestControllerAdvice
 class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
@@ -388,7 +390,8 @@ class ProductControllerTest {
 `MockMvcTester` is `org.springframework.test.web.servlet.assertj.MockMvcTester`.
 Cover the success path and every error status of each operation,
 including a 400 for an invalid body and, for a path or query parameter
-with a constraint in the contract, a 400 for a value that breaks it.
+with a constraint in the contract, a 400 for a value that breaks it. A
+400 that only a malformed id can cause needs no test: Spring answers it.
 
 An operation whose success has no body (`204`) gets two more tests,
 which accept only `application/json`: the one below, and the same
@@ -618,6 +621,8 @@ has one web layer. See [java/layouts.md](java/layouts.md).
    and `ConstraintViolationException`. It also turns malformed requests,
    failed validation and unknown paths into problem details for every
    module.
+4. The `spring.jackson` setting at the end of section 4, in
+   `application.yaml`.
 
 **For each module the add-on is applied to:**
 

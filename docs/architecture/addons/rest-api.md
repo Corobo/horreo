@@ -3,7 +3,8 @@
 The HTTP API is written first, as an OpenAPI 3.0 document. The build
 generates one Java interface per tag from it, and the code implements
 those interfaces, so a controller that forgets an operation does not
-compile. Every error is an RFC 9457 problem detail (`ProblemDetail`).
+compile. The errors the API expects are RFC 9457 problem details
+(`ProblemDetail`).
 
 ```mermaid
 flowchart LR
