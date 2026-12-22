@@ -228,7 +228,7 @@ class LoyaltyHttpAdapter implements Memberships {
   `RestClient` are not applied with it.
 - **`call` is around everything**, the mapping included: a value object
   that refuses what the other system sent would otherwise leave as an
-  `IllegalArgumentException`, which the project's own API answers with a
+  `InvalidValueException`, which the project's own API answers with a
   400, blaming its caller.
 - Values go in the template (`/members/{customerId}`,
   `?country={country}`), never joined to the string: the template
