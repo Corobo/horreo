@@ -23,7 +23,8 @@ Every base was built with the `persistence` add-on; in a
 naming of `hexagonal` was built too, applied cold to a new project.
 
 **Not built yet:** the output without `persistence` on any base; the
-`onion` naming; modules whose base is `vertical-slice`.
+`onion` naming; modules whose base is `vertical-slice`; the version of
+an aggregate in a layered module.
 
 **Event sourcing:** not built yet. A new aggregate is generated as state
 stored and converted with `add-event-sourcing` afterwards.

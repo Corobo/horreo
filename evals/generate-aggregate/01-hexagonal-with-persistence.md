@@ -34,6 +34,9 @@ unit tests and an adapter test.
       change over a stale refund and expects
       `OptimisticLockingFailureException`. `Refund`, its port and its
       adapter do not mention a version.
+- [ ] That test fails when the field is removed, and leaves no rows behind.
+- [ ] The summary says that `generate-endpoint` answers the conflict with
+      `409`.
 - [ ] `RefundPersistenceAdapterTest` saves and restores through the port
       against the container database, calling `flush()` and `clear()` on
       a `TestEntityManager` between each save and the read that follows.

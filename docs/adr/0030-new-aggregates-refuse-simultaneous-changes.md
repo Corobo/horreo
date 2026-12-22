@@ -41,6 +41,8 @@ add the version; it tells the user, and `generate-migration` adds it.
   `save` of a new object whose id exists fails instead of overwriting the
   stored one.
 - An aggregate that never changes has a column it does not use.
+- An aggregate generated without operations has no test of a stale
+  change, and no other skill adds it with the first operation.
 
 ## Alternatives considered
 
