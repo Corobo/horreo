@@ -398,9 +398,10 @@ Use cases carry no annotations; their transaction boundary is applied in
 the configuration package. Follow
 [java/use-case-wiring.md](java/use-case-wiring.md): create
 `UseCaseTransactions`, and wrap every use case bean with `readWrite` or
-`readOnly`. If `UseCaseConfiguration` already declares the beans without
+`readOnly`, except one that calls another service over HTTP: it stays as
+it is, and what it stores goes through a second use case. If `UseCaseConfiguration` already declares the beans without
 a transaction (the project had use cases before it had a database), wrap
-the existing bean methods and show the diff.
+the existing bean methods, with the same exception, and show the diff.
 
 ### Architecture rules for `hexagonal`
 

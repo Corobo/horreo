@@ -78,7 +78,13 @@ ConvertPriceUseCase convertPriceUseCase(ExchangeRates rates) {
 }
 ```
 
-When `persistence` is added later, it wraps these beans.
+When `persistence` is added later, it wraps these beans, except the ones
+below.
+
+**A use case that calls another service over HTTP is never wrapped**, with
+or without `persistence`: the transaction would hold a connection while
+that service answers. What it stores goes through the inbound port of a
+second use case, which is wrapped.
 
 If use cases are already registered some other way (for example with
 `@Service` in the application ring, which breaks the base's rules), stop
