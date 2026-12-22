@@ -234,8 +234,9 @@ class LoyaltyHttpAdapter implements Memberships {
   `?country={country}`), never joined to the string: the template
   encodes them, except `..`, `.` and an empty value, which change the
   path. If a free text goes there, refuse those three before the call.
-  For a parameter that may be absent: `uri(address -> address
-  .path("/members/{id}").queryParamIfPresent("country", country).build(id))`.
+  A parameter that may be absent takes the builder, `uri(address -> …)`,
+  with `path`, `queryParamIfPresent("country", country)` and
+  `build(customerId)`.
 - `timeout` runs from the request until the whole answer has been read. A
   host that does not accept the connection is given up earlier, after
   `connect-timeout`.
@@ -314,9 +315,9 @@ contract, a `503` for unavailable and a `502` for refused (components
 `ServiceUnavailable` and `BadGateway`), and a method for each to the
 class that maps the exceptions, like the ones it has. Unmapped, both are
 a `500`. When it is the project that refuses because of the answer
-(`NotAMemberException`), that is a broken business rule: `409`. When there is no such operation yet, say
-this in the summary: `generate-endpoint` maps the exceptions of the use
-case it exposes.
+(`NotAMemberException`), that is a broken business rule: `409`. When
+there is no such operation yet, say this in the summary:
+`generate-endpoint` maps the exceptions of the use case it exposes.
 
 **Compose.** Inside a container `localhost` is the container itself. If
 `compose.yaml` has the application's service, add `LOYALTY_URL` to its
