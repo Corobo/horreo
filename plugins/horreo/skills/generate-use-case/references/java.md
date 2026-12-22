@@ -347,12 +347,15 @@ method of the Spring Data repository on every base:
  */
 @Query("""
         select c from Coupon c
-        where (:percentOff is null or c.percentOff = :percentOff)
+        where (:percentOff is null or c.discount.percent = :percentOff)
         order by c.expiresAt, c.id
         limit :limit offset :offset
         """)
 List<Coupon> findPage(Integer percentOff, int limit, long offset);
 ```
+
+The listing is for the bases where the model is the entity. In
+`hexagonal` it reads `CouponEntity` and its own field, `c.percentOff`.
 
 - **The order ends with the id**, whatever comes first. Without it, rows
   with the same value have no order of their own, and one of them can
@@ -1304,7 +1307,7 @@ public List<CouponView> findPage(Integer percentOff, int page, int size) {
 }
 ```
 
-`findPage` of `CouponJpaRepository` is the one of section 1 on
+`findPage` of `CouponJpaRepository` is the one of section 1, on
 `CouponEntity`. The fake filters, sorts, and then does
 `.skip((long) page * size).limit(size)`. The test of the pages is in the
 persistence test.

@@ -353,9 +353,10 @@ components:
   the `ConstraintViolationException` method described below.
 - The use case has to take the two numbers. If it returns the whole list,
   offer `generate-use-case`; never cut the list in the controller.
-- An operation that already returns the whole list and starts to return
-  pages gives its clients fewer elements than before, without an error.
-  Say so and ask before doing it.
+- Do not turn an operation that already returns the whole list into a
+  paged one: its clients would get fewer elements than before, without an
+  error. Tell the user, and add the paged list as another operation if
+  they still want it.
 
 A new path key goes next to the other paths of the same resource; the
 order of paths and of methods means nothing to the generator.

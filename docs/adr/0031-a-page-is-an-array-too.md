@@ -40,8 +40,9 @@ query leaves it out.
 - A row inserted or removed between two requests moves the ones after it,
   so a client can see one twice or miss one. A far page also costs what
   all the pages before it cost.
-- A list already published in full that becomes paged gives its clients
-  fewer elements. `generate-endpoint` says so and asks.
+- A list already published in full stays as it is: paged, it would give
+  its clients fewer elements without an error. The paged one is another
+  operation.
 
 ## Alternatives considered
 
