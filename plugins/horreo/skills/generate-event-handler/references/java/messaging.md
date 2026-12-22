@@ -328,7 +328,9 @@ Types in a payload schema, published or consumed: `UUID` is
 `{ type: string, format: date-time }`, `int`
 `{ type: integer, format: int32 }`, `long`
 `{ type: integer, format: int64 }`, `boolean` `{ type: boolean }` and a
-list `{ type: array, items: … }`. In the schema of a published payload
+list `{ type: array, items: … }`. A field that may be null adds `"null"`
+to its type (`{ type: [string, "null"], format: uuid }`) and `null` to
+its `enum`. In the schema of a published payload
 every field of the record is `required`; in a consumed one, the fields
 this service reads.
 

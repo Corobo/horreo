@@ -48,8 +48,9 @@ Run the build and make sure it passes:
   columns are nullable for that reason.
 
 The event `time` is the producer's clock; events of one aggregate come
-from one producer, so they are comparable. Two events with exactly the
-same time keep the state of the one applied first.
+from one producer, so they are comparable as far as the clocks of its
+instances agree. Two events with exactly the same time keep the state of
+the one applied first.
 
 ## When there are no projections yet
 

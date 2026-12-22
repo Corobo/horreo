@@ -198,6 +198,7 @@ types are:
 | `int` | `{ type: integer, format: int32 }` |
 | `long` | `{ type: integer, format: int64 }` |
 | `boolean` | `{ type: boolean }` |
+| A field that may be null | The schema of its type with `"null"` in the type: `{ type: [string, "null"], format: uuid }`. It stays in `required`, because the payload always carries it, and an `enum` lists `null` too (`enum: [X, null]`, not `const`, for a single value) |
 | A field that always carries the same value | The schema of its type with `const: <the value>` |
 
 A closed set of values is part of the contract: list the enum's
@@ -215,8 +216,11 @@ uses for `specversion`; that file also says when the envelope's
 `source` may be declared that way. Keep the `enum` and `const` an
 existing schema already has when the document is edited.
 
-Nothing in the build reads this document: compare each schema with its
-record by eye before finishing.
+Nothing in the build reads this document, so a mistake in it goes
+unnoticed: compare each schema with its record by eye before finishing.
+Write a `description` on a line of its own, never inside `{ … }`: a comma
+ends it there, and the rest becomes another key of a document that is
+still valid YAML.
 
 **When it happened.** The time of the event is the time the operation
 ran, read from a `java.time.Clock` that the use case, service or
