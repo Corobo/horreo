@@ -3,7 +3,8 @@
 A business process that spans several services, orchestrated by a state
 machine in the service that owns it. The saga sends commands through the
 outbox, reads the replies through the inbox, and sends compensations to
-undo the earlier steps when a later one fails
+undo the earlier steps when a later one fails, a participant does not
+answer in time, or somebody else cancels the aggregate
 ([ADR 0020](../../adr/0020-sagas-are-orchestrated-over-the-outbox-and-inbox.md)).
 
 **Experimental:** `hexagonal` base with Kafka only. It was built on a
@@ -17,16 +18,21 @@ which CI builds. The gaps that keep it experimental are in the
 stateDiagram-v2
     [*] --> RESERVING_STOCK: order-placed.v1 / send reserve-stock.v1
     RESERVING_STOCK --> CHARGING_PAYMENT: stock-reserved.v1 / send charge-payment.v1
-    RESERVING_STOCK --> CANCELLED: stock-unavailable.v1 / cancel the order
-    CHARGING_PAYMENT --> COMPLETED: payment-charged.v1
-    CHARGING_PAYMENT --> CANCELLED: payment-declined.v1 / send release-stock.v1, cancel the order
+    RESERVING_STOCK --> CANCELLED: stock-unavailable.v1, no answer / cancel the order
+    CHARGING_PAYMENT --> COMPLETED: payment-charged.v1 / confirm the order
+    CHARGING_PAYMENT --> CANCELLED: payment-declined.v1, no answer / send release-stock.v1, cancel the order
+    RESERVING_STOCK --> CANCELLED: order-cancelled.v1
+    CHARGING_PAYMENT --> CANCELLED: order-cancelled.v1 / send release-stock.v1
+    COMPLETED --> CANCELLED: order-cancelled.v1 / send refund-payment.v1, release-stock.v1
+    CANCELLED --> CANCELLED: late stock-reserved.v1 / send release-stock.v1
+    CANCELLED --> CANCELLED: late payment-charged.v1 / send refund-payment.v1
     COMPLETED --> [*]
     CANCELLED --> [*]
 ```
 
 The `OrderFulfilment` saga the skill builds: reserve stock in inventory,
-then charge the payment; if the payment is declined, release the stock
-and cancel the order.
+then charge the payment and confirm the order; if something fails on the
+way, undo what was done and cancel the order.
 
 - The saga is a domain class with one method per reply. A reply that
   does not fit the current step is ignored, which also makes
@@ -37,10 +43,18 @@ and cancel the order.
 - Replies carry the saga's id in the payload for correlation.
 - Its state is one row with a version: two replies processed at once
   cannot both win; the loser is retried and then no longer fits.
+- A cancelled saga remembers the step that had not been answered. If its
+  success arrives later, it is compensated, once.
+- Each step has a deadline. A job (`scheduled-jobs`) gives up on the
+  sagas past it, each in its own transaction. Without that add-on the
+  saga has no deadlines.
+- A cancellation that meets the last reply ends with everything undone,
+  or is refused. With a version in the aggregate
+  ([ADR 0029](../../adr/0029-simultaneous-changes-are-detected-by-choice.md))
+  only one of the two changes is ever stored.
 
-**Not built:** RabbitMQ, timeouts, a success outcome that changes the
-aggregate, changes to the aggregate while the saga runs, the
-`modular-monolith` base. They are on the
+**Not built:** RabbitMQ, the `modular-monolith` base, a last step that
+cannot be undone in an aggregate that can be cancelled. They are on the
 [roadmap](../../../ROADMAP.md).
 
 ## More
