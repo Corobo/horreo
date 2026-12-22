@@ -21,6 +21,8 @@ configurable delay and a lock.
       `@EnableSchedulerLock`.
 - [ ] The job's delay comes from `jobs.expire-pending-orders.fixed-delay`
       with a default in `application.yaml`.
+- [ ] `spring.task.scheduling.pool.size` in `application.yaml` is the
+      number of `@Scheduled` methods of the application.
 - [ ] `ExpirePendingOrdersJobTest` passes without Spring.
 - [ ] A `@Scheduled` method in the REST adapter makes
       `scheduling_is_only_used_by_jobs` fail.
