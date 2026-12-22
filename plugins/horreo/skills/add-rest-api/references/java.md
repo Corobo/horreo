@@ -218,7 +218,9 @@ components:
 Rules for the document:
 
 - Every operation has a tag, an `operationId` in camel case and a
-  response for each error it can return, using the shared responses.
+  response for each error it can return, using the shared responses. A
+  body, or a parameter that may be malformed (a `uuid`, a number), means
+  a `'400'`.
 - Every shared error response lists two media types, as above. A
   problem detail is sent as `application/problem+json`, also to a
   request that accepts only `application/json`. The `application/json`
@@ -260,7 +262,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
- * Turns every error of the HTTP API into an RFC 9457 problem detail.
+ * Turns the errors the HTTP API expects into RFC 9457 problem details. Any other one is left to Spring.
  */
 @RestControllerAdvice
 class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
@@ -308,6 +310,23 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
   500 without internal details in the body.
 - The detail is the exception message, so messages must be safe to show to
   a client.
+
+Jackson cuts the decimals of a number to fit an integer: a price of
+`12.99` in a field that the contract declares `integer` is stored as
+`12`, without an error. Turn that off in `application.yaml`, inside the
+`spring:` block it already has:
+
+```yaml
+spring:
+  jackson:
+    deserialization:
+      accept-float-as-int: false # 12.99 for an integer is a 400, not 12
+```
+
+The request is then answered `400`. The setting looks at how the number
+is written, so `12.0` and `1e3` are refused too, and it also holds for
+the messages a consumer of the project reads. If the user has clients
+that send whole numbers that way, show them the choice.
 
 ## 5. Base `layered`
 
@@ -375,7 +394,8 @@ class ProductControllerTest {
 `MockMvcTester` is `org.springframework.test.web.servlet.assertj.MockMvcTester`.
 Cover the success path and every error status of each operation,
 including a 400 for an invalid body and, for a path or query parameter
-with a constraint in the contract, a 400 for a value that breaks it.
+with a constraint in the contract, a 400 for a value that breaks it. A
+400 that only a malformed id can cause needs no test: Spring answers it.
 
 An operation whose success has no body (`204`) gets two more tests,
 which accept only `application/json`: the one below, and the same
@@ -605,6 +625,8 @@ has one web layer. See [java/layouts.md](java/layouts.md).
    and `ConstraintViolationException`. It also turns malformed requests,
    failed validation and unknown paths into problem details for every
    module.
+4. The `spring.jackson` setting at the end of section 4, in
+   `application.yaml`.
 
 **For each module the add-on is applied to:**
 
