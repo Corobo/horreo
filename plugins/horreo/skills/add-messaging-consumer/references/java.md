@@ -391,9 +391,9 @@ What happens to a record that fails:
   for every record, so an outage shows as
   `CannotCreateTransactionException`, at the latest on the first retry
   of a record it caught halfway (with `retries: 0` there is none, and
-  that record ends in the dead letters). The listener stays on that record, and
-  its other partitions wait too, until the database is back. Each
-  attempt lasts up to Hikari's `connection-timeout` (30 s) plus the
+  that record ends in the dead letters). The listener stays on that
+  record, and its other partitions wait too, until the database is back.
+  Each attempt lasts up to Hikari's `connection-timeout` (30 s) plus the
   pause of 1 s; keep that sum below Kafka's `max.poll.interval.ms`
   (5 min), or the consumer leaves its group on every attempt.
 - **The domain refuses a value** with `IllegalArgumentException`, in the
@@ -555,8 +555,8 @@ the exception in `org.springframework.transaction`. The listener opens a
 transaction for every message, so that exception is what an outage looks
 like, with the limits that section 5 names. Only the last attempt of a
 round counts: a message whose last attempt was cut halfway ends in the
-dead letters. While it lasts, every round of retries logs three `WARN` lines and
-the consumer starts again.
+dead letters. While it lasts, every round of retries logs three `WARN`
+lines and the consumer starts again.
 
 ## 7. Base `hexagonal`
 

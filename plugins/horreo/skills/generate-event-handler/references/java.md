@@ -136,10 +136,7 @@ them now (**not built yet**: this path has not been run end to end):
   `@MockitoSpyBean TransactionTemplate` whose `executeWithoutResult`
   raises `CannotCreateTransactionException` once more than the attempts
   an event gets (four times by default) and then works; the event is
-  handled. A project needs this test once. If it has it, and the new
-  listener reads the same topic or queue, that test gets four failures
-  more, after confirmation: with fewer, it passes without proving
-  anything.
+  handled.
 
 `<source>` is the aggregate or stream in the destination name: the
 Kafka topic `orders.order-events` and the RabbitMQ exchange
@@ -737,6 +734,11 @@ Write the arrange comments and `couponIsFree` out as code.
 - The sample message is the **publisher's full payload**, with the
   fields this service ignores, so the test also proves they are ignored.
 - The dead-letter test is needed once per source, not per event.
+- The test of a database that cannot be reached (a `@MockitoSpyBean` of
+  `TransactionTemplate`) is needed once per project. If the new listener
+  also receives the event of that test, add to it, after confirmation,
+  as many failures as it has for one listener (four by default): with
+  fewer, it can pass without proving anything.
 - `KafkaTemplate` and `ConsumerFactory` are in
   `org.springframework.kafka.core`, `ConsumerRecord` in
   `org.apache.kafka.clients.consumer`, `JdbcClient` in

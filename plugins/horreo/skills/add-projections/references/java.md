@@ -1061,8 +1061,9 @@ changes an existing test and needs confirmation. A record that no
 feature can read now reaches the dead-letter topic once per consumer
 group; a test that looks for it with `contains` needs no change. A test
 of a database that cannot be reached (a `@MockitoSpyBean` of
-`TransactionTemplate`) needs four failures more, one consumer's
-attempts: with fewer, it passes without proving anything. (In
+`TransactionTemplate`) needs as many failures more as it has for one
+consumer (four by default): with fewer, it can pass without proving
+anything. (In
 a vertical-slice module the existing tests already name their consumer:
 section 7.)
 
@@ -1121,7 +1122,8 @@ it.
 
 In a vertical-slice module the existing tests of the module already
 count the inbox rows of their own consumer, and recognise their own
-dead letter by its consumer group, so they need no change.
+dead letter by its consumer group, so they need no change, except the
+test of a database that cannot be reached (section 6).
 
 ### Fed by the events of another module
 
