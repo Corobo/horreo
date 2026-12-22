@@ -130,7 +130,9 @@ them now (**not built yet**: this path has not been run end to end):
   [java/messaging.md](java/messaging.md);
 - `org.awaitility:awaitility` with `test` scope (Spring Boot manages its
   version);
-- in the consuming test, a case for a database that cannot be reached: a
+- if `MessagingConfiguration` names `CannotCreateTransactionException`
+  (older projects do not: leave this out), in the consuming test, a case
+  for a database that cannot be reached: a
   `@MockitoSpyBean TransactionTemplate` whose `executeWithoutResult`
   raises `CannotCreateTransactionException` once more than the attempts
   an event gets (four times by default) and then works; the event is

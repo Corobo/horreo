@@ -83,7 +83,7 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   retries: they wait until it is back. An existing project gets the same
   with the `setBackOffFunction` of section 5 of the skill's reference
   (Kafka) or the `MessageRecoverer` bean of section 6 (RabbitMQ), in its
-  `MessagingConfiguration`.
+  `MessagingConfiguration`. The error handler of `add-saga` is the same.
 - With Kafka, `add-messaging-consumer` sends an event whose value the
   domain refuses with `IllegalArgumentException` to the dead letters
   without retries, and logs one `ERROR` line with the topic, partition

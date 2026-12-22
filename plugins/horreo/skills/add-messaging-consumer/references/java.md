@@ -33,7 +33,8 @@ first listener. **Not built yet:** adding the pieces left out with
 `generate-event-handler`, and this split with RabbitMQ.
 
 Create: the broker starter, the inbox table, `Inbox`, `EventReader`,
-`InvalidEventException`, the envelope, the retry configuration, and an
+`InvalidEventException`, the envelope, the retry configuration, the
+Jackson setting of section 4, and an
 `asyncapi.yaml` with empty `channels` and `operations` if none exists.
 
 Leave out: the listener, the payload records, `Destinations` (there is
@@ -403,7 +404,7 @@ What happens to a record that fails:
 - **Anything else**, a bug included: the retries, then the dead letters.
 
 Each dead letter leaves one `ERROR` line with its topic, partition and
-offset. Do not add the exception or its message, which may quote the
+offset (one more if it cannot be sent and is tried again). Do not add the exception or its message, which may quote the
 event; they travel in the headers of the dead letter.
 
 Add to `application.yaml`:
@@ -1222,7 +1223,12 @@ void waitsForADatabaseThatCannotBeReached() {
 }
 ```
 
-It takes a few seconds and stops no container. `MockitoSpyBean` is in
+It takes a few seconds and stops no container, but the spy gives the
+class a Spring context, and containers, of its own. The listeners share
+the `TransactionTemplate`: if several read this event, add four failures
+for each of them. On a project whose `MessagingConfiguration` predates
+this behaviour the test fails; offer the change first, as a diff.
+`MockitoSpyBean` is in
 `org.springframework.test.context.bean.override.mockito`, `willThrow` in
 `org.mockito.BDDMockito` and `any` in `org.mockito.ArgumentMatchers`.
 
