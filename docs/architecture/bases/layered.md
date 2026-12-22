@@ -25,6 +25,7 @@ mean "depends on".
 | `controller` | HTTP endpoints (created by `rest-api`) |
 | `service` | Business logic and transaction boundaries |
 | `repository` | Data access |
+| `client` | Calls to other services over HTTP (created by `generate-http-client`) |
 | `model` | Entities and value types |
 | `dto` | Request and response types (created by `rest-api`) |
 | `config` | Framework configuration |

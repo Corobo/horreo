@@ -26,8 +26,8 @@ Run the build and make sure it passes:
 
 On a new project (for example when `scaffold-project` applies this
 add-on), do every step except the event-specific ones: no outbound port,
-no adapter, no payload records, no topic or exchange bean and no
-integration test. Create the envelope, `Destinations` with a private
+no adapter, no payload records, no topic or exchange bean and, of
+section 11, only the test of the outbox. Create the envelope, `Destinations` with a private
 constructor only, the outbox, the relay and the sender, and an
 `asyncapi.yaml` with the `asyncapi`, `info` and `defaultContentType`
 lines of the example in [java/messaging.md](java/messaging.md), and
@@ -320,7 +320,8 @@ class OutboxRelay {
                 if (exception instanceof InterruptedException) {
                     Thread.currentThread().interrupt();
                 }
-                log.warn("Could not publish outbox event {}; it will be retried", message.id(), exception);
+                log.warn("Could not publish outbox event {} ({}); it will be retried, and the later ones wait for it",
+                        message.id(), message.type(), exception);
                 return;
             }
             jdbc.sql("update outbox_event set published_at = :now where id = :id")
@@ -347,12 +348,39 @@ at-least-once guarantee, and why consumers keep an inbox.
 
 Stopping at the first failure has a cost: an event the broker never
 accepts, such as one larger than the limit (1 MB by default in Kafka, in
-the producer and in the broker), holds back every later one, with a
-`WARN` on each run. When a payload carries free text or a list, tell the
+the producer and in the broker), holds back every later one until
+somebody acts. When a payload carries free text or a list, tell the
 user and agree on a maximum in the model.
 
-**With `observability` applied**, its `ObservabilityIntegrationTest` now
-finds a span for every run of the relay, once a second. Leave them out:
+**When an event is stuck.** The `WARN` of every run names the first
+pending event, also while the broker cannot be reached: then there is
+nothing to do, and the relay goes on when the broker is back. The event
+itself is stuck only when the exception under the `WARN` is about that
+event (`RecordTooLargeException`) and the broker accepts others. No code
+should skip it: the later ones would overtake it, and it would be lost
+in silence. What to do with it is the user's decision, one of these:
+
+1. **Make the broker accept it.** Nothing is lost and the order stays.
+   For the size in Kafka, raise `max.request.size` of the producer
+   (`spring.kafka.producer.properties` in `application.yaml`) and
+   `max.message.bytes` of the topic, with `kafka-configs.sh`; raising
+   only one is not enough.
+2. **Correct its `payload`** in the row, keeping the envelope, its `id`
+   and the contract, when the content is what is wrong.
+3. **Give it up**, when the consumers can do without it. They never see
+   that change, so agree it with them first, and keep a copy of the
+   row: the purge deletes it after `outbox.retention`.
+
+   ```sql
+   update outbox_event set published_at = now() where id = '<id>';
+   ```
+
+The relay goes on by itself in its next run, or after the restart that
+the first one needs. Built with Kafka, all three, with an event of
+1.2 MB. **Not built yet** with RabbitMQ.
+
+**With `observability` applied**, every run of the relay, once a second,
+now leaves a span. Leave them out:
 if `ObservabilityConfiguration` has no bean for it, add this one, with
 `ScheduledTaskObservationContext` from
 `org.springframework.scheduling.support`, and show the diff:
@@ -363,6 +391,13 @@ ObservationPredicate noOutboxObservations() {
     return (name, context) -> !(context instanceof ScheduledTaskObservationContext task
             && task.getTargetClass().getSimpleName().equals("OutboxRelay"));
 }
+```
+
+And in `ObservabilityTest`, after the `await()` of the traced request,
+the line that fails without that bean:
+
+```java
+assertThat(spans.getFinishedSpanItems()).noneMatch(span -> span.getName().startsWith("task outboxRelay."));
 ```
 
 ### Kafka sender
@@ -515,7 +550,8 @@ public interface OrderEventPublisher {
 ```
 
 If the aggregate records its events (a `pullEvents()` method or similar),
-each command handler that changes it calls the port right after saving:
+each command handler whose operation records one calls the port right
+after saving:
 
 ```java
 orders.save(order);
@@ -811,7 +847,8 @@ These add-ons are for events that leave the application. Events between
 modules of the same application use the modules' public API instead (see
 [java/layouts.md](java/layouts.md)); no broker is involved.
 
-**Once for the project:** sections 1 to 5, with these packages:
+**Once for the project:** sections 1 to 5 and the test of the outbox in
+section 11, with these packages:
 
 | Piece | Package |
 |---|---|
@@ -864,6 +901,67 @@ fake of the publisher port and assert which domain events were handed
 over. In `layered` and `vertical-slice` it is the service or handler
 test of section 7.
 
+**The outbox**, once per project, with either broker, in
+`<outbox package>` of the test sources. The build would stay green
+without it if `append` stopped joining the transaction of its caller:
+
+```java
+package <outbox package>;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Instant;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * An event is stored if and only if the change that produced it is.
+ */
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class OutboxIntegrationTest {
+
+    @Autowired
+    Outbox outbox;
+
+    @Autowired
+    TransactionTemplate transaction;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Autowired
+    JsonMapper json;
+
+    @Test
+    void keepsNoEventOfATransactionThatIsRolledBack() {
+        var envelope = EventEnvelope.of("/orders-service", "outbox-test.v1", "some-id", Instant.now(),
+                json.createObjectNode());
+
+        transaction.executeWithoutResult(status -> {
+            outbox.append("outbox-test", envelope);
+            assertThat(rowsOf(envelope)).isEqualTo(1);
+            status.setRollbackOnly();
+        });
+
+        assertThat(rowsOf(envelope)).isZero();
+    }
+
+    private long rowsOf(EventEnvelope envelope) {
+        return jdbc.sql("select count(*) from outbox_event where id = :id::uuid").param("id", envelope.id())
+                .query(Long.class).single();
+    }
+}
+```
+
+The imports of `TestcontainersConfiguration` and `EventEnvelope` are left
+out.
+
 **Integration**, `<Aggregate>EventsPublishingIntegrationTest` in
 `src/test/java/<base package path>/`, through the whole path: change
 state through an inbound port, a service or (in `vertical-slice`) an
@@ -873,7 +971,7 @@ endpoint, then read the message from the broker. Add the broker container to
 For Kafka:
 
 ```java
-@SpringBootTest(properties = "spring.kafka.consumer.auto-offset-reset=earliest")
+@SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class OrderEventsPublishingIntegrationTest {
 
@@ -888,7 +986,7 @@ class OrderEventsPublishingIntegrationTest {
 
     @Test
     void publishesAnOrderPlacedEventThroughTheOutbox() {
-        try (var consumer = consumers.createConsumer("publishing-test", null)) {
+        try (var consumer = consumers.createConsumer("publishing-test", null, null, fromTheStart())) {
             consumer.subscribe(List.of(Destinations.ORDER_EVENTS));
             var id = placeOrder.place(…);
 
@@ -903,15 +1001,25 @@ class OrderEventsPublishingIntegrationTest {
             });
         }
     }
+
+    private static Properties fromTheStart() {
+        var properties = new Properties();
+        properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+        return properties;
+    }
 }
 ```
 
-The consumer reads from the start of the topic, set on the test itself.
-Do not create `src/test/resources/application.yaml` for it: a file with
-that name replaces the main one in the tests instead of adding to it.
+The consumer reads from the start of the topic, set on the consumer
+itself: a property on `@SpringBootTest` would start one more application
+context, with its own containers. Do not create
+`src/test/resources/application.yaml` for it either: a file with that
+name replaces the main one in the tests instead of adding to it.
 
-`ConsumerFactory` is `org.springframework.kafka.core.ConsumerFactory` and
-`await` is `org.awaitility.Awaitility.await`.
+`ConsumerFactory` is `org.springframework.kafka.core.ConsumerFactory`,
+`ConsumerConfig` is `org.apache.kafka.clients.consumer.ConsumerConfig`,
+`Properties` is `java.util.Properties` and `await` is
+`org.awaitility.Awaitility.await`.
 
 For RabbitMQ, the test binds a queue of its own to the exchange, changes
 state and reads the message from that queue:

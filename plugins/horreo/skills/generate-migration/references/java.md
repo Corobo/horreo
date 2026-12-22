@@ -145,7 +145,9 @@ The new value then has to come from somewhere in the code. Ask the user
 which callers provide it; a caller that has no value yet gets the one
 the user names, and the summary lists those callers.
 
-**Detect simultaneous changes** of an aggregate that exists. Two
+**Detect simultaneous changes** of an aggregate that exists. If the class
+mapped with JPA already has a `@Version` field, as `generate-aggregate`
+writes it unless the user asks otherwise, say so and stop. Without it, two
 requests that change it at the same moment both succeed, and one change
 is lost. A version refuses the second:
 

@@ -91,6 +91,8 @@ def layered(rel: set[str], prefix: str = "", indent: str = "    ") -> list[str]:
     lines += [f"{indent}{p}{upper} --> {p}{lower}" for upper, lower in zip(present, present[1:])]
     if "service" in present and "model" in present and "repository" in present:
         lines.append(f"{indent}{p}service --> {p}model")
+    if "service" in present and detect_tools._under(rel, "client"):
+        lines += [f'{indent}{p}client["client"]', f"{indent}{p}service --> {p}client"]
     return lines
 
 

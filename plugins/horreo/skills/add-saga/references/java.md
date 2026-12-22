@@ -158,11 +158,11 @@ still be missing; add each one that is not there.
   in `pom.xml`, and the Kafka container in `TestcontainersConfiguration`,
   as [java/messaging.md](java/messaging.md) shows.
 - The consumer's tests that wait for the first listener: the test of
-  `EventReader` (an unreadable body, a payload of the wrong shape), a
-  same-id redelivery handled once and, if the error handler names
-  `CannotCreateTransactionException`, an event that outlasts a database
-  that cannot be reached. The saga's listener is that first
-  listener; write them as `add-messaging-consumer` describes.
+  `EventReader` (an unreadable body, `"data": null`, a payload of the
+  wrong shape), a same-id redelivery handled once and, if the error
+  handler names `CannotCreateTransactionException`, an event that
+  outlasts a database that cannot be reached. The saga's listener is
+  that first listener; write them as `add-messaging-consumer` describes.
 
 ## 2. The saga's table
 

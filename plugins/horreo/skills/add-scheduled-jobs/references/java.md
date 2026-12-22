@@ -58,7 +58,10 @@ class PurgeNotificationsJob {
 
 - Name the class after what it starts, with a `Job` suffix.
 - The lock name is the job name in kebab case, unique in the service.
-- `lockAtMostFor` is longer than the slowest expected run. Add
+- `lockAtMostFor` is longer than the slowest expected run. For a job
+  that calls another service, that is at least the timeout of the call
+  multiplied by the calls of one run, plus the time of its own queries,
+  so limit how many calls a run makes. Add
   `lockAtLeastFor` only if runs on several instances must be spaced out.
 - `jobs.initial-delay` is one property for all the jobs with a fixed
   delay: the wait before their first run. By default they run as soon as
@@ -211,9 +214,9 @@ schedule are those of any job.
   usual not-found exception, and the next run no longer lists it.
 - That check does not stop two runs at once, which happen when one
   outlives `lockAtMostFor`: both find the order pending and each
-  publishes its event. A `@Version` in the entity does
-  (`generate-migration` adds it): the second one fails and is logged, an
-  `ERROR` line although nothing is wrong.
+  publishes its event. A `@Version` in the entity does (new aggregates
+  have it; `generate-migration` adds it to one that does not): the second
+  one fails and is logged, an `ERROR` line although nothing is wrong.
 - The loop is in the job. In a method of the same service as the
   operation, the call would skip the proxy and its transaction.
 - `lockAtMostFor` covers the whole run, now one transaction for each id.
