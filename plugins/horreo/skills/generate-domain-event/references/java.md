@@ -198,7 +198,7 @@ types are:
 | `int` | `{ type: integer, format: int32 }` |
 | `long` | `{ type: integer, format: int64 }` |
 | `boolean` | `{ type: boolean }` |
-| A field that may be null | The schema of its type with `"null"` in the type: `{ type: [string, "null"], format: uuid }`. It stays in `required`, because the payload always carries it, and an `enum` lists `null` too |
+| A field that may be null | The schema of its type with `"null"` in the type: `{ type: [string, "null"], format: uuid }`. It stays in `required`, because the payload always carries it, and an `enum` lists `null` too (`enum: [X, null]`, not `const`, for a single value) |
 | A field that always carries the same value | The schema of its type with `const: <the value>` |
 
 A closed set of values is part of the contract: list the enum's

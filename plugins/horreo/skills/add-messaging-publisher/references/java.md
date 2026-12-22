@@ -334,8 +334,9 @@ the process stops in between, the row is sent again: that is the
 at-least-once guarantee, and why consumers keep an inbox.
 
 Stopping at the first failure has a cost: an event the broker never
-accepts, such as one larger than its limit (1 MB by default in Kafka),
-holds back every later one, with a `WARN` on each run. When a payload
+accepts, such as one larger than the limit (1 MB by default in Kafka, in
+the producer and in the broker), holds back every later one, with a
+`WARN` on each run. When a payload
 carries free text or a list, tell the user and agree on a maximum in the
 model.
 
