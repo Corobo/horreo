@@ -27,7 +27,9 @@ queries that return one thing in `hexagonal` with `cqrs` and in
 without `cqrs`; hexagonal and layered modules of a `modular-monolith`,
 without `cqrs`; a command that creates unless the thing exists, in
 `hexagonal` (the base with `cqrs`, and a module of a `modular-monolith`
-without it) and in `layered`.
+without it) and in `layered`; the refusal of a duplicate when two
+requests arrive at the same time, in `hexagonal`, `layered` (also for a
+rename) and `vertical-slice` (for a natural key).
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered` and `vertical-slice`;
@@ -41,7 +43,9 @@ domain event; a query that returns its list in pages; the `onion`
 naming; modules whose base is `vertical-slice`; a command that creates
 unless the thing exists on `vertical-slice`, for an aggregate with child
 rows or a `@Version`, for an event-sourced aggregate, or that does
-something more when it stored the thing (recording a domain event).
+something more when it stored the thing (recording a domain event); the
+refusal of a simultaneous duplicate inside a module of a
+`modular-monolith`.
 
 ## Before you start
 
@@ -141,9 +145,78 @@ if (coupons.existsByCode(command.code())) {
   with a natural key this check is what prevents it.
 - A finder added for this is covered in the repository's integration
   test, with a row that matches and one that does not.
-- Two requests can pass this check at the same time. Tell the user that
-  only a `unique` constraint closes that gap, and name
-  `generate-migration` if the table has none.
+- Two requests can pass this check at the same time. Only a `unique`
+  constraint closes that gap. If the table has none, tell the user and
+  offer `generate-migration` before this use case; without the
+  constraint, leave out what follows and say that the gap stays.
+
+**When the constraint refuses.** The second of two simultaneous requests
+passes the check and fails when its row is written, with a
+`DataIntegrityViolationException` that nothing maps: a `500` with
+`rest-api`. It must get the exception of the check instead. Save like
+this, in the class the base section names:
+
+```java
+try {
+    coupons.saveAndFlush(coupon);
+} catch (DataIntegrityViolationException exception) {
+    if (exception.getCause() instanceof ConstraintViolationException violation
+            && "coupon_code_key".equals(violation.getConstraintName())) {
+        throw new CouponAlreadyExistsException(coupon.getCode());
+    }
+    throw exception;
+}
+```
+
+`DataIntegrityViolationException` is in `org.springframework.dao` and
+`ConstraintViolationException` in `org.hibernate.exception` (not the one
+of `jakarta.validation`).
+
+- `saveAndFlush`, not `save`: `save` leaves the statement for the
+  commit, after the method has returned, where this `catch` never sees
+  it.
+- Compare the name. Every broken constraint raises the same exception,
+  and the others are errors that must stay errors. The name is in the
+  migration; a `unique` written without one is `<table>_<column>_key`,
+  and a natural key is `<table>_pkey`. Hibernate takes it from
+  PostgreSQL's message, so the server must send its messages in English
+  (`lc_messages`), as the container does; in another language the name
+  is `null` and the exception is not translated.
+- Raise the exception and nothing else. PostgreSQL refuses every later
+  statement of that transaction, and Spring rolls it back even if a
+  caller catches the exception: there is nothing to read, retry or save
+  in it.
+- Keep the check. It answers the ordinary duplicate without a failed
+  statement, which Hibernate logs as a `WARN`.
+- Where the model is the JPA entity, a use case that changes the value
+  of a loaded object (a rename) runs the check **before** changing it:
+  the query writes pending changes first, outside the `try`.
+
+Its test is the `<Name>ConcurrencyIntegrationTest` of section 2 (*A
+command that creates unless the thing exists*), in which one of the two
+calls is refused:
+
+```java
+Callable<Boolean> call = () -> {
+    start.await(10, TimeUnit.SECONDS);
+    try {
+        issueCoupon.issue(command);
+        return true;
+    } catch (CouponAlreadyExistsException exception) {
+        return false;
+    }
+};
+
+var first = executor.submit(call);
+var second = executor.submit(call);
+
+assertThat(List.of(first.get(30, TimeUnit.SECONDS), second.get(30, TimeUnit.SECONDS)))
+        .containsExactlyInAnyOrder(true, false);
+```
+
+Each round uses a value of its own, and the test deletes its rows by it.
+The `WARN` lines of `org.hibernate.orm.jdbc.error` it leaves in the
+build are the refused rows.
 
 **Create unless it exists.** When the user wants a repeat to change
 nothing instead of failing (a reaction to an event that may arrive
@@ -311,6 +384,25 @@ public class CouponNotFoundException extends RuntimeException {
     public CouponNotFoundException(CouponId id) {
         super("Coupon " + id.value() + " does not exist");
     }
+}
+```
+
+**A rule about the whole set.** The use case only checks. The `try` of
+section 1 goes in the persistence adapter's `save`, around
+`coupons.saveAndFlush(entity)`: the application ring knows neither
+Spring nor Hibernate. The comment of `save` in the port says which
+exception it raises and when. The fake does not imitate it, so that the
+test of the use case fails if the check is missing. Add a test to the
+adapter's persistence test, with the refused `save` as its last
+statement on the database:
+
+```java
+@Test
+void refusesASecondCouponWithTheSameCode() {
+    coupons.save(Coupon.issue(CouponId.newId(), "WELCOME", new Discount(10), NOW.plus(Duration.ofDays(7)), NOW));
+    var second = Coupon.issue(CouponId.newId(), "WELCOME", new Discount(50), NOW.plus(Duration.ofDays(7)), NOW);
+
+    assertThatThrownBy(() -> coupons.save(second)).isInstanceOf(CouponAlreadyExistsException.class);
 }
 ```
 
@@ -1131,6 +1223,10 @@ public class CouponService {
   public `get` that nobody asked for.
 - A rule-specific exception the service raises (a duplicate) goes in
   `exception`, like the not-found one.
+- The `try` of section 1, for a duplicate that arrives at the same time,
+  goes in the service, in a private method if a creation and a rename
+  share it. A rename calls `saveAndFlush` too, although the object is
+  loaded.
 - Arguments are plain values (ids, strings, numbers), not HTTP types:
   `dto` belongs to the controllers.
 - `CouponNotFoundException` goes in `exception`.
@@ -1370,6 +1466,9 @@ record RedeemedCoupon(UUID id, Instant redeemedAt) {
   `shared.<concept>`: several features will raise it. An exception only
   this feature can raise (a duplicate on creation) stays in the feature,
   package-private.
+- The `try` of section 1, for a duplicate that arrives at the same time,
+  goes in the handler, and the concurrency test in the feature's test
+  package.
 - If the handler takes a `Clock` and the project declares none, add
   `ClockConfiguration` (shown in section 3) in
   `<base package>.shared.config`.

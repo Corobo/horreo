@@ -289,6 +289,9 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
 
 - Map only exceptions the application raises on purpose: not-found
   exceptions to 404, broken business rules to 409, invalid values to 400.
+  `DataIntegrityViolationException` is not one of them: the application
+  turns the broken `unique` it expects into its own exception
+  (`generate-use-case` does it).
 - Always write `invalidParameter`, whether or not the contract has a
   constrained parameter yet. A path or query parameter with a constraint
   in the contract (`minLength`, `maximum`, `pattern`…) is checked on the

@@ -116,7 +116,12 @@ Errors, each as a problem detail:
 |---|---|---|
 | Malformed or invalid request, `IllegalArgumentException` | `400` | `BadRequest` |
 | `…NotFoundException` | `404` | `NotFound` |
-| A broken business rule (`CouponAlreadyRedeemedException`) | `409` | `Conflict` |
+| A broken business rule (`CouponAlreadyRedeemedException`, `CouponAlreadyExistsException`) | `409` | `Conflict` |
+
+Never map `DataIntegrityViolationException`: it covers every broken
+constraint, also those that are errors of the service. If the use case
+lets it out when two requests create the same thing, offer
+`generate-use-case`, which turns it into the use case's own exception.
 
 ## 2. The contract
 
