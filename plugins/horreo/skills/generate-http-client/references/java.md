@@ -24,20 +24,22 @@ architecture rules and the use case of section 6 with its test, in
 module of a `modular-monolith` with `observability`, where the test of
 section 8 was built too; the client alone, without a use case, in
 `hexagonal` with the `clean` naming and in a project without `rest-api`
-or a web server; a call that changes something and the `502` and `503`
-of the project's own API, in `layered`; a fixed key, in
-`vertical-slice`. The test of section 6 was seen to fail with the
+or a web server; a use case that existed before, in `hexagonal` and
+`layered`; a call that changes something, a 409 with an exception of its
+own, an optional parameter and the `409`, `502` and `503` of the
+project's own API, in `layered`; the fake of the port, in `hexagonal`; a
+fixed key, in `vertical-slice`; a contract read from an OpenAPI document,
+in `layered`. The test of section 6 was seen to fail with the
 transaction around the call on the first three, and the architecture
 rules with a class that breaks each one.
 
 **Not built yet:** the `onion` naming; modules whose base is `layered` or
 `vertical-slice`; a project without `persistence`; `layered` and
 `vertical-slice` without `rest-api`; a second operation, a second system
-or a second module that calls the same one; a contract read from an
-OpenAPI document; a port only a query uses, with `cqrs`; a status with a
-meaning of its own other than the 404; a field that may be absent; the
-fake of the port; moving a client to `shared.<system>`; the line of
-`compose.yaml`; `add-rest-api` applied after a client.
+or a second module that calls the same one; a port only a query uses,
+with `cqrs`; a field that may be absent; moving a client to
+`shared.<system>`; the line of `compose.yaml`; `add-rest-api` or
+`add-persistence` applied after a client.
 
 **Not written by this skill:** forwarding the token of the caller, and
 OAuth 2.0 credentials of the service itself.
@@ -54,7 +56,10 @@ output contain `WARN`, to compare at the end:
 Then look for a client the project already has (`RestClient`,
 `RestTemplate`, `@HttpExchange`). A second operation of the same system
 is a method added to its class. If the project calls other systems in
-another way, tell the user and let them choose which way to follow.
+another way, tell the user and let them choose which way to follow. If
+`layered` already has a `client` package with something else in it
+(customers, for example), or `vertical-slice` has other classes whose
+name ends in `Client`, ask for another name for these.
 
 ## 1. Conventions for every base
 
@@ -73,8 +78,9 @@ these apart, and needs to know nothing about HTTP to do it:
 
 A status to which the contract gives a meaning the use case decides on (a
 409 for "already redeemed") gets a result or an exception of its own,
-named after the meaning, checked before `checkStatus` as the 404 is
-below. A 404 on a call that changes something is a refusal, unless the
+named after the meaning and checked before `checkStatus`, as the 404 is
+below. Add such an exception to the first `catch` of `call`: without it,
+it leaves as unavailable. A 404 on a call that changes something is a refusal, unless the
 user says otherwise.
 
 ```java
@@ -207,8 +213,10 @@ class LoyaltyHttpAdapter implements Memberships {
     }
 
     private <T> T read(ClientHttpResponse response, Class<T> type) throws IOException {
-        // A longer answer is cut, so it is not valid JSON and ends as unavailable.
-        return json.readValue(response.getBody().readNBytes(MAX_ANSWER_BYTES), type);
+        // Closing the body here stops the download of a longer answer, which Spring would read to its end.
+        try (var body = response.getBody()) {
+            return json.readValue(body.readNBytes(MAX_ANSWER_BYTES), type);
+        }
     }
 }
 ```
@@ -224,7 +232,10 @@ class LoyaltyHttpAdapter implements Memberships {
   400, blaming its caller.
 - Values go in the template (`/members/{customerId}`,
   `?country={country}`), never joined to the string: the template
-  encodes them.
+  encodes them, except `..`, `.` and an empty value, which change the
+  path. If a free text goes there, refuse those three before the call.
+  For a parameter that may be absent: `uri(address -> address
+  .path("/members/{id}").queryParamIfPresent("country", country).build(id))`.
 - `timeout` runs from the request until the whole answer has been read. A
   host that does not accept the connection is given up earlier, after
   `connect-timeout`.
@@ -247,7 +258,9 @@ record MemberAnswer(Integer percentOff) {
 
 `requireNonNull` is what notices a field that is missing, renamed or
 null: the call ends as unavailable, and the cause in the log names the
-field. Use the wrapper types (`Integer`, `Boolean`), which can be null.
+field. Use the wrapper types (`Integer`, `Boolean`), which can be null,
+and `BigDecimal` for a `number` of the contract: Jackson reads 15.7 into
+an `Integer` as 15, without an error.
 When the contract is an OpenAPI document, look at the `required` list of
 the schema. A field that is not in it may be absent in a correct answer:
 ask the user what the project does then, and leave it out of the checks.
@@ -283,9 +296,9 @@ a caller may repeat a call:
 - never after refused, and never another change: it could be done twice.
 
 There is one repetition that nobody asks for. When a connection is cut
-before any answer, the JDK's client sends a **GET** once more by itself,
-and has no setting against it (`HttpURLConnection` does the same). A
-`POST`, `PUT` or `DELETE` is sent once. Both attempts share the timeout.
+before any answer, the JDK's client sends a **GET** or a **HEAD** once
+more by itself, and has no setting against it. A `POST`, `PUT`, `PATCH`
+or `DELETE` is sent once. Both attempts share the timeout.
 It is harmless because a GET changes nothing; if the contract has a GET
 that does, tell the user that it can arrive twice.
 
@@ -297,9 +310,11 @@ the builder. Without the variable the other system refuses the call.
 
 **Errors of the project's own API.** Only with `rest-api`, and only when
 an operation already reaches the call: add to the operation, in the
-contract, a `503` for unavailable and a `502` for refused, and a method
-for each to the class that maps the exceptions, like the ones it has.
-Unmapped, both are a `500`. When there is no such operation yet, say
+contract, a `503` for unavailable and a `502` for refused (components
+`ServiceUnavailable` and `BadGateway`), and a method for each to the
+class that maps the exceptions, like the ones it has. Unmapped, both are
+a `500`. When it is the project that refuses because of the answer
+(`NotAMemberException`), that is a broken business rule: `409`. When there is no such operation yet, say
 this in the summary: `generate-endpoint` maps the exceptions of the use
 case it exposes.
 
@@ -355,6 +370,7 @@ rule:
 ```java
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 ```
 
 ```java
@@ -366,7 +382,8 @@ private static final String HTTP_CLIENTS = "<outbound adapters>.http..";
 static final ArchRule http_clients_use_only_the_client_of_spring_web =
         noClasses().that().resideInAPackage(HTTP_CLIENTS)
                 .should().dependOnClassesThat(resideInAPackage("org.springframework.web..")
-                        .and(not(resideInAPackage("org.springframework.web.client.."))))
+                        .and(not(resideInAnyPackage("org.springframework.web.client..",
+                                "org.springframework.web.util.."))))
                 .allowEmptyShould(true);
 ```
 
@@ -384,7 +401,8 @@ knows the new package. The change is one word:
 
 Show it with the reason: the rule keeps HTTP out of the rest of the
 service, and this package is where outbound HTTP belongs. What it gave
-up there, the new rule takes back except for the client itself. A
+up there, the new rule takes back except for the client itself and the
+builder of addresses (`org.springframework.web.util`). A
 `RestClient` in a use case or in another adapter still breaks the build.
 
 ## 3. Base `layered`
@@ -412,7 +430,7 @@ private static final String HTTP_CLIENTS = "<base package>.client..";
 ```java
 @ArchTest
 static final ArchRule http_clients_are_only_used_by_services =
-        noClasses().that().resideOutsideOfPackages(SERVICE, HTTP_CLIENTS)
+        noClasses().that().resideOutsideOfPackages(SERVICE, HTTP_CLIENTS, CONFIG)
                 .should().dependOnClassesThat().resideInAPackage(HTTP_CLIENTS)
                 .allowEmptyShould(true);
 
@@ -448,7 +466,8 @@ The static imports of section 2, and:
 static final ArchRule http_clients_use_only_the_client_of_spring_web =
         noClasses().that().haveSimpleNameEndingWith("Client")
                 .should().dependOnClassesThat(resideInAPackage("org.springframework.web..")
-                        .and(not(resideInAPackage("org.springframework.web.client.."))))
+                        .and(not(resideInAnyPackage("org.springframework.web.client..",
+                                "org.springframework.web.util.."))))
                 .allowEmptyShould(true);
 ```
 
@@ -511,6 +530,13 @@ GrantMemberCouponUseCase grantMemberCouponUseCase(Memberships memberships, Issue
 The rest of the wiring is in
 [java/use-case-wiring.md](java/use-case-wiring.md).
 
+**When the use case exists already**, which is the usual request, it keeps
+its port, its callers and its name, and becomes the one that calls. Its
+old body moves to a new use case with a port of its own
+(`StoreOrderUseCase` for `PlaceOrderUseCase`), which keeps the
+transaction and takes the old unit test with it. The old one gets a new
+unit test, with a fake of the port, and loses `UseCaseTransactions`.
+
 **`layered` and `vertical-slice`.** The method that calls has no
 `@Transactional`, and stores through a `TransactionTemplate`, which
 Spring Boot provides:
@@ -526,7 +552,8 @@ public Coupon grant(UUID customerId, String code, Instant expiresAt) {
 `TransactionTemplate` is in `org.springframework.transaction.support`. Do
 not move the second half to a `@Transactional` method of the same class:
 a call from inside the class does not pass through Spring, and runs
-without a transaction.
+without a transaction. In a method that exists already, `@Transactional`
+goes and the old body goes inside the `TransactionTemplate`.
 
 On every base:
 
@@ -541,6 +568,11 @@ On every base:
 - If the other system must be told of a change that is stored, there is
   no order without a gap: stored and not told, or told and not stored.
   If that matters, it is an event (`generate-domain-event`).
+
+**The tests that start the whole application** and reach a use case that
+now calls would call the default address. Look for them
+(`@SpringBootTest`) and give each a `@MockitoBean` of the port or of the
+client, with its answer, or point `clients.loyalty.base-url` at a stub.
 
 **Test**, only with `persistence`, in the base package of the test
 sources. The pool has one connection, and the stub asks for it in the
@@ -710,8 +742,9 @@ class LoyaltyHttpAdapterTest {
 - `assertTimeoutPreemptively` is JUnit's; `ParameterizedTest` and
   `ValueSource` come with the test starter.
 - The good answer is the example of the contract, with the fields the
-  project does not read, and each status the contract gives a meaning has
-  its own test instead of its number in a list.
+  project does not read. Each status the contract gives a meaning has its
+  own test, which expects its own result or exception, instead of its
+  number in a list.
 - The last body is a value the domain refuses. Leave it out if every
   value of the type is good.
 - For a call that sends something, keep what arrived in the stub

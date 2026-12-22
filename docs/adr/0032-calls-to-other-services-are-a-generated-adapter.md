@@ -25,8 +25,9 @@ JDK's client. It is in Spring Boot's own starter and carries the tracing
 of `observability`. The JDK client is named in the code: Spring's
 adapter for it applies the read timeout to the whole answer, until the
 body has been read. With `HttpURLConnection`, an answer that sent a byte
-now and then went on for 8 seconds with a limit of 1. No redirect is followed,
-and an answer is read up to 1 MB.
+now and then went on for 8 seconds with a limit of 1. No redirect is
+followed, and an answer is read up to 1 MB, after which the download
+stops.
 
 **The caller sees two exceptions.** Refused (the other system said no) and
 unavailable (no usable answer, whatever the reason); not found is an
@@ -34,11 +35,11 @@ empty result. Whatever else fails inside the adapter, the mapping
 included, leaves as unavailable with its cause.
 
 **No retry.** Only the caller knows whether repeating is safe, and the
-reference says when it is. The JDK client repeats a GET once by itself
-when the connection is cut before an answer, has no setting against it,
-and does not repeat a POST, a PUT or a DELETE (counted at a socket).
-`HttpURLConnection` does the same, so changing the client would not
-avoid it. It is documented instead.
+reference says when it is. The JDK client repeats a GET or a HEAD once by
+itself when the connection is cut before an answer, has no setting
+against it, and does not repeat a POST, a PUT, a PATCH or a DELETE
+(counted at a socket). `HttpURLConnection` repeats the GET too, and also
+the DELETE, so changing to it would be worse. It is documented instead.
 
 **The call is made outside any transaction.** One use case asks, without
 a transaction, and calls another that stores, with its own. In a service
@@ -51,7 +52,8 @@ it fails.
 **The architecture rule opens for one package and one library.** The
 rule of `add-rest-api` leaves out the package of the clients (in
 `vertical-slice`, the classes named `…Client`), and a second rule allows
-them `org.springframework.web.client` and nothing else of
+them `org.springframework.web.client` and `org.springframework.web.util`
+(the builder of addresses) and nothing else of
 `org.springframework.web`. A project that has the old rule gets the
 change as a diff to confirm. A `RestClient` in a use case or in another
 adapter, and a web annotation in a client, still break the build.

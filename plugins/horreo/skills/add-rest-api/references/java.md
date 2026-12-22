@@ -431,8 +431,8 @@ static final ArchRule spring_web_is_only_used_by_the_controllers =
 If the class already has the constant `HTTP_CLIENTS`
 (`generate-http-client` wrote it), the rule leaves those out too:
 `resideOutsideOfPackages(CONTROLLER, HTTP_CLIENTS, CONFIG)`. Their own
-rule allows them the HTTP client and nothing else of Spring's web
-packages.
+rule allows them the HTTP client and its builder of addresses, and
+nothing else of Spring's web packages.
 
 ## 6. Base `hexagonal`
 
@@ -510,8 +510,8 @@ static final ArchRule spring_web_is_only_used_by_the_rest_adapter =
 If the class already has the constant `HTTP_CLIENTS`
 (`generate-http-client` wrote it), the rule leaves those out too:
 `resideOutsideOfPackages(REST_ADAPTER, HTTP_CLIENTS, CONFIG)`. Their own
-rule allows them the HTTP client and nothing else of Spring's web
-packages.
+rule allows them the HTTP client and its builder of addresses, and
+nothing else of Spring's web packages.
 
 ## 7. Base `vertical-slice`
 

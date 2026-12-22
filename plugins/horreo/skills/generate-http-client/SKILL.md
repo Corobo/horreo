@@ -111,7 +111,9 @@ section for the manifest's base, in this order:
    status that means something, a failure, an answer that does not end
    and one that cannot be read.
 6. **The use case**, only if the user named one: the call goes outside
-   any transaction. If the use case does not exist, name
+   any transaction. One that exists is split as the reference's section on
+   transactions says, and the tests of the whole application that reach it
+   get a replacement for the other system. If it does not exist, name
    `generate-use-case` and give the split of the reference's section on
    transactions with it.
 
