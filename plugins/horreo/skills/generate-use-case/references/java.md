@@ -365,16 +365,20 @@ The listing is for the bases where the model is the entity. In
 - **The order ends with the id**, whatever comes first. Without it, rows
   with the same value have no order of their own, and one of them can
   appear in two pages while another appears in none.
-- The offset is `(long) page * size`: the product of two `int` can
-  overflow.
+- The offset is `(long) page * size`, so that the product does not wrap
+  around. Hibernate still refuses an offset above 2147483647 ("Error
+  coercing value"): the maximums of `page` and `size` keep it below.
 - **An optional filter** is a parameter of a wrapper type, `null` when the
   caller does not give it, and says so in the comment of the port or the
   method. Do not use a derived query for it: `findByPercentOff(null)`
   looks for rows without a value. PostgreSQL cannot tell the type of an
-  `Instant` that is only compared with `null` ("could not determine data
-  type of parameter"): write `(cast(:from as instant) is null or
-  c.expiresAt >= :from)`. Text, numbers and a `uuid` needed no cast.
-- The default and the maximum of `size` belong to the caller:
+  `Instant` or a `LocalDate` in `:from is null` ("could not determine data
+  type of parameter"): write `(cast(:from as Instant) is null or
+  c.expiresAt >= :from)`, or `as LocalDate`. A text inside `like`, `lower`
+  or `concat` needs the cast there:
+  `like concat('%', cast(:name as String), '%')`. Enums, booleans,
+  numbers, a `uuid` and a text compared with `=` needed none.
+- The defaults and the maximums of `page` and `size` belong to the caller:
   `generate-endpoint` writes them in the contract.
 - Its test stores several rows with the **same** value in the first column
   of the order, reads every page and asserts the whole sequence, tied rows

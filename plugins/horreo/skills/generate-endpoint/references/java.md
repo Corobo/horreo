@@ -338,7 +338,7 @@ components:
       name: page
       in: query
       description: The page to return, counted from 0. A page past the last one is empty.
-      schema: { type: integer, format: int32, minimum: 0, default: 0 }
+      schema: { type: integer, format: int32, minimum: 0, maximum: 1000000, default: 0 }
     Size:
       name: size
       in: query
@@ -353,12 +353,15 @@ components:
   (`from == null ? null : from.toInstant()`).
 - They are constrained parameters: a value out of range is a `400` through
   the `ConstraintViolationException` method described below.
+- Keep the maximum of `page`. If the user wants another maximum for either,
+  their product must stay below 2147483647, the largest offset the query
+  takes.
 - The use case has to take the two numbers. If it returns the whole list,
   offer `generate-use-case`; never cut the list in the controller.
 - Do not turn an operation that already returns the whole list into a
   paged one: its clients would get fewer elements than before, without an
-  error. Tell the user, and add the paged list as another operation if
-  they still want it.
+  error. Tell the user. If they still want it, the paged list is another
+  operation, on a path of its own that the user chooses.
 
 A new path key goes next to the other paths of the same resource; the
 order of paths and of methods means nothing to the generator.
@@ -862,6 +865,7 @@ class CouponControllerTest {
   @ParameterizedTest
   @CsvSource(textBlock = """
           page, -1,  findCoupons.page: must be greater than or equal to 0
+          page, 1000001, findCoupons.page: must be less than or equal to 1000000
           size, 0,   findCoupons.size: must be greater than or equal to 1
           size, 101, findCoupons.size: must be less than or equal to 100
           """)

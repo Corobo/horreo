@@ -20,8 +20,9 @@ optional `maxPriceCents`, answering an array.
 
 - [ ] The service and the controller use no type of Spring Data, and
       `ArchitectureTest` passes unchanged.
-- [ ] `page` and `size` have a default, a minimum and, for `size`, a
-      maximum in the contract, which lists `'400'`.
+- [ ] `page` and `size` have a default, a minimum and a maximum in the
+      contract, which lists `'400'`. The last page allowed, with the
+      largest size, answers `200` and `[]`.
 - [ ] `ProblemDetailsHandler` maps `ConstraintViolationException`, which
       it did not in the example, and a web test breaks each limit.
 - [ ] A test stores several products with the same name, reads every page

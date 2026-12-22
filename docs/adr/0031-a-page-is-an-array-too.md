@@ -19,8 +19,9 @@ the services and of the application ring.
 `size`, and a page with fewer elements than `size` is the last one. There
 is no total and no link to the next page.
 
-**The contract holds the limits**: `page` is 0 by default and `size` 20,
-with a maximum of 100. A value out of range is a `400`, checked by the
+**The contract holds the limits**: `page` is 0 by default, with a maximum
+of 1000000, and `size` 20, with a maximum of 100. Together they keep the
+offset below 2147483647, the largest Hibernate takes. A value out of range is a `400`, checked by the
 generated interface.
 
 **The order is total.** The query orders by what the user asked for and
@@ -42,7 +43,7 @@ query leaves it out.
   all the pages before it cost.
 - A list already published in full stays as it is: paged, it would give
   its clients fewer elements without an error. The paged one is another
-  operation.
+  operation, on a path of its own.
 
 ## Alternatives considered
 
