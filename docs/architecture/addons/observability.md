@@ -21,8 +21,8 @@ flowchart LR
 
 - No instrumentation code in the business packages: Spring Boot's
   OpenTelemetry starter and the Actuator do it.
-- Requests to `/actuator` are left out of the traces, so health checks
-  do not flood them.
+- Requests to `/actuator` and the runs of the outbox relay are left out
+  of the traces, so they do not flood them.
 - Logs stay on the console for the platform to collect; they are not
   exported over OTLP.
 - A test checks that a request produces a span, with an in-memory

@@ -54,6 +54,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - The generated README and the summary of `scaffold-project` say that a
   project with no web server, message listener or scheduled job starts
   and exits at once (a `modular-monolith` keeps running).
+- `add-observability` works without `rest-api` (it adds the test starter
+  its test needs) and with `messaging-publisher` (the relay of the
+  outbox, which runs every second, is left out of the observations). An
+  existing project with both needs the bean of the reference by hand.
+- Inside a monorepo, `add-observability` gives the collector's block for
+  the root `compose.yaml` instead of leaving it open; built with one
+  service.
 
 ## [0.3.0] - 2026-12-21
 

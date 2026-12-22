@@ -374,6 +374,14 @@ with the rest. In integration tests the jobs run on their schedule too;
 their work must therefore be harmless on an empty database, which a job
 that only acts on what it finds is.
 
+With `observability` applied, `ObservabilityIntegrationTest` expects one
+span and a job that runs when the application starts leaves another. Add
+this line before its `.singleElement()` if it is not there:
+
+```java
+.filteredOn(span -> !span.getName().startsWith("task ") || span.getName().startsWith("task outboxRelay."))
+```
+
 ## Without Python
 
 Only the manifest steps use Python; follow [manifest.md](manifest.md) to
