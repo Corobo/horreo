@@ -106,7 +106,9 @@ runtime, is reported as not done.
 
 ## Finish
 
-There is no manifest to update. Summarise in three to five lines:
+If the project has a `horreo.toml` with `[versions]`, write the new
+versions of the components the upgrade changed there. Otherwise there is
+no manifest to update. Summarise in three to five lines:
 
 - the versions before and after, and the commit of each step,
 - the manual fixes that were needed,

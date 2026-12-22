@@ -321,8 +321,9 @@ whose `Dockerfile` is built from the root:
       retries: 30
 ```
 
-and the `kafka` block of [java/compose.md](java/compose.md) unchanged,
-only if the root file does not have it. When the application serves no
+and the `kafka` block of [java/compose.md](java/compose.md), only if the
+root file does not have it. Both images carry the project's tags (*A
+project's own versions* in [java/versions.md](java/versions.md)). When the application serves no
 HTTP (section 1), leave `ports` out. If nothing keeps it running (*An
 application that ends* in section 2), say so with the blocks, and that
 the application's one is better added when it has an API, a consumer or a

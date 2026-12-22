@@ -800,6 +800,9 @@ records and its identity as a consumer belong to the module.
    }
    ```
 
+   The tag is the default one; use the project's if it has another (*A
+   project's own versions* in [java/versions.md](java/versions.md)).
+
    From now on every `@SpringBootTest` of the project starts the
    listeners; those tests already import that class for the database,
    and get the broker with it. So does every `@DataJpaTest` that
