@@ -331,6 +331,13 @@ recent first), carried by the finder it calls, and every element it
 holds; it is not paged, except by a service of `layered` (section 3). An
 empty result is an empty list, never an error.
 
+**A finder without an index.** When the use case adds a finder, look in
+the migrations for an index, a `unique` or a primary key that starts with
+the column it filters by. If the table will grow and there is none (the id
+of another aggregate, a status with a date; PostgreSQL does not index a
+foreign key by itself), tell the user and offer `generate-migration` for
+the index.
+
 **Time.** A use case that needs the current time takes a
 `java.time.Clock` in its constructor and passes `clock.instant()` to the
 model (`LocalDate.now(clock)` when the model's rule is about days). Tests use `Clock.fixed(…)`.
@@ -804,6 +811,9 @@ public boolean saveIfAbsent(Coupon coupon) {
   call stored, through a finder of the port or the fake's own accessor.
 - The row is written by the statement, not through the entity. Reading
   it afterwards (`findById`) loads it from the table.
+- If the aggregate never changes and nothing calls the port's `save` any
+  more, tell the user and offer to take it out of the port: left there,
+  it is a way to overwrite what is stored.
 - When the coupon records an event, the class also takes the port that
   publishes them, and publishes inside the `if` of section 1. With a key
   that is not the id, the event of the repeat would even carry an id that
