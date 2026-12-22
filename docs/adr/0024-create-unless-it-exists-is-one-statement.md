@@ -62,7 +62,7 @@ PostgreSQL refuse the statement when the table has no such constraint,
 instead of inserting duplicates.
 
 **It answers whether it stored the row** (`boolean`), and the use case
-returns nothing. A use case that records a domain event publishes it only
+returns nothing unless its caller needs to know. A use case that records a domain event publishes it only
 when the answer is yes, in the same transaction, so that a repeat, also a
 simultaneous one, announces the thing once.
 
@@ -75,6 +75,17 @@ the Spring Data repository, which every base has:
   application and the domain see neither SQL nor JPA.
 - `layered`: the service builds the model object, so that its rules
   run, and calls `insertIfAbsent(…)` of the repository interface.
+
+**Child rows are written only by the call that stored the root**, after
+the statement and in the same transaction. The other call waits for that
+transaction to end and then stores nothing, so the aggregate has the
+children of one call.
+
+- `hexagonal`: the adapter's `saveIfAbsent` calls its own `save` when the
+  statement stored the row. `save` reads that row and adds the children.
+- `layered` and `vertical-slice`: a second native statement inserts each
+  child. The model object cannot go to Spring Data's `save`: with a
+  `@Version` that is still null it counts as new, and is inserted again.
 
 **It is proven by a test that makes two calls at the same moment**
 through the inbound port (or the service), each in its own transaction,
@@ -97,10 +108,12 @@ fails on the check-then-save form.
   with time zone` and `uuid`. A `jsonb` column needs one, with a value
   too. If PostgreSQL refuses the type of a parameter, a cast in the
   statement gives it.
-- The statement writes one row. An aggregate with child rows or an
-  event-sourced aggregate is not covered, and the reference says so. A
+- An event-sourced aggregate is not covered, and the reference says so. A
   `@Version` field is, by the default of its column
   ([0029](0029-simultaneous-changes-are-detected-by-choice.md)).
+- In `layered` and `vertical-slice` the columns of the children are listed
+  in a statement too. In `hexagonal` they are not, and a versioned
+  aggregate with children starts at version 1.
 - The SQL is PostgreSQL's, the only database of the catalog.
 - The model object is built on every call, also when nothing is stored.
   Its rules run on a repeat, and a repeat with invalid data fails as
