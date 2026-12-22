@@ -37,6 +37,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `generate-migration` adds it to an aggregate that exists, and
   `generate-endpoint` answers the conflict with `409`
   ([ADR 0029](docs/adr/0029-simultaneous-changes-are-detected-by-choice.md)).
+- `add-container-setup` asks whether to limit the memory of the
+  application, Kafka and Keycloak, so that several services fit on one
+  machine. By default there is no limit, as before.
 - In a repository with several projects, `add-container-setup` shares one
   Keycloak in the root `compose.yaml`, with the realm of each project.
 

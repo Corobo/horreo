@@ -266,6 +266,43 @@ the same add-on:
 `docker compose logs otel-collector` shows the batches arriving: traces
 a few seconds after a request, metrics once a minute.
 
+## Memory limits (only if the user wants them)
+
+By default no block has a limit, and each JVM may take a quarter of the
+memory of Docker's machine as heap: too much when several run together.
+With limits, these entries go in the blocks above:
+
+```yaml
+  app:
+    mem_limit: 768m
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50
+
+  kafka:
+    mem_limit: 1g
+    environment:
+      KAFKA_HEAP_OPTS: -Xmx512m
+
+  keycloak:
+    mem_limit: 1g
+```
+
+- The percentage is of the container's limit. Half is what fits: measured
+  under load, an application uses about 250 MB outside the heap, so with
+  the whole heap in use it reached 634 MB of the 768. With 75 % it
+  touched the limit, where a container may be killed.
+- The limits do not add memory: if all of them together are more than
+  Docker's machine has, one may be killed below its own limit. In both
+  cases `docker inspect` says `OOMKilled`.
+- An application that needs more gets a higher `mem_limit`; the
+  percentage stays. If the block already has `JAVA_TOOL_OPTIONS`, add the
+  option to it.
+- The percentage goes here and not in the `Dockerfile`: the image also
+  runs where the memory is another.
+- Kafka's own heap is 1 GB, which does not fit in its limit. Keycloak
+  already takes its heap from the limit.
+- PostgreSQL, RabbitMQ and the collector get none: they are not JVMs.
+
 ## In a repository with several projects
 
 When the project is one of several in a repository (*A project inside a

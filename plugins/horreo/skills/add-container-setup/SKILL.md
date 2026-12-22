@@ -95,6 +95,7 @@ Ask in one round, offering the defaults.
 | Input | Default | Notes |
 |---|---|---|
 | Host port of the application | `8080`; inside a larger repository, the first port from `8081` up that the root `compose.yaml` does not publish | The port published by compose. Only when the project serves HTTP |
+| Memory limits | none | Whether to limit the memory of the application, Kafka and Keycloak, so that several can run on one machine; the values are in *Memory limits* of [references/java/compose.md](references/java/compose.md). An existing `compose.yaml` gets them only if the user asks, as a diff |
 
 The services come from the manifest, not from the user: list them back
 before writing.
