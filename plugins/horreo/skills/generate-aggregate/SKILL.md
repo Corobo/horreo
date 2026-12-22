@@ -78,6 +78,7 @@ Ask in one round. The questions in *What to ask the user* of
 | What it holds | none | Attributes, and parts that cannot exist without the root |
 | Rules | none | What must always be true and what is not allowed. Ask once if the user gave only fields |
 | Operations | creation only | What happens to it after it is created. Each becomes a method of the root |
+| Simultaneous changes | not detected | Only with `persistence` and an operation that changes it. Two requests that change the same one at the same moment both succeed, and one change is lost without an error. With a version, the second is refused. Say this when asking, and recommend the version |
 | Where it lives | the reference's default for the base | Only on bases that offer a choice, such as a feature or a shared concept |
 
 Stop if a class with that name already exists anywhere in the main
@@ -116,8 +117,9 @@ lists for modules.
 
 - This skill only creates new files. If following it seems to require
   changing an existing one, stop and ask.
-- Mapping the new exceptions to HTTP statuses is not done here:
-  `generate-endpoint` does it when an operation is exposed.
+- Mapping the new exceptions to HTTP statuses, and the conflict of a
+  version, is not done here: `generate-endpoint` does it when an
+  operation is exposed. Say so in the summary.
 - Never edit an existing migration. Add a new one.
 - One aggregate at a time. If the request holds several, ask the inputs
   of all in one round and get the outline of each confirmed. Then follow

@@ -77,6 +77,7 @@ compiler will not point at it.
 | Change | Migrations | Also changes | Built on |
 |---|---|---|---|
 | Add an optional column | One | Mapping, model if it holds the value, test | `layered` |
+| Add a version that detects simultaneous changes | One | Mapping, test | `hexagonal`, `layered` |
 | Add a required column | One, with a value for existing rows | Mapping, model, test | `hexagonal`, `layered` |
 | Add an index | One | Nothing | `layered` |
 | Add a `unique` or `check` constraint | One; existing rows must already satisfy it | For a `check`, the model if it does not enforce the rule yet. For a `unique`, nothing here: see below. A test that breaks the constraint | `layered` |
@@ -127,6 +128,40 @@ column, and drop it in the next release (written, not run).
 The new value then has to come from somewhere in the code. Ask the user
 which callers provide it; a caller that has no value yet gets the one
 the user names, and the summary lists those callers.
+
+**Detect simultaneous changes** of an aggregate that exists. Two
+requests that change it at the same moment both succeed, and one change
+is lost. A version refuses the second:
+
+```sql
+alter table coupon add column version bigint not null default 0;
+```
+
+Keep the default: a statement that inserts a row without naming the
+version needs it. The class mapped with JPA gets the field, without
+getter or setter:
+
+```java
+@Version
+private Long version;
+```
+
+The commit then raises Spring's `OptimisticLockingFailureException`.
+Where the model class is the entity, `save` of a new object whose id
+exists then fails on the primary key instead of overwriting the stored
+one: look for code that relies on that, and tell the user.
+With `rest-api`, name `generate-endpoint`, which answers it with `409` in
+every operation that changes the aggregate. While instances of the
+previous release still run, their changes do not raise the version, so
+the check works fully only when they are gone.
+
+Test it in the integration test of the storage, in a method with
+`@Transactional(propagation = Propagation.NOT_SUPPORTED)`. Store a row
+with a `TransactionTemplate`. In a second transaction load it, let
+another thread load, change, save and commit it, then change and save the
+first one, all before that second transaction ends. Expect
+`OptimisticLockingFailureException` from it, and delete the row in a
+`finally`, because this test commits.
 
 When the value for existing rows is computed, add the column as
 nullable, fill it, then make it required:
@@ -290,8 +325,10 @@ Rules:
   `check (currency ~ '^[A-Z]{3}$')`. Adding a value to an enum
   means replacing that check: drop the constraint by name and add it
   again with the new list.
-- A column that holds the id of another aggregate has no foreign key;
-  the parts of an aggregate have one to their root.
+- A column that holds the id of another aggregate has no foreign key,
+  unless the user wants one to an aggregate of the same service or module
+  that is never removed; the parts of an aggregate have one to their
+  root.
 
 ## 3. Renames and removals while the previous release still runs
 

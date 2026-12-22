@@ -139,7 +139,7 @@ them now (**not built yet**: this path has not been run end to end):
   handled. A project needs this test once. If it has it, and the new
   listener reads the same topic or queue, that test gets four failures
   more, after confirmation: with fewer, it passes without proving
-  anything;
+  anything.
 
 `<source>` is the aggregate or stream in the destination name: the
 Kafka topic `orders.order-events` and the RabbitMQ exchange

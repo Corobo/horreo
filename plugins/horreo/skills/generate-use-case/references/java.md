@@ -44,11 +44,11 @@ layered example, which was written by hand); a removal that records a
 domain event; a query that returns its list in pages, except that
 method; the `onion` naming; modules whose base is `vertical-slice`; a
 command that creates unless the thing exists on `vertical-slice`; the
-same command, or one that refuses a natural key that exists, for an aggregate with child rows
-or a `@Version`, for an event-sourced aggregate, or that does something
-more when it stored the thing (recording a domain event); the refusal of
-a simultaneous duplicate in `hexagonal` without `cqrs` or with the
-`clean` naming, and inside a module of a `modular-monolith`.
+same command, or one that refuses a natural key that exists, for an
+aggregate with child rows, for an event-sourced aggregate, or that does
+something more when it stored the thing (recording a domain event); the
+refusal of a simultaneous duplicate in `hexagonal` without `cqrs` or
+with the `clean` naming, and inside a module of a `modular-monolith`.
 
 ## Before you start
 
@@ -144,7 +144,9 @@ if (coupons.existsByCode(command.code())) {
   normalises the value (upper case, trimmed), build the aggregate first
   and check with its accessor, and normalise the same way in every use
   case that looks the aggregate up by that value.
-- Saving an object whose id already exists overwrites the stored one.
+- Saving an object whose id already exists overwrites the stored one,
+  except where the model class is the entity and has a `@Version` field:
+  there it fails on the primary key.
   With a natural key, neither this check nor what follows closes the
   gap: see *A natural key* below.
 - A finder added for this is covered in the repository's integration
@@ -245,8 +247,8 @@ if (!coupons.saveIfAbsent(coupon)) {
 (`coupons.insertIfAbsent(…) == 0` where the repository is a Spring Data
 interface.) In the concurrency test give the two calls different data,
 and assert that the stored data is that of the call that succeeded. For
-an aggregate with child rows or a `@Version` this is not built: write
-the check, and tell the user that the gap was not closed.
+an aggregate with child rows this is not built: write the check, and
+tell the user that the gap was not closed.
 
 **Create unless it exists.** When the user wants a repeat to change
 nothing instead of failing (a reaction to an event that may arrive
@@ -285,9 +287,9 @@ coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.di
 - Do not write it through `save`: the adapter's `save` reads the row
   and then writes it, which is the same gap in another place.
 - Where the method goes is in the section of the base. It was not built
-  for an aggregate with child rows or a `@Version` field (the statement
-  writes one row and knows nothing of either), nor with a null value
-  among its parameters.
+  for an aggregate with child rows (the statement writes one row), nor
+  with a null value among its parameters. With a `@Version` field the
+  statement stays as it is: the default of the column fills it.
 - Its tests are the ones the section of the base lists: a repeat that
   changes nothing, and one that makes two calls at the same moment
   against the container database (section 2, *A command that creates
@@ -479,18 +481,32 @@ public class InMemoryCouponRepository implements CouponRepository {
 
     @Override
     public void save(Coupon coupon) {
-        coupons.put(coupon.id(), coupon);
+        coupons.put(coupon.id(), copy(coupon));
     }
 
     @Override
     public Optional<Coupon> findById(CouponId id) {
-        return Optional.ofNullable(coupons.get(id));
+        return Optional.ofNullable(coupons.get(id)).map(InMemoryCouponRepository::copy);
+    }
+
+    private static Coupon copy(Coupon coupon) {
+        return Coupon.restore(coupon.id(), coupon.code(), coupon.discount(), coupon.expiresAt(), coupon.redeemedAt());
     }
 }
 ```
 
+It keeps and returns copies, as a database does. With the same instance,
+the test of a command that forgets to save would pass. A test that
+changes an object after saving it saves it again.
+
+Leave a fake the project already has as it is, and name it in the
+summary if it returns what it was given: tests may rely on that. When
+the model has no `restore` that takes its stored state (an event-sourced
+aggregate, an adopted class), a new fake keeps the instance.
+
 A fake implements every method of the port with real behaviour (a finder
-filters the map by the same condition its name states), and may offer
+filters the map by the same condition its name states, and returns
+copies), and may offer
 one accessor of its own for tests to look at what it holds. A port that only
 sends something out gets a recording fake: it keeps what it was given in
 a list and exposes it. When a method is added to a port, add it to its
@@ -678,7 +694,7 @@ same change:
 | The repository port | `boolean saveIfAbsent(Coupon coupon);`, with the comment below |
 | The Spring Data repository | The `insertIfAbsent` below |
 | The persistence adapter | The `saveIfAbsent` below |
-| The in-memory fake | `return coupons.putIfAbsent(coupon.id(), coupon) == null;` |
+| The in-memory fake | `return coupons.putIfAbsent(coupon.id(), copy(coupon)) == null;` (`coupon` itself if the fake makes no copies) |
 | The adapter's persistence test | The test below |
 
 ```java
