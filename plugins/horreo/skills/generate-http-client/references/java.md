@@ -27,16 +27,20 @@ section 8 was built too; the client alone, without a use case, in
 or a web server; a call that changes something and the `502` and `503`
 of the project's own API, in `layered`; a fixed key, in
 `vertical-slice`. The test of section 6 was seen to fail with the
-transaction around the call, and the architecture rules with a class
-that breaks each one.
+transaction around the call on the first three, and the architecture
+rules with a class that breaks each one.
 
 **Not built yet:** the `onion` naming; modules whose base is `layered` or
-`vertical-slice`; a port only a query uses, with `cqrs`; a status with a
+`vertical-slice`; a project without `persistence`; `layered` and
+`vertical-slice` without `rest-api`; a second operation, a second system
+or a second module that calls the same one; a contract read from an
+OpenAPI document; a port only a query uses, with `cqrs`; a status with a
 meaning of its own other than the 404; a field that may be absent; the
 fake of the port; moving a client to `shared.<system>`; the line of
-`compose.yaml`; `add-rest-api` applied after a client; forwarding the
-token of the caller and OAuth 2.0 credentials of the service itself,
-which this skill does not write.
+`compose.yaml`; `add-rest-api` applied after a client.
+
+**Not written by this skill:** forwarding the token of the caller, and
+OAuth 2.0 credentials of the service itself.
 
 ## Before you start
 
@@ -160,7 +164,7 @@ class LoyaltyHttpAdapter implements Memberships {
             @Value("${clients.loyalty.base-url}") String baseUrl,
             @Value("${clients.loyalty.connect-timeout:PT2S}") Duration connectTimeout,
             @Value("${clients.loyalty.timeout:PT5S}") Duration timeout) {
-        // Only with the JDK client does the read timeout limit the whole answer and not each read.
+        // With the JDK client the read timeout limits the whole answer. With others it may limit only each read.
         var requests = ClientHttpRequestFactoryBuilder.jdk().build(HttpClientSettings.defaults()
                 .withTimeouts(connectTimeout, timeout).withRedirects(HttpRedirects.DONT_FOLLOW));
         this.client = builder.baseUrl(baseUrl).requestFactory(requests).build();
