@@ -250,7 +250,7 @@ look for a name (`cqrs`, `hexagonal`, `add-persistence`,
 | [add-observability](add-observability) | 2 |
 | [add-event-sourcing](add-event-sourcing) (experimental) | 3 |
 | [add-saga](add-saga) (experimental) | 3 |
-| [add-container-setup](add-container-setup) | 4 (01 to 03 and 05; 04 is an automated case) |
+| [add-container-setup](add-container-setup) | 5 (01 to 03, 05 and 06; 04 is an automated case) |
 | [add-github-actions](add-github-actions) | 4 |
 | [generate-aggregate](generate-aggregate) | 3 |
 | [generate-use-case](generate-use-case) | 3 |

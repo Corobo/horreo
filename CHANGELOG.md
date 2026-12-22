@@ -32,6 +32,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- `add-container-setup` says when nothing keeps the application running
+  (no web server, listener or scheduled job): its container ends with
+  code 0 and `docker compose up --wait` may still report success. The
+  verification checks that the application is running.
+- `add-container-setup` writes `EXPOSE` only when the project serves
+  HTTP, and a second run adds it and the port if it does later. A web
+  starter counts, also without `rest-api` or `observability`.
+- The header of a new root `compose.yaml` no longer speaks of one service.
 - The generated README and the summary of `scaffold-project` say that a
   project with no web server, message listener or scheduled job starts
   and exits at once (a `modular-monolith` keeps running).
