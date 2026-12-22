@@ -178,9 +178,9 @@ schedule are those of any job.
   usual not-found exception, and the next run no longer lists it.
 - That check does not stop two runs at once, which happen when one
   outlives `lockAtMostFor`: both find the order pending and each
-  publishes its event. A `@Version` in the entity does
-  (`generate-migration` adds it): the second one fails and is logged, an
-  `ERROR` line although nothing is wrong.
+  publishes its event. A `@Version` in the entity does (new aggregates
+  have it; `generate-migration` adds it to one that does not): the second
+  one fails and is logged, an `ERROR` line although nothing is wrong.
 - The loop is in the job. In a method of the same service as the
   operation, the call would skip the proxy and its transaction.
 - `lockAtMostFor` covers the whole run, now one transaction for each id.

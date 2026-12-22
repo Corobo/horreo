@@ -722,7 +722,11 @@ instead of the old adapter:
 class OrderEventSourcedRepositoryTest {
 ```
 
-Keep its tests of the round trip, the finders and the views. In a
+Keep its tests of the round trip, the finders and the views. If one
+commits a change over a stale aggregate, keep it too and delete its
+events in the same `finally`: `delete from stored_event where stream_id =
+:id`, with the id as text. The `@Version` of the entity stays; it is now
+the version of the view. In a
 recursive comparison of a loaded aggregate with the saved one, ignore
 `unpublished` (the saved instance still holds the events to publish).
 Replace a test that saved twice to check an update with one that also

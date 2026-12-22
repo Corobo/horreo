@@ -78,7 +78,7 @@ Ask in one round. The questions in *What to ask the user* of
 | What it holds | none | Attributes, and parts that cannot exist without the root |
 | Rules | none | What must always be true and what is not allowed. Ask once if the user gave only fields |
 | Operations | creation only | What happens to it after it is created. Each becomes a method of the root |
-| Simultaneous changes | not detected | Only with `persistence` and an operation that changes it. Two requests that change the same one at the same moment both succeed, and one change is lost without an error. With a version, the second is refused. Say this when asking, and recommend the version |
+| Simultaneous changes | refused, with a version column | Only with `persistence`. Of two requests that change the same one at the same moment, the second fails and its caller tries again; without the version both succeed and one change is lost without an error. Say it when showing the model, and leave the version out only if the user asks |
 | Where it lives | the reference's default for the base | Only on bases that offer a choice, such as a feature or a shared concept |
 
 Stop if a class with that name already exists anywhere in the main
@@ -86,7 +86,8 @@ sources (search for the file `<Name>` with the language's extension): say
 where it is and offer `generate-use-case` to add behaviour to it.
 
 Before writing, show the model back as a short outline (root, value
-objects, rules, operations, table) and get confirmation. This is the
+objects, rules, operations, table, and that simultaneous changes are
+refused) and get confirmation. This is the
 cheapest moment to correct a misunderstanding.
 
 ## Steps
