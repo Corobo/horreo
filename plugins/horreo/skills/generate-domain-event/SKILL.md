@@ -75,8 +75,9 @@ Do not use it when:
    python3 <skill>/scripts/horreo_manifest.py get addons.messaging-publisher.event-type
    ```
 
-   The last one exits 1 when the project uses the default format for its
-   event types.
+   The last one exits 1 when no format is recorded. The types the service
+   already publishes decide then, and the default format only when there
+   are none.
 
    Exit code 1 from `has-addon` on a base that is not modular means there
    is nowhere to publish: stop and offer `add-messaging-publisher`.

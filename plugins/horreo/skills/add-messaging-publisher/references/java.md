@@ -454,6 +454,11 @@ topic constant. A message that reaches the exchange while no queue is
 bound to it is dropped by the broker: that is how a topic exchange
 works, and the consumers' queues are theirs to declare.
 
+**Event types.** The listings of every base and of the tests write the
+default format. With an `event-type` chosen for the project, write the
+types as [java/messaging.md](java/messaging.md) says (*Another format for
+the event type*), also in `asyncapi.yaml` and the tests.
+
 ## 6. Base `hexagonal`
 
 Package names depend on the manifest's `naming`; use the table in
@@ -528,11 +533,6 @@ class OrderEventsOutboxAdapter implements OrderEventPublisher {
     }
 }
 ```
-
-The type strings here follow the default format; with an `event-type`
-chosen for the project, write them as
-[java/messaging.md](java/messaging.md) says (*Another format for the
-event type*), also in `asyncapi.yaml` and the tests.
 
 A `switch` over a sealed event type fails to compile when a new event is
 added and not mapped. Each payload record has a static `from` method that
