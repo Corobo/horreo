@@ -236,8 +236,9 @@ When the aggregate has an operation that changes it, add this test to
 the integration test of the storage. It commits a
 change while another transaction holds the same coupon. It is written for
 `hexagonal`; where the model class is the entity, use `coupon.getId()`,
-`UUID` for `CouponId`, no `.value()`, and build the coupon as the other
-test does:
+`UUID` for `CouponId`, no `.value()`, and move the line of the other test
+that builds the coupon to a `newCoupon()` method. In a module the table
+in the `delete` has the prefix of the module:
 
 ```java
 @Autowired
