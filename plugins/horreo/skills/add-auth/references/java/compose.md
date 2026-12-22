@@ -300,9 +300,24 @@ to add to it. The blocks are the ones above, with these names:
   root, or in the folder the root already uses for such files. If the
   root `compose.yaml` already has it, give only the application's
   entries.
-- **Keycloak** is shared too. **Not built yet:** a shared RabbitMQ, and
-  Keycloak with the realms of several projects. Say so when the manifest
-  needs one of them.
+- **Keycloak** is shared: once for the repository, with one realm for
+  each project. The block is the one above, except for `volumes`, which
+  mounts the realm file of each project and not a folder: two folders
+  cannot be mounted on the same path. The files do not clash, because
+  each one has the name of its project:
+
+  ```yaml
+      volumes:
+        - ./<path>/src/test/resources/keycloak/<project>-realm.json:/opt/keycloak/data/import/<project>-realm.json:ro
+  ```
+
+  If the root `compose.yaml` already has it, give that line and the
+  application's entries. A token of one realm is refused by the
+  applications of the others. To start using a realm file that changed,
+  recreate the container:
+  `docker compose up -d --force-recreate --wait keycloak`.
+- **Not built yet:** a shared RabbitMQ. Say so when the manifest needs
+  it.
 - Without a root `compose.yaml`, give the whole file: the comment of the
   skeleton, saying "Runs the services of this repository" and with the
   line about passwords only if a block has one, `name:` with the

@@ -18,11 +18,12 @@ Inside a larger repository (section 4), built: two Kafka services whose
 `pom.xml` inherits from a parent POM at the repository root, one with
 its own wrapper and one using the root's, each image built from the
 root, run together from a root `compose.yaml` with the blocks of
-section 4 (an event published by one consumed by the other), and one
+section 4 (an event published by one consumed by the other); one
 service with the collector in the root file (its traces and metrics
-arrived). **Not built yet:** a project inside a larger repository whose
-`pom.xml` does not inherit from a local parent (section 1 as it is, with
-`context: <path>`), RabbitMQ and Keycloak there.
+arrived); and two services with `auth`, neither with a local parent
+(section 1 as it is, with `context: <path>`), on one Keycloak: each
+accepted a token of its own realm and refused one of the other's.
+**Not built yet:** RabbitMQ there.
 
 ## 1. Dockerfile
 
@@ -286,7 +287,8 @@ trailing `/`), and `<up>` the way back from it (`../..` for
 repository root's `compose.yaml` if there is one, and prepare the blocks
 it is missing, following *In a repository with several projects* in
 [java/compose.md](java/compose.md): the application as `<project>`, its
-database as `<project>-postgres`, the broker once. If the root file
+database as `<project>-postgres`, the broker, Keycloak and the collector
+once. If the root file
 already has the application's block and it lacks something the project
 now needs (`ports` when it serves HTTP, the entries of a new add-on),
 give those lines and say which service they go in. For a Kafka project
