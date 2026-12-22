@@ -327,11 +327,14 @@ calls in the `trace.jsonl` of the run.
 On 2026-12-19, with Claude Code 2.1.352 and the model its sandbox
 session used by default (`claude-opus-5-5`), three runs of each case
 cost 15.68 USD at API prices, about 0.12 USD a run. The two cases of
-`generate-http-client` did not exist yet and have not been run, and the
-description of that skill was not among those the others competed with.
-All 44 cases of that day passed
-their three runs: the expected skill and no other in the 108 runs that
-expect one, and no horreo skill in the 24 negative runs. In 89 of those
+`generate-http-client` did not exist yet. They ran on 2026-12-22, with
+Claude Code 2.1.354, together with the other cases of the groups `http`,
+`messaging` and `none`, which its description could have taken: every
+run chose the expected skill, or none. The rest of the cases have not
+been run again with that description among the others. All 44 cases of
+2026-12-19 passed their three runs: the expected skill and no other in
+the 108 runs that expect one, and no horreo skill in the 24 negative
+runs. In 89 of those
 108 runs the skill was the first tool the agent called; in the other 19
 it looked at the project first. All 108 reached their limit after the
 skill was called. Of the 24 negative runs, 22 ended by themselves and
@@ -374,7 +377,7 @@ One plain request per skill:
 | [trigger-expiry-by-hand](triggering/trigger-expiry-by-hand/case.yaml) | `generate-endpoint` | 3/3 | | 0.29 |
 | [trigger-tell-others-order-shipped](triggering/trigger-tell-others-order-shipped/case.yaml) | `generate-domain-event` | 3/3 | | 0.35 |
 | [trigger-react-to-refund](triggering/trigger-react-to-refund/case.yaml) | `generate-event-handler` | 3/3 | | 0.34 |
-| [trigger-ask-the-carrier](triggering/trigger-ask-the-carrier/case.yaml) | `generate-http-client` | not run yet | | |
+| [trigger-ask-the-carrier](triggering/trigger-ask-the-carrier/case.yaml) | `generate-http-client` | 3/3 | | 0.40 |
 | [trigger-product-weight](triggering/trigger-product-weight/case.yaml) | `generate-migration` | 3/3 | | 0.30 |
 | [trigger-service-without-tests](triggering/trigger-service-without-tests/case.yaml) | `generate-tests` | 3/3 | | 0.28 |
 
@@ -386,7 +389,7 @@ Requests that neighbouring skills compete for:
 | [trigger-pair-unique-name](triggering/trigger-pair-unique-name/case.yaml) | `generate-migration` | 3/3 | | 0.33 |
 | [trigger-pair-keep-suppliers](triggering/trigger-pair-keep-suppliers/case.yaml) | `generate-aggregate` | 3/3 | | 0.32 |
 | [trigger-pair-one-more-route](triggering/trigger-pair-one-more-route/case.yaml) | `generate-endpoint` | 3/3 | | 0.43 |
-| [trigger-pair-tell-the-tax-office](triggering/trigger-pair-tell-the-tax-office/case.yaml) | `generate-http-client` | not run yet | | |
+| [trigger-pair-tell-the-tax-office](triggering/trigger-pair-tell-the-tax-office/case.yaml) | `generate-http-client` | 3/3 | | 0.42 |
 | [trigger-pair-one-more-announcement](triggering/trigger-pair-one-more-announcement/case.yaml) | `generate-domain-event` | 3/3 | | 0.34 |
 | [trigger-pair-what-is-this-project](triggering/trigger-pair-what-is-this-project/case.yaml) | `adopt-project` | 3/3 | | 0.33 |
 | [trigger-pair-manifest-still-true](triggering/trigger-pair-manifest-still-true/case.yaml) | `verify-architecture` | 3/3 | | 0.33 |
