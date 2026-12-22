@@ -90,7 +90,7 @@ The catalog defines no options for `projections`. Ask:
 For each field, agree whether it is a **fact** (set once by one event,
 such as the customer of an order) or **state** (changed by later events,
 such as a status). Facts are filled in whenever their event arrives;
-state follows the most recent event only.
+state follows the most recent event that brings it.
 
 ## Steps
 

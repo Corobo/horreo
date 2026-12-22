@@ -132,6 +132,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   is expected end in the dead letters; `19.99` was read as `19`. An
   existing project gets the same with the setting named above for
   `add-rest-api`.
+- `add-projections` says to keep one time for each group of columns that
+  not every event brings. With one time for the row, a late event was
+  ignored whole, also for the columns that only it had. An existing
+  projection fed by such events needs a migration that adds the times,
+  filled from `last_event_at`, and a new upsert.
 
 ## [0.3.0] - 2026-12-21
 
