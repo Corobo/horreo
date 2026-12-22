@@ -48,7 +48,8 @@ inbound adapter when a query port returns an empty `Optional`.
 
 **A list is a JSON array in an order the use case states.** It answers
 `200` and `[]` when nothing matches, never `404`. What narrows it is a
-query parameter. It is not paged.
+query parameter. It is not paged, unless the user asks for it
+([0031](0031-a-page-is-an-array-too.md)).
 
 ## Consequences
 
@@ -64,7 +65,7 @@ query parameter. It is not paged.
 - An unpaged array is only right for sets that stay small. Changing a
   published operation from an array to a page object breaks its
   clients, so a list that may grow should be given its required filter
-  from the start; paging is a gap listed in the references.
+  from the start, or be paged from the start.
 
 ## Alternatives considered
 
