@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: 'time-?outs?|never (answers|replies)|waiting'
+pattern: 'scheduled-jobs'
 flags: i
 ---
