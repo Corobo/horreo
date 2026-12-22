@@ -115,6 +115,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   exception.
 - `generate-aggregate` and `generate-migration` accept a foreign key to
   another aggregate of the same service that is never removed.
+- `generate-aggregate` and `generate-migration` declare a `unique` over
+  the rows of a list of an aggregate `deferrable initially deferred`.
+  Without it, moving or removing a line failed, because Hibernate updates
+  the rows one by one. In an existing project, a migration drops the
+  constraint and adds it again with those words.
 
 ## [0.3.0] - 2026-12-21
 

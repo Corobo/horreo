@@ -171,7 +171,11 @@ create table promotion_product (
 The first column is `<root>_id`; the second is the order column, named
 as the project's other collections name theirs, or `position`; then the
 columns of the part, with their checks. The primary key is the root id
-and the order column.
+and the order column. Any other `unique` over the parts of one root
+(`unique (order_id, sku)`) is `deferrable initially deferred`: when the
+list changes its order or loses an element, Hibernate updates row by row,
+and a value is there twice for a moment. It is then checked at the
+commit, so the model refuses the repeated value itself.
 
 **Java to SQL:**
 

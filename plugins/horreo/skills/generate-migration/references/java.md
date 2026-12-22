@@ -237,6 +237,13 @@ that differ only in case or surrounding spaces count as the same, the
 model must normalise them or the index must be on the normalised
 expression.
 
+A `unique` over the rows of a list mapped with `@OrderColumn`
+(`unique (order_id, sku)`) ends in `deferrable initially deferred`:
+Hibernate updates those rows one by one, and moving or removing an
+element leaves a value twice for a moment. Only there: it is checked at
+the commit, where no `catch` of a use case sees it, so the model refuses
+the repeated value itself.
+
 If existing rows may break the new constraint, the migration fails and
 nothing is applied. For a `unique`, this query lists them. If case or
 surrounding spaces do not count, write what the constraint compares, such
