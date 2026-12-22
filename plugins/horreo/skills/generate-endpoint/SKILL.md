@@ -126,7 +126,8 @@ lists for modules.
   confirmation before changing it.
 - Never change or remove an existing operation, schema or property to
   fit the new one: clients depend on them. Add; do not edit. The error
-  responses of the exceptions above are additions.
+  responses of the exceptions above are additions, except the `type` of a
+  problem that gains fields.
 - Never edit generated sources. Change the contract and regenerate.
 - One operation at a time. If the request holds several, ask the inputs
   of all in one round and get each operation confirmed. Then follow

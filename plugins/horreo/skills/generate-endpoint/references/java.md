@@ -34,17 +34,18 @@ constraint of a path parameter to `400` (section 2) was built on
 `vertical-slice`, on a hexagonal module of a `modular-monolith` and on
 `hexagonal` with the `clean` naming. An operation without a response
 body answering a request that accepts only `application/json` was built
-on `hexagonal`, with `cqrs` and with the `clean` naming without it.
+on `hexagonal`, with `cqrs` and with the `clean` naming without it, and on
+`vertical-slice`.
 
 **Not built yet:** a new error of an operation that exists, on the other
 bases; reads and removals on `hexagonal` without `cqrs` and inside a
 module of a `modular-monolith`, in pages or not; the total of a list in
 pages; a removal answered `204` when the resource does not exist; `cqrs` on `layered` and `vertical-slice`; the
 `onion` naming; modules whose base is `vertical-slice`; creating the
-first error handler of a module; mapping a broken constraint of a path
+first error handler of a module; an error with fields of its own on the
+other bases; mapping a broken constraint of a path
 parameter to `400` on `layered`, and of a query parameter inside a module;
-the tests that accept only `application/json` on `layered` and
-`vertical-slice`.
+the tests that accept only `application/json` on `layered`.
 
 **Requests that accept only JSON.** The generated interface serves a
 request only if its `Accept` header matches a media type the contract
@@ -155,8 +156,8 @@ exceptions. The first operation of a contract that has none replaces the
 empty `tags: []` and `paths: {}` that `rest-api` wrote. And shared error
 responses that list only `application/problem+json` gain a second media
 type, as the rule on error responses below says. The third is the next
-paragraph. The fourth is a `409` that gains fields: the operation changes
-`Conflict` for a response whose schema extends the one it had (*An error
+paragraph. The fourth is a `409` that gains fields: each operation that raises it
+changes `Conflict` for a response whose schema extends the one it had (*An error
 with fields of its own*, below).
 
 **A new error of an existing operation.** When the use case behind an
@@ -443,14 +444,16 @@ Rules:
   string (a number) is not a constrained one and needs no method: a value
   that cannot be converted is already answered `400`. The operation lists
   `'400'` all the same, and needs no web test for it. A plain string
-  without constraints is never malformed and gives no `'400'`. An inline `enum`
+  without constraints is never malformed and gives no `'400'`, unless it
+  is a required query parameter, which can be missing. An inline `enum`
   arrives as a `String`: the answer is `400` only if the controller
   converts it to the model's enum.
 - **Every error** the operation can answer has a response entry that
   refers to a shared response. If `components.responses` lacks one that
   is needed, add it following the shape of the others.
-- **Every shared error response lists two media types**, both with the
-  `Problem` schema:
+- **A shared error response that you add lists two media types**, both
+  with the `Problem` schema. Those the document already has change only in
+  the case described after the listing:
 
   ```yaml
       NotFound:
@@ -481,7 +484,9 @@ Rules:
 `409` to say more than its text (what is missing, since when), the
 exception carries the data, and the problem gets a `type` that names it
 and the data as extra members. The operation refers to a response of its
-own instead of `Conflict`:
+own instead of `Conflict`. The method that maps the exception is one for
+the whole API, so every operation whose use case raises it changes to the
+new response:
 
 ```yaml
 components:
