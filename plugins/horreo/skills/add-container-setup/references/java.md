@@ -2,8 +2,9 @@
 
 A multi-stage `Dockerfile` that builds with the Maven wrapper and runs
 the layered Spring Boot jar on a JRE, and a `compose.yaml` assembled from
-[java/compose.md](java/compose.md). Image tags come from the container
-images table in [java/versions.md](java/versions.md). The reasoning is in
+[java/compose.md](java/compose.md). Image tags come from
+[java/versions.md](java/versions.md): the project's own, or the container
+images table. The reasoning is in
 horreo's ADRs 0013 and 0014.
 
 Built and run with compose: a modular monolith with PostgreSQL, Keycloak
@@ -320,8 +321,9 @@ whose `Dockerfile` is built from the root:
       retries: 30
 ```
 
-and the `kafka` block of [java/compose.md](java/compose.md) unchanged,
-only if the root file does not have it. When the application serves no
+and the `kafka` block of [java/compose.md](java/compose.md), only if the
+root file does not have it. Both images carry the project's tags (*A
+project's own versions* in [java/versions.md](java/versions.md)). When the application serves no
 HTTP (section 1), leave `ports` out. If nothing keeps it running (*An
 application that ends* in section 2), say so with the blocks, and that
 the application's one is better added when it has an API, a consumer or a

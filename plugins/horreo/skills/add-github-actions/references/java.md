@@ -191,20 +191,21 @@ updates:
 
 Keep only the ecosystems the project has: `docker` with a `Dockerfile`,
 `docker-compose` with a `compose.yaml`. Dependabot does not see the image
-tags written in Java test code (Testcontainers); those stay with the
-versions table.
+tags written in Java test code (Testcontainers); those change by hand,
+with the ones of `compose.yaml`.
 
 **What it leaves alone.** The versions of
 [java/versions.md](java/versions.md), except the actions, are the ones
-the skills write and were verified together. One proposed alone can break what the others
-expect: a new major of `eclipse-temurin` changes the Java of the image
+the skills write and were verified together; one the project chose
+itself (`[versions]`) is its user's to change. One proposed alone can
+break what the others expect: a new major of `eclipse-temurin` changes the Java of the image
 and not the one of `pom.xml`, and a new tag in `compose.yaml` leaves the
 tests on the old one. Write each `ignore` whole: a component the project
 does not have costs nothing there, and an add-on may bring it later.
 
 - The Maven entries list the three `update-types` instead of only the
-  name. That form is about the weekly version updates; an entry with only
-  a name also stops the security updates of that dependency, where the
+  name. That form stops only the weekly version updates; an entry with
+  only a name also stops the security updates of that dependency, where the
   repository has them on. `apache-maven` and `maven-wrapper` are what
   `.mvn/wrapper/maven-wrapper.properties` pins.
 - The images have only the name: Dependabot has no security updates for

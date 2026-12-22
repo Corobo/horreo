@@ -110,7 +110,9 @@ file.
   gives the project its first web server, message listener or scheduled
   job (the outbox relay is one) removes the paragraph that says it starts
   and exits, if it is there.
-- Versions are never guessed. They come from the versions table in the
-  language folder. They are written where the project already keeps its
+- Versions are never guessed. They come from the project's own files,
+  the `[versions]` table of its manifest or the versions table in the
+  language folder, in that order; the language's `versions.md` explains
+  it. They are written where the project already keeps its
   versions; for a project whose build inherits from another build file
   in the repository, the language's `versions.md` says where.
