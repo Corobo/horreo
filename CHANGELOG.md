@@ -67,6 +67,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- `add-messaging-consumer` treats an event with `"data": null` as
+  invalid, so with Kafka it goes to the dead letters without retries. Its
+  payload used to be a Java `null`, which failed in the listener with
+  `NullPointerException`. An existing project gets the same with the first lines of
+  `payload` in the `EventReader` of the skill's reference.
 - The publishing test that `add-messaging-publisher` writes for Kafka no
   longer starts an application context, and containers, of its own.
 - `add-container-setup` says when nothing keeps the application running

@@ -227,6 +227,9 @@ class EventReader {
     }
 
     <T> T payload(EventEnvelope envelope, Class<T> type) {
+        if (envelope.data().isNull()) {
+            throw new InvalidEventException("No payload for " + envelope.type(), null);
+        }
         try {
             return json.treeToValue(envelope.data(), type);
         } catch (JacksonException exception) {
@@ -237,7 +240,8 @@ class EventReader {
 ```
 
 The `NullPointerException` comes from the envelope's own checks when a
-required attribute is missing.
+required attribute is missing. `"data": null` passes them, because
+Jackson reads it as a node, so `payload` refuses it.
 
 **Payload records.** One per consumed event, with only the fields this
 service needs, named as in [java/messaging.md](java/messaging.md)
@@ -1223,8 +1227,20 @@ directions.
 in-memory fakes. Write `EventReaderTest` next to the reader, without
 Spring, with `new EventReader(JsonMapper.builder().build())`: an
 envelope and its payload are read, and an unreadable body, an envelope
-without `id` and a payload of the wrong shape each raise
-`InvalidEventException`.
+without `id`, one with `"data": null` and a payload of the wrong shape
+each raise `InvalidEventException`. For the third:
+
+```java
+@Test
+void rejectsANullPayload() {
+    var envelope = reader.envelope("""
+            {"specversion": "1.0", "id": "1", "source": "/orders-service", "type": "t", "subject": "x",
+             "time": "2026-11-25T10:00:00Z", "data": null}
+            """);
+
+    assertThatThrownBy(() -> reader.payload(envelope, OrderPlacedV1.class)).isInstanceOf(InvalidEventException.class);
+}
+```
 
 **Integration**, `<Source>EventsConsumingIntegrationTest` (one per
 source, in `vertical-slice` too) in `src/test/java/<base package path>/`,
