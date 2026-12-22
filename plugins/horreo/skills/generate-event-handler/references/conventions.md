@@ -106,6 +106,10 @@ file.
 - The project builds with no avoidable warnings.
 - No dead code, no commented-out code, and no `TODO` without an
   explanation of what is missing and why.
+- The project's `README.md` stays true. In particular, the change that
+  gives the project its first web server, message listener or scheduled
+  job (the outbox relay is one) removes the paragraph that says it starts
+  and exits, if it is there.
 - Versions are never guessed. They come from the project's own files,
   the `[versions]` table of its manifest or the versions table in the
   language folder, in that order; the language's `versions.md` explains
