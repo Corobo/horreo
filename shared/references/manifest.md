@@ -81,7 +81,8 @@ Do the same checks by reading the files:
    `planned`; the base is in its `supported_bases`; the language is in its
    `supported_languages`; everything in `requires` is also in the manifest;
    nothing in `conflicts` is; every key is a known option with an allowed
-   value; every option without a `default` is present.
+   value; every option without a `default` is present; an `event-type`
+   has `{major}`, and `{event-name}` or both `{aggregate}` and `{change}`.
 5. To apply several add-ons, apply the ones listed in `requires` first;
    otherwise keep the order in which `addons.toml` lists them
    (structural add-ons such as `cqrs` come first).

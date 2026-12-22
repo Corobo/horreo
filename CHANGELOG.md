@@ -25,6 +25,12 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   every skill that writes that version follows it
   ([ADR 0027](docs/adr/0027-a-project-may-choose-its-versions.md)).
   Without the table nothing changes, and existing manifests stay valid.
+- `messaging-publisher` has an optional `event-type`: the format of the
+  types of the events a service publishes, for example
+  `{service}.{aggregate}.{change}.v{major}`. `add-messaging-publisher`
+  asks for it and `generate-domain-event` follows it
+  ([ADR 0028](docs/adr/0028-a-project-may-choose-the-format-of-its-event-types.md)).
+  The default is the format horreo has always used.
 
 ### Changed
 
