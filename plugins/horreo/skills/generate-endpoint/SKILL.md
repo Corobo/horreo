@@ -82,7 +82,9 @@ Stop if the contract already has an operation with that method and path,
 or with that operation id: say where it is. The exception is an exposed
 operation whose use case raises an exception it does not answer yet: add
 that error, as *A new error of an existing operation* in the reference
-says, and nothing else.
+says, and nothing else. Another is a `409` whose body must carry fields
+of its own: do what *An error with fields of its own* says, and nothing
+else.
 
 Show the operation back as it will appear in the contract and get
 confirmation before writing: the contract is what clients depend on.
@@ -124,7 +126,7 @@ lists for modules.
   confirmation before changing it.
 - Never change or remove an existing operation, schema or property to
   fit the new one: clients depend on them. Add; do not edit. The error
-  response of the exception above is an addition.
+  responses of the exceptions above are additions.
 - Never edit generated sources. Change the contract and regenerate.
 - One operation at a time. If the request holds several, ask the inputs
   of all in one round and get each operation confirmed. Then follow

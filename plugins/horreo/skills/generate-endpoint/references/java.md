@@ -150,12 +150,14 @@ answer is `409` as a problem.
 
 ## 2. The contract
 
-Add to the document; never change what is there. There are three
+Add to the document; never change what is there. There are four
 exceptions. The first operation of a contract that has none replaces the
 empty `tags: []` and `paths: {}` that `rest-api` wrote. And shared error
 responses that list only `application/problem+json` gain a second media
 type, as the rule on error responses below says. The third is the next
-paragraph.
+paragraph. The fourth is a `409` that gains fields: the operation changes
+`Conflict` for a response whose schema extends the one it had (*An error
+with fields of its own*, below).
 
 **A new error of an existing operation.** When the use case behind an
 operation gains an exception, add three things: its response in that
