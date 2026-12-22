@@ -13,7 +13,9 @@ Built, each with `./mvnw -B clean verify` against PostgreSQL:
 - On `hexagonal`: a required column with its check, and a column
   renamed in four releases (section 3), once with a partial index and
   a derived query and once with a `check` and a primitive type.
-- On `layered`: a required column with its check; a `unique` and a
+- On `layered`: a required column with its check, and one without a value
+  for existing rows (applied to an empty table, refused with a row in
+  it); a `unique` and a
   `check` constraint; an optional column; an index; a `varchar` made
   longer; an optional column made required and back; a column renamed
   in one step and in four releases (a text column, and one with a
@@ -78,7 +80,7 @@ compiler will not point at it.
 |---|---|---|---|
 | Add an optional column | One | Mapping, model if it holds the value, test | `layered` |
 | Add a version that detects simultaneous changes | One | Mapping, test | `hexagonal`, `layered` |
-| Add a required column | One, with a value for existing rows | Mapping, model, test | `hexagonal`, `layered` |
+| Add a required column | One, with a value for existing rows, or without one if the user says the table is empty | Mapping, model, test | `hexagonal`, `layered` |
 | Add an index | One | Nothing | `layered` |
 | Add a `unique` or `check` constraint | One; existing rows must already satisfy it | For a `check`, the model if it does not enforce the rule yet. For a `unique`, nothing here (see below), except over the rows of a list: the model refuses the repeat. A test that breaks the constraint | `layered` |
 | Make a `varchar` longer | One | The model's rule and its test | `layered` |
@@ -124,6 +126,20 @@ alter table coupon alter column max_uses drop default;
 When the previous release still runs during the rollout, keep the
 default in this migration, because that release inserts without the
 column, and drop it in the next release (written, not run).
+
+When the user says that no value is right for existing rows and that the
+table is empty, leave the default out:
+
+```sql
+alter table coupon add column max_uses integer not null
+    constraint coupon_max_uses_check check (max_uses > 0);
+```
+
+If there are rows after all, PostgreSQL refuses it ("column "max_uses" of
+relation "coupon" contains null values"), the application does not start
+and the table stays as it was; the user then decides the value. Say so in
+the summary. It is not for a rollout in which the previous release still
+runs: its inserts do not fill the column.
 
 The new value then has to come from somewhere in the code. Ask the user
 which callers provide it; a caller that has no value yet gets the one

@@ -67,7 +67,7 @@ Ask in one round, offering the defaults.
 |---|---|---|
 | The change | none | In the user's words: what is added, changed or removed, and on what |
 | Module | none | Only when the base is modular: the module that owns the table |
-| Existing rows | none | Only when the change adds something required, tightens a rule or removes data: what value existing rows get, or what happens to those that break the new rule |
+| Existing rows | none | Only when the change adds something required, tightens a rule or removes data: what value existing rows get, or what happens to those that break the new rule. For a required column, the user may say instead that no value is right and that the table is empty |
 | Duplicates | stop and show them | Only for a `unique`: whether values that differ only in case or surrounding spaces count as the same, and what happens to rows that are already duplicated. By default give the user the query that lists them, and write nothing until they say that there are none or what to do with each. Never propose which row to keep |
 | Previous release still running? | no | Whether instances of the previous release keep serving while the new one starts (a rolling release), so that old code runs against the new schema. If they do, a rename takes four releases and a removal two; if the service is stopped first, one |
 
@@ -111,7 +111,11 @@ Load `references/<language>.md` and follow it, in this order:
 - Never edit, rename or renumber an existing migration. Every change is
   a new file.
 - Never write a migration that fails on existing rows: a required column
-  comes with a value for them.
+  comes with a value for them. One exception, only when the user says
+  both things: that no value is right and that the table is empty
+  everywhere the migration will run. The column then goes without a
+  default, so that the migration fails, and changes nothing, if there
+  are rows after all. Do not propose it, and never invent a value.
 - Never write a migration that breaks the release still running when the
   user said one may be: no rename in place, no drop of a column that
   release still writes, no new required column it does not fill.
@@ -141,7 +145,7 @@ rewrites a large table.
 
 The manifest is not changed. Summarise in three to five lines: the
 migration file and what it does, the classes changed, what existing rows
-get, the test that covers it, and what was left for the user to decide
+get (or that the migration fails if there are any), the test that covers it, and what was left for the user to decide
 or do next. For a release of a change in several, the last of those
 lines says which release it was, what the next one does and when it may
 go out.

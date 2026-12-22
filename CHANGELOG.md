@@ -37,6 +37,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `generate-migration` adds it to an aggregate that exists, and
   `generate-endpoint` answers the conflict with `409`
   ([ADR 0029](docs/adr/0029-simultaneous-changes-are-detected-by-choice.md)).
+- `generate-migration` may write a required column without a value for
+  existing rows, only when the user says that no value is right and that
+  the table is empty: the migration then fails if there are rows. It used
+  to need a value, even an invented one.
 
 ### Changed
 
