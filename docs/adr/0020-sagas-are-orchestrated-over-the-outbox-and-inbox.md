@@ -123,9 +123,11 @@ With a version there (ADR 0029) one of the two fails: the reply is
 retried and compensates, or the caller of the cancellation gets the
 conflict. Without it both commit and one overwrites the other. The event
 of the cancellation then undoes everything and cancels the aggregate
-again if it was left confirmed: the saga ends right, but other services
-may see it confirmed in between, and cancelled twice. The skill says so
-and offers the version; it does not require it.
+again if it was left confirmed, so this service and the participants end
+right. The aggregate's events may not: when the cancellation is the one
+that overwrites, `order-confirmed` can be the last thing other services
+hear of a cancelled order. The skill says so and recommends the version;
+it does not require it, since the aggregate may be older than the saga.
 
 **Each step has a deadline, stored with the saga.** A job of
 `scheduled-jobs` finds the sagas past it, through a partial index, and

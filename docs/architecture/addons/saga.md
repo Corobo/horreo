@@ -24,8 +24,7 @@ stateDiagram-v2
     RESERVING_STOCK --> CANCELLED: order-cancelled.v1
     CHARGING_PAYMENT --> CANCELLED: order-cancelled.v1 / send release-stock.v1
     COMPLETED --> CANCELLED: order-cancelled.v1 / send refund-payment.v1, release-stock.v1
-    CANCELLED --> CANCELLED: late stock-reserved.v1 / send release-stock.v1
-    CANCELLED --> CANCELLED: late payment-charged.v1 / send refund-payment.v1
+    CANCELLED --> CANCELLED: late stock-reserved.v1 or payment-charged.v1 / send its compensation
     COMPLETED --> [*]
     CANCELLED --> [*]
 ```
@@ -48,10 +47,11 @@ way, undo what was done and cancel the order.
 - Each step has a deadline. A job (`scheduled-jobs`) gives up on the
   sagas past it, each in its own transaction. Without that add-on the
   saga has no deadlines.
-- A cancellation that meets the last reply ends with everything undone,
-  or is refused. With a version in the aggregate
-  ([ADR 0029](../../adr/0029-simultaneous-changes-are-detected-by-choice.md))
-  only one of the two changes is ever stored.
+- A cancellation that meets the last reply is refused, or ends with
+  everything undone. That needs a version in the aggregate
+  ([ADR 0029](../../adr/0029-simultaneous-changes-are-detected-by-choice.md)):
+  without it everything is undone too, but both events are published and
+  other services may be left with the wrong one.
 
 **Not built:** RabbitMQ, the `modular-monolith` base, a last step that
 cannot be undone in an aggregate that can be cancelled. They are on the

@@ -39,8 +39,8 @@ Add a second saga, `CheckoutDelivery`, next to the fulfilment one.
   as `checkout-cancelled.v1` on `checkout.checkout-events`. The delivery
   is then undone.
 - Deadlines: none. I do not want `scheduled-jobs` for now.
-- Outcome: on success the checkout does not change, and nothing else
-  acts on its state. On either failure the checkout is cancelled with
+- Outcome: on success the checkout does not change, and no job acts on
+  its state. On either failure the checkout is cancelled with
   the reason `DELIVERY_UNAVAILABLE`; if it is already cancelled, leave
   it as it is.
 - Contracts, agreed with both services: the command types are

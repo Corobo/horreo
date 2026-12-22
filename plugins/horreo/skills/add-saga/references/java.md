@@ -591,13 +591,22 @@ both change the order and only meet in its row. With a version there
 (`@Version`; `generate-migration` adds it) the second one to commit
 fails. If it is the reply, the listener tries it again, finds the order
 cancelled and compensates; if it is the cancellation, its caller gets
-the conflict, and `generate-endpoint` answers it with `409`. Without a
-version both commit and one overwrites the other. The saga still ends
-right, because the event of the cancellation undoes what was done, but
-for a moment the order may be `CONFIRMED` after somebody was told that
-it was cancelled, and other services may see `order-cancelled`,
-`order-confirmed` and `order-cancelled` again. If the entity has no
-version, say so and offer `generate-migration` before the saga.
+the conflict, and `generate-endpoint` answers it with `409`.
+
+Without a version both commit and one overwrites the other. The event of
+the cancellation then undoes what was done, so the stock, the payment,
+the saga and the order all end cancelled, but the events of the order do
+not say so:
+
+- If the reply was stored last, the order is `CONFIRMED` until that
+  event arrives, and other services see `order-cancelled`,
+  `order-confirmed` and `order-cancelled` again.
+- If the cancellation was stored last, they see `order-cancelled` and
+  `order-confirmed`, and nothing after: for them the cancelled order
+  stays confirmed, for good.
+
+If the entity has no version, tell the user this and recommend
+`generate-migration` before the saga.
 
 ## 4. The application
 
