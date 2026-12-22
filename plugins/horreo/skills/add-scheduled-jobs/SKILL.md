@@ -90,7 +90,9 @@ Load `references/<language>.md` and follow, in order:
    configuration.
 2. The section for the manifest's base: where jobs live and what they may
    call.
-3. For each job: the job class, its configurable schedule and its test.
+3. For each job: the job class, its configurable schedule, its test, and
+   the entry that keeps it from running on its own in the integration
+   tests.
 4. The architecture rules of the section, appended to the existing
    architecture test.
 

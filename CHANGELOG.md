@@ -58,6 +58,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   asks for it and `generate-domain-event` follows it
   ([ADR 0028](docs/adr/0028-a-project-may-choose-the-format-of-its-event-types.md)).
   The default is the format horreo has always used.
+- `generate-migration` may write a required column without a value for
+  existing rows, only when the user says that no value is right and that
+  the table is empty: the migration then fails if there are rows. It used
+  to need a value, even an invented one.
 - `generate-aggregate` gives every new aggregate it stores a version
   column that refuses the second of two simultaneous changes, unless the
   user asks to leave it out. Without it both succeed and one change is
@@ -101,6 +105,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-use-case`, `generate-aggregate` and `generate-endpoint` take
   several items in one run: one round of questions, each item confirmed,
   generated and tested before the next, and one full build at the end.
+  `generate-domain-event` does the same, with the two results of one
+  operation as one item.
+- `generate-domain-event` changes only the use cases that record an event
+  when it adds the first one of an aggregate, not each one that saves it.
+  Its Kafka test, and the one of `generate-tests`, read from the start of
+  the topic without a property of their own, which started one more
+  application context.
 - `generate-use-case` writes a command that creates unless the thing
   exists also when a value is optional or when it publishes a domain
   event, in `hexagonal` and `layered`: the event goes out only if the row
@@ -111,6 +122,16 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- The jobs of `add-scheduled-jobs` no longer run on their own in the
+  integration tests, where they changed the rows of other tests. An
+  existing project gets the same with `initialDelayString =
+  "${jobs.initial-delay:PT0S}"` in its jobs with a fixed delay and the
+  `src/test/resources/config/application.yaml` of the skill's reference.
+- The test of `add-observability` looks only at the span of the server: it
+  failed in a project with another instrumented client, such as Redis or
+  an HTTP client. An existing project gets the same with
+  `.filteredOn(span -> span.getKind() == SpanKind.SERVER)` before its
+  `.singleElement()`.
 - `add-messaging-consumer` treats an event with `"data": null` as
   invalid, so with Kafka it goes to the dead letters without retries. Its
   payload used to be a Java `null`, which failed in the listener with
