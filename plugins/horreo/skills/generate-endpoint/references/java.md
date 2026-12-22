@@ -27,7 +27,9 @@ of a list answered as an array (`GET /coupons`) and removals
 (`DELETE /coupons/{id}`) on `hexagonal` with `cqrs`, on `layered` and on
 `vertical-slice`; the list takes a required query parameter on
 `hexagonal` and none on the other two, and a removal that a rule
-refuses with `409` was built on `vertical-slice` only. Mapping a broken
+refuses with `409` was built on `vertical-slice` only. A list in pages
+with optional filters, on `hexagonal` with `cqrs`, `layered` and
+`vertical-slice`. Mapping a broken
 constraint of a path parameter to `400` (section 2) was built on
 `vertical-slice`, on a hexagonal module of a `modular-monolith` and on
 `hexagonal` with the `clean` naming. An operation without a response
@@ -36,11 +38,11 @@ on `hexagonal`, with `cqrs` and with the `clean` naming without it.
 
 **Not built yet:** a new error of an operation that exists, on the other
 bases; reads and removals on `hexagonal` without `cqrs` and inside a
-module of a `modular-monolith`; a list answered in pages, and optional query parameters; a removal answered `204` when the
-resource does not exist; `cqrs` on `layered` and `vertical-slice`; the
+module of a `modular-monolith`, in pages or not; the total of a list in
+pages; a removal answered `204` when the resource does not exist; `cqrs` on `layered` and `vertical-slice`; the
 `onion` naming; modules whose base is `vertical-slice`; creating the
 first error handler of a module; mapping a broken constraint of a path
-parameter to `400` on `layered`, and of a query parameter on any base;
+parameter to `400` on `layered`, and of a query parameter inside a module;
 the tests that accept only `application/json` on `layered` and
 `vertical-slice`.
 
@@ -97,9 +99,8 @@ suggest that one as the next step: the `Location` header promises it.
 **A list** answers `200` with a JSON array in the order the use case
 returns, and `[]` when nothing matches; never `404`. A query parameter
 the use case cannot do without is `required: true`, and a request
-without it is answered `400`. The whole list is returned: if the user
-asks for pages, or for a parameter that may be left out, say that this
-is not built yet.
+without it is answered `400`. The whole list is returned, unless the user
+asks for pages (*A list in pages*, section 2).
 
 **A removal** answers `204` without a body when the resource existed and
 is gone, `404` when it does not exist, and `409` when a rule of the
@@ -302,6 +303,60 @@ the methods it has, and a path is never written twice.
           $ref: '#/components/responses/NotFound'
 ```
 
+**A list in pages**, only when the user asks for it. The answer is still
+an array, and a page with fewer elements than `size` is the last one. The
+two parameters are declared once, for every list of the document:
+
+```yaml
+  /coupons:
+    get:
+      tags: [Coupons]
+      operationId: findCoupons
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: percentOff
+          in: query
+          description: Only the coupons that give this discount.
+          schema: { type: integer, format: int32 }
+      responses:
+        '200':
+          description: One page of the coupons, by expiry.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CouponResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+components:
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: The page to return, counted from 0. A page past the last one is empty.
+      schema: { type: integer, format: int32, minimum: 0, default: 0 }
+    Size:
+      name: size
+      in: query
+      description: The number of elements of a page. A page with fewer is the last one.
+      schema: { type: integer, format: int32, minimum: 1, maximum: 100, default: 20 }
+```
+
+- `page` and `size` arrive as `Integer` and are never `null`, because they
+  have a default. A filter that is not `required` arrives as `null` when
+  the request does not carry it, and goes on to the use case as it is. A
+  type that is converted needs a check first
+  (`from == null ? null : from.toInstant()`).
+- They are constrained parameters: a value out of range is a `400` through
+  the `ConstraintViolationException` method described below.
+- The use case has to take the two numbers. If it returns the whole list,
+  offer `generate-use-case`; never cut the list in the controller.
+- An operation that already returns the whole list and starts to return
+  pages gives its clients fewer elements than before, without an error.
+  Say so and ask before doing it.
+
 A new path key goes next to the other paths of the same resource; the
 order of paths and of methods means nothing to the generator.
 
@@ -428,7 +483,7 @@ How schema types arrive in Java:
 | `boolean` | `Boolean` |
 | `array` | `List<…>` |
 | A response that is an `array` | `ResponseEntity<List<…>>` |
-| A required query parameter | A parameter of its type (`UUID customerId`, `Integer percentOff`) |
+| A query parameter | A parameter of its type (`UUID customerId`, `Integer percentOff`), `null` when it is optional, has no default and is missing |
 
 An `Instant` of the application becomes an `OffsetDateTime` with
 `instant.atOffset(ZoneOffset.UTC)`, and back with `.toInstant()`.
@@ -581,7 +636,10 @@ with its port as one more field and constructor parameter:
 `findCouponsByDiscount` is a `FindCouponsByDiscountQuery` and
 `deleteCoupon` a `DeleteCouponUseCase`; `List` is `java.util.List`. The
 list is mapped element by element with the method that maps one, in the
-order the query returns; the controller does not sort or filter. The
+order the query returns; the controller does not sort or filter. In
+pages it is `findCoupons.find(percentOff, page, size)`, in a method whose
+parameters follow the order of the contract
+(`findCoupons(Integer page, Integer size, Integer percentOff)`). The
 removal passes the id on and lets the use case's not-found exception
 through.
 
@@ -733,6 +791,36 @@ class CouponControllerTest {
 
   A mock that was not stubbed returns an empty list, which is what the
   second test relies on. `queryParam` takes strings.
+- A list in pages is tested with no parameter, which proves the defaults,
+  with every parameter, and with each limit broken:
+
+  ```java
+  @Test
+  void listsTheFirstPageWhenTheRequestDoesNotAskForOne() {
+      var view = new CouponView(UUID.randomUUID(), "WELCOME", 10, Instant.parse("2026-01-17T10:00:00Z"), false);
+      given(findCoupons.find(null, 0, 20)).willReturn(List.of(view));
+
+      assertThat(mvc.get().uri("/coupons"))
+              .hasStatusOk()
+              .bodyJson().extractingPath("$[0].id").isEqualTo(view.id().toString());
+  }
+
+  @ParameterizedTest
+  @CsvSource(textBlock = """
+          page, -1,  findCoupons.page: must be greater than or equal to 0
+          size, 0,   findCoupons.size: must be greater than or equal to 1
+          size, 101, findCoupons.size: must be less than or equal to 100
+          """)
+  void rejectsAPageOutOfRangeAsAProblem(String parameter, String value, String detail) {
+      assertThat(mvc.get().uri("/coupons").queryParam(parameter, value))
+              .hasStatus(HttpStatus.BAD_REQUEST)
+              .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+              .bodyJson().extractingPath("$.detail").isEqualTo(detail);
+  }
+  ```
+
+  `ParameterizedTest` is in `org.junit.jupiter.params` and `CsvSource` in
+  `org.junit.jupiter.params.provider`.
 - A removal is tested for `204`, checking that the use case was called
   (nothing in the answer shows it), and for each error status:
 
@@ -926,6 +1014,10 @@ void answersNotFoundWhenTheCouponToDeleteDoesNotExist() {
 `then` and `willThrow` are in `org.mockito.BDDMockito`. Add the test of
 the empty list from section 4 as well.
 
+A list in pages passes its parameters on
+(`coupons.list(percentOff, page, size)`) and has the tests of section 4
+for it.
+
 ## 6. Base `vertical-slice`
 
 **Tag:** the feature in PascalCase (`RedeemCoupon`), one tag per
@@ -1023,7 +1115,9 @@ class DeleteCouponEndpoint implements DeleteCouponApi {
 Each has the package line, the doc comment and the imports of the first
 listing, with `java.util.List` for the list. If the handler's record
 lacks something the response schema requires, the read use case is the
-one to extend, not the endpoint. A response schema that
+one to extend, not the endpoint. A list in pages calls
+`handler.list(percentOff, page, size)` and has the tests of section 4 for
+it. A response schema that
 already describes the resource is reused by every feature that answers
 with it; build it from this feature's own record.
 
@@ -1258,7 +1352,8 @@ void deletesACoupon() {
 - A list narrowed by a parameter the test controls (a customer id it
   generated) can be asserted whole instead:
   `mvc.get().uri("/coupons").queryParam("percentOff", "25")` with
-  `.extractingPath("$.length()").isEqualTo(1)`.
+  `.extractingPath("$.length()").isEqualTo(1)`. A list in pages needs such
+  a parameter: what the test created may not be on the first page.
 - Leave out the request that reads the resource when no operation reads
   it yet, and add the list to the removal's flow (absent afterwards)
   when the API has both.

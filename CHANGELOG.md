@@ -10,6 +10,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Added
 
+- `generate-use-case` and `generate-endpoint` write a list in pages when
+  it is asked for, with optional filters, on `hexagonal` with `cqrs`,
+  `layered` and `vertical-slice`. The answer is still an array
+  ([ADR 0031](docs/adr/0031-a-page-is-an-array-too.md)).
 - `generate-use-case` writes "create unless it exists", and the refusal of
   a natural key that exists, for an aggregate with child rows: two calls
   at the same moment leave one aggregate with the children of one of

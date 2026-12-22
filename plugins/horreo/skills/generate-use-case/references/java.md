@@ -36,18 +36,18 @@ in `hexagonal` with `cqrs`, `layered` (also for a rename) and
 `vertical-slice`; the refusal of a natural key for an aggregate with
 child rows, in `hexagonal` with `cqrs` (with a domain event) and
 `layered`; a command that returns a result of its own, in `hexagonal`
-with `cqrs`; a method that returns a page, in a service of `layered`.
+with `cqrs`; a list in pages with optional filters, in `hexagonal` with
+`cqrs`, `layered` and `vertical-slice`.
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered` and `vertical-slice`;
 removals, and queries that return a list, in `hexagonal` without `cqrs`
-and inside a module of a `modular-monolith`; a list without arguments
-in `hexagonal`, and one with an argument in `layered` and
-`vertical-slice`; a query that returns one
+and inside a module of a `modular-monolith`, in pages or not; a list that
+is not paged without arguments in `hexagonal`, and with an argument in
+`layered` and `vertical-slice`; a query that returns one
 thing in `layered` through this skill (the listing is the `get` of the
 layered example, which was written by hand); a removal that records a
-domain event; a query that returns its list in pages, except that
-method; the `onion` naming; modules whose base is `vertical-slice`; a
+domain event; the total of a list in pages; the `onion` naming; modules whose base is `vertical-slice`; a
 command that creates unless the thing exists, or one that refuses a
 natural key that exists, for an event-sourced aggregate, and either of
 them for an aggregate with child rows in `hexagonal` without `cqrs` and
@@ -331,8 +331,48 @@ coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.di
 **A query** reads and maps. It never calls a method that changes state.
 One that returns a list returns it in a stated order (by name, the most
 recent first), carried by the finder it calls, and every element it
-holds; it is not paged, except by a service of `layered` (section 3). An
-empty result is an empty list, never an error.
+holds, unless the user asks for pages. An empty result is an empty list,
+never an error.
+
+**A list in pages**, only when the user asks for it. The query takes its
+filters, `int page` (from 0) and `int size`, and returns a `List`: a page
+with fewer elements than `size` is the last one. `Pageable` and `Page` are
+Spring Data types, which the architecture rules keep out of the services
+and of the application ring, so the finder takes plain numbers. It is a
+method of the Spring Data repository on every base:
+
+```java
+/**
+ * One page of the coupons, by expiry and then by id. A filter that is null is not applied.
+ */
+@Query("""
+        select c from Coupon c
+        where (:percentOff is null or c.percentOff = :percentOff)
+        order by c.expiresAt, c.id
+        limit :limit offset :offset
+        """)
+List<Coupon> findPage(Integer percentOff, int limit, long offset);
+```
+
+- **The order ends with the id**, whatever comes first. Without it, rows
+  with the same value have no order of their own, and one of them can
+  appear in two pages while another appears in none.
+- The offset is `(long) page * size`: the product of two `int` can
+  overflow.
+- **An optional filter** is a parameter of a wrapper type, `null` when the
+  caller does not give it, and says so in the comment of the port or the
+  method. Do not use a derived query for it: `findByPercentOff(null)`
+  looks for rows without a value. PostgreSQL cannot tell the type of an
+  `Instant` that is only compared with `null` ("could not determine data
+  type of parameter"): write `(cast(:from as instant) is null or
+  c.expiresAt >= :from)`. Text, numbers and a `uuid` needed no cast.
+- The default and the maximum of `size` belong to the caller:
+  `generate-endpoint` writes them in the contract.
+- Its test stores several rows with the **same** value in the first column
+  of the order, reads every page and asserts the whole sequence, tied rows
+  by id. PostgreSQL orders a `uuid` as its text and `java.util.UUID` does
+  not, so sort the expected ones by `toString()`. Another test gives each
+  filter alone, and both none and all of them.
 
 **A finder without an index.** When the use case adds a finder, look in
 the migrations for an index, a `unique` or a primary key that starts with
@@ -1246,6 +1286,29 @@ not, flush and clear the entity manager, and assert the ids of the
 views in their order
 (`.extracting(CouponView::id).containsExactly(…)`).
 
+**In pages** (section 1), the same four pieces carry the two numbers, and
+the adapter turns them into a limit and an offset. The port and the read
+port have JDK types only, so a missing filter is `null` there too:
+
+```java
+// in FindCouponsQuery
+List<CouponView> find(Integer percentOff, int page, int size);
+
+// in CouponViews
+List<CouponView> findPage(Integer percentOff, int page, int size);
+
+// in CouponViewsAdapter
+@Override
+public List<CouponView> findPage(Integer percentOff, int page, int size) {
+    return coupons.findPage(percentOff, size, (long) page * size).stream().map(CouponViewsAdapter::toView).toList();
+}
+```
+
+`findPage` of `CouponJpaRepository` is the one of section 1 on
+`CouponEntity`. The fake filters, sorts, and then does
+`.skip((long) page * size).limit(size)`. The test of the pages is in the
+persistence test.
+
 **Without `cqrs`**, a reading use case is a `<Name>UseCase` in the
 inbound ports package like any other. It may load the aggregate through
 its repository and return it, raising `<Aggregate>NotFoundException`
@@ -1341,12 +1404,10 @@ public class CouponService {
   `find…(…)` for many. The finder that gives the list its order is a
   derived query added to the repository interface
   (`List<Coupon> findAllByOrderByCodeAsc();`); cover it through the
-  service test. `Pageable` and `Page` are Spring Data types, which
-  `ArchitectureTest` refuses in a service. If the user asks for pages,
-  write the service method (`list(int page, int size)`) on a repository
-  method that takes plain numbers:
-  `@Query("select c from Coupon c order by c.code, c.id limit :limit offset :offset") List<Coupon> findPage(int limit, long offset);`.
-  Its HTTP operation is not built: say so.
+  service test. In pages, the method is `list(Integer percentOff, int page,
+  int size)` and returns
+  `coupons.findPage(percentOff, size, (long) page * size)`, with the
+  `findPage` of section 1.
 - **A removal** loads the object and hands it to the repository's
   `delete`, which every Spring Data repository already has. When the
   service has no `get`, load inline as the note below says. A rule that
@@ -1802,7 +1863,9 @@ record CouponLine(UUID id, String code, int percentOff, Instant expiresAt, boole
   not-found exception.
 - The finder that gives a list its order is a derived query added to the
   repository interface (`List<Coupon> findAllByOrderByCodeAsc();`,
-  with `java.util.List`). The handler's test covers it.
+  with `java.util.List`). The handler's test covers it. In pages, the
+  handler takes `(Integer percentOff, int page, int size)` and calls the
+  `findPage` of section 1 with `(long) page * size` as the offset.
 - Its test saves rows with `saveAndFlush` and asserts the records the
   handler returns, in order
   (`assertThat(handler.list()).containsExactly(new CouponLine(…), new CouponLine(…))`).
