@@ -96,7 +96,10 @@ topic or to the aggregate is shared: a second saga reuses the constants
 of `Destinations`, `OrderReferenceV1`, the dead-letter topic beans and
 the operations and reasons of the aggregate that exist. If it asks the
 same participant for the same thing, its commands, payloads and reply
-port need names of their own (`HandleDeliveryStockReplyUseCase`).
+port need names of their own (`HandleDeliveryStockReplyUseCase`). If two
+sagas start from the same event, the start of each accepts the statuses
+that the other one can leave, and only one of them changes the aggregate
+on success.
 
 **Contracts.** The type of the event that starts the saga is the one this
 service already publishes: copy it from its adapter or `asyncapi.yaml`,
@@ -518,8 +521,8 @@ aggregate. **Not built yet.**
 `PENDING` after a completed fulfilment would later be cancelled by the
 job that expires unpaid orders. That job must also wait longer than all
 the deadlines together, or it cancels orders whose saga is still in
-time: agree the new value with the user. If the aggregate has no such
-operation, add it,
+time: agree the new value with the user. If the aggregate has no
+operation for the success, add it,
 with its event, as `generate-domain-event` does (show the diff): here
 `CONFIRMED` in `OrderStatus`, `OrderConfirmed(OrderId orderId, Instant
 occurredAt)` in the sealed `OrderEvent`, its payload `OrderConfirmedV1`
@@ -616,15 +619,16 @@ public interface HandleStockReplyUseCase {
 }
 ```
 
-The others have the same shape. The last column is what their use case
-passes to `FulfilmentProgress`, below:
+The others have the same shape, with `handle` as the method unless the
+table says another. The last column is what their use case passes to
+`FulfilmentProgress`, below:
 
 | Port | Command | Change and reason |
 |---|---|---|
 | `StartOrderFulfilmentUseCase` | `StartOrderFulfilmentCommand(OrderId orderId)` | none, it is listed below; its method is `start` |
 | `HandlePaymentReplyUseCase` | `PaymentReplyCommand(OrderId orderId, boolean charged)` | `paymentCharged` or `paymentDeclined`, `PAYMENT_DECLINED` |
-| `UndoFulfilmentUseCase` | `UndoFulfilmentCommand(OrderId orderId)` | `OrderFulfilmentSaga::orderCancelled`, `CUSTOMER_REQUEST` |
-| `GiveUpOnFulfilmentUseCase` | `GiveUpOnFulfilmentCommand(OrderId orderId)` | `OrderFulfilmentSaga::noAnswer`, `NO_ANSWER` |
+| `UndoFulfilmentUseCase` | `UndoFulfilmentCommand(OrderId orderId)` | `OrderFulfilmentSaga::orderCancelled`, `CUSTOMER_REQUEST`; its method is `undo` |
+| `GiveUpOnFulfilmentUseCase` | `GiveUpOnFulfilmentCommand(OrderId orderId)` | `OrderFulfilmentSaga::noAnswer`, `NO_ANSWER`; its method is `giveUp` |
 
 The reason of `UndoFulfilmentUseCase` is used only when the order is
 found not cancelled, which a version in the order makes impossible

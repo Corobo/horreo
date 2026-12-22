@@ -181,7 +181,7 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   project gets the same with the `kafkaErrorHandler` bean of section 5 of
   the skill's reference (Kafka) or the `MessageRecoverer` bean of section
   6 (RabbitMQ), and the method `databaseOutage` that both use, in its
-  `MessagingConfiguration`. The error handler of `add-saga` is the same.
+  `MessagingConfiguration`.
 - With Kafka, `add-messaging-consumer` sends an event whose value the
   domain refuses with `IllegalArgumentException` to the dead letters
   without retries, and logs one `ERROR` line with the topic, partition
