@@ -31,6 +31,12 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   asks for it and `generate-domain-event` follows it
   ([ADR 0028](docs/adr/0028-a-project-may-choose-the-format-of-its-event-types.md)).
   The default is the format horreo has always used.
+- `generate-aggregate` offers to detect simultaneous changes of an
+  aggregate with a version column. Without it, two requests that change
+  the same one at the same moment both succeed and one change is lost.
+  `generate-migration` adds it to an aggregate that exists, and
+  `generate-endpoint` answers the conflict with `409`
+  ([ADR 0029](docs/adr/0029-simultaneous-changes-are-detected-by-choice.md)).
 
 ### Changed
 
@@ -94,6 +100,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `spring.jackson.deserialization.accept-float-as-int: false`.
 - `generate-endpoint` lists `'400'` for every operation with a parameter
   that may be malformed, such as a `uuid`: it already answered so.
+- The in-memory fakes of `generate-use-case` keep copies. They returned
+  the same instance, so the test of a command that forgot to save passed.
+- `generate-aggregate` and `generate-migration` accept a foreign key to
+  another aggregate of the same service that is never removed.
 
 ## [0.3.0] - 2026-12-21
 

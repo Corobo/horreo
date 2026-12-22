@@ -77,6 +77,7 @@ compiler will not point at it.
 | Change | Migrations | Also changes | Built on |
 |---|---|---|---|
 | Add an optional column | One | Mapping, model if it holds the value, test | `layered` |
+| Add a version that detects simultaneous changes | One | Mapping, test | `hexagonal`, `layered` |
 | Add a required column | One, with a value for existing rows | Mapping, model, test | `hexagonal`, `layered` |
 | Add an index | One | Nothing | `layered` |
 | Add a `unique` or `check` constraint | One; existing rows must already satisfy it | For a `check`, the model if it does not enforce the rule yet. For a `unique`, nothing here: see below. A test that breaks the constraint | `layered` |
@@ -127,6 +128,30 @@ column, and drop it in the next release (written, not run).
 The new value then has to come from somewhere in the code. Ask the user
 which callers provide it; a caller that has no value yet gets the one
 the user names, and the summary lists those callers.
+
+**Detect simultaneous changes** of an aggregate that exists. Two
+requests that change it at the same moment both succeed, and one change
+is lost. A version refuses the second:
+
+```sql
+alter table coupon add column version bigint not null default 0;
+```
+
+Keep the default. The class mapped with JPA gets the field, without
+getter or setter, and nothing else of the model changes:
+
+```java
+@Version
+private Long version;
+```
+
+The commit then raises Spring's `OptimisticLockingFailureException`.
+With `rest-api`, name `generate-endpoint`, which answers it with `409` in
+every operation that changes the aggregate. While instances of the
+previous release still run, their changes do not raise the version, so
+the check works fully only when they are gone. Test it in the
+integration test of the storage: load it in one transaction, change it
+in another, save the first and expect the exception.
 
 When the value for existing rows is computed, add the column as
 nullable, fill it, then make it required:
@@ -288,8 +313,10 @@ Rules:
   `check (currency ~ '^[A-Z]{3}$')`. Adding a value to an enum
   means replacing that check: drop the constraint by name and add it
   again with the new list.
-- A column that holds the id of another aggregate has no foreign key;
-  the parts of an aggregate have one to their root.
+- A column that holds the id of another aggregate has no foreign key,
+  unless the user wants one to an aggregate of the same service or module
+  that is never removed; the parts of an aggregate have one to their
+  root.
 
 ## 3. Renames and removals while the previous release still runs
 
