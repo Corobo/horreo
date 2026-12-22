@@ -35,7 +35,8 @@ test and, with `persistence`, the end-to-end test.
 
 ## 1. Dependencies
 
-Add to the `<dependencies>` of `pom.xml`:
+Add to the `<dependencies>` of `pom.xml`, without repeating the ones it
+has (`observability` may have brought the web starters):
 
 ```xml
 <dependency>
