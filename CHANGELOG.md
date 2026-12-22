@@ -41,8 +41,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   HTTP with Spring's `RestClient`, with its address and timeouts as
   configuration, two exceptions (refused and unavailable) instead of
   those of the HTTP library, no redirects and no retries, tests against
-  a stub server, and the call kept outside any transaction. It works on
-  every base
+  a stub server, and the call kept outside any transaction. It has been
+  built on `hexagonal`, `layered`, `vertical-slice` and a hexagonal module
   ([ADR 0032](docs/adr/0032-calls-to-other-services-are-a-generated-adapter.md)).
   In a project with `rest-api` it proposes a change to the rule of
   `ArchitectureTest` about `org.springframework.web`, which the user
