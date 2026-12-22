@@ -119,15 +119,20 @@ these placeholders:
 
 A format needs `{major}`, and `{event-name}` or both `{aggregate}` and
 `{change}`, so that no two events share a type; the rest is letters,
-digits and `. _ : / -`. In a `modular-monolith` it also needs
-`{base-package}` when two modules may have an event of the same name:
-no other placeholder names the module.
+digits and `. _ : / -`. Check these rules before showing a format to the
+user; `horreo_manifest.py` checks them again when it records the option.
+In a `modular-monolith` only `{base-package}` names the module, and the
+format is one for the whole project: never keep a module's name as fixed
+text. When the user's types name the module in another way, tell them the
+format cannot express it and agree on one that does not name it, or on
+the default.
 
 When the user gives an example instead of a format, replace each part
 that is the value of a placeholder and keep the rest. For
 `catalog.product.created.v1` in `catalog-service`, that is
 `{service}.{aggregate}.{change}.v{major}`. Show them the format and the
-type of an event of two words before writing anything.
+type of an event of two words, and in a `modular-monolith` that of an
+event of a second module, before writing anything.
 
 With `{service}.{aggregate}.{change}.v{major}` that event is
 `orders.order.placed.v1`. In the listings, `TYPE_PREFIX` is what all the
@@ -177,7 +182,8 @@ The body of every message is the envelope as JSON, on both brokers.
 - Exchange: the publisher's topic exchange.
 - Routing key: the envelope's `type`, so consumers can bind to the
   events they want, for example `io.github.corobo.shop.orders.#`. When
-  the producer's types share no prefix, bind once per type.
+  the producer's types share no prefix that ends in a dot, bind once per
+  type: `#` only stands for whole words between dots.
 - Message properties: content type `application/cloudevents+json`,
   message id = the envelope's `id`, persistent delivery.
 

@@ -45,7 +45,8 @@ service, as they already were.
 
 **The events a service already publishes win over the option**, so
 neither editing the manifest nor running a skill again renames a
-published event.
+published event. A new event follows them too: a service has one format,
+and changing it is a change of its contract, not of a setting.
 
 ## Consequences
 
@@ -53,8 +54,11 @@ published event.
 - The listings of the references keep the default format, and one section
   says how to write another.
 - RabbitMQ consumers that bind to a prefix need the producer's types to
-  share one. A format that starts with the aggregate needs a binding per
-  type or aggregate.
+  share one that ends in a dot. A format that starts with the aggregate,
+  or separates its parts with another character, needs a binding per type
+  or aggregate.
+- In a modular monolith only the base package tells the modules apart. A
+  `{module}` placeholder can be added when somebody needs it.
 - `adopt-project` does not guess the format of an adopted project: it
   leaves the option out, and the types it already publishes decide.
 
