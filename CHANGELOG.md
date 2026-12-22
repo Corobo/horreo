@@ -54,6 +54,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - The generated README and the summary of `scaffold-project` say that a
   project with no web server, message listener or scheduled job starts
   and exits at once (a `modular-monolith` keeps running).
+- `generate-domain-event` says how a field that may be null goes in the
+  AsyncAPI document, and how a description there can break it unnoticed.
+  `add-messaging-publisher` warns that an event the broker never accepts
+  holds back the later ones.
 
 ## [0.3.0] - 2026-12-21
 
