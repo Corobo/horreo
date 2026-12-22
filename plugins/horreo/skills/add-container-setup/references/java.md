@@ -17,9 +17,11 @@ Inside a larger repository (section 4), built: two Kafka services whose
 `pom.xml` inherits from a parent POM at the repository root, one with
 its own wrapper and one using the root's, each image built from the
 root, run together from a root `compose.yaml` with the blocks of
-section 4 (an event published by one consumed by the other). **Not built yet:** a project inside a larger repository
-whose `pom.xml` does not inherit from a local parent (section 1 as it
-is, with `context: <path>`), RabbitMQ, Keycloak and the collector there.
+section 4 (an event published by one consumed by the other), and one
+service with the collector in the root file (its traces and metrics
+arrived). **Not built yet:** a project inside a larger repository whose
+`pom.xml` does not inherit from a local parent (section 1 as it is, with
+`context: <path>`), RabbitMQ and Keycloak there.
 
 ## 1. Dockerfile
 

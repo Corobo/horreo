@@ -287,10 +287,14 @@ to add to it. The blocks are the ones above, with these names:
   that service: `jdbc:postgresql://<project>-postgres:5432/<db>`.
 - **The broker** is shared: `kafka` once for the repository. If the root
   `compose.yaml` already has it, give only the application's entries.
-- **Keycloak and the collector** are shared too, once each. **Not built
-  yet:** a shared RabbitMQ, Keycloak with the realms of several
-  projects, and the collector in a root `compose.yaml`. Say so when the
-  manifest needs one of them.
+- **The collector** is shared: once for the repository, with the block
+  above and its configuration in `compose/otel-collector.yaml` at the
+  root, or in the folder the root already uses for such files. If the
+  root `compose.yaml` already has it, give only the application's
+  entries.
+- **Keycloak** is shared too. **Not built yet:** a shared RabbitMQ, and
+  Keycloak with the realms of several projects. Say so when the manifest
+  needs one of them.
 - Without a root `compose.yaml`, give the whole file: the comment of the
   skeleton, saying "Runs the services of this repository" and with the
   line about passwords only if a block has one, `name:` with the
