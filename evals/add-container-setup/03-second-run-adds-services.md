@@ -3,7 +3,8 @@
 ## Starting state
 
 A project whose `compose.yaml` was written before `observability` was
-applied: it has the application and PostgreSQL only.
+applied: it has the application, with its port, and PostgreSQL only. The
+project has `rest-api`, so its `Dockerfile` has `EXPOSE`.
 
 ## Prompt
 

@@ -24,6 +24,17 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   Modulith and the images); it had proposed a Java 27 image for a Java 25
   project. The user may ask for updates to them.
 
+### Fixed
+
+- `add-container-setup` says when nothing keeps the application running
+  (no web server, listener or scheduled job): its container ends with
+  code 0 and `docker compose up --wait` may still report success. The
+  verification checks that the application is running.
+- `add-container-setup` writes `EXPOSE` only when the project serves
+  HTTP, and a second run adds it and the port if it does later. A web
+  starter counts, also without `rest-api` or `observability`.
+- The header of a new root `compose.yaml` no longer speaks of one service.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added
