@@ -393,7 +393,7 @@ ObservationPredicate noOutboxObservations() {
 }
 ```
 
-And in `ObservabilityTest`, after the `await()` of the traced request,
+And in `ObservabilityIntegrationTest`, after the `await()` of the traced request,
 the line that fails without that bean:
 
 ```java
