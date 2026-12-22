@@ -36,5 +36,6 @@ be reached is retried without a limit.
       offset, and nothing of the event.
 - [ ] A test raises `CannotCreateTransactionException` more times than
       the retries, and the event is handled afterwards.
-- [ ] `spring.kafka.consumer.auto-offset-reset` is `earliest`.
+- [ ] `spring.kafka.consumer.auto-offset-reset` is `earliest`, and
+      `spring.jackson.deserialization.accept-float-as-int` is `false`.
 - [ ] `./mvnw -B verify` passes.

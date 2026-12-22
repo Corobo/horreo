@@ -89,6 +89,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   without retries, and logs one `ERROR` line with the topic, partition
   and offset of each dead letter. An existing project gets both with the
   `kafkaErrorHandler` bean of the same section.
+- `add-messaging-consumer` makes an event with decimals where an integer
+  is expected end in the dead letters; `19.99` was read as `19`. An
+  existing project gets the same with the setting named above for
+  `add-rest-api`.
 
 ## [0.3.0] - 2026-12-21
 

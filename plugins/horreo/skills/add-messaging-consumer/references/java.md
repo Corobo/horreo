@@ -244,6 +244,21 @@ service needs, named as in [java/messaging.md](java/messaging.md)
 `JsonMapper`, so the producer can add fields without breaking the
 consumer.
 
+Jackson cuts the decimals of a number to fit an integer: `19.99` in a
+`long` field is read as `19`, without an error. Turn that off in
+`application.yaml`, unless it is there (`add-rest-api` sets it too):
+
+```yaml
+spring:
+  jackson:
+    deserialization:
+      accept-float-as-int: false # 12.99 for an integer is a 400, not 12
+```
+
+Such an event is then an `InvalidEventException` and ends in the dead
+letters. So is one with `19.0` or `1e3`: the setting looks at how the
+number is written.
+
 **The listener.** One class per source, named after it
 (`OrderEventsListener`). It deduplicates and dispatches inside one
 transaction, and ignores event types it does not handle:
