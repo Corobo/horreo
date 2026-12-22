@@ -414,9 +414,11 @@ subscribed to the topic, polled inside `await()`, filtering records by
 key; with RabbitMQ, a durable queue declared in the test and bound to
 the exchange with `#`, read with `RabbitTemplate.receive(queue, 500)`.
 Assert the envelope: `type`, `source`, `subject`, and the payload fields.
-For Kafka set
-`@SpringBootTest(properties = "spring.kafka.consumer.auto-offset-reset=earliest")`
-on the test class.
+With Kafka the consumer must read from the start of the topic: pass
+`Properties` with `auto.offset.reset` as `earliest` to it
+(`createConsumer(group, null, null, properties)`). As a property of
+`@SpringBootTest` it would start one more application context, with its
+containers.
 
 Never create `src/test/resources/application.yaml`: it replaces the main
 one in every test. Put test-only properties on the test class.

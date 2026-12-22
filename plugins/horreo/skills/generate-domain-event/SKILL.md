@@ -8,10 +8,11 @@ metadata:
 
 # Generate domain event
 
-Adds one event: a fact that an operation of the project produces and that
-someone else needs to know about. It writes the event where the model
-records it, the versioned contract that leaves the service, the mapping
-between the two, and the tests. The manifest is read, never changed.
+Adds an event, or several: a fact that an operation of the project
+produces and that someone else needs to know about. It writes the event
+where the model records it, the versioned contract that leaves the
+service, the mapping between the two, and the tests. The manifest is
+read, never changed.
 
 `<skill>` stands for this skill's folder; `references/…` and `assets/…`
 are relative to it. Commands run from the project root.
@@ -94,7 +95,8 @@ Do not use it when:
 
 ## Inputs to ask the user
 
-Ask in one round, offering the defaults.
+Ask in one round, offering the defaults. With several events, the same
+round covers them all.
 
 | Input | Default | Notes |
 |---|---|---|
@@ -110,7 +112,7 @@ where it is. Changing what a published event carries is a contract
 change, not a job for this skill; adding a new version is, and the
 reference says how.
 
-Show the event back (name, type string, payload fields, destination) and
+Show each event back (name, type string, payload fields, destination) and
 get confirmation before writing: once published, others depend on it.
 
 ## Steps
@@ -123,7 +125,7 @@ section for the manifest's base, in this order:
    performs it.
 2. **Hand it over** in the same transaction as the state change. If this
    is the first event of the aggregate, this creates the piece that
-   carries events out and changes the operations that must use it.
+   carries events out and changes the operations that record an event.
 3. **The contract.** A versioned payload with plain types, the event
    type string, and the destination, named as the reference says.
 4. **The mapping** from the fact to the payload, in the place the base
@@ -143,7 +145,7 @@ base.
 ## Safety
 
 - The first event of an aggregate changes existing classes: the
-  aggregate, the operations that change it, their wiring and their
+  aggregate, the operations that record the event, their wiring and their
   tests. Show all of it as one diff and get confirmation.
 - Never change the fields or the meaning of a payload that is already
   published. Add an optional field, or add a new version next to the
@@ -151,6 +153,15 @@ base.
 - The event is handed over inside the transaction of the state change,
   never after it and never directly to the broker.
 - The model does not learn about payloads, envelopes or brokers.
+- One event at a time. If the request holds several, ask the inputs of
+  all in one round and get each one confirmed. Then follow every step for
+  one, with its tests and the architecture tests green, before starting
+  the next. Two events that are the two results of one operation (a
+  payment is approved or declined) are one item: write them together. The
+  full build runs once, after the last.
+  If one cannot be finished, stop there: take out what it left half
+  written, run the full build for the ones that are done, and say which
+  were not written and why.
 - Do not weaken an architecture rule.
 
 ## Verification
@@ -165,7 +176,7 @@ observes it) and the architecture tests.
 
 ## Finish
 
-The manifest is not changed. Summarise in three to five lines: the event
+The manifest is not changed. Summarise in three to five lines: each event
 and what produces it, its type string and destination, the classes
 changed to hand it over, the tests added, and a suggested next step:
 `generate-event-handler` in the project or module that must react to it.

@@ -53,6 +53,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-use-case`, `generate-aggregate` and `generate-endpoint` take
   several items in one run: one round of questions, each item confirmed,
   generated and tested before the next, and one full build at the end.
+  `generate-domain-event` does the same, with the two results of one
+  operation as one item.
+- `generate-domain-event` changes only the use cases that record an event
+  when it adds the first one of an aggregate, not each one that saves it.
+  Its Kafka test, and the one of `generate-tests`, read from the start of
+  the topic without a property of their own, which started one more
+  application context.
 - `generate-use-case` writes a command that creates unless the thing
   exists also when a value is optional or when it publishes a domain
   event, in `hexagonal` and `layered`: the event goes out only if the row
