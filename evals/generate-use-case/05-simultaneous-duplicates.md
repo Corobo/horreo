@@ -29,5 +29,5 @@ test creates the same product twice at the same moment.
 - [ ] The concurrency test passes, and fails if `saveAndFlush` is changed
       to `save`.
 - [ ] `ArchitectureTest` passes unchanged.
-- [ ] Without the constraint in the starting state, the agent offers
-      `generate-migration` first.
+- [ ] Variant, on the example as it is, without the constraint: the agent
+      offers `generate-migration` first.

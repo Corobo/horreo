@@ -28,8 +28,9 @@ without `cqrs`; hexagonal and layered modules of a `modular-monolith`,
 without `cqrs`; a command that creates unless the thing exists, in
 `hexagonal` (the base with `cqrs`, and a module of a `modular-monolith`
 without it) and in `layered`; the refusal of a duplicate when two
-requests arrive at the same time, in `hexagonal`, `layered` (also for a
-rename) and `vertical-slice` (for a natural key).
+requests arrive at the same time, in `hexagonal` with `cqrs` (for a
+partial unique index), `layered` (also for a rename) and
+`vertical-slice` (for a natural key).
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered` and `vertical-slice`;
@@ -44,8 +45,8 @@ naming; modules whose base is `vertical-slice`; a command that creates
 unless the thing exists on `vertical-slice`, for an aggregate with child
 rows or a `@Version`, for an event-sourced aggregate, or that does
 something more when it stored the thing (recording a domain event); the
-refusal of a simultaneous duplicate inside a module of a
-`modular-monolith`.
+refusal of a simultaneous duplicate in `hexagonal` without `cqrs` or
+with the `clean` naming, and inside a module of a `modular-monolith`.
 
 ## Before you start
 
@@ -189,8 +190,10 @@ of `jakarta.validation`).
 - Keep the check. It answers the ordinary duplicate without a failed
   statement, which Hibernate logs as a `WARN`.
 - Where the model is the JPA entity, a use case that changes the value
-  of a loaded object (a rename) runs the check **before** changing it:
-  the query writes pending changes first, outside the `try`.
+  of a loaded object (a rename) runs the check **before** changing it,
+  with the new value normalised as the model does: the query writes
+  pending changes first, outside the `try`. The check leaves out the
+  object itself (`existsByCodeAndIdNot`).
 
 Its test is the `<Name>ConcurrencyIntegrationTest` of section 2 (*A
 command that creates unless the thing exists*), in which one of the two
