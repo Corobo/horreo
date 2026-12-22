@@ -108,11 +108,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   exception.
 - `generate-aggregate` and `generate-migration` accept a foreign key to
   another aggregate of the same service that is never removed.
-- `add-projections` says to keep one time for each group of columns that
-  not every event brings. With one time for the row, a late event was
-  ignored whole, also for the columns that only it had. An existing
-  projection fed by such events needs a migration that adds the times,
-  filled from `last_event_at`, and a new upsert.
+- `add-messaging-publisher` and `add-scheduled-jobs` give each scheduled
+  method a thread. Spring Boot runs them all on one, so a slow job held
+  back the relay of the outbox. An existing project gets the same with
+  `spring.task.scheduling.pool.size` in its `application.yaml`.
 - The generated `Clock` bean gives microseconds, as PostgreSQL keeps them.
   On Linux it gave nanoseconds, so a time in an event or in the answer of
   a command could differ from the stored one. An existing project gets the
@@ -133,6 +132,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   is expected end in the dead letters; `19.99` was read as `19`. An
   existing project gets the same with the setting named above for
   `add-rest-api`.
+- `add-projections` says to keep one time for each group of columns that
+  not every event brings. With one time for the row, a late event was
+  ignored whole, also for the columns that only it had. An existing
+  projection fed by such events needs a migration that adds the times,
+  filled from `last_event_at`, and a new upsert.
 
 ## [0.3.0] - 2026-12-21
 
