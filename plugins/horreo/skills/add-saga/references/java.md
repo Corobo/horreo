@@ -129,7 +129,7 @@ still be missing; add each one that is not there.
         // An outage is not counted: a failure of another kind after it gets its own retries.
         handler.setRetryListeners((record, exception, attempt) -> {
             if (databaseOutage(exception)) {
-                handler.clearThreadState();
+                handler.clearThreadStateFor(List.of(new TopicPartition(record.topic(), record.partition())));
             }
         });
         return handler;
@@ -151,8 +151,9 @@ still be missing; add each one that is not there.
   `org.springframework.kafka.listener`, `TopicPartition` in
   `org.apache.kafka.common`, `ExponentialBackOff` and `FixedBackOff` in
   `org.springframework.util.backoff`, `CannotCreateTransactionException`
-  in `org.springframework.transaction`, `SQLException` in `java.sql`.
-  `.orders.dlt` is `.<service short name>.dlt`. `InvalidEventException` must be public for this class.
+  in `org.springframework.transaction`, `SQLException` in `java.sql`,
+  `List` in `java.util`. `.orders.dlt` is `.<service short name>.dlt`.
+  `InvalidEventException` must be public for this class.
 - For the tests: `testcontainers-kafka` and `awaitility` (test scope)
   in `pom.xml`, and the Kafka container in `TestcontainersConfiguration`,
   as [java/messaging.md](java/messaging.md) shows.

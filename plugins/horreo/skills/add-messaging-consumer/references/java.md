@@ -371,7 +371,7 @@ DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> kafka,
     // An outage is not counted: a failure of another kind after it gets its own retries.
     handler.setRetryListeners((record, exception, attempt) -> {
         if (databaseOutage(exception)) {
-            handler.clearThreadState();
+            handler.clearThreadStateFor(List.of(new TopicPartition(record.topic(), record.partition())));
         }
     });
     return handler;
@@ -398,10 +398,10 @@ NewTopic orderEventsDeadLetters() {
 `org.springframework.kafka.listener`, `TopicPartition` in
 `org.apache.kafka.common`, `ExponentialBackOff` and `FixedBackOff` in
 `org.springframework.util.backoff`, `CannotCreateTransactionException`
-in `org.springframework.transaction`, `SQLException` in `java.sql`. The
-configuration package may use
-the consumer package's `InvalidEventException`: make it public if the
-packages differ.
+in `org.springframework.transaction`, `SQLException` in `java.sql`,
+`List` in `java.util`. The configuration package may use the consumer
+package's `InvalidEventException`: make it public if the packages
+differ.
 
 What happens to a record that fails:
 
@@ -416,8 +416,11 @@ What happens to a record that fails:
   (5 min), or the consumer leaves its group on every attempt.
 - **The disk of the database is full.** The transaction opens and a
   write fails with the SQLSTATE `53100`. The listener waits in the same
-  way, and logs only `Record in retry and not yet recovered`, at `INFO`:
-  the cause is in the log of the database. A record whose own query fills
+  way. If it is the insert into the inbox that fails, the application
+  logs only `Record in retry and not yet recovered`, at `INFO`, and the
+  cause is in the log of the database; if it is a write with JPA,
+  Hibernate also logs two `WARN` lines on each attempt, with the
+  SQLSTATE (`HHH000247`) and the message. A record whose own query fills
   the disk waits too. One that already failed twice with an exception of
   the same class does not: a full disk on its last attempt sends it to
   the dead letters.
@@ -554,7 +557,7 @@ spring:
         default-requeue-rejected: false
         retry:
           enabled: true
-          max-retries: 2
+          max-retries: 2 # at least 1: with 0, a message goes round without a pause while the disk is full
           initial-interval: 1s
           multiplier: 2
 ```
@@ -585,9 +588,8 @@ and `SQLException` in `java.sql`. Add to the class the method
 `databaseOutage` of section 5, which says what counts as an outage and
 what does not. Only the last attempt of a round counts: a message whose
 last attempt was cut halfway ends in the dead letters. While it lasts,
-every round of retries logs three `WARN` lines and the consumer starts
-again. Keep `max-retries` at 1 or more: with 0 there is no pause between
-rounds, and a full disk makes the message go round without rest.
+Spring AMQP logs three `WARN` lines for every round of retries, besides
+those of Hibernate for each attempt, and the consumer starts again.
 
 ## 7. Base `hexagonal`
 
@@ -871,6 +873,7 @@ records and its identity as a consumer belong to the module.
    package <base package>.shared.messaging;
 
    import java.sql.SQLException;
+   import java.util.List;
    import org.apache.kafka.clients.admin.NewTopic;
    import org.apache.kafka.common.TopicPartition;
    import org.slf4j.Logger;
@@ -915,7 +918,7 @@ records and its identity as a consumer belong to the module.
            // An outage is not counted: a failure of another kind after it gets its own retries.
            handler.setRetryListeners((record, exception, attempt) -> {
                if (databaseOutage(exception)) {
-                   handler.clearThreadState();
+                   handler.clearThreadStateFor(List.of(new TopicPartition(record.topic(), record.partition())));
                }
            });
            return handler;
