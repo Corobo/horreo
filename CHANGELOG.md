@@ -108,6 +108,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   exception.
 - `generate-aggregate` and `generate-migration` accept a foreign key to
   another aggregate of the same service that is never removed.
+- The generated `Clock` bean gives microseconds, as PostgreSQL keeps them.
+  On Linux it gave nanoseconds, so a time in an event or in the answer of
+  a command could differ from the stored one. An existing project gets the
+  same with `Clock.tick(Clock.systemUTC(), Duration.ofNanos(1_000))` in
+  its `Clock` bean.
 
 ## [0.3.0] - 2026-12-21
 
