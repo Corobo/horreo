@@ -418,7 +418,9 @@ What happens to a record that fails:
   write fails with the SQLSTATE `53100`. The listener waits in the same
   way, and logs only `Record in retry and not yet recovered`, at `INFO`:
   the cause is in the log of the database. A record whose own query fills
-  the disk waits too.
+  the disk waits too. One that already failed twice with an exception of
+  the same class does not: a full disk on its last attempt sends it to
+  the dead letters.
 - **The domain refuses a value** with `IllegalArgumentException`, in the
   mapping, a value object or the use case: dead letters, without
   retries. Only the exception itself counts, not its causes: an HTTP
@@ -577,14 +579,15 @@ MessageRecoverer rabbitMessageRecoverer() {
 }
 ```
 
-The three recoverers are in `org.springframework.amqp.rabbit.retry`.
-Add to the class the method `databaseOutage` of section 5, which says
-what counts as an outage and what does not. Only the last attempt of a
-round counts: a message whose last attempt was cut halfway ends in the
-dead letters. While it lasts, every round of retries logs three `WARN`
-lines and the consumer starts again. Keep `max-retries` at 1 or more:
-with 0 there is no pause between rounds, and a full disk makes the
-message go round without rest.
+The three recoverers are in `org.springframework.amqp.rabbit.retry`,
+`CannotCreateTransactionException` in `org.springframework.transaction`
+and `SQLException` in `java.sql`. Add to the class the method
+`databaseOutage` of section 5, which says what counts as an outage and
+what does not. Only the last attempt of a round counts: a message whose
+last attempt was cut halfway ends in the dead letters. While it lasts,
+every round of retries logs three `WARN` lines and the consumer starts
+again. Keep `max-retries` at 1 or more: with 0 there is no pause between
+rounds, and a full disk makes the message go round without rest.
 
 ## 7. Base `hexagonal`
 
