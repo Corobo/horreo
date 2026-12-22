@@ -197,14 +197,20 @@ creates or renames refuses a duplicate with an exception of its own,
 which `generate-endpoint` maps: by a check, and by translating the
 violation when two requests pass the check at the same time.
 `generate-use-case` writes both, also in a use case that exists. Say in
-the summary which of the two is missing and name that skill. Ask whether values that
-differ only in case or surrounding spaces count as the same; if they
-do, the model must normalise them or the index must be on the
-normalised expression.
+the summary which of the two is missing and name that skill. If values
+that differ only in case or surrounding spaces count as the same, the
+model must normalise them or the index must be on the normalised
+expression.
 
 If existing rows may break the new constraint, the migration fails and
-nothing is applied. Agree with the user what happens to those rows and
-put that `update` or `delete` before the constraint, in the same file.
+nothing is applied. For a `unique`, this query lists them:
+
+```sql
+select code, count(*) from coupon group by code having count(*) > 1;
+```
+
+What the user decides about those rows goes in an `update` or `delete`
+before the constraint, in the same file.
 
 **Rename a column, in one step.** Only when the previous release never
 runs against the new schema (it is stopped before the new one starts);
@@ -360,7 +366,9 @@ the old column stay until it is dropped. A `check` or `unique` created
 here is a new constraint for section 5: it gets its test that breaks
 it, whose insert gives the old column a valid value and the new one
 the broken value, so that the new constraint is the one that refuses;
-from release 3 that insert names only the new column.
+from release 3 that insert names only the new column. A use case that
+compares the name of a `unique` accepts both names from this release,
+which writes both columns, and only the new one from release 3.
 
 **Release 3, stop writing** (`V<n>__stop_requiring_code_of_coupon.sql`):
 
