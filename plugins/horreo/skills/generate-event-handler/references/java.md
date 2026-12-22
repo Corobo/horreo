@@ -565,7 +565,8 @@ What `@ApplicationModuleListener` means for the reaction:
   threads. A reaction that creates something is not safe because its
   use case looks first and saves afterwards: both deliveries find
   nothing, and the second fails on the key with a
-  `DataIntegrityViolationException`. Read the use case the event will
+  `DataIntegrityViolationException`, or with the use case's own exception
+  if it translates it. Read the use case the event will
   call. If it checks and then saves, tell the user before writing the
   listener and offer to change it to the single statement that
   `generate-use-case` writes for a command that creates unless the
