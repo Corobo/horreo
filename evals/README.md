@@ -37,8 +37,8 @@ case below that it automates.
 | [generate-event-handler/03-no-consumer](automated/generate-event-handler/03-no-consumer) | [generate-event-handler 03](generate-event-handler/03-no-consumer.md) |
 | [generate-migration/02-unique-constraint](automated/generate-migration/02-unique-constraint) | [generate-migration 02](generate-migration/02-unique-constraint.md), with the question about duplicates answered in the prompt |
 | [generate-migration/04-destructive-asks](automated/generate-migration/04-destructive-asks) | A counterpart of [generate-migration 03](generate-migration/03-destructive.md): dropping a column of `java-layered-catalog` waits for an explicit yes |
-| [generate-http-client/04-layered-loyalty-client](automated/generate-http-client/04-layered-loyalty-client) | A layered counterpart of [generate-http-client 01](generate-http-client/01-hexagonal-read.md): a read in `java-layered-catalog`, with the contract given and the changes approved in the prompt. Not run yet |
-| [generate-http-client/05-call-without-contract](automated/generate-http-client/05-call-without-contract) | [generate-http-client 02](generate-http-client/02-layered-contract-from-a-path.md), its first run: it asks for the contract and writes nothing. Not run yet |
+| [generate-http-client/04-layered-loyalty-client](automated/generate-http-client/04-layered-loyalty-client) | A layered counterpart of [generate-http-client 01](generate-http-client/01-hexagonal-read.md): a read in `java-layered-catalog`, with the contract given and the changes approved in the prompt |
+| [generate-http-client/05-call-without-contract](automated/generate-http-client/05-call-without-contract) | [generate-http-client 02](generate-http-client/02-layered-contract-from-a-path.md), its first run: it asks for the contract and writes nothing |
 | [generate-tests/01-untested-use-case](automated/generate-tests/01-untested-use-case) | [generate-tests 01](generate-tests/01-untested-use-case.md) |
 | [generate-tests/02-broad-target](automated/generate-tests/02-broad-target) | [generate-tests 02](generate-tests/02-broad-target.md), up to the list |
 | [add-rest-api/04-hexagonal-read-model](automated/add-rest-api/04-hexagonal-read-model) | A counterpart of [add-rest-api 02](add-rest-api/02-hexagonal-cqrs.md): one `GET` on the query port of `java-hexagonal-shipping`, with the operation given and confirmed in the prompt |
@@ -139,8 +139,10 @@ container runtime: the case of `add-container-setup` checks the files.
 Its grader on the reply only looks for a negation next to Docker, the
 image or compose, which does not prove the reply says that nothing was
 built or started.
+The two cases of `generate-http-client`, run on 2026-12-22, cost 2.89 USD
+for three runs each and all passed.
 The eight cases of `adopt-project`, `verify-architecture`,
-`document-architecture` and `upgrade-java-spring-boot`, run the same day,
+`document-architecture` and `upgrade-java-spring-boot`, run on 2026-12-19,
 cost about 6.95 USD for three runs each and all passed. Earlier passes
 had left four of them short, each time on a grader of the reply while
 the files were right. `verify-architecture/01-clean-project` and
@@ -259,7 +261,7 @@ look for a name (`cqrs`, `hexagonal`, `add-persistence`,
 | [generate-endpoint](generate-endpoint) | 4 |
 | [generate-domain-event](generate-domain-event) | 6 |
 | [generate-event-handler](generate-event-handler) | 5 (01 to 03, 05 and 06; 04 is an automated case) |
-| [generate-http-client](generate-http-client) | 3 (01 to 03; 04 and 05 are automated cases, not run yet) |
+| [generate-http-client](generate-http-client) | 3 (01 to 03; 04 and 05 are automated cases) |
 | [generate-migration](generate-migration) | 5 (01 to 03, 05 and 06; 04 is an automated case) |
 | [generate-tests](generate-tests) | 3 |
 | [upgrade-java-spring-boot](upgrade-java-spring-boot) | 3, plus the [legacy project](upgrade-java-spring-boot/legacy-catalog) they start from |

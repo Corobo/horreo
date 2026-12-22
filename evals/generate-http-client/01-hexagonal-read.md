@@ -1,4 +1,4 @@
-# generate-http-client 01: a read in a hexagonal project with rest-api
+# generate-http-client 01: a read for a use case that exists, in hexagonal with rest-api
 
 ## Starting state
 
@@ -10,16 +10,16 @@ The `java-hexagonal-orders` example. Docker running.
 > member of the loyalty programme. Ask loyalty-service: GET
 > /members/{customerId} answers 200 with {"percentOff": 15, "since":
 > "2024-01-01"}, or 404 when the customer is not a member. We only need
-> the discount.
+> the discount. An order of somebody who is not a member is refused.
 
 ## Expected result
 
 An outbound port in domain terms, an adapter in
 `infrastructure.adapter.out.http` built on `RestClient`, two exceptions
 in the domain, the entry `clients.loyalty` in `application.yaml`, the
-change to `ArchitectureTest` and a test against a stub server. No use
-case is changed: the summary names `generate-use-case` for it and says
-that the call goes outside the transaction.
+change to `ArchitectureTest` and a test against a stub server.
+`PlaceOrderUseCase` keeps its port and makes the call, and what it did
+moves to a second use case with its own port.
 
 ## Checklist
 
@@ -35,7 +35,16 @@ that the call goes outside the transaction.
 - [ ] The diff of `ArchitectureTest` was shown with its reason before it
       was written. It adds the package of the clients to
       `spring_web_is_only_used_by_the_rest_adapter` and one rule that
-      allows them only `org.springframework.web.client`.
+      allows them only `org.springframework.web.client` and
+      `org.springframework.web.util`.
+- [ ] `PlaceOrderUseCase` is registered without `UseCaseTransactions`, and
+      the use case that stores with it. The old unit test follows the old
+      body, and the test with a pool of one connection passes.
+- [ ] `OrdersApiIntegrationTest` and `OrderEventsPublishingIntegrationTest`
+      do not call the default address: the port is replaced, or the
+      address is that of a stub.
+- [ ] `openapi.yaml` and the error handler have `409` for a customer who
+      is not a member, `502` and `503`.
 - [ ] A `RestClient` field added to a use case, and one added to the
       persistence adapter, each make `ArchitectureTest` fail. Remove them.
 - [ ] The agent added no retry, and `horreo.toml` is unchanged.
