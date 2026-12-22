@@ -177,6 +177,8 @@ Two operations without a body:
       responses:
         '204':
           description: The coupon was redeemed.
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -194,6 +196,8 @@ Two operations without a body:
             application/json:
               schema:
                 $ref: '#/components/schemas/CouponResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
 ```
@@ -252,6 +256,8 @@ the methods it has, and a path is never written twice.
       responses:
         '204':
           description: The coupon was deleted.
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
 ```
@@ -287,8 +293,9 @@ Rules:
   enforce is written too, and named in the summary: the API is then
   stricter than the model.
 - An operation with a body, with a required query parameter, or with a
-  constrained path or query parameter, can answer `400`: list
-  `BadRequest` among its responses.
+  path or query parameter that is constrained or is not a plain string
+  (a `uuid`, a number, an enum), can answer `400`: list `BadRequest`
+  among its responses.
   Leave path parameters unconstrained unless the user asks otherwise.
 - **A path or query parameter that is constrained** (`minLength`,
   `maximum`…), whether by this operation or by a path that already
@@ -332,8 +339,8 @@ Rules:
   in the Java string.
 
   A parameter with only a type or a `format` (`uuid`) is not a
-  constrained one: a value that cannot be converted is already answered
-  `400`, and needs neither the method nor a `'400'` entry.
+  constrained one and needs no method: a value that cannot be converted
+  is already answered `400`. The operation lists `'400'` all the same.
 - **Every error** the operation can answer has a response entry that
   refers to a shared response. If `components.responses` lacks one that
   is needed, add it following the shape of the others.

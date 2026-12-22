@@ -259,7 +259,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
- * Turns every error of the HTTP API into an RFC 9457 problem detail.
+ * Turns the errors the HTTP API expects into RFC 9457 problem details. Any other one is a 500.
  */
 @RestControllerAdvice
 class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
@@ -304,6 +304,23 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
   500 without internal details in the body.
 - The detail is the exception message, so messages must be safe to show to
   a client.
+
+Jackson cuts the decimals of a number to fit an integer: a price of
+`12.99` in a field that the contract declares `integer` is stored as
+`12`, without an error. Turn that off in `application.yaml`, inside the
+`spring:` block it already has:
+
+```yaml
+spring:
+  jackson:
+    deserialization:
+      accept-float-as-int: false # 12.99 for an integer is a 400, not 12
+```
+
+The request is then answered `400`. The setting looks at how the number
+is written, so `12.0` and `1e3` are refused too, and it also holds for
+the messages a consumer of the project reads. If the user has clients
+that send whole numbers that way, show them the choice.
 
 ## 5. Base `layered`
 
