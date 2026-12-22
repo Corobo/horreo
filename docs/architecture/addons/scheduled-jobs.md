@@ -18,15 +18,17 @@ sequenceDiagram
 ```
 
 A job holds no logic: it calls one use case or service method, which
-owns the transaction. The outbox relay of `messaging-publisher` is one
-of these jobs.
+owns the transaction. When the work is many independent things, it asks
+for their ids and calls the use case once for each, so that one that
+fails does not undo the others. The outbox relay of
+`messaging-publisher` is one of these jobs.
 
 ## Where it lives
 
 | Base | Jobs |
 |---|---|
 | `hexagonal` | `<inbound adapters>.scheduling`, calling inbound ports |
-| `layered` | `scheduling`, calling one service method; never a repository |
+| `layered` | `scheduling`, calling a service method; never a repository |
 | `vertical-slice` | A `<Feature>Job` in the feature it runs |
 | `modular-monolith` | The lock and scheduling configuration once in `shared.config`; the job in its module, as the base of the module (built in `layered` and `vertical-slice` modules; in a `hexagonal` module only in a spike; not built yet in a project where `messaging-publisher` has already set ShedLock up in `shared`) |
 

@@ -318,7 +318,10 @@ the operation if it already is.
 **One aggregate.** A command saves one aggregate. See rule 4 of
 [domain.md](domain.md). Checking first that another aggregate exists
 (the order a refund is for) is reading, and belongs in the use case:
-load it through its repository and raise its not-found exception.
+load it through its repository and raise its not-found exception. "Expire
+every pending order" is a command for one order and a query for the ids,
+which a job calls (`add-scheduled-jobs`): in a single transaction, one
+order that fails would undo all the others.
 
 **Several runs in a row.** The green build that ended the previous run
 is the starting build of the next one.
