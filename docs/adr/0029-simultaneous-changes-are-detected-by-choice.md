@@ -30,7 +30,9 @@ default**, so that a request that says nothing gets what it got before.
 
 **The conflict is a `409` in the API.** `generate-endpoint` lists it in
 the operations that change the aggregate and maps the exception once. A
-consumer retries the message, and a job does the work on its next run.
+consumer of the broker retries the message, and a job does the work on
+its next run. In a modular monolith a listener of another module's event
+has no retry: the event stays pending until the application restarts.
 
 ## Consequences
 
@@ -40,6 +42,11 @@ consumer retries the message, and a job does the work on its next run.
 - The check covers one transaction. A client that decides on data it read
   earlier is not protected: that needs the version in the contract
   (an `ETag` and `If-Match`), which nobody has asked for.
+- In `hexagonal`, an aggregate with child rows raises the version on every
+  save, also when nothing changed, because the adapter writes them again.
+- Where the model class is the entity, `save` of a new object whose id
+  exists fails on the primary key; without a version it overwrites the
+  stored one.
 - A command that changes many aggregates in one transaction is undone as
   a whole by one conflict.
 

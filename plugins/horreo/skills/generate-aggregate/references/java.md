@@ -153,7 +153,7 @@ A column that holds the id of another aggregate has **no foreign key**:
 aggregates are stored and removed independently. Foreign keys are for
 the parts of an aggregate, pointing at their root. If the user wants one
 to an aggregate of the same service, or the same module, that is never
-removed, write it.
+removed, write it; the storage test then stores the other one first.
 
 A collection gets its own table, `<root>_<part>` (`order_line`) or, for
 a list of ids of another aggregate, `<root>_<other>`
@@ -207,14 +207,25 @@ version bigint not null default 0,
 so it has no getter or setter and no other class changes: the domain and
 the adapter of `hexagonal` do not know it. When the row changed after it
 was read, the commit raises Spring's
-`OptimisticLockingFailureException`. A message is then retried by its
-consumer and a job does the work on its next run; in the API,
-`generate-endpoint` answers `409`. It protects a change that loads and
-saves in one transaction, which is what `generate-use-case` writes. It
-does not see that a client decided on data it had read earlier.
+`OptimisticLockingFailureException`. In the API, `generate-endpoint`
+answers `409`; a consumer of the broker retries the message, and a job
+does the work on its next run. A listener of another module's event has
+no retry: the event stays pending until the application restarts.
+
+It protects a change that loads and saves in one transaction, which is
+what `generate-use-case` writes. It does not see that a client decided
+on data it had read earlier. In `hexagonal`, an aggregate with child
+rows raises the version on every save, also when nothing changed.
+
+Where the model class is the entity, `save` of a new object whose id
+exists now fails on the primary key; without a version it overwrites the
+stored one.
 
 Add this test to the integration test of the storage. It commits a
-change while another transaction holds the same coupon:
+change while another transaction holds the same coupon. It is written for
+`hexagonal`; where the model class is the entity, use `coupon.getId()`,
+`UUID` for `CouponId`, no `.value()`, and build the coupon as the other
+test does:
 
 ```java
 @Autowired
@@ -248,7 +259,9 @@ private void redeem(CouponId id) {
 }
 ```
 
-`Transactional` and `Propagation` are in
+`assertThatThrownBy` is in `org.assertj.core.api.Assertions`,
+`CompletableFuture` in `java.util.concurrent`, `Transactional` and
+`Propagation` in
 `org.springframework.transaction.annotation`, `TransactionTemplate` in
 `org.springframework.transaction.support`, `JdbcClient` in
 `org.springframework.jdbc.core.simple` and

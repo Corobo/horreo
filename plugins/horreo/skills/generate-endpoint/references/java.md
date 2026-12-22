@@ -128,7 +128,9 @@ If the class mapped with JPA has a `@Version` field, every operation that
 changes the aggregate or removes it can also answer `409`, because
 another request changed it at the same moment. The use case does not
 raise that exception; the commit does. List `'409'` with `Conflict`, and
-map it once, in the class that maps `IllegalArgumentException`:
+map it once, in the class that maps `IllegalArgumentException`. If a
+method there already maps it, keep that one with the detail below: two
+for one exception stop the application.
 
 ```java
 @ExceptionHandler(OptimisticLockingFailureException.class)

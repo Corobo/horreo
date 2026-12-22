@@ -102,6 +102,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   that may be malformed, such as a `uuid`: it already answered so.
 - The in-memory fakes of `generate-use-case` keep copies. They returned
   the same instance, so the test of a command that forgot to save passed.
+  Fakes that a project already has are left as they are.
+- `add-event-sourcing` maps a version conflict only if the project does not
+  map it yet, and its answer no longer carries the message of the
+  exception.
 - `generate-aggregate` and `generate-migration` accept a foreign key to
   another aggregate of the same service that is never removed.
 

@@ -137,8 +137,9 @@ is lost. A version refuses the second:
 alter table coupon add column version bigint not null default 0;
 ```
 
-Keep the default. The class mapped with JPA gets the field, without
-getter or setter, and nothing else of the model changes:
+Keep the default: a statement that inserts a row without naming the
+version needs it. The class mapped with JPA gets the field, without
+getter or setter:
 
 ```java
 @Version
@@ -146,12 +147,21 @@ private Long version;
 ```
 
 The commit then raises Spring's `OptimisticLockingFailureException`.
+Where the model class is the entity, `save` of a new object whose id
+exists then fails on the primary key instead of overwriting the stored
+one: look for code that relies on that, and tell the user.
 With `rest-api`, name `generate-endpoint`, which answers it with `409` in
 every operation that changes the aggregate. While instances of the
 previous release still run, their changes do not raise the version, so
-the check works fully only when they are gone. Test it in the
-integration test of the storage: load it in one transaction, change it
-in another, save the first and expect the exception.
+the check works fully only when they are gone.
+
+Test it in the integration test of the storage, in a method with
+`@Transactional(propagation = Propagation.NOT_SUPPORTED)`. Store a row
+with a `TransactionTemplate`. In a second transaction load it, let
+another thread load, change, save and commit it, then change and save the
+first one, all before that second transaction ends. Expect
+`OptimisticLockingFailureException` from it, and delete the row in a
+`finally`, because this test commits.
 
 When the value for existing rows is computed, add the column as
 nullable, fill it, then make it required:

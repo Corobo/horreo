@@ -585,17 +585,24 @@ class OrderEventSourcedRepository implements OrderRepository {
   `findByOrderId`), keep the loading as a private method. A view row
   whose stream is empty is a bug: throw `IllegalStateException`.
 - The fake repository of the use case tests (`InMemoryOrderRepository`)
-  does not change.
+  does not change, unless it makes copies with the old `restore`: then it
+  keeps the instance it is given, and a test that relied on the copy is
+  adapted.
 
 ### 3.5 A version conflict over HTTP
 
-Only with the `rest-api` add-on. Add to the existing
+Only with the `rest-api` add-on. If a method already maps
+`OptimisticLockingFailureException`, add nothing: two for one exception
+stop the application. Otherwise add to the existing
 `ProblemDetailsHandler` of the REST adapter (show the diff):
 
 ```java
 @ExceptionHandler(OptimisticLockingFailureException.class)
 ProblemDetail concurrentChange(OptimisticLockingFailureException exception) {
-    return problem(HttpStatus.CONFLICT, "Changed by another request", exception);
+    var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+            "Another request changed it at the same moment; read it again before you retry");
+    problem.setTitle("Changed at the same moment");
+    return problem;
 }
 ```
 

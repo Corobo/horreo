@@ -1234,6 +1234,7 @@ class StartOrderFulfilmentServiceTest {
     void anOrderCancelledBeforeItStartsIsNotFulfilled() {
         var order = placed();
         order.cancel(CancellationReason.CUSTOMER_REQUEST, clock.instant());
+        orders.save(order);
 
         service.start(new StartOrderFulfilmentCommand(order.id()));
 

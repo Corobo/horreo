@@ -117,8 +117,9 @@ lists for modules.
 
 - This skill only creates new files. If following it seems to require
   changing an existing one, stop and ask.
-- Mapping the new exceptions to HTTP statuses is not done here:
-  `generate-endpoint` does it when an operation is exposed.
+- Mapping the new exceptions to HTTP statuses, and the conflict of a
+  version, is not done here: `generate-endpoint` does it when an
+  operation is exposed. Say so in the summary.
 - Never edit an existing migration. Add a new one.
 - One aggregate at a time. If the request holds several, ask the inputs
   of all in one round and get the outline of each confirmed. Then follow
