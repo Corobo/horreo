@@ -472,7 +472,8 @@ class OrderController implements OrdersApi {
 The exceptions mapped by `ProblemDetailsHandler` are the domain's and the
 application's own exceptions.
 
-- With the `cqrs` add-on, a command returns at most an id. To answer a
+- With the `cqrs` add-on, a command returns an id, or a small result of
+  its own, never the resource. To answer a
   creation with the created resource, call the matching query port after
   the command, and raise the domain's not-found exception if it returns
   nothing.

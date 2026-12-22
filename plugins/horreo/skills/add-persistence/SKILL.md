@@ -128,4 +128,8 @@ python3 <skill>/scripts/horreo_manifest.py add-addon persistence --set database=
 Summarise in three to five lines: what was persisted and where the
 mappings and repositories live, the migrations added, how the integration
 tests get their database, and a suggested next step (for example
-`add-rest-api`, or `generate-aggregate` if there was no model yet).
+`add-rest-api`, or `generate-aggregate` if there was no model yet). If an
+aggregate stored here has operations that change it, say that two
+requests changing the same one at the same moment both succeed and one
+change is lost, and that `generate-migration` adds the version that
+refuses the second.

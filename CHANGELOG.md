@@ -10,6 +10,16 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Added
 
+- `generate-use-case` writes "create unless it exists", and the refusal of
+  a natural key that exists, for an aggregate with child rows: two calls
+  at the same moment leave one aggregate with the children of one of
+  them. It also works in `vertical-slice`
+  ([ADR 0024](docs/adr/0024-create-unless-it-exists-is-one-statement.md)).
+- A command may return a small result of its own when its caller needs to
+  know what it did. Nothing, or an id, is still the default.
+- `generate-use-case` offers `generate-migration` when a finder it adds
+  filters by a column without an index, and says when "create unless it
+  exists" leaves a `save` that nothing calls.
 - `add-github-actions` asks whether to publish the image. If not, the
   image job only builds it, without permissions, login or tags.
 - Inside a monorepo, `add-github-actions` adds to `paths` the contracts
@@ -31,12 +41,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   asks for it and `generate-domain-event` follows it
   ([ADR 0028](docs/adr/0028-a-project-may-choose-the-format-of-its-event-types.md)).
   The default is the format horreo has always used.
-- `generate-aggregate` offers to detect simultaneous changes of an
-  aggregate with a version column. Without it, two requests that change
-  the same one at the same moment both succeed and one change is lost.
-  `generate-migration` adds it to an aggregate that exists, and
-  `generate-endpoint` answers the conflict with `409`
-  ([ADR 0029](docs/adr/0029-simultaneous-changes-are-detected-by-choice.md)).
+- `generate-aggregate` gives every new aggregate it stores a version
+  column that refuses the second of two simultaneous changes, unless the
+  user asks to leave it out. Without it both succeed and one change is
+  lost. Aggregates already generated do not change: `generate-migration`
+  adds the version to one of them. `generate-endpoint` answers the
+  conflict with `409`
+  ([ADR 0029](docs/adr/0029-simultaneous-changes-are-detected-by-choice.md),
+  [ADR 0030](docs/adr/0030-new-aggregates-refuse-simultaneous-changes.md)).
 - `generate-http-client`, a new skill: a call to another service over
   HTTP with Spring's `RestClient`, with its address and timeouts as
   configuration, two exceptions (refused and unavailable) instead of
