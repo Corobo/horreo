@@ -226,8 +226,9 @@ Each round uses a value of its own, and the test deletes its rows by it.
 A creation and a rename each need this test; that of a rename gives two
 stored rows the same new value, and deletes both. The refused rows leave
 `WARN` lines of `org.hibernate.orm.jdbc.error` in the build, which are
-expected. A refused rename leaves two: Hibernate tries the failed update
-again by itself, and PostgreSQL answers `current transaction is aborted`.
+expected: two for a refused creation, four for a refused rename, because
+Hibernate tries the failed update again by itself and PostgreSQL answers
+`current transaction is aborted`.
 
 **A natural key** (the code is the id). `saveAndFlush` reads the row
 before writing it, so if the other request commits just after the check
@@ -425,7 +426,8 @@ public class CouponNotFoundException extends RuntimeException {
 section 1 goes in the persistence adapter's `save`, around
 `coupons.saveAndFlush(entity)`: the application ring knows neither
 Spring nor Hibernate. The comment of `save` in the port says which
-exception it raises and when. The fake does not imitate it, so that the
+exception it raises and when. For a natural key, the statement of
+section 1 instead. The fake does not imitate it, so that the
 test of the use case fails if the check is missing. Add a test to the
 adapter's persistence test, with the refused `save` as its last
 statement on the database:
@@ -1262,7 +1264,8 @@ public class CouponService {
 - The `try` of section 1, for a duplicate that arrives at the same time,
   goes in the service, in a private method if a creation and a rename
   share it. A rename calls `saveAndFlush` too, although the object is
-  loaded. The concurrency test of section 1 goes in the base package of
+  loaded. For a natural key, the statement of section 1 instead. The
+  concurrency test of section 1 goes in the base package of
   the test sources and calls the service.
 - Arguments are plain values (ids, strings, numbers), not HTTP types:
   `dto` belongs to the controllers.

@@ -566,11 +566,12 @@ What `@ApplicationModuleListener` means for the reaction:
   use case looks first and saves afterwards: both deliveries find
   nothing, and the second fails on the key with a
   `DataIntegrityViolationException`, or with the use case's own exception
-  if it translates it. Read the use case the event will
-  call. If it checks and then saves, tell the user before writing the
-  listener and offer to change it to the single statement that
-  `generate-use-case` writes for a command that creates unless the
-  thing exists, with its test of two calls at the same moment.
+  if it translates it. Read the use case the event will call. If it
+  checks and then saves, or raises an exception when the thing exists,
+  tell the user before writing the listener and offer to change it to
+  the single statement that `generate-use-case` writes for a command
+  that creates unless the thing exists, with its test of two calls at
+  the same moment.
 
 **Test.** In the base package of the test sources, because the flow
 crosses modules: perform the operation in the publishing module through
