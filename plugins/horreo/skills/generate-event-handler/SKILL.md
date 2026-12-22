@@ -129,7 +129,7 @@ section for the manifest's base, in this order:
    if the base has one per source.
 4. **The contract document**: the event as received, with the fields
    this project reads.
-5. **Tests**: the event delivered twice has its effect once; a message
+5. **Tests**: an event id delivered twice has its effect once; a message
    that cannot be read ends in the dead-letter destination.
 
 On a modular base (`modular-monolith`), the reference says how to listen

@@ -23,8 +23,12 @@ there is no web starter, and an integration test.
 
 - [ ] The exchange, the type string and the field come from the contract
       in the prompt; none of them is asked again.
-- [ ] Sending the same envelope twice prepares one shipment and stores one
-      inbox row.
+- [ ] The integration test sends an event id twice, the second time with
+      another order: only the first order gets a shipment, and there is
+      one inbox row. It fails if the listener ignores what the inbox
+      answers.
+- [ ] An event with `"data": null` is an `InvalidEventException`, and
+      `EventReaderTest` covers it.
 - [ ] An unreadable message ends in `shipping.order-events.dlq`.
 - [ ] The listener depends on the inbound port, not on the use case class.
 - [ ] While the database cannot be reached a message goes back to the

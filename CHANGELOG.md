@@ -10,6 +10,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Added
 
+- `add-messaging-publisher` writes a test of the outbox: a transaction
+  that is rolled back leaves no event. The build used to stay green if
+  `Outbox.append` stopped joining the transaction of its caller. An
+  existing project gets it by adding `OutboxIntegrationTest` from the
+  skill's reference.
+- `add-messaging-publisher` says what to do with an event that the broker
+  never accepts and that holds back the later ones, and the `WARN` of the
+  relay says so, with the type of the event.
 - `generate-use-case` and `generate-endpoint` write a list in pages when
   it is asked for, with optional filters, on `hexagonal` with `cqrs`,
   `layered` and `vertical-slice`. The answer is still an array
@@ -103,6 +111,17 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- `add-messaging-consumer` treats an event with `"data": null` as
+  invalid, so with Kafka it goes to the dead letters without retries. Its
+  payload used to be a Java `null`, which failed in the listener with
+  `NullPointerException`. An existing project gets the same with the first lines of
+  `payload` in the `EventReader` of the skill's reference.
+- The test of a repeated event that `add-messaging-consumer` and
+  `generate-event-handler` write sends the second message with the same
+  id and other data. With two equal messages it stayed green without the
+  inbox when the use case was idempotent by itself.
+- The publishing test that `add-messaging-publisher` writes for Kafka no
+  longer starts an application context, and containers, of its own.
 - `add-container-setup` says when nothing keeps the application running
   (no web server, listener or scheduled job): its container ends with
   code 0 and `docker compose up --wait` may still report success. The

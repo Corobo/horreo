@@ -37,7 +37,8 @@ listener and its payload record in the module.
 - [ ] There is no `MessagingConfiguration`, `Inbox` or envelope inside
       the module.
 - [ ] `ShipmentEventsConsumingIntegrationTest`, in the module's test
-      package, sends the same event twice and finds one notification and
+      package, sends the same event id twice, the second time for another
+      order, and finds one notification, none for the other order and
       one inbox row of the module's consumer; it finds the unreadable
       record in `warehouse.shipment-events.shop.dlt` with the header of
       the group `shop.notifications`.

@@ -400,9 +400,11 @@ await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(…).isEqu
 ```
 
 Cover: the effect of each handled event type; the same event id sent
-twice having its effect once (send a third, different event and wait
-for its effect before asserting, so the duplicate has certainly been
-seen); an unreadable message arriving at the dead-letter destination.
+twice having its effect once (the second time with other data, about
+another thing or with another value, so that a use case idempotent by
+itself does not hide a missing inbox; then send a third event with
+another id and wait for its effect before asserting); an unreadable
+message arriving at the dead-letter destination.
 With Kafka send with `KafkaTemplate.send(topic, key, body)`; with
 RabbitMQ with `RabbitTemplate.send(exchange, routingKey, message)`,
 where the routing key is the event type.

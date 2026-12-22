@@ -24,6 +24,12 @@ called by the command handlers, and the AsyncAPI document.
 - [ ] `OrderEventsPublishingIntegrationTest` reads `order-placed.v1` and
       `order-cancelled.v1` from the topic, in that order, with the order
       id as key.
+- [ ] `OutboxIntegrationTest` fails if `Outbox.append` runs in
+      `REQUIRES_NEW`.
+- [ ] No `@SpringBootTest` of the project has properties of its own for
+      the publishing test.
+- [ ] The `WARN` of the relay names the id and the type of the event that
+      cannot be sent, and says that the later ones wait.
 - [ ] `src/main/resources/asyncapi.yaml` is AsyncAPI 3.1.0 and lists both
       messages.
 - [ ] No class outside the messaging adapters and the configuration
