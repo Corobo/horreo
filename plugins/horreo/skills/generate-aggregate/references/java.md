@@ -151,7 +151,9 @@ hold them too.
 
 A column that holds the id of another aggregate has **no foreign key**:
 aggregates are stored and removed independently. Foreign keys are for
-the parts of an aggregate, pointing at their root.
+the parts of an aggregate, pointing at their root. If the user wants one
+to an aggregate of the same service, or the same module, that is never
+removed, write it; the storage test then stores the other one first.
 
 A collection gets its own table, `<root>_<part>` (`order_line`) or, for
 a list of ids of another aggregate, `<root>_<other>`
@@ -187,6 +189,86 @@ and the order column.
 PostgreSQL keeps instants to the microsecond. Truncate them in test data
 (`Instant.now().truncatedTo(ChronoUnit.MICROS)`) or a stored value will
 not equal the original.
+
+**Simultaneous changes.** When the user chose to detect them, the class
+mapped with JPA (the entity in `hexagonal`, the model class in the other
+bases) has one more field after its id, and its table one more column:
+
+```java
+@Version
+private Long version;
+```
+
+```sql
+version bigint not null default 0,
+```
+
+`Version` is `jakarta.persistence.Version`. Hibernate fills the field,
+so it has no getter or setter and no other class changes: the domain and
+the adapter of `hexagonal` do not know it. When the row changed after it
+was read, the commit raises Spring's
+`OptimisticLockingFailureException`. In the API, `generate-endpoint`
+answers `409`; a consumer of the broker retries the message, and a job
+does the work on its next run. A listener of another module's event has
+no retry: the event stays pending until the application restarts or a
+job resubmits it.
+
+It protects a change that loads and saves in one transaction, which is
+what `generate-use-case` writes. It does not see that a client decided
+on data it had read earlier. In `hexagonal`, an aggregate with child
+rows raises the version on every save, also when nothing changed.
+
+Where the model class is the entity, `save` of a new object whose id
+exists now fails on the primary key; without a version it overwrites the
+stored one.
+
+Add this test to the integration test of the storage. It commits a
+change while another transaction holds the same coupon. It is written for
+`hexagonal`; where the model class is the entity, use `coupon.getId()`,
+`UUID` for `CouponId`, no `.value()`, and build the coupon as the other
+test does:
+
+```java
+@Autowired
+TransactionTemplate transaction;
+
+@Autowired
+JdbcClient jdbc;
+
+@Test
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+void aChangeOverAStaleCouponIsRefused() {
+    var coupon = newCoupon();
+    transaction.executeWithoutResult(status -> coupons.save(coupon));
+
+    try {
+        assertThatThrownBy(() -> transaction.executeWithoutResult(status -> {
+            var stale = coupons.findById(coupon.id()).orElseThrow();
+            CompletableFuture.runAsync(() -> transaction.executeWithoutResult(other -> redeem(coupon.id()))).join();
+            stale.redeem(NOW);
+            coupons.save(stale);
+        })).isInstanceOf(OptimisticLockingFailureException.class);
+    } finally {
+        jdbc.sql("delete from coupon where id = :id").param("id", coupon.id().value()).update();
+    }
+}
+
+private void redeem(CouponId id) {
+    var coupon = coupons.findById(id).orElseThrow();
+    coupon.redeem(NOW);
+    coupons.save(coupon);
+}
+```
+
+`assertThatThrownBy` is in `org.assertj.core.api.Assertions`,
+`CompletableFuture` in `java.util.concurrent`, `Transactional` and
+`Propagation` in
+`org.springframework.transaction.annotation`, `TransactionTemplate` in
+`org.springframework.transaction.support`, `JdbcClient` in
+`org.springframework.jdbc.core.simple` and
+`OptimisticLockingFailureException` in `org.springframework.dao`. This
+test commits, so it deletes its row, and those of its parts first unless
+their foreign key deletes them.
 
 ## 2. Base `hexagonal`
 

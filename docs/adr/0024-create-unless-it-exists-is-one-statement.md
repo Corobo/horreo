@@ -89,9 +89,10 @@ fails on the check-then-save form.
   compares the restored aggregate with the stored one and catches a
   column the statement forgot only when that column is `not null` or
   compared.
-- The statement writes one row. An aggregate with child rows, a
-  `@Version` field or an event-sourced aggregate is not covered, and the
-  reference says so.
+- The statement writes one row. An aggregate with child rows or an
+  event-sourced aggregate is not covered, and the reference says so. A
+  `@Version` field is, by the default of its column
+  ([0029](0029-simultaneous-changes-are-detected-by-choice.md)).
 - The SQL is PostgreSQL's, the only database of the catalog.
 - The model object is built on every call, also when nothing is stored.
   Its rules run on a repeat, and a repeat with invalid data fails as

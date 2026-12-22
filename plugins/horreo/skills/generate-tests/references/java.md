@@ -170,7 +170,8 @@ all use case tests. Reuse the ones that exist. A missing one is written
 once:
 
 - a repository port: a `LinkedHashMap` keyed by id, with every finder
-  filtering by the condition its name states;
+  filtering by the condition its name states. It stores and returns
+  copies, made with the model's `restore`, when that takes its state;
 - a port that sends something out: a list of what it was given, with an
   accessor;
 - a port with a single method that returns a value: a lambda in the

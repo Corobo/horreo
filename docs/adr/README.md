@@ -33,3 +33,4 @@ consequences and the alternatives that were considered.
 | [0026](0026-scaffold-generates-a-child-of-the-parent-pom.md) | In a repository with a parent POM, scaffold-project generates a child of it |
 | [0027](0027-a-project-may-choose-its-versions.md) | A project may choose its versions, and records them in the manifest |
 | [0028](0028-a-project-may-choose-the-format-of-its-event-types.md) | A project may choose the format of its event types |
+| [0029](0029-simultaneous-changes-are-detected-by-choice.md) | Simultaneous changes of an aggregate are detected by choice |

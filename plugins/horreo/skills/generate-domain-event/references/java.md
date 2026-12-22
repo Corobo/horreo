@@ -327,9 +327,8 @@ return coupon;
 
 From then on every test that builds the aggregate through the factory
 starts with that event pending, in the aggregate's tests and in the use
-case tests alike (the object saved in the fake repository still holds
-it). Wherever such a test asserts on events, call `pullEvents()` on the
-object once after setting it up.
+case tests alike. Wherever such a test asserts on events, call
+`pullEvents()` on the object once after setting it up.
 
 Add to the aggregate's unit test:
 
