@@ -62,7 +62,9 @@ PostgreSQL refuse the statement when the table has no such constraint,
 instead of inserting duplicates.
 
 **It answers whether it stored the row** (`boolean`), and the use case
-returns nothing.
+returns nothing. A use case that records a domain event publishes it only
+when the answer is yes, in the same transaction, so that a repeat, also a
+simultaneous one, announces the thing once.
 
 **Where the statement lives follows the base.** It is a native query of
 the Spring Data repository, which every base has:
@@ -89,6 +91,10 @@ fails on the check-then-save form.
   compares the restored aggregate with the stored one and catches a
   column the statement forgot only when that column is `not null` or
   compared.
+- An optional value is passed as `null`. With the versions tried
+  (Hibernate 7.4.15, PostgreSQL driver 42.7.14) no cast was needed; if
+  PostgreSQL refuses the type of a parameter, a cast in the statement
+  gives it.
 - The statement writes one row. An aggregate with child rows or an
   event-sourced aggregate is not covered, and the reference says so. A
   `@Version` field is, by the default of its column

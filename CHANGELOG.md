@@ -49,6 +49,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-use-case`, `generate-aggregate` and `generate-endpoint` take
   several items in one run: one round of questions, each item confirmed,
   generated and tested before the next, and one full build at the end.
+- `generate-use-case` writes a command that creates unless the thing
+  exists also when a value is optional or when it publishes a domain
+  event, in `hexagonal` and `layered`: the event goes out only if the row
+  was stored, so a repeat announces nothing. `generate-domain-event` does
+  the same when it adds an event to such a use case. In an existing
+  project, put the call that publishes inside
+  `if (….saveIfAbsent(…))`.
 
 ### Fixed
 

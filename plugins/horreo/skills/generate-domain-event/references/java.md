@@ -375,7 +375,10 @@ events.publish(coupon.pullEvents());
 case that saves this aggregate (not only the one that produces the new
 event: any operation may record events later):
 
-- add the port to the constructor and the two lines above;
+- add the port to the constructor and the two lines above (where the use
+  case creates unless the thing exists, the second line goes in an
+  `if (coupons.saveIfAbsent(coupon))`: a repeat stores nothing, and must
+  not announce it);
 - add the parameter to its bean method in `UseCaseConfiguration`
   (see [java/use-case-wiring.md](java/use-case-wiring.md));
 - add a recording fake to its test, and assert what was handed over
@@ -638,6 +641,10 @@ public Coupon issue(String code, int percentOff, Instant expiresAt) {
     return coupon;
 }
 ```
+
+A method that creates unless the thing exists publishes only when its
+`insertIfAbsent(…)` returned `1`: a repeat stores nothing, and must not
+announce it.
 
 **First event of the model class.** Add the publisher to the service's
 constructor, and a `java.time.Clock` if the service has none (show the
