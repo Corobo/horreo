@@ -106,30 +106,43 @@ still be missing; add each one that is not there.
   the configuration package (create or add to it; show the diff):
 
 ```java
+    private static final Logger log = LoggerFactory.getLogger(MessagingConfiguration.class);
+
     @Bean
     DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> kafka,
             @Value("${messaging.consumer.retries:2}") int retries) {
-        var recoverer = new DeadLetterPublishingRecoverer(kafka,
-                (record, exception) -> new TopicPartition(record.topic() + ".orders.dlt", -1));
+        var recoverer = new DeadLetterPublishingRecoverer(kafka, (record, exception) -> {
+            log.error("Dead letter: {}-{}@{}", record.topic(), record.partition(), record.offset());
+            return new TopicPartition(record.topic() + ".orders.dlt", -1);
+        });
         var backOff = new ExponentialBackOff(1000, 2);
         backOff.setMaxAttempts(retries);
         var handler = new DefaultErrorHandler(recoverer, backOff);
         handler.addNotRetryableExceptions(InvalidEventException.class);
+        handler.setBackOffFunction((record, exception) -> switch (exception) {
+            // The database cannot be reached: wait for it, however long it takes.
+            case CannotCreateTransactionException _ -> new FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS);
+            // A value the domain refuses: it can never pass.
+            case IllegalArgumentException _ -> new FixedBackOff(0, 0);
+            default -> null; // the back-off above
+        });
         return handler;
     }
 ```
 
   `DefaultErrorHandler` and `DeadLetterPublishingRecoverer` are in
   `org.springframework.kafka.listener`, `TopicPartition` in
-  `org.apache.kafka.common`, `ExponentialBackOff` in
-  `org.springframework.util.backoff`. `.orders.dlt` is `.<service short
+  `org.apache.kafka.common`, `ExponentialBackOff` and `FixedBackOff` in
+  `org.springframework.util.backoff`, `CannotCreateTransactionException`
+  in `org.springframework.transaction`. `.orders.dlt` is `.<service short
   name>.dlt`. `InvalidEventException` must be public for this class.
 - For the tests: `testcontainers-kafka` and `awaitility` (test scope)
   in `pom.xml`, and the Kafka container in `TestcontainersConfiguration`,
   as [java/messaging.md](java/messaging.md) shows.
 - The consumer's tests that wait for the first listener: the test of
-  `EventReader` (an unreadable body, a payload of the wrong shape) and a
-  same-id redelivery handled once. The saga's listener is that first
+  `EventReader` (an unreadable body, a payload of the wrong shape), a
+  same-id redelivery handled once and an event that outlasts a database
+  that cannot be reached. The saga's listener is that first
   listener; write them as `add-messaging-consumer` describes.
 
 ## 2. The saga's table

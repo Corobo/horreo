@@ -78,6 +78,17 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `spring.jackson.deserialization.accept-float-as-int: false`.
 - `generate-endpoint` lists `'400'` for every operation with a parameter
   that may be malformed, such as a `uuid`: it already answered so.
+- `add-messaging-consumer` no longer sends good events to the dead
+  letters because the database cannot be reached for longer than the
+  retries: they wait until it is back. An existing project gets the same
+  with the `setBackOffFunction` of section 5 of the skill's reference
+  (Kafka) or the `MessageRecoverer` bean of section 6 (RabbitMQ), in its
+  `MessagingConfiguration`.
+- With Kafka, `add-messaging-consumer` sends an event whose value the
+  domain refuses with `IllegalArgumentException` to the dead letters
+  without retries, and logs one `ERROR` line with the topic, partition
+  and offset of each dead letter. An existing project gets both with the
+  `kafkaErrorHandler` bean of the same section.
 
 ## [0.3.0] - 2026-12-21
 

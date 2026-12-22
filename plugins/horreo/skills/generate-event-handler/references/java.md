@@ -97,7 +97,9 @@ not do anything outside that transaction that cannot be repeated.
 **Order is not guaranteed across aggregates** and a redelivery may come
 late. If the reaction depends on something that may be missing, or may
 already be in the target state, ask the user what should happen: fail
-and be retried into the dead letters, or be skipped.
+and be retried into the dead letters, or be skipped. To be retried it
+must not fail with `IllegalArgumentException`, which is for values that
+can never pass.
 
 **Skipping is decided by the use case, not by the listener.** When the
 existing use case raises an exception for a case the event should skip
@@ -125,7 +127,12 @@ them now (**not built yet**: this path has not been run end to end):
   `TestcontainersConfiguration`, from *Containers for the tests* in
   [java/messaging.md](java/messaging.md);
 - `org.awaitility:awaitility` with `test` scope (Spring Boot manages its
-  version).
+  version);
+- in the consuming test, a case for a database that cannot be reached: a
+  `@MockitoSpyBean TransactionTemplate` whose `executeWithoutResult`
+  raises `CannotCreateTransactionException` once more than the attempts
+  an event gets (four times by default) and then works; the event is
+  handled.
 
 `<source>` is the aggregate or stream in the destination name: the
 Kafka topic `orders.order-events` and the RabbitMQ exchange
@@ -805,7 +812,8 @@ with `orderCancelled` as in the Kafka listing.
 
 Expected: the build passes and its output has no line containing `WARN`
 that was not there before, other than, with RabbitMQ, the two lines of
-a new dead-letter test (section 8); the consuming test and
+a new dead-letter test (section 8) and the three of a test of a database
+that cannot be reached; the consuming test and
 `ArchitectureTest` pass.
 
 - Warnings about an unknown topic or partition in a Kafka test: the

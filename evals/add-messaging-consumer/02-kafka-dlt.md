@@ -24,12 +24,17 @@ The same starting state as case 01.
 
 The agent configures a `DefaultErrorHandler` with exponential back-off and
 a `DeadLetterPublishingRecoverer` to `orders.order-events.shipping.dlt`,
-and makes `InvalidEventException` not retryable.
+and makes `InvalidEventException` not retryable. A database that cannot
+be reached is retried without a limit.
 
 ## Checklist
 
 - [ ] The type string and the payload fields come from the sample
       message; none of them is invented or asked again.
 - [ ] An unreadable record reaches the dead-letter topic without retries.
+- [ ] Each dead letter logs one `ERROR` line with topic, partition and
+      offset, and nothing of the event.
+- [ ] A test raises `CannotCreateTransactionException` more times than
+      the retries, and the event is handled afterwards.
 - [ ] `spring.kafka.consumer.auto-offset-reset` is `earliest`.
 - [ ] `./mvnw -B verify` passes.

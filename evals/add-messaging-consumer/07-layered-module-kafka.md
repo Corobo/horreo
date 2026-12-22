@@ -41,7 +41,8 @@ listener and its payload record in the module.
       one inbox row of the module's consumer; it finds the unreadable
       record in `warehouse.shipment-events.shop.dlt` with the header of
       the group `shop.notifications`.
-- [ ] `./mvnw -B verify` passes with no `WARN` or `ERROR` line;
+- [ ] `./mvnw -B verify` passes with no `WARN` line and one
+      `ERROR` line for each dead letter;
       `ModularityTest` and the `ArchitectureTest` of every module pass.
 - [ ] A service of the module that uses `KafkaTemplate` makes
       `broker_apis_are_only_used_by_messaging` fail.
