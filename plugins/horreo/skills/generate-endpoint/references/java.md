@@ -18,8 +18,9 @@ What this skill writes on each base:
 | `vertical-slice` | The same, one tag per feature | `<Feature>Endpoint` in the feature's package | The feature's handler |
 | `modular-monolith` | `src/main/resources/openapi/<module>.yaml` | As the module's base says | As the module's base says |
 
-Built: creations and actions on `hexagonal` (with `cqrs`, and with the
-`clean` naming without `cqrs`), `layered`,
+Built: a new error of an operation that exists, on `hexagonal` with
+`cqrs` and on `layered`. Creations and actions on `hexagonal` (with
+`cqrs`, and with the `clean` naming without `cqrs`), `layered`,
 `vertical-slice`, and hexagonal and layered modules of a
 `modular-monolith`. Reads of one resource (`GET /coupons/{id}`), reads
 of a list answered as an array (`GET /coupons`) and removals
@@ -33,9 +34,9 @@ constraint of a path parameter to `400` (section 2) was built on
 body answering a request that accepts only `application/json` was built
 on `hexagonal`, with `cqrs` and with the `clean` naming without it.
 
-**Not built yet:** reads and removals on `hexagonal` without `cqrs` and
-inside a module of a `modular-monolith`; a list answered in
-pages, and optional query parameters; a removal answered `204` when the
+**Not built yet:** a new error of an operation that exists, on the other
+bases; reads and removals on `hexagonal` without `cqrs` and inside a
+module of a `modular-monolith`; a list answered in pages, and optional query parameters; a removal answered `204` when the
 resource does not exist; `cqrs` on `layered` and `vertical-slice`; the
 `onion` naming; modules whose base is `vertical-slice`; creating the
 first error handler of a module; mapping a broken constraint of a path
@@ -156,9 +157,11 @@ paragraph.
 **A new error of an existing operation.** When the use case behind an
 operation gains an exception, add three things: its response in that
 operation (`'409'` with `$ref: '#/components/responses/Conflict'`), its
-method in `ProblemDetailsHandler` and its web test. If the operation
-already lists that status, the contract does not change. Nothing else of
-the operation changes, and neither does the controller.
+method where the section of the base puts errors
+(`ProblemDetailsHandler`, or the endpoint class for an exception of one
+feature) and its web test. If the operation already lists that status,
+the contract does not change. Nothing else of the operation changes, nor
+of its controller or endpoint.
 
 An operation with a body that creates something:
 
