@@ -66,6 +66,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   once on two cores they needed more than the 150 seconds they had, and
   `docker compose up --wait` failed. An existing `compose.yaml` gets the
   same with `start_period: 3m` in those two blocks.
+- The Keycloak container of the tests of `add-auth` may take five minutes
+  to start. It had the 60 seconds of Testcontainers, too few on a loaded
+  machine. An existing project gets the same with
+  `.withStartupTimeout(Duration.ofMinutes(5))` on the `Wait` of its
+  `KeycloakTestConfiguration`.
 - `add-container-setup` says when nothing keeps the application running
   (no web server, listener or scheduled job): its container ends with
   code 0 and `docker compose up --wait` may still report success. The
