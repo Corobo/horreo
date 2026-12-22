@@ -24,6 +24,8 @@ and repository tests.
 - [ ] The exception for ending twice lives in `model`, not in `exception`.
 - [ ] Product ids are an element collection of `UUID` in a
       `promotion_product` table with a foreign key to `promotion` only.
+- [ ] `Promotion` has a `@Version` field without getter, and `promotion`
+      a `version` column with a default.
 - [ ] The migration has `check (ends_on >= starts_on)` and a range check for
       the percentage.
 - [ ] The repository test clears the entity manager before loading and

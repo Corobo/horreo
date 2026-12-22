@@ -237,8 +237,11 @@ Hibernate tries the failed update again by itself and PostgreSQL answers
 **A natural key** (the code is the id). `saveAndFlush` reads the row
 before writing it, so if the other request commits just after the check
 nothing fails: the second one overwrites what the first one stored, and
-both succeed. Use the statement of *Create unless it exists* instead of
-the check and the `try`, and raise the exception when it stored nothing:
+both succeed. Where the model class is the entity and has a `@Version`,
+the second one fails on the primary key instead, whose name the `try`
+above does not compare. In both cases use the statement of *Create
+unless it exists* instead of the check and the `try`, and raise the
+exception when it stored nothing:
 
 ```java
 if (!coupons.saveIfAbsent(coupon)) {
