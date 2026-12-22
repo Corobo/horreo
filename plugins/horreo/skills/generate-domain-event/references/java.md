@@ -25,8 +25,8 @@ Section 5 covers the other audience of a `modular-monolith`: events for
 the other modules.
 
 Built with Kafka: the first and the second event of an aggregate
-in `hexagonal`, and there, one after another, the two results of one
-operation and an event of another operation; the first and the second event of a model class in
+in `hexagonal`, and there, in a spike, the two results of one operation
+and then an event of another one; the first and the second event of a model class in
 `layered` (a change and a creation, from one service); in
 `vertical-slice`, the first event of a model class from a feature with
 an endpoint, and a second event from a second feature, entered through
@@ -113,8 +113,8 @@ record CouponRedeemedV1(UUID couponId, String code, int percentOff, Instant rede
 }
 ```
 
-**Two results of one operation**, such as `PaymentApproved` and
-`PaymentDeclined`, are two events written together: the operation
+**Two results of one operation**, such as `CouponRedeemed` and
+`CouponRefused`, are two events written together: the operation
 records or publishes one or the other, in the branch where it is decided.
 Each has its payload, its mapping and its message in the contract
 document, and each result gets its own test, with the assertion that the
@@ -1501,6 +1501,10 @@ disappears after the first `receive`.
 ```bash
 ./mvnw -B verify
 ```
+
+With several events in one run, this build runs once, after the last.
+After each one, run its tests and the architecture tests, for example
+`./mvnw -B test -Dtest='Coupon*Test,RedeemCoupon*Test,ArchitectureTest'`.
 
 Expected: the build passes and its output has no line containing `WARN`
 that was not there before; the unit tests, the publishing test and

@@ -157,7 +157,7 @@ base.
   all in one round and get each one confirmed. Then follow every step for
   one, with its tests and the architecture tests green, before starting
   the next. Two events that are the two results of one operation (a
-  payment is approved or declined) are one item: write them together. The
+  coupon is redeemed or refused) are one item: write them together. The
   full build runs once, after the last.
   If one cannot be finished, stop there: take out what it left half
   written, run the full build for the ones that are done, and say which
