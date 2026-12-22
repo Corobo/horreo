@@ -542,8 +542,9 @@ class CouponController implements CouponsApi {
 - The controller depends only on inbound ports and domain types. One
   constructor parameter per port it calls.
 - Mapping lives in private static methods of the controller.
-- With the `cqrs` add-on a command returns at most an id. To answer with
-  the resource, call the query port after the command, as `getCoupon`
+- With the `cqrs` add-on a command returns nothing, an id or a small
+  result of its own, which the controller maps to the response. To answer
+  with the resource, call the query port after the command, as `getCoupon`
   does above.
 - Without `cqrs` the rule is the same: the response holds what the use
   case returned, or what a reading use case returns when called after

@@ -15,6 +15,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   at the same moment leave one aggregate with the children of one of
   them. It also works in `vertical-slice`
   ([ADR 0024](docs/adr/0024-create-unless-it-exists-is-one-statement.md)).
+- A command may return a small result of its own when its caller needs to
+  know what it did. Nothing, or an id, is still the default.
 - `add-github-actions` asks whether to publish the image. If not, the
   image job only builds it, without permissions, login or tags.
 - Inside a monorepo, `add-github-actions` adds to `paths` the contracts

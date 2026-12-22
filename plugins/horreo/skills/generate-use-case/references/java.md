@@ -35,7 +35,8 @@ requests arrive at the same time, for a `unique` and for a natural key,
 in `hexagonal` with `cqrs`, `layered` (also for a rename) and
 `vertical-slice`; the refusal of a natural key for an aggregate with
 child rows, in `hexagonal` with `cqrs` (with a domain event) and
-`layered`; a method that returns a page, in a service of `layered`.
+`layered`; a command that returns a result of its own, in `hexagonal`
+with `cqrs`; a method that returns a page, in a service of `layered`.
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered` and `vertical-slice`;
@@ -87,6 +88,15 @@ If a fourth step appears that decides something (an `if` on the
 aggregate's state, a calculation), it belongs in the aggregate: add a
 method there, with a unit test in the aggregate's test class, and call
 it. Show that change as a diff.
+
+**What a command returns.** Nothing, or the id of what it created. It
+returns a small result of its own only when the user, or the caller being
+written, needs to know what the command did: a listener that has to log
+what was short, an API that answers with it. The section of the base says
+where the result goes. It holds what this call decided, not a copy of the
+aggregate, and a rule that refuses still raises its exception. An
+exception undoes the transaction: an outcome that has to stay stored is
+returned instead.
 
 **A command that creates** builds the aggregate through its factory or
 constructor, saves it and returns its id (or, on the bases whose
@@ -283,7 +293,7 @@ coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.di
   `DataIntegrityViolationException`; the `try` of *When the constraint
   refuses*, around this call, translates it.
 - The method returns whether it stored the row. The use case returns
-  nothing, and so does its inbound port (the refusal of a
+  nothing by default, and so does its inbound port (the refusal of a
   natural key that exists raises its exception instead).
 - The model still builds the object first, so its rules run on every
   call, also on a repeat. A rule that depends on the time (a coupon
@@ -391,7 +401,24 @@ public record RedeemCouponCommand(CouponId couponId) {
 
 The method is the verb of the use case. It returns nothing, or the id of
 what it created (`CouponId issue(IssueCouponCommand command)`); the use
-case generates that id (`CouponId.newId()`). The command's fields are
+case generates that id (`CouponId.newId()`). When the caller needs more
+(*What a command returns*, section 1), the result is a record next to the
+port, in domain types, and the test of the use case asserts it. This ring
+has no logger, so this is also how a listener or a job gets what it logs:
+
+```java
+package <inbound ports>.command;
+
+import java.time.Instant;
+
+/**
+ * What {@link RedeemCouponUseCase} did.
+ */
+public record RedeemedCoupon(CouponId couponId, Instant redeemedAt) {
+}
+```
+
+The command's fields are
 the domain's types wherever the domain has one: id types for ids, value
 objects for values (`Discount`, not `int`). The adapter that builds the
 command builds them, so an invalid value is refused at the edge. A record
