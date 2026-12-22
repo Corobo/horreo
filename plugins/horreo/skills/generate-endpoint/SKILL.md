@@ -130,6 +130,9 @@ lists for modules.
   every step for one, with its web tests and the architecture tests
   green, before adding the next to the contract. The full build runs
   once, after the last.
+  If one cannot be finished, stop there: take out what it left half
+  written, run the full build for the ones that are done, and say which
+  were not written and why.
 - No business logic in the endpoint, and no direct use of repositories.
 - Do not weaken an architecture rule.
 

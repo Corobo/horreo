@@ -943,7 +943,8 @@ Flyway applies the new migration in the container database.
 
 With several aggregates in one run, this build runs once, after the
 last. After each one, run its tests and the architecture tests, for
-example `./mvnw -B test -Dtest='Coupon*Test,DiscountTest,ArchitectureTest'`.
+example `./mvnw -B test -Dtest='Coupon*Test,DiscountTest,ArchitectureTest'`
+(`Coupon*Test` includes the one of its repository or adapter).
 
 If Hibernate reports a schema-validation error at startup, the mapping
 and the migration disagree: compare column names and types, and fix
