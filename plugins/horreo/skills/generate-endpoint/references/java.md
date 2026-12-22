@@ -29,7 +29,7 @@ of a list answered as an array (`GET /coupons`) and removals
 `hexagonal` and none on the other two, and a removal that a rule
 refuses with `409` was built on `vertical-slice` only. A list in pages
 with optional filters, on `hexagonal` with `cqrs`, `layered` and
-`vertical-slice`. Mapping a broken
+`vertical-slice`; an error with fields of its own on `hexagonal`. Mapping a broken
 constraint of a path parameter to `400` (section 2) was built on
 `vertical-slice`, on a hexagonal module of a `modular-monolith` and on
 `hexagonal` with the `clean` naming. An operation without a response
@@ -469,6 +469,56 @@ Rules:
   already had.
 - A parameter used by several operations is declared once under
   `components.parameters`.
+
+**An error with fields of its own.** When the user wants the body of a
+`409` to say more than its text (what is missing, since when), the
+exception carries the data, and the problem gets a `type` that names it
+and the data as extra members. The operation refers to a response of its
+own instead of `Conflict`:
+
+```yaml
+components:
+  responses:
+    CouponAlreadyRedeemed:
+      description: The coupon cannot be redeemed.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/CouponAlreadyRedeemedProblem'
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CouponAlreadyRedeemedProblem'
+  schemas:
+    CouponAlreadyRedeemedProblem:
+      description: It carries `redeemedAt` when its type is `urn:problem-type:coupon-already-redeemed`.
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            redeemedAt: { type: string, format: date-time }
+```
+
+```java
+@ExceptionHandler(CouponAlreadyRedeemedException.class)
+ProblemDetail couponAlreadyRedeemed(CouponAlreadyRedeemedException exception) {
+    var problem = problem(HttpStatus.CONFLICT, "Coupon already redeemed", exception);
+    problem.setType(URI.create("urn:problem-type:coupon-already-redeemed"));
+    problem.setProperty("redeemedAt", exception.redeemedAt());
+    return problem;
+}
+```
+
+- The fields are not `required`: a status has one response in the
+  contract, and the operation may answer `409` for another reason too (a
+  change at the same moment). The client looks at `type`.
+- If the project's problems already have types, follow their form.
+- A list of objects declares its element as a schema, and the handler maps
+  each one to the generated record: `setProperty` writes what it is given,
+  and a domain object would become part of the API.
+- On an operation that clients already use, the `type` of the problem
+  changes and the rest is added. Say it when showing the diff.
+- Its web test asserts the type and the fields, which are members of the
+  problem itself: `.bodyJson().extractingPath("$.redeemedAt")`.
 
 How schema types arrive in Java:
 
