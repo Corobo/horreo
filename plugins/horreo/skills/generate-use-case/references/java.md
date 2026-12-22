@@ -50,8 +50,10 @@ domain event; a query that returns its list in pages, except that
 method; the `onion` naming; modules whose base is `vertical-slice`; a
 command that creates unless the thing exists, or one that refuses a
 natural key that exists, for an event-sourced aggregate, and either of
-them for an aggregate with child rows inside a module of a
-`modular-monolith`; that refusal of a natural key with a domain event in
+them for an aggregate with child rows in `hexagonal` without `cqrs` and
+inside a module of a `modular-monolith`; a command that creates unless
+the thing exists on `vertical-slice`, for an aggregate without child
+rows; that refusal of a natural key with a domain event in
 `layered`, and for an aggregate with child rows in `vertical-slice`; a
 command that creates unless the thing exists with a domain event, inside
 a module of a `modular-monolith`; the
@@ -92,8 +94,9 @@ it. Show that change as a diff.
 **What a command returns.** Nothing, or the id of what it created. It
 returns a small result of its own only when the user, or the caller being
 written, needs to know what the command did: a listener that has to log
-what was short, an API that answers with it. The section of the base says
-where the result goes. It holds what this call decided, not a copy of the
+what was short, an API that answers with it. Section 2 says where the
+result goes; in `layered` and `vertical-slice`, whose methods return the
+model object or a record of the feature, those serve. It holds what this call decided, not a copy of the
 aggregate, and a rule that refuses still raises its exception. An
 exception undoes the transaction: an outcome that has to stay stored is
 returned instead.
