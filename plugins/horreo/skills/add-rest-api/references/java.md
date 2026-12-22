@@ -131,6 +131,29 @@ Why these options:
 The generated sources go to `target/generated-sources/openapi` and are
 never committed.
 
+**When a second project of the repository needs it** and both inherit
+from the same parent POM, the listing would be there twice. Offer to
+write it once, in the parent's `<pluginManagement>`: the whole plugin
+with its version and its `<executions>`, without `<apiPackage>` and
+`<modelPackage>`. `${project.basedir}` is then the folder of each
+project. A project keeps only what is its own:
+
+```xml
+<plugin>
+  <!-- Generates the server interfaces and models from the OpenAPI contract on every build. -->
+  <groupId>org.openapitools</groupId>
+  <artifactId>openapi-generator-maven-plugin</artifactId>
+  <configuration>
+    <apiPackage><api package></apiPackage>
+    <modelPackage><model package></modelPackage>
+  </configuration>
+</plugin>
+```
+
+It changes the parent and the first project: show both diffs, and check
+that the first one still generates the same files. A project whose
+parent already has the executions writes only this.
+
 ## 3. The contract
 
 Create `src/main/resources/openapi.yaml`. Use OpenAPI 3.0.3: the generator

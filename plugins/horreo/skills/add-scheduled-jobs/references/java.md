@@ -57,7 +57,9 @@ class PurgeNotificationsJob {
 
 - Name the class after what it starts, with a `Job` suffix.
 - The lock name is the job name in kebab case, unique in the service.
-- `lockAtMostFor` is longer than the slowest expected run. Add
+- `lockAtMostFor` is longer than the slowest expected run. For a job
+  that calls another service, that is the timeout of the call multiplied
+  by the calls of one run, so limit how many a run makes. Add
   `lockAtLeastFor` only if runs on several instances must be spaced out.
 - For a calendar schedule use `@Scheduled(cron = "${jobs.<job>.cron:0 0 3 * * *}", zone = "UTC")`.
 - Exceptions are left to propagate (but see *Many independent things*):
