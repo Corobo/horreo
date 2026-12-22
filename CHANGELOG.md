@@ -75,8 +75,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   once, in the parent POM, when a second project of the same repository
   needs it. A project then keeps only its two packages.
 - `add-container-setup` adds the addresses of the services the project
-  calls, `add-messaging-consumer` prefers a job to a call inside a
-  listener, and `add-scheduled-jobs` says how long to lock a job that
+  calls, `add-messaging-consumer` leaves a call to another system to a
+  job, and `add-scheduled-jobs` says how long to lock a job that
   calls another service.
 - `add-rest-api` leaves the HTTP clients out of its architecture rule
   when the project already has some.

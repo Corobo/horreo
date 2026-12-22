@@ -57,6 +57,13 @@ Adding a service to an existing `compose.yaml` means three edits: the
 service block, the application's `environment` entries and its
 `depends_on` entry. Show them as one diff.
 
+If the project calls other services (entries under `clients` in
+`application.yaml`), add the variable of each address, such as
+`LOYALTY_URL`, to the application's `environment`: the default is
+`localhost`, which inside a container is the container itself. Ask for
+the address; if the other service is in the same file, it is its name
+and the port inside its container (`http://loyalty-service:8080`).
+
 ## PostgreSQL (`persistence`)
 
 ```yaml

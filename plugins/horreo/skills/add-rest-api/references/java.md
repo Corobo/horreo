@@ -154,6 +154,17 @@ It changes the parent and the first project: show both diffs, and check
 that the first one still generates the same files. A project whose
 parent already has the executions writes only this.
 
+A `modular-monolith` keeps its own executions (section 8) and turns off
+the one it inherits, or its build looks for an `openapi.yaml` that it
+does not have:
+
+```xml
+<execution>
+  <id>default</id>
+  <phase>none</phase>
+</execution>
+```
+
 ## 3. The contract
 
 Create `src/main/resources/openapi.yaml`. Use OpenAPI 3.0.3: the generator
@@ -660,7 +671,9 @@ has one web layer. See [java/layouts.md](java/layouts.md).
    </execution>
    ```
 
-   When a module gets its API later, add one more execution.
+   When a module gets its API later, add one more execution. If the
+   parent POM has the execution of section 2, turn that one off here, as
+   shown there.
 3. A `ProblemDetailsHandler` as in section 4, in
    `<base package>.shared.web`, mapping only `IllegalArgumentException`
    and `ConstraintViolationException`. It also turns malformed requests,
