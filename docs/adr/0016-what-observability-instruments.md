@@ -24,7 +24,8 @@ how the service tells an orchestrator it is alive and ready.
   collector). Exporting logs over OTLP would need an appender that Spring
   Boot does not manage, and two copies of every log line.
 - **Noise is removed at the source.** Calls to the actuator (the probes
-  run every few seconds) are excluded from observations, and Spring
+  run every few seconds) and the runs of the outbox relay (one a second)
+  are excluded from observations, and Spring
   Security's own observations are disabled so a request is one span with
   its children, not one per filter.
 - **Health** is the actuator with the liveness and readiness groups

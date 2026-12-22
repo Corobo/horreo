@@ -32,8 +32,9 @@ constructor only, the outbox, the relay and the sender, and an
 `asyncapi.yaml` with the `asyncapi`, `info` and `defaultContentType`
 lines of the example in [java/messaging.md](java/messaging.md), and
 empty `channels` and `operations` (`{}`). The relay then runs and finds
-nothing to send. The architecture rule of the base section is added
-now: the sender already uses the broker's API. With RabbitMQ the
+nothing to send. With `observability` applied, section 5 says how to
+leave those runs out of the traces. The architecture rule of the base
+section is added now: the sender already uses the broker's API. With RabbitMQ the
 `EVENTS` constant and its exchange bean wait for the first event too.
 Keep all of step 1, test dependencies included (the broker's
 Testcontainers module, Awaitility) and the broker container in
@@ -343,9 +344,22 @@ at-least-once guarantee, and why consumers keep an inbox.
 Stopping at the first failure has a cost: an event the broker never
 accepts, such as one larger than the limit (1 MB by default in Kafka, in
 the producer and in the broker), holds back every later one, with a
-`WARN` on each run. When a payload
-carries free text or a list, tell the user and agree on a maximum in the
-model.
+`WARN` on each run. When a payload carries free text or a list, tell the
+user and agree on a maximum in the model.
+
+**With `observability` applied**, its `ObservabilityIntegrationTest` now
+finds a span for every run of the relay, once a second. Leave them out:
+if `ObservabilityConfiguration` has no bean for it, add this one, with
+`ScheduledTaskObservationContext` from
+`org.springframework.scheduling.support`, and show the diff:
+
+```java
+@Bean
+ObservationPredicate noOutboxObservations() {
+    return (name, context) -> !(context instanceof ScheduledTaskObservationContext task
+            && task.getTargetClass().getSimpleName().equals("OutboxRelay"));
+}
+```
 
 ### Kafka sender
 
