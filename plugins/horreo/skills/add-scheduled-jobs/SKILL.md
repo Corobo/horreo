@@ -75,7 +75,7 @@ Ask in one round, offering the defaults.
 | Input | Default | Notes |
 |---|---|---|
 | Lock | `shedlock` | The only value in the catalog today |
-| Jobs | none | For each: what it starts (an existing use case or service, or a new one to agree), its schedule (fixed delay or cron) and the longest it may hold the lock |
+| Jobs | none | For each: what it starts (an existing use case or service, or a new one to agree), whether that is one thing or the same for many independent ones, its schedule (fixed delay or cron) and the longest it may hold the lock |
 | Modules | every module | Only when the base is modular: the modules that get this capability |
 
 A job's work must be safe to run twice, because a lock that expires on a
@@ -103,7 +103,8 @@ chosen module; the module's own base decides where its code goes.
 - Create new files freely. Before changing an existing file (the build
   file, configuration, existing classes or tests), show the diff and get
   confirmation.
-- A job holds no business logic: it calls one use case or service.
+- A job holds no business logic: it calls one use case or service, once,
+  or once for each of many independent things.
 - Do not weaken an architecture rule to make the build pass.
 
 ## Verification
