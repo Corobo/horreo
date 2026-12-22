@@ -669,19 +669,22 @@ class OrderEventsConsumingIntegrationTest {
     JdbcClient jdbc;
 
     @Test
-    void releasesTheCouponOfACancelledOrderOnceEvenWhenTheEventIsDeliveredTwice() {
+    void handlesAnEventIdOnceEvenWhenItIsDeliveredTwice() {
         var orderId = UUID.randomUUID();
-        // arrange: a coupon redeemed for orderId, saved through its repository or with jdbc
+        var repeatedOrderId = UUID.randomUUID();
+        // arrange: a coupon redeemed for each of them, saved through its repository or with jdbc
         var eventId = UUID.randomUUID().toString();
 
         send(orderId, orderCancelled(eventId, orderId));
-        send(orderId, orderCancelled(eventId, orderId));
+        // The same id with other data: only the inbox can stop it.
+        send(orderId, orderCancelled(eventId, repeatedOrderId));
         var laterOrderId = UUID.randomUUID();
-        // arrange a second coupon for laterOrderId
+        // arrange one more coupon for laterOrderId
         send(laterOrderId, orderCancelled(UUID.randomUUID().toString(), laterOrderId));
 
         await().atMost(Duration.ofSeconds(30)).until(() -> couponIsFree(laterOrderId));
         assertThat(couponIsFree(orderId)).isTrue();
+        assertThat(couponIsFree(repeatedOrderId)).isFalse();
         assertThat(jdbc.sql("select count(*) from inbox_event where event_id = :id").param("id", eventId)
                 .query(Long.class).single()).isEqualTo(1);
     }
@@ -718,17 +721,16 @@ Write the arrange comments and `couponIsFree` out as code.
 - **A skipped event** (see section 1) gets a test: send it, then a later
   event, wait for the later one's effect, and assert that the skipped
   event has its inbox row. That shows it was accepted, not retried.
-- When the reaction is idempotent by nature, a duplicate cannot show in
-  the effect; the inbox row count is then the evidence, with anything
-  the work appends (one row in `outbox_event` for the subject, when the
-  use case also publishes), and the test still documents that
-  redelivery is expected.
 - Each test class uses its own consumer group name for reading dead
   letters (`"<source>-dead-letters-test"`).
-- **"Once" is proven by ordering.** Send the event twice, then a third,
-  different event, and wait for the third one's effect: by then the
-  duplicate has certainly been seen. Only then assert the first effect
-  and the single inbox row. With one listener per feature or per module
+- **"Once" is proven by an id that comes back with other data**, about
+  another thing or with another value for the same one. Two equal
+  messages prove nothing when the reaction is idempotent by itself.
+- **And by ordering.** Send a third event, with another id, and wait for
+  its effect: by then the second message has certainly been seen. Only
+  then assert the first effect, that the second message had none, and
+  the single inbox row. With Kafka the first two share the record key,
+  so they keep their order. With one listener per feature or per module
   there is one inbox row per consumer; add
   `and consumer = '<CONSUMER>'` to the count.
 - The sample message is the **publisher's full payload**, with the
@@ -761,19 +763,22 @@ class OrderEventsConsumingIntegrationTest {
     JdbcClient jdbc;
 
     @Test
-    void releasesTheCouponOfACancelledOrderOnceEvenWhenTheEventIsDeliveredTwice() {
+    void handlesAnEventIdOnceEvenWhenItIsDeliveredTwice() {
         var orderId = UUID.randomUUID();
-        // arrange: a coupon redeemed for orderId, saved through its repository or with jdbc
+        var repeatedOrderId = UUID.randomUUID();
+        // arrange: a coupon redeemed for each of them, saved through its repository or with jdbc
         var eventId = UUID.randomUUID().toString();
 
         send(orderCancelled(eventId, orderId));
-        send(orderCancelled(eventId, orderId));
+        // The same id with other data: only the inbox can stop it.
+        send(orderCancelled(eventId, repeatedOrderId));
         var laterOrderId = UUID.randomUUID();
-        // arrange a second coupon for laterOrderId
+        // arrange one more coupon for laterOrderId
         send(orderCancelled(UUID.randomUUID().toString(), laterOrderId));
 
         await().atMost(Duration.ofSeconds(30)).until(() -> couponIsFree(laterOrderId));
         assertThat(couponIsFree(orderId)).isTrue();
+        assertThat(couponIsFree(repeatedOrderId)).isFalse();
         assertThat(jdbc.sql("select count(*) from inbox_event where event_id = :id").param("id", eventId)
                 .query(Long.class).single()).isEqualTo(1);
     }

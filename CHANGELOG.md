@@ -72,6 +72,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   payload used to be a Java `null`, which failed in the listener with
   `NullPointerException`. An existing project gets the same with the first lines of
   `payload` in the `EventReader` of the skill's reference.
+- The test of a repeated event that `add-messaging-consumer` and
+  `generate-event-handler` write sends the second message with the same
+  id and other data. With two equal messages it stayed green without the
+  inbox when the use case was idempotent by itself.
 - The publishing test that `add-messaging-publisher` writes for Kafka no
   longer starts an application context, and containers, of its own.
 - `add-container-setup` says when nothing keeps the application running

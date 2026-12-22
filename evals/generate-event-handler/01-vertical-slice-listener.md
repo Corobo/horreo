@@ -34,6 +34,6 @@ that sends the event twice.
 - [ ] The listener records the event in the inbox and calls the handler
       inside one transaction.
 - [ ] The group id is `${spring.application.name}.<feature>`.
-- [ ] The test proves a single effect after a duplicate by waiting for a
-      third event.
+- [ ] The test sends the event id twice, the second time with other data,
+      waits for a third event and finds the effect of the first only.
 - [ ] No second dead-letter topic or error handler was created.

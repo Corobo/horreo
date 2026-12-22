@@ -34,8 +34,8 @@ listener on its own queue, `inventory.reserve-stock`, bound to
 - [ ] `ReserveStockListener` is in `features.reservestock`, has
       `CONSUMER = "reserve-stock"` and a `@RabbitListener` on the
       feature's queue.
-- [ ] The integration test sends the same event twice and a later one,
-      and counts one inbox row with `consumer = 'reserve-stock'`.
+- [ ] The integration test sends the same event id twice, the second time
+      with other data that has no effect, and a later event, and counts one inbox row with `consumer = 'reserve-stock'`.
 - [ ] An unreadable message ends in `inventory.reserve-stock.dlq`.
 - [ ] `./mvnw -B verify` passes; its only `WARN` lines are the two that
       Spring AMQP logs for the dead letter (`Retries exhausted for
