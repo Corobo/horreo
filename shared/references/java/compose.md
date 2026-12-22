@@ -288,9 +288,9 @@ With limits, these entries go in the blocks above:
 ```
 
 - The percentage is of the container's limit. Half is what fits: measured
-  under load, an application uses about 250 MB outside the heap, so with
-  the whole heap in use it reached 634 MB of the 768. With 75 % it
-  touched the limit, where a container may be killed.
+  under load, an application takes up to 250 MB outside the heap. With
+  the whole heap in use that made 630 MB of the 768; with 75 % as heap it
+  made 825, more than the limit.
 - The limits do not add memory: if all of them together are more than
   Docker's machine has, one may be killed below its own limit. In both
   cases `docker inspect` says `OOMKilled`.

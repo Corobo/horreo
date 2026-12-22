@@ -20,7 +20,7 @@ its own wrapper and one using the root's, each image built from the
 root, run together from a root `compose.yaml` with the blocks of
 section 4 (an event published by one consumed by the other); one
 service with the collector in the root file (its traces and metrics
-arrived); and two services with `auth`, neither with a local parent
+arrived); and, with blocks written by hand, two services with `auth`, neither with a local parent
 (section 1 as it is, with `context: <path>`), on one Keycloak: each
 accepted a token of its own realm and refused one of the other's.
 **Not built yet:** RabbitMQ there.
