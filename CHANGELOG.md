@@ -54,6 +54,17 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - The generated README and the summary of `scaffold-project` say that a
   project with no web server, message listener or scheduled job starts
   and exits at once (a `modular-monolith` keeps running).
+- `generate-domain-event` says how a field that may be null goes in the
+  AsyncAPI document, and how a description there can break it unnoticed.
+  `add-messaging-publisher` warns that an event the broker never accepts
+  holds back the later ones.
+- The outbox of `add-messaging-publisher` sends events in the order they
+  were stored, by a `position` column. It used the time of the instance
+  that wrote each one, so two instances with different clocks could turn
+  two events of one aggregate around. An existing project gets the same
+  with `order by position` in its `OutboxRelay` and a migration that adds
+  the column and replaces the index. Apply it when no event is pending:
+  PostgreSQL numbers the rows already there in no particular order.
 - `add-rest-api` makes the API refuse a number with decimals where the
   contract asks for an integer. Jackson cut it without an error: a price
   of `12.99` was stored as `12`. An existing project gets the same with

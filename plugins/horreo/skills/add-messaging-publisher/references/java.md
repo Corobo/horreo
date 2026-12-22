@@ -93,6 +93,7 @@ says, for example `V3__create_outbox_event.sql`:
 ```sql
 create table outbox_event (
     id           uuid                     primary key,
+    position     bigint                   generated always as identity,
     type         varchar(255)             not null,
     subject      varchar(255)             not null,
     destination  varchar(255)             not null,
@@ -101,10 +102,16 @@ create table outbox_event (
     published_at timestamp with time zone
 );
 
-create index outbox_event_unpublished_idx on outbox_event (created_at, id) where published_at is null;
+create index outbox_event_unpublished_idx on outbox_event (position) where published_at is null;
 ```
 
 `id` is the envelope's id and `payload` the whole envelope as JSON.
+`position` is the order the relay sends in: the database gives it. The
+clock would not do, because two instances may disagree on the time and
+turn two events of one aggregate around. The number is given at the
+insert, not at the commit: two transactions that change the same
+aggregate at the same time keep their order only with a lock or a
+version on the aggregate.
 `destination` is the topic or, with RabbitMQ, the exchange; the relay
 uses `type` as the routing key.
 
@@ -296,7 +303,7 @@ class OutboxRelay {
     void relay() {
         var pending = jdbc.sql("""
                 select id, type, subject, destination, payload from outbox_event
-                where published_at is null order by created_at, id limit :limit
+                where published_at is null order by position limit :limit
                 """)
                 .param("limit", batchSize)
                 .query(OutboxMessage.class)
@@ -332,6 +339,13 @@ The relay runs outside any transaction: each `update` commits on its own,
 so a row is marked as published only after the broker acknowledged it. If
 the process stops in between, the row is sent again: that is the
 at-least-once guarantee, and why consumers keep an inbox.
+
+Stopping at the first failure has a cost: an event the broker never
+accepts, such as one larger than the limit (1 MB by default in Kafka, in
+the producer and in the broker), holds back every later one, with a
+`WARN` on each run. When a payload
+carries free text or a list, tell the user and agree on a maximum in the
+model.
 
 ### Kafka sender
 
