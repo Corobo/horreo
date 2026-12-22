@@ -108,7 +108,10 @@ create index outbox_event_unpublished_idx on outbox_event (position) where publi
 `id` is the envelope's id and `payload` the whole envelope as JSON.
 `position` is the order the relay sends in: the database gives it. The
 clock would not do, because two instances may disagree on the time and
-turn two events of one aggregate around.
+turn two events of one aggregate around. The number is given at the
+insert, not at the commit: two transactions that change the same
+aggregate at the same time keep their order only with a lock or a
+version on the aggregate.
 `destination` is the topic or, with RabbitMQ, the exchange; the relay
 uses `type` as the routing key.
 
