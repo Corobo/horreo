@@ -42,9 +42,9 @@ in `hexagonal`, and one with an argument in `layered` and
 thing in `layered` through this skill (the listing is the `get` of the
 layered example, which was written by hand); a removal that records a
 domain event; a query that returns its list in pages, except that
-method; the `onion` naming; modules whose base is `vertical-slice`; a command that creates
-unless the thing exists on `vertical-slice`; the same command, or one
-that refuses a natural key that exists, for an aggregate with child rows
+method; the `onion` naming; modules whose base is `vertical-slice`; a
+command that creates unless the thing exists on `vertical-slice`; the
+same command, or one that refuses a natural key that exists, for an aggregate with child rows
 or a `@Version`, for an event-sourced aggregate, or that does something
 more when it stored the thing (recording a domain event); the refusal of
 a simultaneous duplicate in `hexagonal` without `cqrs` or with the
@@ -245,7 +245,7 @@ if (!coupons.saveIfAbsent(coupon)) {
 interface.) In the concurrency test give the two calls different data,
 and assert that the stored data is that of the call that succeeded. For
 an aggregate with child rows or a `@Version` this is not built: write
-the check, and tell the user that the gap stays.
+the check, and tell the user that the gap was not closed.
 
 **Create unless it exists.** When the user wants a repeat to change
 nothing instead of failing (a reaction to an event that may arrive
@@ -1511,8 +1511,8 @@ record RedeemedCoupon(UUID id, Instant redeemedAt) {
   `ClockConfiguration` (shown in section 3) in
   `<base package>.shared.config`.
 - **Not built yet** on this base: a handler that changes nothing when the
-  thing exists (*Create unless it exists*, section 1). It would call a repository method like the
-  one of section 3; say that it was not built here when you write it.
+  thing exists (*Create unless it exists*, section 1). It would call a
+  repository method like the one of section 3; say that it was not built here when you write it.
 
 **Test**, in the feature's test package, against the container database:
 
