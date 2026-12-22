@@ -59,6 +59,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- The jobs of `add-scheduled-jobs` no longer run on their own in the
+  integration tests, where they changed the rows of other tests. An
+  existing project gets the same with `initialDelayString =
+  "${jobs.initial-delay:PT0S}"` in its jobs with a fixed delay and the
+  `src/test/resources/config/application.yaml` of the skill's reference.
 - The test of `add-observability` looks only at the span of the server: it
   failed in a project with another instrumented client, such as Redis or
   an HTTP client. An existing project gets the same with
