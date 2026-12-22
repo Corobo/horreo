@@ -436,10 +436,11 @@ Rules:
   `pattern` gives `must match "^[A-Z]{3}$"`, whose quotes are escaped
   in the Java string.
 
-  A parameter with only a type or a `format` (`uuid`) is not a
-  constrained one and needs no method: a value that cannot be converted
-  is already answered `400`. The operation lists
-  `'400'` all the same, and needs no web test for it. An inline `enum`
+  A parameter with only a `format` (`uuid`) or a type that is not a
+  string (a number) is not a constrained one and needs no method: a value
+  that cannot be converted is already answered `400`. The operation lists
+  `'400'` all the same, and needs no web test for it. A plain string
+  without constraints is never malformed and gives no `'400'`. An inline `enum`
   arrives as a `String`: the answer is `400` only if the controller
   converts it to the model's enum.
 - **Every error** the operation can answer has a response entry that
