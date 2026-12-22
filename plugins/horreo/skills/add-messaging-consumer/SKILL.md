@@ -8,13 +8,14 @@ metadata:
 
 # Add a messaging consumer
 
-Makes the service react to events published by other services, over Kafka
-or RabbitMQ. Each message is unwrapped from the shared CloudEvents
-envelope, checked against an inbox so that a redelivered event is applied
-only once, and handed to a use case or service. Failures are retried with
-back-off; what still fails goes to a dead-letter topic or queue. While
-the database cannot be reached the events wait instead. Records the
-`messaging-consumer` add-on in `horreo.toml`.
+Makes the service react to events published by other services, over
+Kafka or RabbitMQ. Each message is unwrapped from the shared CloudEvents
+envelope, checked against an inbox so that a redelivered event is
+applied only once, and handed to a use case or service. Failures are
+retried with back-off; what still fails goes to a dead-letter topic or
+queue. While the database cannot be reached, or its disk is full, the
+events wait instead. Records the `messaging-consumer` add-on in
+`horreo.toml`.
 
 `<skill>` stands for this skill's folder; `references/…` is relative to
 it. Commands run from the project root.
@@ -81,7 +82,7 @@ Ask in one round.
 | Idempotency | `inbox` | The only value in the catalog today |
 | Source | none | The topic (Kafka) or exchange (RabbitMQ) the events come from, as the producer documents it |
 | Events to handle | none | For each: its type (for example `io.github.corobo.shop.orders.order-placed.v1`), the payload fields needed, and what it triggers (an existing or new use case or service) |
-| Retries | 2 retries after the first delivery (3 attempts), back-off from 1 s doubling | Configured as the number of retries; then the message is dead-lettered. A database that cannot be reached has no limit of retries |
+| Retries | 2 retries after the first delivery (3 attempts), back-off from 1 s doubling | Configured as the number of retries; then the message is dead-lettered. A database that cannot be reached, or whose disk is full, has no limit of retries. With RabbitMQ at least 1: with 0 a message goes round without a pause while the disk is full |
 | Modules | every module | Only when the base is modular: the modules that get this capability |
 
 The source, the types and the fields come from the producer's

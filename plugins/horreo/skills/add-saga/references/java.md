@@ -120,13 +120,30 @@ still be missing; add each one that is not there.
         var handler = new DefaultErrorHandler(recoverer, backOff);
         handler.addNotRetryableExceptions(InvalidEventException.class);
         handler.setBackOffFunction((record, exception) -> switch (exception) {
-            // The database cannot be reached: wait for it, however long it takes.
-            case CannotCreateTransactionException _ -> new FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS);
+            // Wait for the database, however long it takes.
+            case Exception _ when databaseOutage(exception) -> new FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS);
             // A value the domain refuses: it can never pass.
             case IllegalArgumentException _ -> new FixedBackOff(0, 0);
             default -> null; // the back-off above
         });
+        // An outage is not counted: a failure of another kind after it gets its own retries.
+        handler.setRetryListeners((record, exception, attempt) -> {
+            if (databaseOutage(exception)) {
+                handler.clearThreadStateFor(List.of(new TopicPartition(record.topic(), record.partition())));
+            }
+        });
         return handler;
+    }
+
+    /** The database cannot be reached (no transaction opens) or its disk is full (53100): no event can pass. */
+    private static boolean databaseOutage(Throwable exception) {
+        for (var cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause instanceof CannotCreateTransactionException
+                    || cause instanceof SQLException sql && "53100".equals(sql.getSQLState())) {
+                return true;
+            }
+        }
+        return false;
     }
 ```
 
@@ -134,8 +151,9 @@ still be missing; add each one that is not there.
   `org.springframework.kafka.listener`, `TopicPartition` in
   `org.apache.kafka.common`, `ExponentialBackOff` and `FixedBackOff` in
   `org.springframework.util.backoff`, `CannotCreateTransactionException`
-  in `org.springframework.transaction`. `.orders.dlt` is `.<service short
-  name>.dlt`. `InvalidEventException` must be public for this class.
+  in `org.springframework.transaction`, `SQLException` in `java.sql`,
+  `List` in `java.util`. `.orders.dlt` is `.<service short name>.dlt`.
+  `InvalidEventException` must be public for this class.
 - For the tests: `testcontainers-kafka` and `awaitility` (test scope)
   in `pom.xml`, and the Kafka container in `TestcontainersConfiguration`,
   as [java/messaging.md](java/messaging.md) shows.

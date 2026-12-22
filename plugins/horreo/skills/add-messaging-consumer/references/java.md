@@ -362,13 +362,30 @@ DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> kafka,
     var handler = new DefaultErrorHandler(recoverer, backOff);
     handler.addNotRetryableExceptions(InvalidEventException.class);
     handler.setBackOffFunction((record, exception) -> switch (exception) {
-        // The database cannot be reached: wait for it, however long it takes.
-        case CannotCreateTransactionException _ -> new FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS);
+        // Wait for the database, however long it takes.
+        case Exception _ when databaseOutage(exception) -> new FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS);
         // A value the domain refuses: it can never pass.
         case IllegalArgumentException _ -> new FixedBackOff(0, 0);
         default -> null; // the back-off above
     });
+    // An outage is not counted: a failure of another kind after it gets its own retries.
+    handler.setRetryListeners((record, exception, attempt) -> {
+        if (databaseOutage(exception)) {
+            handler.clearThreadStateFor(List.of(new TopicPartition(record.topic(), record.partition())));
+        }
+    });
     return handler;
+}
+
+/** The database cannot be reached (no transaction opens) or its disk is full (53100): no event can pass. */
+private static boolean databaseOutage(Throwable exception) {
+    for (var cause = exception; cause != null; cause = cause.getCause()) {
+        if (cause instanceof CannotCreateTransactionException
+                || cause instanceof SQLException sql && "53100".equals(sql.getSQLState())) {
+            return true;
+        }
+    }
+    return false;
 }
 
 @Bean
@@ -381,14 +398,15 @@ NewTopic orderEventsDeadLetters() {
 `org.springframework.kafka.listener`, `TopicPartition` in
 `org.apache.kafka.common`, `ExponentialBackOff` and `FixedBackOff` in
 `org.springframework.util.backoff`, `CannotCreateTransactionException`
-in `org.springframework.transaction`. The configuration package may use
-the consumer package's `InvalidEventException`: make it public if the
-packages differ.
+in `org.springframework.transaction`, `SQLException` in `java.sql`,
+`List` in `java.util`. The configuration package may use the consumer
+package's `InvalidEventException`: make it public if the packages
+differ.
 
 What happens to a record that fails:
 
 - **The database cannot be reached.** The listener opens a transaction
-  for every record, so an outage shows as
+  for every record, so such an outage shows as
   `CannotCreateTransactionException`, at the latest on the first retry
   of a record it caught halfway (with `retries: 0` there is none, and
   that record ends in the dead letters). The listener stays on that
@@ -396,6 +414,16 @@ What happens to a record that fails:
   Each attempt lasts up to Hikari's `connection-timeout` (30 s) plus the
   pause of 1 s; keep that sum below Kafka's `max.poll.interval.ms`
   (5 min), or the consumer leaves its group on every attempt.
+- **The disk of the database is full.** The transaction opens and a
+  write fails with the SQLSTATE `53100`. The listener waits in the same
+  way. If it is the insert into the inbox that fails, the application
+  logs only `Record in retry and not yet recovered`, at `INFO`, and the
+  cause is in the log of the database; if it is a write with JPA,
+  Hibernate also logs two `WARN` lines on each attempt, with the
+  SQLSTATE (`HHH000247`) and the message. A record whose own query fills
+  the disk waits too. One that already failed twice with an exception of
+  the same class does not: a full disk on its last attempt sends it to
+  the dead letters.
 - **The domain refuses a value** with `IllegalArgumentException`, in the
   mapping, a value object or the use case: dead letters, without
   retries. Only the exception itself counts, not its causes: an HTTP
@@ -403,12 +431,16 @@ What happens to a record that fails:
   `IllegalArgumentException` among them, and that call deserves its
   retries.
 - **Anything else**, a bug included: the retries, then the dead letters.
-  One exception: a bare `RuntimeException` on a record that already met
-  an outage. Spring Kafka takes it for the same failure, because it is a
-  superclass, and never gives the record up. Throw a class of your own.
 
-An outage is told by that exception alone. A connection pool that is
-used up and wrong credentials raise it too, and the events wait for
+Do not add other errors to `databaseOutage`. The event itself can cause
+them, and it would hold the listener for ever: `54000` (a limit of
+PostgreSQL) or `53200` (out of memory, also raised for too many locks).
+A session cut in the middle of the work on every attempt ends in the
+dead letters for the same reason: an event too slow for a time limit of
+the database looks exactly like it.
+
+A connection pool that is used up and wrong credentials raise
+`CannotCreateTransactionException` too, and the events wait for
 them as well. With `spring.datasource.connection-fetch: lazy` a
 transaction opens without a connection, so an outage raises another
 exception and good events end in the dead letters: do not set it here.
@@ -525,7 +557,7 @@ spring:
         default-requeue-rejected: false
         retry:
           enabled: true
-          max-retries: 2
+          max-retries: 2 # at least 1: with 0, a message goes round without a pause while the disk is full
           initial-interval: 1s
           multiplier: 2
 ```
@@ -540,8 +572,8 @@ MessageRecoverer rabbitMessageRecoverer() {
     var requeue = new ImmediateRequeueMessageRecoverer();
     var deadLetter = new RejectAndDontRequeueRecoverer();
     return (message, cause) -> {
-        // The database cannot be reached: back to the queue, until it can.
-        if (cause != null && cause.getCause() instanceof CannotCreateTransactionException) {
+        // Back to the queue, until the database is.
+        if (databaseOutage(cause)) {
             requeue.recover(message, cause);
         } else {
             deadLetter.recover(message, cause);
@@ -550,13 +582,14 @@ MessageRecoverer rabbitMessageRecoverer() {
 }
 ```
 
-The three recoverers are in `org.springframework.amqp.rabbit.retry` and
-the exception in `org.springframework.transaction`. The listener opens a
-transaction for every message, so that exception is what an outage looks
-like, with the limits that section 5 names. Only the last attempt of a
-round counts: a message whose last attempt was cut halfway ends in the
-dead letters. While it lasts, every round of retries logs three `WARN`
-lines and the consumer starts again.
+The three recoverers are in `org.springframework.amqp.rabbit.retry`,
+`CannotCreateTransactionException` in `org.springframework.transaction`
+and `SQLException` in `java.sql`. Add to the class the method
+`databaseOutage` of section 5, which says what counts as an outage and
+what does not. Only the last attempt of a round counts: a message whose
+last attempt was cut halfway ends in the dead letters. While it lasts,
+Spring AMQP logs three `WARN` lines for every round of retries, besides
+those of Hibernate for each attempt, and the consumer starts again.
 
 ## 7. Base `hexagonal`
 
@@ -839,6 +872,8 @@ records and its identity as a consumer belong to the module.
    ```java
    package <base package>.shared.messaging;
 
+   import java.sql.SQLException;
+   import java.util.List;
    import org.apache.kafka.clients.admin.NewTopic;
    import org.apache.kafka.common.TopicPartition;
    import org.slf4j.Logger;
@@ -874,13 +909,30 @@ records and its identity as a consumer belong to the module.
            var handler = new DefaultErrorHandler(recoverer, backOff);
            handler.addNotRetryableExceptions(InvalidEventException.class);
            handler.setBackOffFunction((record, exception) -> switch (exception) {
-               // The database cannot be reached: wait for it, however long it takes.
-               case CannotCreateTransactionException _ -> new FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS);
+               // Wait for the database, however long it takes.
+               case Exception _ when databaseOutage(exception) -> new FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS);
                // A value the domain refuses: it can never pass.
                case IllegalArgumentException _ -> new FixedBackOff(0, 0);
                default -> null; // the back-off above
            });
+           // An outage is not counted: a failure of another kind after it gets its own retries.
+           handler.setRetryListeners((record, exception, attempt) -> {
+               if (databaseOutage(exception)) {
+                   handler.clearThreadStateFor(List.of(new TopicPartition(record.topic(), record.partition())));
+               }
+           });
            return handler;
+       }
+
+       /** The database cannot be reached (no transaction opens) or its disk is full (53100): no event can pass. */
+       private static boolean databaseOutage(Throwable exception) {
+           for (var cause = exception; cause != null; cause = cause.getCause()) {
+               if (cause instanceof CannotCreateTransactionException
+                       || cause instanceof SQLException sql && "53100".equals(sql.getSQLState())) {
+                   return true;
+               }
+           }
+           return false;
        }
 
        @Bean
