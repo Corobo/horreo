@@ -122,13 +122,17 @@ broker. If no container runtime is available, say so and report the test
 as not run.
 
 With no events yet (see the language reference), there is no publisher
-and no integration test: the build must pass with the outbox migration
-applied, the application context starting with the relay and the
-architecture tests green. Say that the integration test comes with the
-first event, through `generate-domain-event`.
+and no test that reads the broker: the build must pass with the outbox
+migration applied, the application context starting with the relay, and
+the test of the outbox and the architecture tests green. Say that the
+test that reads the broker comes with the first event, through
+`generate-domain-event`.
 
-The work is finished only when the build passes, including that test
-when there is an event, and the architecture tests.
+Another integration test, of the outbox alone, checks that a transaction
+that is rolled back leaves no event.
+
+The work is finished only when the build passes, including the test that
+reads the broker when there is an event, and the architecture tests.
 
 ## Finish
 

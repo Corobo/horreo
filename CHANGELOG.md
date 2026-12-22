@@ -10,6 +10,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Added
 
+- `add-messaging-publisher` writes a test of the outbox: a transaction
+  that is rolled back leaves no event. The build used to stay green if
+  `Outbox.append` stopped joining the transaction of its caller. An
+  existing project gets it by adding `OutboxIntegrationTest` from the
+  skill's reference.
+- `add-messaging-publisher` says what to do with an event that the broker
+  never accepts and that holds back the later ones, and the `WARN` of the
+  relay says so, with the type of the event.
 - `add-github-actions` asks whether to publish the image. If not, the
   image job only builds it, without permissions, login or tags.
 - Inside a monorepo, `add-github-actions` adds to `paths` the contracts
@@ -59,6 +67,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- The publishing test that `add-messaging-publisher` writes for Kafka no
+  longer starts an application context, and containers, of its own.
 - `add-container-setup` says when nothing keeps the application running
   (no web server, listener or scheduled job): its container ends with
   code 0 and `docker compose up --wait` may still report success. The
