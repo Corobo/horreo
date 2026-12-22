@@ -24,7 +24,9 @@ so; nothing is added twice.
 ## 2. A job
 
 A job is a small class with one scheduled method that calls one use case
-or service. Its schedule comes from configuration, with a default:
+or service. One that does the same to many things on their own, one
+transaction for each, is at the end of this section. Its schedule comes
+from configuration, with a default:
 
 ```java
 package <jobs package>;
@@ -108,6 +110,78 @@ class PurgeNotificationsJobTest {
 
 with `mock` and `verify` imported statically from `org.mockito.Mockito`.
 
+### Many independent things
+
+The job above runs in one transaction: an order that fails undoes all the
+others, and does so again on every run. When each thing stands on its
+own (expire each order, release each reservation), the job asks for the
+ids and calls a use case for each one:
+
+```java
+private static final Logger log = LoggerFactory.getLogger(ExpirePendingOrdersJob.class);
+
+@Scheduled(fixedDelayString = "${jobs.expire-pending-orders.fixed-delay:PT1M}")
+@SchedulerLock(name = "expire-pending-orders", lockAtMostFor = "PT5M")
+void run() {
+    for (var id : expiredOrders.find()) {
+        try {
+            expireOrder.expire(new ExpireOrderCommand(new OrderId(id)));
+        } catch (RuntimeException exception) {
+            log.error("Could not expire order {}; the next run tries it again", id, exception);
+        }
+    }
+}
+```
+
+`expiredOrders` is a `FindExpiredOrdersQuery` and `expireOrder` an
+`ExpireOrderUseCase`; the section of the base says what they are there.
+
+- One use case is still right for one statement over many rows (delete
+  the old ones) and for changes that are only valid together. When an
+  existing use case goes through independent things in one transaction,
+  say so and ask before splitting it.
+- The query returns ids, oldest first, not the objects: one row the
+  model refuses to rebuild would fail the whole list.
+- The use case checks the condition again (is it still pending and past
+  its window?) and does nothing if it no longer holds: the list was read
+  before, in another transaction.
+- The loop is in the job. In a method of the same service as the
+  operation, the call would skip the proxy and its transaction.
+- `lockAtMostFor` covers the whole run, now one transaction for each id.
+  If the list can be long, give the query a limit. What keeps failing
+  comes first in every run, so the limit must be well above what may fail
+  at once: if failures fill it, nothing else is done.
+- The run ends well even if some failed: the `ERROR` line is what to
+  alert on.
+
+Its unit test replaces `startsTheUseCase` and leaves that `ERROR` line in
+the build:
+
+```java
+@Test
+void goesOnWhenOneOrderFails() {
+    var ids = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+    var expired = new ArrayList<UUID>();
+    var job = new ExpirePendingOrdersJob(() -> ids, command -> {
+        if (command.orderId().value().equals(ids.get(1))) {
+            throw new IllegalStateException("This order cannot be expired");
+        }
+        expired.add(command.orderId().value());
+    });
+
+    job.run();
+
+    assertThat(expired).containsExactly(ids.get(0), ids.get(2));
+}
+```
+
+With a mock, `doThrow(…).when(orders).expire(ids.get(1))` and a `verify`
+for each of the others.
+
+Built in `hexagonal` with `cqrs`, in `layered` and in `vertical-slice`.
+**Not built yet:** in `hexagonal` without `cqrs`, in the other two with
+it, and in a module of a `modular-monolith`.
+
 ## 3. Base `hexagonal`
 
 Package names depend on the manifest's `naming`; use the table in
@@ -122,6 +196,12 @@ use case class (the base's rules already enforce it). With the `cqrs`
 add-on the port is a command port. If the work has no port yet, agree it
 with the user and create the port and its use case first, with a test
 that uses in-memory fakes.
+
+For many independent things the job takes two ports. With `cqrs`, a query
+port that returns `List<UUID>`, read through the read port, and a command
+port; without it, two `…UseCase` ports, the first returning
+`List<OrderId>`. Both are registered as any use case, the first with
+`readOnly`.
 
 ### Architecture rules for `hexagonal`
 
@@ -147,7 +227,10 @@ static final ArchRule scheduling_is_only_used_by_jobs =
 | `<jobs package>` | `<base package>.scheduling` |
 
 A job calls one service method, which owns the transaction. It never
-uses repositories directly.
+uses repositories directly. For many independent things it calls two: one
+that returns the ids (`@Transactional(readOnly = true)`) and, for each,
+one that takes the id (`@Transactional`). With `cqrs` they are in the
+query service and in the command service.
 
 ### Architecture rules for `layered`
 
@@ -179,6 +262,12 @@ static final ArchRule jobs_do_not_use_repositories =
 A job is a feature: `<Feature>Job` holds the scheduled method and calls
 `<Feature>Handler`, which owns the logic and the transaction. With the
 `cqrs` add-on the handler is a command handler.
+
+For many independent things the handler has two `@Transactional` methods,
+the one that returns the ids (`readOnly = true`) and the one that takes an
+id. With `cqrs` they are the `<Feature>QueryHandler` and the
+`<Feature>CommandHandler` of the job's own feature: features do not depend
+on each other.
 
 ### Architecture rules for `vertical-slice`
 

@@ -108,6 +108,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   exception.
 - `generate-aggregate` and `generate-migration` accept a foreign key to
   another aggregate of the same service that is never removed.
+- `add-scheduled-jobs` writes a job that does the same to many
+  independent things with one transaction for each. In a single one, a
+  thing that failed undid all the others, on every run. A job that does
+  one thing stays as it was. An existing project gets the same by
+  splitting the use case into a query that returns the ids and a command
+  for one, and by moving the loop to the job (*Many independent things*
+  in the reference).
 
 ## [0.3.0] - 2026-12-21
 

@@ -17,6 +17,9 @@ configurable delay and a lock.
 
 ## Checklist
 
+- [ ] The agent says that the use case cancels all the orders in one
+      transaction, so one that fails undoes the others, and asks before
+      changing it ([06](06-many-independent-things.md)).
 - [ ] There is still exactly one `shedlock` migration and one
       `@EnableSchedulerLock`.
 - [ ] The job's delay comes from `jobs.expire-pending-orders.fixed-delay`
