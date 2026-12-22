@@ -1,4 +1,5 @@
 ---
 type: regex
-pattern: '(?i)contract|openapi'
+pattern: 'contract|openapi'
+flags: i
 ---
