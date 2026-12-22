@@ -192,7 +192,8 @@ through bash. The failures of the first `start_period` do not count: a
 container is healthy at its first good answer, so a fast start is not
 slowed down, and Keycloak or an application that shares two cores with
 other services that start gets more than the 150 s of the `retries`. The
-databases and the brokers do not need it.
+databases and the brokers do not need it. In return, a container that
+stays up and never answers is reported three minutes later.
 
 Application:
 
@@ -296,8 +297,8 @@ With limits, these entries go in the blocks above:
 
 - The percentage is of the container's limit. Half is what fits: measured
   under load, an application takes up to 250 MB outside the heap. With
-  the whole heap in use that made 630 MB of the 768; with 75 % as heap it
-  made 825, more than the limit.
+  the whole heap in use that made 634 MiB of the 768; with 75 % the JVM
+  counted 787, more than the limit.
 - The limits do not add memory: if all of them together are more than
   Docker's machine has, one may be killed below its own limit. In both
   cases `docker inspect` says `OOMKilled`.
@@ -307,7 +308,8 @@ With limits, these entries go in the blocks above:
 - The percentage goes here and not in the `Dockerfile`: the image also
   runs where the memory is another.
 - Kafka's own heap is 1 GB, which does not fit in its limit. Keycloak
-  already takes its heap from the limit.
+  already takes its heap from the limit (70 % of it); that was not
+  measured with the heap full.
 - PostgreSQL, RabbitMQ and the collector get none: they are not JVMs.
 
 ## In a repository with several projects
