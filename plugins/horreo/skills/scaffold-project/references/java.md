@@ -18,6 +18,9 @@ where `horreo.toml` already exists and validates.
 
 ## 1. Render the common files
 
+For a project inside a larger repository, read section 5 first: when the
+project inherits from a parent POM there, it replaces this section.
+
 ```bash
 python3 <skill>/scripts/render.py <skill>/assets/java/base . --manifest horreo.toml
 ```
@@ -108,8 +111,9 @@ same templates are rendered once per module.
    Each module gets its packages and its own `ArchitectureTest` in
    `src/test/java/<base package path>/<module>/`.
 
-3. Add Spring Modulith to `pom.xml`. The version property, next to the
-   others:
+3. Add Spring Modulith to `pom.xml`; in a child of a parent POM, the
+   property and the bill of materials go in the parent, with the rest of
+   its diff (section 5). The version property, next to the others:
 
    ```xml
    <spring-modulith.version>2.2.0</spring-modulith.version>
@@ -160,6 +164,10 @@ same templates are rendered once per module.
    with
    `import org.springframework.context.annotation.FullyQualifiedAnnotationBeanNameGenerator;`.
 
+5. Remove the last paragraph of `README.md`, the one that says the
+   application starts and exits. Spring Modulith has a scheduler of its
+   own that keeps it running; `Ctrl+C` stops it.
+
 `ModularityTest` verifies the boundaries between modules with Spring
 Modulith; each module's `ArchitectureTest` verifies the rules of its own
 base. Both pass on empty modules.
@@ -192,6 +200,153 @@ empty packages and start applying as code is added.
 If the wrapper cannot download Maven, the problem is network access, not
 the project. Report it; do not replace the wrapper with a local Maven.
 
+In a child of a parent POM, run the wrapper of the repository from the
+project folder (section 5).
+
+## 5. Inside a larger repository
+
+The target is inside a git repository whose root is a folder above it.
+What the project builds with depends on whether there is a parent POM.
+
+**Find it**, before writing anything. From the nearest folder above the
+target that exists up to the repository root, take the nearest `pom.xml`
+with `<packaging>pom</packaging>`. It is the parent when its own chain of
+`<parent>` elements reaches `spring-boot-starter-parent` with a Spring
+Boot version of the same major as the one in
+[java/versions.md](java/versions.md). Otherwise:
+
+- No such `pom.xml`: generate a complete project with section 1. It has
+  its own wrapper and versions, and builds alone.
+- A parent that does not reach `spring-boot-starter-parent`, or another
+  major of Spring Boot: say so and ask whether to generate a complete
+  project instead; if not, stop. Do not change what the parent inherits
+  from.
+- A usable parent, but the user prefers a complete project: section 1.
+  Leave the parent as it is, without the project in its `<modules>`, and
+  say that a build from the root does not include it. Its own wrapper is
+  intended.
+
+Look for the wrapper too: the nearest `mvnw` in the folders above. With
+none, the child gets its own, unless one of those folders has a `.mvn/`,
+which a second one would hide: then stop before writing anything, and
+say that the repository needs its wrapper first (`mvn wrapper:wrapper`
+at the root, where a Maven installation is available).
+
+**Render the child**, instead of section 1. `<parent …>` are the parent's
+own coordinates as its `pom.xml` writes them, in single quotes when one
+is an expression such as `'${revision}'` (a `groupId` or `version` it
+does not declare comes from its `<parent>`), `<parent pom>` the relative path from the project folder
+to the parent's `pom.xml` (`../../pom.xml` for `services/orders-service`),
+and `<wrapper>` the relative path to the nearest `mvnw` above
+(`../../mvnw`):
+
+```bash
+python3 <skill>/scripts/render.py <skill>/assets/java/child . --manifest horreo.toml \
+  --var parentGroup=<parent groupId> --var parentArtifact=<parent artifactId> \
+  --var parentVersion=<parent version> --var parentPom=<parent pom> --var wrapper=<wrapper>
+```
+
+```bash
+python3 <skill>/scripts/render.py <skill>/assets/java/base/src src --manifest horreo.toml
+```
+
+The child has no version of its own, no properties and no wrapper: it
+inherits them. Then render the architecture with section 2, as for any
+project: without it there are no packages and no `ArchitectureTest`.
+
+Two things depend on the repository:
+
+- If no folder above has a `mvnw`, pass `--var wrapper=./mvnw` and give
+  the project its own: render `<skill>/assets/java/base/.mvn` to `.mvn`,
+  and `mvnw` and `mvnw.cmd` from the same folder. That wrapper builds the
+  parent as well, run from the parent's folder.
+- If `git check-ignore -q target/` fails in the project folder, the
+  repository does not ignore the build output: render
+  `<skill>/assets/java/base/.gitignore` to `.gitignore` too.
+
+**Complete the parent.** Run its build once before changing it, to have
+something to compare with. Read it and prepare, as one diff, only what is
+missing from this list; what it inherits from a parent POM on disk is not
+missing. Keep the versions it already has, even when they
+are not the ones of the table, and say which ones differ.
+
+1. The project in `<modules>`, as the path from the parent's folder.
+2. ArchUnit, in `<properties>` and `<dependencyManagement>`:
+
+   ```xml
+   <archunit.version>1.5.1</archunit.version>
+   ```
+
+   ```xml
+   <dependency>
+     <groupId>com.tngtech.archunit</groupId>
+     <artifactId>archunit-junit5</artifactId>
+     <version>${archunit.version}</version>
+     <scope>test</scope>
+   </dependency>
+   ```
+
+3. Mockito as an explicit agent, for the reason of section 1. In
+   `<build><pluginManagement><plugins>`:
+
+   ```xml
+   <plugin>
+     <groupId>org.apache.maven.plugins</groupId>
+     <artifactId>maven-surefire-plugin</artifactId>
+     <configuration>
+       <!-- Mockito as an explicit agent: self-attaching is deprecated in recent JDKs. -->
+       <argLine>-javaagent:${org.mockito:mockito-core:jar} -Xshare:off</argLine>
+     </configuration>
+   </plugin>
+   ```
+
+   and in `<build><plugins>`, not in `<pluginManagement>`, so that every
+   child runs it without declaring it:
+
+   ```xml
+   <plugin>
+     <!-- Exposes each dependency's path as a property, used by surefire for the Mockito agent. -->
+     <groupId>org.apache.maven.plugins</groupId>
+     <artifactId>maven-dependency-plugin</artifactId>
+     <executions>
+       <execution>
+         <goals>
+           <goal>properties</goal>
+         </goals>
+       </execution>
+     </executions>
+   </plugin>
+   ```
+
+   Put them in the parent only when it lists no other module. Otherwise
+   put both plugins in the project's own `<build><plugins>`, and say so:
+   in the parent they would change the tests of modules that already
+   work. Those of a module without Mockito would not start, and one that
+   measures coverage could lose it without a warning.
+
+   For the same reason, keep an `argLine` the parent already sets. If it
+   is surefire configuration, write its value followed by the agent, in
+   the `pom.xml` where the agent goes. If a plugin sets it
+   as a property, as JaCoCo does, write
+   `@{argLine} -javaagent:${org.mockito:mockito-core:jar} -Xshare:off`;
+   without such a property, `@{argLine}` makes the tests fail.
+4. `<java.version>` in `<properties>`, with the manifest's
+   `[stack].java`, when the parent lists no other module. If it has
+   another value, or other modules and no value, do not change it: write
+   the property in the project's own `<properties>`.
+
+For a `modular-monolith`, the version property and the bill of materials
+of Spring Modulith go in the parent too (*Inside a larger repository* in
+[java/versions.md](java/versions.md)); the two dependencies stay in the
+project.
+
+**Build** from the project folder with `<wrapper> -B verify`, and once
+from the parent's folder with
+`<its wrapper> -B verify -pl <module path> -am`: both must pass, with no
+new warnings. If the parent already had other modules, build them as well
+after changing it (`-B verify` from its folder). Never run
+`mvn install`: the child finds its parent through `<relativePath>`.
+
 ## Without Python
 
 The templates are plain files with `{{name}}` placeholders in their
@@ -211,4 +366,7 @@ contents and in their paths:
    `assets/java/hexagonal-namings.toml`. Each `…PackagePath` placeholder is
    the matching package with `/` instead of `.`.
 4. Make `mvnw` executable.
-5. Never replace a file that already exists without asking.
+5. For a child of a parent POM, copy `assets/java/child/` and
+   `assets/java/base/src/` instead of `assets/java/base/`, and take the
+   values of its placeholders from section 5.
+6. Never replace a file that already exists without asking.

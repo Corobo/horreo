@@ -1,0 +1,18 @@
+# {{projectName}}
+
+## Build and test
+
+Requires JDK {{javaVersion}}. Maven is provided by the wrapper; run the commands from this folder.
+
+```bash
+{{wrapper}} verify
+```
+
+## Run
+
+```bash
+{{wrapper}} spring-boot:run
+```
+
+While it has no web server, message listener or scheduled job, nothing
+keeps it running: it starts and exits with code 0.

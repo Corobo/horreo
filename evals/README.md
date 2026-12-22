@@ -24,6 +24,7 @@ case below that it automates.
 | [scaffold-project/01-hexagonal-service](automated/scaffold-project/01-hexagonal-service) | [scaffold-project 01](scaffold-project/01-hexagonal-service.md), with the choices confirmed in the prompt |
 | [scaffold-project/01-asks-before-writing](automated/scaffold-project/01-asks-before-writing) | [scaffold-project 01](scaffold-project/01-hexagonal-service.md), first item: it proposes and writes nothing |
 | [scaffold-project/03-refuses-existing-project](automated/scaffold-project/03-refuses-existing-project) | [scaffold-project 03](scaffold-project/03-refuses-existing-project.md) |
+| [scaffold-project/06-child-of-parent](automated/scaffold-project/06-child-of-parent) | [scaffold-project 06](scaffold-project/06-inside-a-monorepo.md), with the choices and the changes to the parent confirmed in the prompt |
 | [add-persistence/01-layered-product](automated/add-persistence/01-layered-product) | [add-persistence 01](add-persistence/01-layered-product.md), with the proposal accepted in the prompt |
 | [add-persistence/03-already-applied](automated/add-persistence/03-already-applied) | [add-persistence 03](add-persistence/03-already-applied.md) |
 | [generate-aggregate/01-hexagonal-with-persistence](automated/generate-aggregate/01-hexagonal-with-persistence) | [generate-aggregate 01](generate-aggregate/01-hexagonal-with-persistence.md), with the model accepted in the prompt |

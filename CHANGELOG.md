@@ -14,6 +14,12 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   image job only builds it, without permissions, login or tags.
 - Inside a monorepo, `add-github-actions` adds to `paths` the contracts
   the project uses that are kept outside its folder.
+- `scaffold-project` generates a child when the target is inside a
+  repository that has a parent POM: no wrapper, no versions of its own,
+  a README with the repository's wrapper, and what the parent lacks as a
+  diff to confirm
+  ([ADR 0026](docs/adr/0026-scaffold-generates-a-child-of-the-parent-pom.md)).
+  Without a parent POM it generates a complete project, as before.
 
 ### Changed
 
@@ -34,6 +40,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   HTTP, and a second run adds it and the port if it does later. A web
   starter counts, also without `rest-api` or `observability`.
 - The header of a new root `compose.yaml` no longer speaks of one service.
+- The generated README and the summary of `scaffold-project` say that a
+  project with no web server, message listener or scheduled job starts
+  and exits at once (a `modular-monolith` keeps running).
 
 ## [0.3.0] - 2026-12-21
 

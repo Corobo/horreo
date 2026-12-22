@@ -45,8 +45,8 @@ file.
     index either (no `git update-index`).
   - The one exception is the build files the project inherits from the
     root, such as a parent build file and the build wrapper's settings:
-    a version or a build setting goes where the project already keeps
-    it, even at the root, with its diff shown. The language's
+    a version, a build setting or the module of a new project goes where
+    the repository already keeps it, even at the root, with its diff shown. The language's
     `versions.md` says how (*Inside a larger repository*).
   - Without git, when git cannot be run, or when both folders are the
     same, the project is on its own and everything is as above. When a
@@ -106,6 +106,10 @@ file.
 - The project builds with no avoidable warnings.
 - No dead code, no commented-out code, and no `TODO` without an
   explanation of what is missing and why.
+- The project's `README.md` stays true. In particular, the change that
+  gives the project its first web server, message listener or scheduled
+  job (the outbox relay is one) removes the paragraph that says it starts
+  and exits, if it is there.
 - Versions are never guessed. They come from the versions table in the
   language folder. They are written where the project already keeps its
   versions; for a project whose build inherits from another build file
