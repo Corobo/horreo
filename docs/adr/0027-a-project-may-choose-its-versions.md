@@ -27,9 +27,10 @@ postgres = "17.12-alpine"
 ```
 
 The components are listed in the catalog, next to the language. The
-validator rejects a component that is not there, a value that is not an
-exact version, and another major of Spring Boot, which the templates are
-not written for.
+validator rejects a component that is not there, a value without the form
+of a version, and another major of Spring Boot, which the templates are
+not written for. It works without the network, so the skill is the one
+that checks that the exact version exists.
 
 **A skill takes the first that exists**: what the project's files (or its
 parent POM) already have, `[versions]`, the table. The files come first
@@ -49,7 +50,8 @@ already follows.
   manifest with `[versions]` is rejected by horreo 0.3.0 and older, as one
   with a newer add-on would be.
 - horreo verifies only the versions of its tables. A chosen one is
-  checked by the build of the project, and the skills say so.
+  checked by the build of the project, or by its `compose.yaml` for an
+  image the tests do not use, and the skills say so.
 - Java is not in the table: `[stack].java` already records it, with the
   versions the catalog supports. The JDK and JRE images follow it.
 - GitHub Actions and the Maven Wrapper are left out; nobody has needed

@@ -93,7 +93,7 @@ postgres = "17.12-alpine"
 
 | Key | Type | Required | Rule |
 |---|---|---|---|
-| *component* | string | no | One of the language's `components` in the catalog. An exact version or image tag, not a range or a moving tag. When the component has a `major`, of that major. |
+| *component* | string | no | One of the language's `components` in the catalog. An exact version or image tag, not a range or a moving tag. The validator checks its form; that it exists, and is not only a line such as `4.4-alpine`, is for the skill that writes it. When the component has a `major`, of that major. |
 
 ## `[architecture]`
 
