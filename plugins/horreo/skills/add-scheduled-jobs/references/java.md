@@ -71,6 +71,10 @@ jobs:
     fixed-delay: PT1H
 ```
 
+In the same file, set `spring.task.scheduling.pool.size` to the number of
+`@Scheduled` methods of the application, this one included: with fewer
+threads, a slow job holds back the others and the relay of the outbox.
+
 **Test.** A plain unit test calls `run()` with a fake of the use case or
 service and checks that it was called. The lock and the schedule are
 Spring and ShedLock behaviour and are not re-tested per job.
@@ -374,6 +378,7 @@ and with these differences:
   below is its test in the first two.
 - Nothing of section 1 is repeated inside the module: no
   `SchedulingConfiguration` in the module's own configuration package.
+  The number of threads (section 2) counts the jobs of every module.
 
 **Tests.** The unit test of section 2, in the module's test package
 that matches the job's package, and one integration test next to it,
