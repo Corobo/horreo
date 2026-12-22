@@ -96,10 +96,10 @@ returns a small result of its own only when the user, or the caller being
 written, needs to know what the command did: a listener that has to log
 what was short, an API that answers with it. Section 2 says where the
 result goes; in `layered` and `vertical-slice`, whose methods return the
-model object or a record of the feature, those serve. It holds what this call decided, not a copy of the
-aggregate, and a rule that refuses still raises its exception. An
-exception undoes the transaction: an outcome that has to stay stored is
-returned instead.
+model object or a record of the feature, those serve. It holds what this
+call decided, not a copy of the aggregate, and a rule that refuses still
+raises its exception. An exception undoes the transaction: an outcome
+that has to stay stored is returned instead.
 
 **A command that creates** builds the aggregate through its factory or
 constructor, saves it and returns its id (or, on the bases whose
@@ -324,7 +324,9 @@ coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.di
   statement, in the same transaction, and only by the call that stored
   the row. The other call waited for that transaction to end, so the
   aggregate has the children of one call. How they are written is in the
-  section of the base.
+  section of the base. A `unique` of their table is checked at the
+  commit, where no `try` sees it: check it before the statement, as
+  *Rules about the whole set* says.
 - Its tests are the ones the section of the base lists: a repeat that
   changes nothing, and one that makes two calls at the same moment
   against the container database (section 2, *A command that creates
@@ -832,6 +834,7 @@ children to it, in the same transaction. For an `Order` with lines:
 ```java
 @Override
 public boolean saveIfAbsent(Order order) {
+    // one value for each column a new order has, the required ones at least
     if (orders.insertIfAbsent(order.id().value(), order.customerId().value(), order.placedAt()) == 0) {
         return false;
     }
