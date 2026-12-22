@@ -108,6 +108,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   exception.
 - `generate-aggregate` and `generate-migration` accept a foreign key to
   another aggregate of the same service that is never removed.
+- `add-projections` says to keep one time for each group of columns that
+  different events set. With one time for the row, a late event was
+  ignored whole, also for the columns that only it had. An existing
+  projection fed by such events needs a migration that adds the times and
+  a new upsert.
 - The generated `Clock` bean gives microseconds, as PostgreSQL keeps them.
   On Linux it gave nanoseconds, so a time in an event or in the answer of
   a command could differ from the stored one. An existing project gets the

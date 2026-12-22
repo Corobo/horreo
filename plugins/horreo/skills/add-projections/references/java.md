@@ -43,6 +43,21 @@ Run the build and make sure it passes:
   - state columns change only if the event is newer than
     `last_event_at`;
   - `last_event_at` becomes the newest of both.
+- **State columns that different events set** need a time of their own.
+  If one event brings the name and the price of a product and another
+  only the price, a new price that arrives before an older name would
+  keep the old name for ever. Give each group of columns that always
+  change together its own time instead of `last_event_at` (`named_at`,
+  `priced_at`), null while no event has set the group:
+
+  ```sql
+  name     = case when excluded.named_at > coalesce(product_summary.named_at, '-infinity')
+                  then excluded.name else product_summary.name end,
+  named_at = greatest(product_summary.named_at, excluded.named_at)
+  ```
+
+  An event passes null for the time of a group it does not bring. The
+  test of the store applies the events in every order.
 - An event can arrive before the row exists (a cancellation before the
   placement): the statement inserts the row with what it knows, and fact
   columns are nullable for that reason.
