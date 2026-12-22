@@ -95,7 +95,7 @@ rest under **Not built yet**. The largest gaps:
   credentials of the service itself, and modules whose base is
   `layered` or `vertical-slice`.
 - Generators: reads and removals in `hexagonal` without `cqrs` and
-  inside a module, paged lists and an event for a removal through
+  inside a module, the total of a paged list and an event for a removal through
   `generate-use-case` and `generate-endpoint`; events from a module or
   as a second version through `generate-domain-event`; a listener for
   a new source on `layered` through `generate-event-handler`; and through `generate-migration`, dropping
