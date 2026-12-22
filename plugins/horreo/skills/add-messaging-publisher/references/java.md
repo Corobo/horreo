@@ -522,6 +522,10 @@ orders.save(order);
 events.publish(order.pullEvents());
 ```
 
+Where the handler creates unless the thing exists, the second line goes
+in an `if (orders.saveIfAbsent(order))`: a repeat stores nothing, and
+must not announce it.
+
 Add the port to the constructors of those handlers, to their bean methods
 in the configuration package, and to their tests with an in-memory fake
 that records what was published. Show these changes as one diff. If the
@@ -620,8 +624,9 @@ event in one run, which is what the listings of this section are for
 | `MessagingConfiguration` | `<base package>.config` |
 
 Services publish by calling an event publisher component, one per model
-class, from inside their `@Transactional` methods. It has one public
-method per event, named as the event without the words of the model
+class, from inside their `@Transactional` methods (after an
+`insertIfAbsent`, only if it returned `1`: a repeat stores nothing and
+must not be announced). It has one public method per event, named as the event without the words of the model
 class's name (`priceChanged` for `PriceChanged`, `created` for
 `ProductCreated`, `counted` for the `StockCounted` of a `StockItem`),
 and each event has a payload record with a factory

@@ -24,7 +24,9 @@ so; nothing is added twice.
 ## 2. A job
 
 A job is a small class with one scheduled method that calls one use case
-or service. Its schedule comes from configuration, with a default:
+or service. When the work is the same for many independent things, write
+the job of *Many independent things*, at the end of this section,
+instead. Its schedule comes from configuration, with a default:
 
 ```java
 package <jobs package>;
@@ -34,21 +36,21 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Cancels the orders whose payment window has expired.
+ * Deletes the notifications that are too old to keep.
  */
 @Component
-class ExpirePendingOrdersJob {
+class PurgeNotificationsJob {
 
-    private final ExpirePendingOrdersUseCase expirePendingOrders;
+    private final PurgeNotificationsUseCase purgeNotifications;
 
-    ExpirePendingOrdersJob(ExpirePendingOrdersUseCase expirePendingOrders) {
-        this.expirePendingOrders = expirePendingOrders;
+    PurgeNotificationsJob(PurgeNotificationsUseCase purgeNotifications) {
+        this.purgeNotifications = purgeNotifications;
     }
 
-    @Scheduled(fixedDelayString = "${jobs.expire-pending-orders.fixed-delay:PT1M}")
-    @SchedulerLock(name = "expire-pending-orders", lockAtMostFor = "PT5M")
+    @Scheduled(fixedDelayString = "${jobs.purge-notifications.fixed-delay:PT1H}")
+    @SchedulerLock(name = "purge-notifications", lockAtMostFor = "PT5M")
     void run() {
-        expirePendingOrders.expire();
+        purgeNotifications.purge();
     }
 }
 ```
@@ -58,15 +60,15 @@ class ExpirePendingOrdersJob {
 - `lockAtMostFor` is longer than the slowest expected run. Add
   `lockAtLeastFor` only if runs on several instances must be spaced out.
 - For a calendar schedule use `@Scheduled(cron = "${jobs.<job>.cron:0 0 3 * * *}", zone = "UTC")`.
-- Exceptions are left to propagate: Spring logs them and the next run
-  happens on schedule.
+- Exceptions are left to propagate (but see *Many independent things*):
+  Spring logs them and the next run happens on schedule.
 
 Write the defaults in `application.yaml` too, so they are visible:
 
 ```yaml
 jobs:
-  expire-pending-orders:
-    fixed-delay: PT1M
+  purge-notifications:
+    fixed-delay: PT1H
 ```
 
 In the same file, set `spring.task.scheduling.pool.size` to the number of
@@ -78,12 +80,12 @@ service and checks that it was called. The lock and the schedule are
 Spring and ShedLock behaviour and are not re-tested per job.
 
 ```java
-class ExpirePendingOrdersJobTest {
+class PurgeNotificationsJobTest {
 
     @Test
     void startsTheUseCase() {
         var calls = new AtomicInteger();
-        new ExpirePendingOrdersJob(calls::incrementAndGet).run();
+        new PurgeNotificationsJob(calls::incrementAndGet).run();
 
         assertThat(calls).hasValue(1);
     }
@@ -112,6 +114,116 @@ class PurgeNotificationsJobTest {
 
 with `mock` and `verify` imported statically from `org.mockito.Mockito`.
 
+### Many independent things
+
+Expire each order, release each reservation: each thing stands on its
+own. In one use case, and so in one transaction, one that fails undoes
+all the others, and does so again on every run. The job asks for the ids
+and calls a use case for each one:
+
+```java
+package <jobs package>;
+
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+/**
+ * Cancels the orders whose payment window has expired, each in its own transaction.
+ */
+@Component
+class ExpirePendingOrdersJob {
+
+    private static final Logger log = LoggerFactory.getLogger(ExpirePendingOrdersJob.class);
+
+    private final FindExpiredOrdersQuery expiredOrders;
+    private final ExpireOrderUseCase expireOrder;
+
+    ExpirePendingOrdersJob(FindExpiredOrdersQuery expiredOrders, ExpireOrderUseCase expireOrder) {
+        this.expiredOrders = expiredOrders;
+        this.expireOrder = expireOrder;
+    }
+
+    @Scheduled(fixedDelayString = "${jobs.expire-pending-orders.fixed-delay:PT1M}")
+    @SchedulerLock(name = "expire-pending-orders", lockAtMostFor = "PT5M")
+    void run() {
+        for (var id : expiredOrders.find()) {
+            try {
+                expireOrder.expire(new ExpireOrderCommand(new OrderId(id)));
+            } catch (RuntimeException exception) {
+                log.error("Could not expire order {}; the next run tries it again", id, exception);
+            }
+        }
+    }
+}
+```
+
+with `List<UUID> find()` in the query and
+`void expire(ExpireOrderCommand command)` in the use case, as in
+`hexagonal` with `cqrs`; the section of each base says what they are
+there. The names, the default in `application.yaml` and the calendar
+schedule are those of any job.
+
+- One use case is still right for one statement over many rows (delete
+  the old ones) and for changes that are only valid together. When an
+  existing use case goes through independent things in one transaction,
+  say so and ask before splitting it.
+- The query returns ids, oldest first, not the objects: one row the
+  model refuses to rebuild would fail the whole list.
+- The use case checks the condition again (is it still pending and past
+  its window?) and does nothing if it no longer holds: the list was read
+  before, in another transaction. An order deleted in between raises the
+  usual not-found exception, and the next run no longer lists it.
+- That check does not stop two runs at once, which happen when one
+  outlives `lockAtMostFor`: both find the order pending and each
+  publishes its event. A `@Version` in the entity does
+  (`generate-migration` adds it): the second one fails and is logged, an
+  `ERROR` line although nothing is wrong.
+- The loop is in the job. In a method of the same service as the
+  operation, the call would skip the proxy and its transaction.
+- `lockAtMostFor` covers the whole run, now one transaction for each id.
+  If the list can be long, give the query a limit. What keeps failing
+  comes first in every run, so the limit must be well above what may fail
+  at once: if failures fill it, nothing else is done. If the database goes
+  down in the middle of a run, each id left waits for the timeout of the
+  connection pool (30 seconds by default in Hikari) before it fails.
+- The run ends well even if some failed: the `ERROR` line is what to
+  alert on.
+
+Its unit test leaves that `ERROR` line in the build:
+
+```java
+class ExpirePendingOrdersJobTest {
+
+    @Test
+    void goesOnWhenOneOrderFails() {
+        var ids = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        var expired = new ArrayList<UUID>();
+        var job = new ExpirePendingOrdersJob(() -> ids, command -> {
+            if (command.orderId().value().equals(ids.get(1))) {
+                throw new IllegalStateException("This order cannot be expired");
+            }
+            expired.add(command.orderId().value());
+        });
+
+        job.run();
+
+        assertThat(expired).containsExactly(ids.get(0), ids.get(2));
+    }
+}
+```
+
+With a mock of a service or handler,
+`when(orders.expiredIds()).thenReturn(ids)`,
+`doThrow(new IllegalStateException()).when(orders).expire(ids.get(1))`
+and a `verify` for each of the others.
+
+Built in `hexagonal` with `cqrs`, in `layered` and in `vertical-slice`.
+**Not built yet:** in `hexagonal` without `cqrs`, in the other two with
+it, and in a module of a `modular-monolith`.
+
 ## 3. Base `hexagonal`
 
 Package names depend on the manifest's `naming`; use the table in
@@ -126,6 +238,12 @@ use case class (the base's rules already enforce it). With the `cqrs`
 add-on the port is a command port. If the work has no port yet, agree it
 with the user and create the port and its use case first, with a test
 that uses in-memory fakes.
+
+For many independent things the job takes two ports. With `cqrs`, a query
+port that returns `List<UUID>`, read through the read port, and a command
+port; without it, two `…UseCase` ports, the first returning
+`List<OrderId>`. Both are registered as any use case, the first with
+`readOnly`.
 
 ### Architecture rules for `hexagonal`
 
@@ -151,7 +269,10 @@ static final ArchRule scheduling_is_only_used_by_jobs =
 | `<jobs package>` | `<base package>.scheduling` |
 
 A job calls one service method, which owns the transaction. It never
-uses repositories directly.
+uses repositories directly. For many independent things it calls two: one
+that returns the ids (`@Transactional(readOnly = true)`) and, for each,
+one that takes the id (`@Transactional`). With `cqrs` they are in the
+query service and in the command service.
 
 ### Architecture rules for `layered`
 
@@ -183,6 +304,12 @@ static final ArchRule jobs_do_not_use_repositories =
 A job is a feature: `<Feature>Job` holds the scheduled method and calls
 `<Feature>Handler`, which owns the logic and the transaction. With the
 `cqrs` add-on the handler is a command handler.
+
+For many independent things the handler has two `@Transactional` methods,
+the one that returns the ids (`readOnly = true`) and the one that takes an
+id. With `cqrs` they are the `<Feature>QueryHandler` and the
+`<Feature>CommandHandler` of the job's own feature: features do not depend
+on each other.
 
 ### Architecture rules for `vertical-slice`
 

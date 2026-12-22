@@ -22,7 +22,8 @@ How one statement applies an event:
 - Facts the event carries fill their columns in any order (`coalesce`
   keeps a value already there).
 - State columns change only if the event is newer than the row's
-  `last_event_at`, which then becomes the newest of both.
+  `last_event_at`, which then becomes the newest of both. State columns
+  that not every event brings have a time for each group instead.
 - An event that arrives before the row exists inserts it with what it
   knows.
 

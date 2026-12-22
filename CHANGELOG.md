@@ -49,6 +49,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-use-case`, `generate-aggregate` and `generate-endpoint` take
   several items in one run: one round of questions, each item confirmed,
   generated and tested before the next, and one full build at the end.
+- `generate-use-case` writes a command that creates unless the thing
+  exists also when a value is optional or when it publishes a domain
+  event, in `hexagonal` and `layered`: the event goes out only if the row
+  was stored, so a repeat announces nothing. `generate-domain-event` does
+  the same when it adds an event to such a use case. In an existing
+  project, put the call that publishes inside
+  `if (….saveIfAbsent(…))`.
 
 ### Fixed
 
@@ -133,6 +140,23 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   is expected end in the dead letters; `19.99` was read as `19`. An
   existing project gets the same with the setting named above for
   `add-rest-api`.
+- `add-projections` says to keep one time for each group of columns that
+  not every event brings. With one time for the row, a late event was
+  ignored whole, also for the columns that only it had. An existing
+  projection fed by such events needs a migration that adds the times,
+  filled from `last_event_at`, and a new upsert.
+- `add-scheduled-jobs` writes a job that does the same to many
+  independent things with one transaction for each. In a single one, a
+  thing that failed undid all the others, on every run. A job that does
+  one thing stays as it was. An existing project gets the same by
+  splitting the use case into a query that returns the ids and a command
+  for one, and by moving the loop to the job (*Many independent things*
+  in the reference).
+- `generate-aggregate` and `generate-migration` declare a `unique` over
+  the rows of a list of an aggregate `deferrable initially deferred`.
+  Without it, moving or removing a line failed, because Hibernate updates
+  the rows one by one. In an existing project, a migration drops the
+  constraint and adds it again with those words.
 
 ## [0.3.0] - 2026-12-21
 
