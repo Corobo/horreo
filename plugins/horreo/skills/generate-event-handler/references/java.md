@@ -92,12 +92,16 @@ not the current time.
 the use case in the same transaction. A redelivery finds the inbox row
 and is skipped; a failure rolls the row back with the work, so the retry
 is processed. The use case needs nothing special for this, but it must
-not do anything outside that transaction that cannot be repeated.
+not do anything outside that transaction that cannot be repeated: a call
+to another system carries a key taken from the event, because a crash
+after the call repeats it.
 
 **Order is not guaranteed across aggregates** and a redelivery may come
 late. If the reaction depends on something that may be missing, or may
 already be in the target state, ask the user what should happen: fail
-and be retried into the dead letters, or be skipped.
+and be retried into the dead letters, or be skipped. To be retried it
+must not fail with `IllegalArgumentException`, which is for values that
+can never pass.
 
 **Skipping is decided by the use case, not by the listener.** When the
 existing use case raises an exception for a case the event should skip
@@ -125,7 +129,14 @@ them now (**not built yet**: this path has not been run end to end):
   `TestcontainersConfiguration`, from *Containers for the tests* in
   [java/messaging.md](java/messaging.md);
 - `org.awaitility:awaitility` with `test` scope (Spring Boot manages its
-  version).
+  version);
+- if `MessagingConfiguration` names `CannotCreateTransactionException`
+  (older projects do not: leave this out), in the consuming test, a case
+  for a database that cannot be reached: a
+  `@MockitoSpyBean TransactionTemplate` whose `executeWithoutResult`
+  raises `CannotCreateTransactionException` once more than the attempts
+  an event gets (four times by default) and then works; the event is
+  handled.
 
 `<source>` is the aggregate or stream in the destination name: the
 Kafka topic `orders.order-events` and the RabbitMQ exchange
@@ -723,6 +734,11 @@ Write the arrange comments and `couponIsFree` out as code.
 - The sample message is the **publisher's full payload**, with the
   fields this service ignores, so the test also proves they are ignored.
 - The dead-letter test is needed once per source, not per event.
+- The test of a database that cannot be reached (a `@MockitoSpyBean` of
+  `TransactionTemplate`) is needed once per project. If the new listener
+  also receives the event of that test, add to it, after confirmation,
+  as many failures as it has for one listener (four by default): with
+  fewer, it can pass without proving anything.
 - `KafkaTemplate` and `ConsumerFactory` are in
   `org.springframework.kafka.core`, `ConsumerRecord` in
   `org.apache.kafka.clients.consumer`, `JdbcClient` in
@@ -805,10 +821,12 @@ with `orderCancelled` as in the Kafka listing.
 ./mvnw -B verify
 ```
 
-Expected: the build passes and its output has no line containing `WARN`
-that was not there before, other than, with RabbitMQ, the two lines of
-a new dead-letter test (section 8); the consuming test and
-`ArchitectureTest` pass.
+Expected: the build passes, with the consuming test and
+`ArchitectureTest`, and its output has no line containing `WARN` that
+was not there before. Two exceptions: with RabbitMQ, the two lines of a
+new dead-letter test (section 8) and the three of a test of a database
+that cannot be reached; with Kafka, one `ERROR` line for each new dead
+letter, if `MessagingConfiguration` logs it.
 
 - Warnings about an unknown topic or partition in a Kafka test: the
   source topic is not declared in `TestcontainersConfiguration`

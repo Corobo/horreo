@@ -43,7 +43,8 @@ feature.
       one inbox row of the feature's consumer; it finds the unreadable
       record in the dead-letter topic with the header of the group
       `shop.loyalty-award-points`.
-- [ ] `./mvnw -B verify` passes with no `WARN` or `ERROR` line;
+- [ ] `./mvnw -B verify` passes with no `WARN` line and one
+      `ERROR` line for each dead letter;
       `ModularityTest` passes.
 - [ ] A handler of the module that uses `Inbox` makes
       `the_inbox_is_only_used_by_listeners` fail.

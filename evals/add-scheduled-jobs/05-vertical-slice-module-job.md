@@ -32,6 +32,7 @@ owns the transaction.
 - [ ] `ExpirePointsJobTest` passes without Spring, with a mock of the
       handler; `ExpirePointsJobIntegrationTest` runs the job through its
       bean and finds the row of the lock in `shedlock`.
-- [ ] `./mvnw -B verify` passes with no `WARN` or `ERROR` line.
+- [ ] `./mvnw -B verify` passes with no `WARN` line and one
+      `ERROR` line for each dead letter.
 - [ ] A handler with a `@Scheduled` method makes
       `scheduling_is_only_used_by_jobs` fail.
