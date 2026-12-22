@@ -189,7 +189,7 @@ class ValidateManifestTest(ManifestTestCase):
         for value in ("17.8-alpine", "4.4.1", "25.0.5.1_2-jre-alpine", "12.0"):
             data["versions"] = {"postgres": value}
             self.assertEqual(self.errors(data), "", value)
-        for value in ("latest", "17", "17.x", "[17.1,18)", "^17.1", "17.8 ", "17.8\n", "", 17.8):
+        for value in ("latest", "17", "17.x", "17.12.x", "17.12-latest", "[17.1,18)", "^17.1", "17.8 ", "17.8\n", "", 17.8):
             data["versions"] = {"postgres": value}
             self.assertIn("[versions].postgres", self.errors(data), value)
 

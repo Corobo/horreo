@@ -55,8 +55,9 @@ NAME_RE = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 PACKAGE_RE = re.compile(r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)*$")
 MODULE_RE = re.compile(r"^[a-z][a-z0-9]*$")
 BARE_KEY_RE = re.compile(r"^[A-Za-z0-9_-]+$")
-# A version or an image tag: it starts with a number and names no range or moving tag.
-VERSION_RE = re.compile(r"^[0-9]+(\.[0-9]+)+([._+-][A-Za-z0-9]+)*$")
+# The form of a version or an image tag: numbers first, no range, no "x" and no "latest". Whether it exists, or is
+# only a line ("4.4-alpine"), cannot be told from the text.
+VERSION_RE = re.compile(r"^[0-9]+(\.[0-9]+)+([._+-](?!(?:x|latest)(?![A-Za-z0-9]))[A-Za-z0-9]+)*$")
 RELEASE_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 SCHEMA_LINE_RE = re.compile(r"^schema\s*=.*$", re.MULTILINE)
 
