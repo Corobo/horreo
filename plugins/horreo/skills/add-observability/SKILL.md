@@ -52,8 +52,10 @@ Do not use it when:
 
    Exit code 0 means it is applied. The add-on is project-wide, also on a
    modular base: there is one application to observe.
-5. Note whether `rest-api`, `persistence` and `auth` are applied
-   (`has-addon`), and whether `compose.yaml` exists. The reference says
+5. Note whether `rest-api`, `persistence`, `auth` and
+   `messaging-publisher` are applied (`has-addon`), and whether
+   `compose.yaml` exists (at the root, in a project inside a larger
+   repository). The reference says
    what changes with each.
 6. Read `stack.language` and `architecture.base` with
    `horreo_manifest.py get`. If `references/<language>.md` does not exist,
@@ -77,15 +79,16 @@ Ask in one round, offering the defaults.
 Load `references/<language>.md` and follow, in order:
 
 1. Its common steps: dependencies, configuration (probes, export,
-   sampling, structured logs) and the filter that keeps the probes out of
-   the traces.
+   sampling, structured logs) and the filter that keeps the probes, and
+   the relay of the outbox, out of the traces.
 2. The section for the manifest's base: where that filter lives.
 3. The test that the probes answer and that a request is traced while a
    probe is not.
 4. Compose: if `compose.yaml` exists, add the collector and the
    application's health check from
-   [references/java/compose.md](references/java/compose.md). If it does
-   not, write nothing and name `add-container-setup` in the summary.
+   [references/java/compose.md](references/java/compose.md). A root
+   `compose.yaml` of several projects is never written: give the blocks
+   for it. If there is none, write nothing and name `add-container-setup` in the summary.
 
 ## Safety
 

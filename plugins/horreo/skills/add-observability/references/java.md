@@ -53,8 +53,9 @@ And for the tests:
 The OpenTelemetry starter brings Micrometer, the tracing bridge and the
 OTLP exporters, but not the actuator, which serves the probes. The
 OpenTelemetry versions come from the bill of materials Spring Boot
-imports. Without `rest-api`, also add `spring-boot-starter-webmvc`: the
-probes are HTTP endpoints. Without `messaging-consumer`, add
+imports. Without `rest-api`, also add `spring-boot-starter-webmvc` (the
+probes are HTTP endpoints) and `spring-boot-starter-webmvc-test` (test
+scope), which has the `MockMvcTester` of section 4. Without `messaging-consumer`, add
 `org.awaitility:awaitility` (test scope, managed by Spring Boot) for the
 test of section 4.
 
@@ -136,6 +137,22 @@ class ObservabilityConfiguration {
 }
 ```
 
+Spring also records every run of a `@Scheduled` method. The relay of the
+outbox runs once a second, so with `messaging-publisher` add this bean to
+the class, and "and the runs of the outbox relay" to its comment:
+
+```java
+@Bean
+ObservationPredicate noOutboxObservations() {
+    return (name, context) -> !(context instanceof ScheduledTaskObservationContext task
+            && task.getTargetClass().getSimpleName().equals("OutboxRelay"));
+}
+```
+
+`ScheduledTaskObservationContext` is in
+`org.springframework.scheduling.support`. The jobs of `scheduled-jobs`
+are still traced.
+
 ## 4. Test
 
 Create `src/test/java/<base package path>/ObservabilityIntegrationTest.java`:
@@ -212,6 +229,8 @@ class ObservabilityIntegrationTest {
   404): the request is traced either way, and the probe is not.
 - Without `persistence`, drop `TestcontainersConfiguration` from
   `@Import`.
+- With `messaging-publisher`, the second test fails without the second
+  bean of section 3: it finds a span of the relay for every second.
 
 ## 5. Base `layered`
 
@@ -246,8 +265,10 @@ as spans of the transactions that publish and handle them.
 If `compose.yaml` exists, add the collector service with its
 configuration file, the application's `OTLP_ENDPOINT` entry, its
 `depends_on` entry and its health check from the collector section of
-[java/compose.md](java/compose.md), as one diff. If it does not exist,
-write nothing; `add-container-setup` adds the collector when it reads the
+[java/compose.md](java/compose.md), as one diff. In a project inside a
+larger repository the file is the one at the root: write nothing, and
+give those blocks for it as *In a repository with several projects* of
+that file says. If there is no `compose.yaml`, write nothing; `add-container-setup` adds the collector when it reads the
 manifest.
 
 After `docker compose up --build --wait` and one request to the API,

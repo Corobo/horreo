@@ -944,6 +944,20 @@ class OrderEventsPublishingIntegrationTest {
 - This test ran on `layered` and `vertical-slice`, with a service and an
   endpoint in the place of the use case. It was not run on `hexagonal`.
 
+**With `observability` applied**, its `ObservabilityIntegrationTest` now
+finds a span for every run of the relay, once a second. Leave them out:
+if `ObservabilityConfiguration` has no bean for it, add this one, with
+`ScheduledTaskObservationContext` from
+`org.springframework.scheduling.support`, and show the diff:
+
+```java
+@Bean
+ObservationPredicate noOutboxObservations() {
+    return (name, context) -> !(context instanceof ScheduledTaskObservationContext task
+            && task.getTargetClass().getSimpleName().equals("OutboxRelay"));
+}
+```
+
 ## 12. Build
 
 ```bash
