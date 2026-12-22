@@ -10,6 +10,25 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Added
 
+- `generate-use-case` and `generate-endpoint` write a list in pages when
+  it is asked for, with optional filters, on `hexagonal` with `cqrs`,
+  `layered` and `vertical-slice`. The answer is still an array
+  ([ADR 0031](docs/adr/0031-a-page-is-an-array-too.md)).
+- `generate-endpoint` describes a `409` whose body carries fields of its
+  own, as an extension of the shared problem schema with its own `type`.
+  An existing `409` may be changed to it.
+- `generate-endpoint` no longer lists a `400` for a plain string without
+  constraints that is not a required query parameter.
+- `generate-use-case` writes "create unless it exists", and the refusal of
+  a natural key that exists, for an aggregate with child rows: two calls
+  at the same moment leave one aggregate with the children of one of
+  them. It also works in `vertical-slice`
+  ([ADR 0024](docs/adr/0024-create-unless-it-exists-is-one-statement.md)).
+- A command may return a small result of its own when its caller needs to
+  know what it did. Nothing, or an id, is still the default.
+- `generate-use-case` offers `generate-migration` when a finder it adds
+  filters by a column without an index, and says when "create unless it
+  exists" leaves a `save` that nothing calls.
 - `add-github-actions` asks whether to publish the image. If not, the
   image job only builds it, without permissions, login or tags.
 - Inside a monorepo, `add-github-actions` adds to `paths` the contracts
@@ -38,15 +57,40 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   asks for it and `generate-domain-event` follows it
   ([ADR 0028](docs/adr/0028-a-project-may-choose-the-format-of-its-event-types.md)).
   The default is the format horreo has always used.
-- `generate-aggregate` offers to detect simultaneous changes of an
-  aggregate with a version column. Without it, two requests that change
-  the same one at the same moment both succeed and one change is lost.
-  `generate-migration` adds it to an aggregate that exists, and
-  `generate-endpoint` answers the conflict with `409`
-  ([ADR 0029](docs/adr/0029-simultaneous-changes-are-detected-by-choice.md)).
+- `generate-aggregate` gives every new aggregate it stores a version
+  column that refuses the second of two simultaneous changes, unless the
+  user asks to leave it out. Without it both succeed and one change is
+  lost. Aggregates already generated do not change: `generate-migration`
+  adds the version to one of them. `generate-endpoint` answers the
+  conflict with `409`
+  ([ADR 0029](docs/adr/0029-simultaneous-changes-are-detected-by-choice.md),
+  [ADR 0030](docs/adr/0030-new-aggregates-refuse-simultaneous-changes.md)).
+- `generate-http-client`, a new skill: a call to another service over
+  HTTP with Spring's `RestClient`, with its address and timeouts as
+  configuration, two exceptions (refused and unavailable) instead of
+  those of the HTTP library, no redirects and no retries, tests against
+  a stub server, and the call kept outside any transaction. It has been
+  built on `hexagonal`, `layered`, `vertical-slice` and a hexagonal module
+  ([ADR 0032](docs/adr/0032-calls-to-other-services-are-a-generated-adapter.md)).
+  In a project with `rest-api` it proposes a change to the rule of
+  `ArchitectureTest` about `org.springframework.web`, which the user
+  confirms; manifests and projects that do not use it do not change.
 
 ### Changed
 
+- `add-rest-api` offers to write the configuration of the code generator
+  once, in the parent POM, when a second project of the same repository
+  needs it. A project then keeps only its two packages.
+- `add-container-setup` adds the addresses of the services the project
+  calls, `add-messaging-consumer` leaves a call to another system to a
+  job, and `add-scheduled-jobs` says how long to lock a job that
+  calls another service.
+- `add-rest-api` leaves the HTTP clients out of its architecture rule
+  when the project already has some.
+- `add-persistence` and the wiring reference leave a use case that calls
+  another service over HTTP without a transaction.
+- A `client` package is part of the `layered` base: the detector no
+  longer reports it as stray, and the diagram draws it.
 - The workflow of `add-github-actions` does not run when only Markdown
   changes, except the Markdown under `src/`.
 - The Dependabot configuration leaves alone the versions horreo pins
