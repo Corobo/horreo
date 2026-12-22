@@ -71,6 +71,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Changed
 
+- `add-rest-api` offers to write the configuration of the code generator
+  once, in the parent POM, when a second project of the same repository
+  needs it. A project then keeps only its two packages.
+- `add-container-setup` adds the addresses of the services the project
+  calls, `add-messaging-consumer` leaves a call to another system to a
+  job, and `add-scheduled-jobs` says how long to lock a job that
+  calls another service.
 - `add-rest-api` leaves the HTTP clients out of its architecture rule
   when the project already has some.
 - `add-persistence` and the wiring reference leave a use case that calls

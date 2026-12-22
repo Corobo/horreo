@@ -328,9 +328,12 @@ port joins this transaction. If the work fails, the inbox row is rolled
 back with it, so the retry is not mistaken for a duplicate.
 
 A use case that calls another system cannot have the inbox row, the call
-and its answer in one transaction. Give the call a key taken from the
-event, such as its id, by which the other system does it only once: a
-crash or a failure after the call repeats it.
+and its answer in one transaction, and this transaction would hold a
+connection while the other system answers. Do not make the call here:
+store that the work is pending and let a job of `add-scheduled-jobs`
+make it. Give the call a key taken from the event, such as its id, by
+which the other system does it only once: a crash or a failure after the
+call repeats it.
 
 ## 5. Kafka
 
