@@ -88,7 +88,8 @@ Load `references/<language>.md` and follow, in order:
    application's health check from
    [references/java/compose.md](references/java/compose.md). A root
    `compose.yaml` of several projects is never written: give the blocks
-   for it. If there is none, write nothing and name `add-container-setup` in the summary.
+   for it. If there is none, or it has no service for this project, write
+   nothing and name `add-container-setup` in the summary.
 
 ## Safety
 

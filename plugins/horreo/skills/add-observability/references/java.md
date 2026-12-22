@@ -55,9 +55,10 @@ OTLP exporters, but not the actuator, which serves the probes. The
 OpenTelemetry versions come from the bill of materials Spring Boot
 imports. Without `rest-api`, also add `spring-boot-starter-webmvc` (the
 probes are HTTP endpoints) and `spring-boot-starter-webmvc-test` (test
-scope), which has the `MockMvcTester` of section 4. Without `messaging-consumer`, add
-`org.awaitility:awaitility` (test scope, managed by Spring Boot) for the
-test of section 4.
+scope), which has the `MockMvcTester` of section 4. The test of section 4 needs
+`org.awaitility:awaitility` (test scope, managed by Spring Boot): add it
+unless `pom.xml` already has it, as with the messaging add-ons. Maven
+refuses a dependency declared twice.
 
 ## 2. Configuration
 
@@ -150,8 +151,8 @@ ObservationPredicate noOutboxObservations() {
 ```
 
 `ScheduledTaskObservationContext` is in
-`org.springframework.scheduling.support`. The jobs of `scheduled-jobs`
-are still traced.
+`org.springframework.scheduling.support`. The relay loses its spans and
+its metrics; the jobs of `scheduled-jobs` keep theirs.
 
 ## 4. Test
 
@@ -231,6 +232,13 @@ class ObservabilityIntegrationTest {
   `@Import`.
 - With `messaging-publisher`, the second test fails without the second
   bean of section 3: it finds a span of the relay for every second.
+- With `scheduled-jobs`, a job that runs when the application starts
+  leaves its own span. Take the user's jobs out of what the test looks
+  at, before `.singleElement()`, and keep the relay in:
+
+  ```java
+  .filteredOn(span -> !span.getName().startsWith("task ") || span.getName().startsWith("task outboxRelay."))
+  ```
 
 ## 5. Base `layered`
 
@@ -265,13 +273,20 @@ as spans of the transactions that publish and handle them.
 If `compose.yaml` exists, add the collector service with its
 configuration file, the application's `OTLP_ENDPOINT` entry, its
 `depends_on` entry and its health check from the collector section of
-[java/compose.md](java/compose.md), as one diff. In a project inside a
-larger repository the file is the one at the root: write nothing, and
-give those blocks for it as *In a repository with several projects* of
-that file says. If there is no `compose.yaml`, write nothing; `add-container-setup` adds the collector when it reads the
-manifest.
+[java/compose.md](java/compose.md), as one diff. An application that had
+no `ports` because it served no HTTP needs them now, and `EXPOSE 8080` in
+its `Dockerfile`.
 
-After `docker compose up --build --wait` and one request to the API,
+In a project inside a larger repository the file is the one at the root:
+write nothing, and give those lines for it as *In a repository with
+several projects* of that file says, when it exists and has a service for
+this project.
+
+Otherwise write nothing and give nothing: `add-container-setup` adds the
+collector when it reads the manifest.
+
+After `docker compose up --build --wait` and one request (to
+`/no-such-resource` when there is no API),
 `docker compose logs otel-collector` shows a `Traces` line within a few
 seconds and a `Metrics` line within a minute.
 

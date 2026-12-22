@@ -32,7 +32,8 @@ constructor only, the outbox, the relay and the sender, and an
 `asyncapi.yaml` with the `asyncapi`, `info` and `defaultContentType`
 lines of the example in [java/messaging.md](java/messaging.md), and
 empty `channels` and `operations` (`{}`). The relay then runs and finds
-nothing to send. The architecture rule of the base section is added
+nothing to send. With `observability` applied, section 5 says how
+to leave those runs out of the traces. The architecture rule of the base section is added
 now: the sender already uses the broker's API. With RabbitMQ the
 `EVENTS` constant and its exchange bean wait for the first event too.
 Keep all of step 1, test dependencies included (the broker's
@@ -332,6 +333,20 @@ The relay runs outside any transaction: each `update` commits on its own,
 so a row is marked as published only after the broker acknowledged it. If
 the process stops in between, the row is sent again: that is the
 at-least-once guarantee, and why consumers keep an inbox.
+
+**With `observability` applied**, its `ObservabilityIntegrationTest` now
+finds a span for every run of the relay, once a second. Leave them out:
+if `ObservabilityConfiguration` has no bean for it, add this one, with
+`ScheduledTaskObservationContext` from
+`org.springframework.scheduling.support`, and show the diff:
+
+```java
+@Bean
+ObservationPredicate noOutboxObservations() {
+    return (name, context) -> !(context instanceof ScheduledTaskObservationContext task
+            && task.getTargetClass().getSimpleName().equals("OutboxRelay"));
+}
+```
 
 ### Kafka sender
 
@@ -943,20 +958,6 @@ class OrderEventsPublishingIntegrationTest {
   `org.springframework.amqp.rabbit.core`.
 - This test ran on `layered` and `vertical-slice`, with a service and an
   endpoint in the place of the use case. It was not run on `hexagonal`.
-
-**With `observability` applied**, its `ObservabilityIntegrationTest` now
-finds a span for every run of the relay, once a second. Leave them out:
-if `ObservabilityConfiguration` has no bean for it, add this one, with
-`ScheduledTaskObservationContext` from
-`org.springframework.scheduling.support`, and show the diff:
-
-```java
-@Bean
-ObservationPredicate noOutboxObservations() {
-    return (name, context) -> !(context instanceof ScheduledTaskObservationContext task
-            && task.getTargetClass().getSimpleName().equals("OutboxRelay"));
-}
-```
 
 ## 12. Build
 
