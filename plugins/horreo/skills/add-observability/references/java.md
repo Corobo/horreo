@@ -234,7 +234,12 @@ class ObservabilityIntegrationTest {
   `@Import`.
 - The second test looks only at the spans of the server. The rest of the
   application records its own: a client of Redis or of another HTTP
-  API, a job, the relay of the outbox.
+  API, a job. With `messaging-publisher`, add this after the `await()`,
+  which fails without the second bean of section 3:
+
+  ```java
+  assertThat(spans.getFinishedSpanItems()).noneMatch(span -> span.getName().startsWith("task outboxRelay."));
+  ```
 
 ## 5. Base `layered`
 

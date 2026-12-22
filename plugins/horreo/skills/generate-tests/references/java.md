@@ -423,7 +423,9 @@ With Kafka the consumer must read from the start of the topic: pass
 containers.
 
 Never create `src/test/resources/application.yaml`: it replaces the main
-one in every test. Put test-only properties on the test class.
+one in every test. Put those that every test needs in
+`src/test/resources/config/application.yaml`, which is added to the main
+one; a property on a test class starts one more application context.
 
 ## 7. Jobs
 

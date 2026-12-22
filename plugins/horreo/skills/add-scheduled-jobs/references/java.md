@@ -103,6 +103,25 @@ class PurgeNotificationsJobTest {
 When the port has a single method, a lambda or method reference is the
 fake.
 
+A service (`layered`) or a handler (`vertical-slice`) is a class, not an
+interface: the fake is a Mockito mock, which `spring-boot-starter-test`
+brings. Built inside the modules of a modular monolith (section 6):
+
+```java
+class PurgeNotificationsJobTest {
+
+    @Test
+    void startsTheService() {
+        var notifications = mock(NotificationService.class);
+        new PurgeNotificationsJob(notifications).run();
+
+        verify(notifications).purgeOld();
+    }
+}
+```
+
+with `mock` and `verify` imported statically from `org.mockito.Mockito`.
+
 **The integration tests.** A job that runs on its own there changes the
 rows of other tests, depending on when it runs. Stop the jobs in all of
 them at once with `src/test/resources/config/application.yaml` (create
@@ -126,28 +145,10 @@ jobs:
   from the package of the job, as the integration test of section 6
   does. The lock works the same: `run()` goes through its proxy.
 - `TestApplication` reads that file too. To see a job run there, start it
-  with `--jobs.initial-delay=PT0S`.
+  with `--jobs.initial-delay=PT0S`, or `--jobs.<job>.cron=…` for one with
+  a calendar schedule.
 - If the project has jobs whose annotation lacks `initialDelayString`,
   offer to add it to them, as a diff.
-
-A service (`layered`) or a handler (`vertical-slice`) is a class, not an
-interface: the fake is a Mockito mock, which `spring-boot-starter-test`
-brings. Built inside the modules of a modular monolith (section 6):
-
-```java
-class PurgeNotificationsJobTest {
-
-    @Test
-    void startsTheService() {
-        var notifications = mock(NotificationService.class);
-        new PurgeNotificationsJob(notifications).run();
-
-        verify(notifications).purgeOld();
-    }
-}
-```
-
-with `mock` and `verify` imported statically from `org.mockito.Mockito`.
 
 ### Many independent things
 
