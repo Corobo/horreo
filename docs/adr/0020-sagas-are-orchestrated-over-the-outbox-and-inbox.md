@@ -1,6 +1,8 @@
 # 0020. Sagas are orchestrated by a state machine over the outbox and inbox
 
-Status: accepted (the `saga` add-on is experimental)
+Status: accepted (the `saga` add-on is experimental). Extended with
+deadlines, the cancellation of the aggregate and the outcome on success:
+see *Cancellations, deadlines and late answers*.
 
 ## Context
 
@@ -74,13 +76,8 @@ with `JdbcClient`, like the outbox and the inbox.
 
 **Not built, and said so in the skill:**
 
-- **Timeouts.** A participant that never answers leaves the saga
-  waiting. A deadline checked by a job (`scheduled-jobs`) is the
-  intended way, not built.
-- **Changes to the aggregate while the saga runs**, such as the
-  customer cancelling the order between two steps, and a success
-  outcome that changes the aggregate (confirming the order), which the
-  skill asks for but has not built.
+- **A last step that cannot be undone** in an aggregate that may be
+  cancelled while it runs. The aggregate would have to refuse.
 - **Failed compensations.** Participants are expected to make a
   compensation succeed eventually; the saga does not wait for its reply.
 - **RabbitMQ**, and the `modular-monolith` base, where modules could run
@@ -92,14 +89,66 @@ saga: reserve stock, charge the payment, release the stock and cancel
 the order if the payment is declined), and applied cold by an agent
 following the skill to build a different saga on another copy. Later
 an agent built `examples/java-hexagonal-checkout` with it from the
-skills alone, and CI builds that example. It stays experimental while
-the gaps listed in the ROADMAP remain.
+skills alone, and CI builds that example, without what the next section
+adds. It stays experimental while the gaps listed in the ROADMAP remain.
+
+## Cancellations, deadlines and late answers
+
+The first version left three things out: a participant that never
+answers, somebody else cancelling the aggregate between two steps, and a
+success that changes the aggregate. They share one problem. The saga
+stops waiting while a participant is still working, and its success
+arrives later; ignoring it, as any reply that does not fit, would leave
+the stock reserved for good.
+
+**A cancelled saga remembers the step that had not been answered**, in a
+column that is emptied when the answer arrives. A late success sends its
+compensation, once; a late failure sends nothing. So every step needs a
+compensation, the last one included.
+
+**The saga learns of the cancellation from the aggregate's own event**,
+through the listener it already has. The use case that cancels does not
+change. The saga undoes the steps done, the last one first, and ends
+`CANCELLED`, also when it had already completed. Its own cancellations
+come back as the same event and find it ended. It reads only the id of
+the aggregate from that event: undoing must not depend on a reason that
+a release does not know.
+
+**The outcome is applied in the transaction of the saga's last step**, on
+success as on failure, by one class that every use case after the start
+goes through. That class looks at the aggregate first: if it is already
+cancelled and the event is still on its way, the saga is cancelled
+before the reply is applied, so nothing new is asked of anybody.
+
+**A cancellation and the last reply only meet in the aggregate's row.**
+With a version there (ADR 0029, and by default since ADR 0030) one of the two fails: the reply is
+retried and compensates, or the caller of the cancellation gets the
+conflict. Without it both commit and one overwrites the other. The event
+of the cancellation then undoes everything and cancels the aggregate
+again if it was left confirmed, so this service and the participants end
+right. The aggregate's events may not: when the cancellation is the one
+that overwrites, `order-confirmed` can be the last thing other services
+hear of a cancelled order. The skill says so and recommends the version;
+it does not require it, since the aggregate may be older than the saga.
+
+**Each step has a deadline, stored with the saga.** A job of
+`scheduled-jobs` finds the sagas past it, through a partial index, and
+gives up on each in its own transaction. A reply, or the job of another
+instance, that comes at the same moment is settled by the version of the
+saga's row. Without that add-on the saga has no deadlines and the skill
+says what that means.
 
 ## Consequences
 
 - A saga adds a domain class, its commands, one inbound port per
-  participant, two outbound ports, a listener, an outbox adapter, a
-  table and their tests. Existing use cases do not change.
+  participant and one for the cancellation, two outbound ports, a
+  listener, an outbox adapter, a table, a job and their tests. Existing
+  use cases do not change; the aggregate gains the operation of the
+  success, if it has none.
+- Participants must accept a compensation that arrives long after they
+  answered.
+- Sagas generated before keep working as they are; nothing is added to
+  them.
 - The service now consumes its own events. Its listener has its own
   consumer group, so it does not compete with other consumers of the
   topic.
@@ -108,6 +157,15 @@ the gaps listed in the ROADMAP remain.
 
 ## Alternatives considered
 
+- **Compensating the unanswered step at once**, without waiting for its
+  answer. It needs no memory, but the participant may read the
+  compensation before it has done the work, find nothing to undo and do
+  the work afterwards.
+- **Asking again after a deadline** instead of giving up. The outbox and
+  the broker already deliver the command; a second one helps only a
+  participant that lost it.
+- **Locking the aggregate's row in the reply.** It does not stop a
+  cancellation that read the row before.
 - **A saga framework** (Axon, Eventuate Tram, Spring State Machine).
   More features, but its own programming model and runtime; the
   mechanism here is small enough to read and test in full.

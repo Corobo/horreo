@@ -46,8 +46,9 @@ become stable when these are built:
 - Event sourcing: snapshots, upcasting of old event versions,
   projections that read the store asynchronously, importing rows that
   already exist, ids that are not UUIDs.
-- Saga: RabbitMQ, timeouts, a success outcome that changes the
-  aggregate, changes to the aggregate while the saga runs.
+- Saga: RabbitMQ, a last step that cannot be undone in an aggregate that
+  can be cancelled meanwhile, bringing a saga generated before deadlines
+  and cancellations up to them, and an example that uses both.
 - Both: the `modular-monolith` base, the `clean` and `onion` namings.
 
 ## New skills

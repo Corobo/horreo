@@ -5,8 +5,9 @@ description: >-
   the second one and the manifest is not written again: book a courier,
   then insure the parcel, cancelling the courier if the insurance is
   refused. The prompt gives the name, the starting event, the steps, the
-  compensation, the outcomes and the contracts, and approves the changes
-  to existing files.
+  compensations, the cancellation, the outcomes and the contracts, and
+  approves the changes to existing files. The example has no
+  scheduled-jobs, so the saga has no deadlines.
 plugins: ["../../../../plugins/horreo"]
 tags: [add-saga]
 max_turns: 200
@@ -29,18 +30,25 @@ Add a second saga, `CheckoutDelivery`, next to the fulfilment one.
 - Step 2, insurance service: send `insure-parcel` with the checkout id
   and the total of the checkout. Success reply `parcel-insured`, failure
   reply `parcel-refused`. It is the last step.
-- Compensation: when the parcel is refused, send `cancel-courier` with
-  the checkout id to the shipping service. A courier that was
+- Compensations: `book-courier` is undone with `cancel-courier`, sent to
+  the shipping service, and `insure-parcel` with `cancel-policy`, sent to
+  the insurance service; both carry the checkout id. A courier that was
   unavailable needs no compensation.
-- Outcome: on success the checkout does not change, and nothing else
-  acts on its state. On either failure the checkout is cancelled with
+- Cancellation: a customer may cancel the checkout at any moment, before
+  or after the delivery is arranged. The service already publishes that
+  as `checkout-cancelled.v1` on `checkout.checkout-events`. The delivery
+  is then undone.
+- Deadlines: none. I do not want `scheduled-jobs` for now.
+- Outcome: on success the checkout does not change, and no job acts on
+  its state. On either failure the checkout is cancelled with
   the reason `DELIVERY_UNAVAILABLE`; if it is already cancelled, leave
   it as it is.
 - Contracts, agreed with both services: the command types are
   `io.github.corobo.shop.shipping.book-courier.v1` and
   `io.github.corobo.shop.shipping.cancel-courier.v1` on the topic
   `shipping.courier-commands`, and
-  `io.github.corobo.shop.insurance.insure-parcel.v1` on
+  `io.github.corobo.shop.insurance.insure-parcel.v1` and
+  `io.github.corobo.shop.insurance.cancel-policy.v1` on
   `insurance.policy-commands`. The replies are
   `io.github.corobo.shop.shipping.courier-booked.v1` and
   `io.github.corobo.shop.shipping.courier-unavailable.v1` on

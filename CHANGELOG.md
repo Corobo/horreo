@@ -52,6 +52,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   every skill that writes that version follows it
   ([ADR 0027](docs/adr/0027-a-project-may-choose-its-versions.md)).
   Without the table nothing changes, and existing manifests stay valid.
+- `add-saga` covers what happens while the saga runs: the success can
+  change the aggregate (confirm the order), a cancellation of the
+  aggregate undoes the steps done, each step has a deadline checked by a
+  job when `scheduled-jobs` is applied, and a success that arrives after
+  either is compensated, once. It also writes the AsyncAPI entries of
+  the commands and the replies. Sagas already generated do not change
+  ([ADR 0020](docs/adr/0020-sagas-are-orchestrated-over-the-outbox-and-inbox.md)).
 - `messaging-publisher` has an optional `event-type`: the format of the
   types of the events a service publishes, for example
   `{service}.{aggregate}.{change}.v{major}`. `add-messaging-publisher`
@@ -229,7 +236,7 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   project gets the same with the `kafkaErrorHandler` bean of section 5 of
   the skill's reference (Kafka) or the `MessageRecoverer` bean of section
   6 (RabbitMQ), and the method `databaseOutage` that both use, in its
-  `MessagingConfiguration`. The error handler of `add-saga` is the same.
+  `MessagingConfiguration`.
 - With Kafka, `add-messaging-consumer` sends an event whose value the
   domain refuses with `IllegalArgumentException` to the dead letters
   without retries, and logs one `ERROR` line with the topic, partition
