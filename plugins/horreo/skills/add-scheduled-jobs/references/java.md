@@ -21,6 +21,11 @@ Follow [java/shedlock.md](java/shedlock.md). If the `messaging-publisher`
 add-on is applied, ShedLock is usually set up already and that file says
 so; nothing is added twice.
 
+Whether it was set up or not, `spring.task.scheduling.pool.size` in
+`application.yaml` is the number of `@Scheduled` methods of the
+application, the new jobs included: with fewer threads, a slow job holds
+back the others and the relay of the outbox.
+
 ## 2. A job
 
 A job is a small class with one scheduled method that calls one use case

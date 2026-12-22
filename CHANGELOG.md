@@ -108,6 +108,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   exception.
 - `generate-aggregate` and `generate-migration` accept a foreign key to
   another aggregate of the same service that is never removed.
+- `add-messaging-publisher` and `add-scheduled-jobs` give each scheduled
+  method a thread. Spring Boot runs them all on one, so a slow job held
+  back the relay of the outbox. An existing project gets the same with
+  `spring.task.scheduling.pool.size` in its `application.yaml`.
 - The generated `Clock` bean gives microseconds, as PostgreSQL keeps them.
   On Linux it gave nanoseconds, so a time in an event or in the answer of
   a command could differ from the stored one. An existing project gets the

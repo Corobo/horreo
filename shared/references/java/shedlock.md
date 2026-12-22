@@ -88,6 +88,18 @@ class SchedulingConfiguration {
 }
 ```
 
+Spring Boot runs every scheduled method of an instance on one thread, so
+a slow one holds back all the others, such as the relay of the outbox.
+Give each its own in `application.yaml`:
+
+```yaml
+spring:
+  task:
+    scheduling:
+      pool:
+        size: 2 # one for each @Scheduled method
+```
+
 `usingDbTime()` takes the time from the database, so clock drift between
 instances does not break the lock.
 
