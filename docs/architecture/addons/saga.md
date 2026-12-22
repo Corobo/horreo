@@ -48,10 +48,8 @@ way, undo what was done and cancel the order.
   sagas past it, each in its own transaction. Without that add-on the
   saga has no deadlines.
 - A cancellation that meets the last reply is refused, or ends with
-  everything undone. That needs a version in the aggregate
-  ([ADR 0029](../../adr/0029-simultaneous-changes-are-detected-by-choice.md)):
-  without it everything is undone too, but both events are published and
-  other services may be left with the wrong one.
+  everything undone. The aggregate needs a version for that, as new ones
+  have ([ADR 0030](../../adr/0030-new-aggregates-refuse-simultaneous-changes.md)).
 
 **Not built:** RabbitMQ, the `modular-monolith` base, a last step that
 cannot be undone in an aggregate that can be cancelled. They are on the

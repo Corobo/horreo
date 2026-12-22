@@ -110,7 +110,9 @@ compensation, the last one included.
 through the listener it already has. The use case that cancels does not
 change. The saga undoes the steps done, the last one first, and ends
 `CANCELLED`, also when it had already completed. Its own cancellations
-come back as the same event and find it ended.
+come back as the same event and find it ended. It reads only the id of
+the aggregate from that event: undoing must not depend on a reason that
+a release does not know.
 
 **The outcome is applied in the transaction of the saga's last step**, on
 success as on failure, by one class that every use case after the start
@@ -119,7 +121,7 @@ cancelled and the event is still on its way, the saga is cancelled
 before the reply is applied, so nothing new is asked of anybody.
 
 **A cancellation and the last reply only meet in the aggregate's row.**
-With a version there (ADR 0029) one of the two fails: the reply is
+With a version there (ADR 0029, and by default since ADR 0030) one of the two fails: the reply is
 retried and compensates, or the caller of the cancellation gets the
 conflict. Without it both commit and one overwrites the other. The event
 of the cancellation then undoes everything and cancels the aggregate
