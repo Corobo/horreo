@@ -634,8 +634,8 @@ the second one, with
 `try (var held = dataSource.getConnection()) { … }` around the call to
 the use case.
 
-Jobs of the project that run on their own (`@Scheduled`, the relay of the
-outbox) use the same connection: give the ones that run often a long
+The relay of the outbox, and any job that the tests do not stop, use the
+same connection: give the ones that run often a long
 delay in `properties`, for example `outbox.relay.fixed-delay=PT1H`.
 
 ## 7. Tests of the client

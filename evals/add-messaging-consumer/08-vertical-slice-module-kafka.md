@@ -39,7 +39,8 @@ feature.
       `Inbox` in `the_inbox_is_only_used_by_listeners` are those of
       `<base package>.shared.messaging`.
 - [ ] `ShipmentEventsConsumingIntegrationTest`, in the module's test
-      package, sends the same event twice and finds one points entry and
+      package, sends the same event id twice, the second time for another
+      order, and finds one points entry, none for the other order and
       one inbox row of the feature's consumer; it finds the unreadable
       record in the dead-letter topic with the header of the group
       `shop.loyalty-award-points`.

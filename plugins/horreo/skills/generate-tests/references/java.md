@@ -400,9 +400,11 @@ await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(…).isEqu
 ```
 
 Cover: the effect of each handled event type; the same event id sent
-twice having its effect once (send a third, different event and wait
-for its effect before asserting, so the duplicate has certainly been
-seen); an unreadable message arriving at the dead-letter destination.
+twice having its effect once (the second time with other data, about
+another thing or with another value, so that a use case idempotent by
+itself does not hide a missing inbox; then send a third event with
+another id and wait for its effect before asserting); an unreadable
+message arriving at the dead-letter destination.
 With Kafka send with `KafkaTemplate.send(topic, key, body)`; with
 RabbitMQ with `RabbitTemplate.send(exchange, routingKey, message)`,
 where the routing key is the event type.
@@ -414,12 +416,16 @@ subscribed to the topic, polled inside `await()`, filtering records by
 key; with RabbitMQ, a durable queue declared in the test and bound to
 the exchange with `#`, read with `RabbitTemplate.receive(queue, 500)`.
 Assert the envelope: `type`, `source`, `subject`, and the payload fields.
-For Kafka set
-`@SpringBootTest(properties = "spring.kafka.consumer.auto-offset-reset=earliest")`
-on the test class.
+With Kafka the consumer must read from the start of the topic: pass
+`Properties` with `auto.offset.reset` as `earliest` to it
+(`createConsumer(group, null, null, properties)`). As a property of
+`@SpringBootTest` it would start one more application context, with its
+containers.
 
 Never create `src/test/resources/application.yaml`: it replaces the main
-one in every test. Put test-only properties on the test class.
+one in every test. Put those that every test needs in
+`src/test/resources/config/application.yaml`, which is added to the main
+one; a property on a test class starts one more application context.
 
 ## 7. Jobs
 

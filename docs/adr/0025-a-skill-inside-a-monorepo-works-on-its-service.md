@@ -83,10 +83,12 @@ the root. The blocks the skills gave, pasted into the root
 service was consumed by the other. A service that is the root of its
 own repository still gets `compose.yaml` and `.github/workflows/ci.yml`.
 
-Not verified: the workflows and Dependabot on GitHub; a service inside
-a repository whose `pom.xml` does not inherit from a local parent;
-RabbitMQ, Keycloak and the collector in a root `compose.yaml`; more
-than two services; a `modular-monolith` service. The examples of this
+Verified later: the collector in a root `compose.yaml`, and there, with
+blocks written by hand, three services without a local parent, two of
+them on one Keycloak.
+
+Not verified: the workflows and Dependabot on GitHub; RabbitMQ in a root
+`compose.yaml`; a `modular-monolith` service. The examples of this
 repository are themselves inside a larger repository by this rule; the
 automated evaluations (`evals/automated`) copy them out first; a
 manual case run on an example in place finds it nested.

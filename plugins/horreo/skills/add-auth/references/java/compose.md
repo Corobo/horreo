@@ -185,10 +185,16 @@ through the service name.
       interval: 5s
       timeout: 3s
       retries: 30
+      start_period: 3m
 ```
 
 The image has neither `curl` nor `wget`; the health check talks HTTP
-through bash.
+through bash. The failures of the first `start_period` do not count: a
+container is healthy at its first good answer, so a fast start is not
+slowed down, and Keycloak or an application that shares two cores with
+other services that start gets more than the 150 s of the `retries`. The
+databases and the brokers do not need it. In return, a container that
+stays up and never answers is reported three minutes later.
 
 Application:
 
@@ -259,6 +265,7 @@ the same add-on:
       interval: 5s
       timeout: 3s
       retries: 30
+      start_period: 3m
 ```
 
 `wget` comes with the Alpine runtime image of the `Dockerfile`. Without
@@ -267,6 +274,44 @@ the same add-on:
 
 `docker compose logs otel-collector` shows the batches arriving: traces
 a few seconds after a request, metrics once a minute.
+
+## Memory limits (only if the user wants them)
+
+By default no block has a limit, and each JVM may take a quarter of the
+memory of Docker's machine as heap: too much when several run together.
+With limits, these entries go in the blocks above:
+
+```yaml
+  app:
+    mem_limit: 768m
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50
+
+  kafka:
+    mem_limit: 1g
+    environment:
+      KAFKA_HEAP_OPTS: -Xmx512m
+
+  keycloak:
+    mem_limit: 1g
+```
+
+- The percentage is of the container's limit. Half is what fits: measured
+  under load, an application takes up to 250 MB outside the heap. With
+  the whole heap in use that made 634 MiB of the 768; with 75 % the JVM
+  counted 787, more than the limit.
+- The limits do not add memory: if all of them together are more than
+  Docker's machine has, one may be killed below its own limit. In both
+  cases `docker inspect` says `OOMKilled`.
+- An application that needs more gets a higher `mem_limit`; the
+  percentage stays. If the block already has `JAVA_TOOL_OPTIONS`, add the
+  option to it.
+- The percentage goes here and not in the `Dockerfile`: the image also
+  runs where the memory is another.
+- Kafka's own heap is 1 GB, which does not fit in its limit. Keycloak
+  already takes its heap from the limit (70 % of it); that was not
+  measured with the heap full.
+- PostgreSQL, RabbitMQ and the collector get none: they are not JVMs.
 
 ## In a repository with several projects
 
@@ -301,9 +346,24 @@ to add to it. The blocks are the ones above, with these names:
   root, or in the folder the root already uses for such files. If the
   root `compose.yaml` already has it, give only the application's
   entries.
-- **Keycloak** is shared too. **Not built yet:** a shared RabbitMQ, and
-  Keycloak with the realms of several projects. Say so when the manifest
-  needs one of them.
+- **Keycloak** is shared: once for the repository, with one realm for
+  each project. The block is the one above, except for `volumes`, which
+  mounts the realm file of each project and not a folder: two folders
+  cannot be mounted on the same path. The files do not clash, because
+  each one has the name of its project:
+
+  ```yaml
+      volumes:
+        - ./<path>/src/test/resources/keycloak/<project>-realm.json:/opt/keycloak/data/import/<project>-realm.json:ro
+  ```
+
+  If the root `compose.yaml` already has it, give that line and the
+  application's entries. A token of one realm is refused by the
+  applications of the others. To start using a realm file that changed,
+  recreate the container:
+  `docker compose up -d --force-recreate --wait keycloak`.
+- **Not built yet:** a shared RabbitMQ. Say so when the manifest needs
+  it.
 - Without a root `compose.yaml`, give the whole file: the comment of the
   skeleton, saying "Runs the services of this repository" and with the
   line about passwords only if a block has one, `name:` with the

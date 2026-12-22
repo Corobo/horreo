@@ -427,6 +427,7 @@ that send real tokens start Keycloak:
 ```java
 package <base package>;
 
+import java.time.Duration;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -451,7 +452,7 @@ public class KeycloakTestConfiguration {
                 .withCopyFileToContainer(MountableFile.forClasspathResource("keycloak/" + REALM + "-realm.json"),
                         "/opt/keycloak/data/import/" + REALM + "-realm.json")
                 .withExposedPorts(8080)
-                .waitingFor(Wait.forHttp("/realms/" + REALM));
+                .waitingFor(Wait.forHttp("/realms/" + REALM).withStartupTimeout(Duration.ofMinutes(5)));
     }
 
     @Bean
@@ -474,7 +475,9 @@ public class KeycloakTestConfiguration {
 The tag of the listing is the default one. Use the project's if it has
 another: *A project's own versions* in
 [java/versions.md](java/versions.md). The `testcontainers-keycloak`
-library is not needed: the realm import does the setup. The
+library is not needed: the realm import does the setup. The timeout is
+longer than the 60 seconds of Testcontainers, which Keycloak may need on
+a loaded machine; the test goes on as soon as the realm answers. The
 `@Qualifier` matters: the PostgreSQL container of
 `TestcontainersConfiguration` is a `GenericContainer` too, so tests never
 inject the container itself; they inject `AccessTokens`.

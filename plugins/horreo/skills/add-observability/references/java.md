@@ -164,6 +164,7 @@ package <base package>;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import io.opentelemetry.api.trace.SpanKind;
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
@@ -204,6 +205,7 @@ class ObservabilityIntegrationTest {
         mvc.get().uri("/stock/{sku}", "MUG-1").exchange();
 
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(spans.getFinishedSpanItems())
+                .filteredOn(span -> span.getKind() == SpanKind.SERVER)
                 .singleElement().satisfies(span -> assertThat(span.getName()).startsWith("http get")));
     }
 
@@ -230,14 +232,13 @@ class ObservabilityIntegrationTest {
   404): the request is traced either way, and the probe is not.
 - Without `persistence`, drop `TestcontainersConfiguration` from
   `@Import`.
-- With `messaging-publisher`, the second test fails without the second
-  bean of section 3: it finds a span of the relay for every second.
-- With `scheduled-jobs`, a job that runs when the application starts
-  leaves its own span. Take the user's jobs out of what the test looks
-  at, before `.singleElement()`, and keep the relay in:
+- The second test looks only at the spans of the server. The rest of the
+  application records its own: a client of Redis or of another HTTP
+  API, a job. With `messaging-publisher`, add this after the `await()`,
+  which fails without the second bean of section 3:
 
   ```java
-  .filteredOn(span -> !span.getName().startsWith("task ") || span.getName().startsWith("task outboxRelay."))
+  assertThat(spans.getFinishedSpanItems()).noneMatch(span -> span.getName().startsWith("task outboxRelay."));
   ```
 
 ## 5. Base `layered`

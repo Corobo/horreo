@@ -10,6 +10,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Added
 
+- `add-messaging-publisher` writes a test of the outbox: a transaction
+  that is rolled back leaves no event. The build used to stay green if
+  `Outbox.append` stopped joining the transaction of its caller. An
+  existing project gets it by adding `OutboxIntegrationTest` from the
+  skill's reference.
+- `add-messaging-publisher` says what to do with an event that the broker
+  never accepts and that holds back the later ones, and the `WARN` of the
+  relay says so, with the type of the event.
 - `generate-use-case` and `generate-endpoint` write a list in pages when
   it is asked for, with optional filters, on `hexagonal` with `cqrs`,
   `layered` and `vertical-slice`. The answer is still an array
@@ -57,6 +65,15 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   asks for it and `generate-domain-event` follows it
   ([ADR 0028](docs/adr/0028-a-project-may-choose-the-format-of-its-event-types.md)).
   The default is the format horreo has always used.
+- `add-container-setup` asks whether to limit the memory of the
+  application, Kafka and Keycloak, so that several services fit on one
+  machine. By default there is no limit, as before.
+- In a repository with several projects, `add-container-setup` shares one
+  Keycloak in the root `compose.yaml`, with the realm of each project.
+- `generate-migration` may write a required column without a value for
+  existing rows, only when the user says that no value is right and that
+  the table is empty: the migration then fails if there are rows. It used
+  to need a value, even an invented one.
 - `generate-aggregate` gives every new aggregate it stores a version
   column that refuses the second of two simultaneous changes, unless the
   user asks to leave it out. Without it both succeed and one change is
@@ -100,6 +117,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-use-case`, `generate-aggregate` and `generate-endpoint` take
   several items in one run: one round of questions, each item confirmed,
   generated and tested before the next, and one full build at the end.
+  `generate-domain-event` does the same, with the two results of one
+  operation as one item.
+- `generate-domain-event` changes only the use cases that record an event
+  when it adds the first one of an aggregate, not each one that saves it.
+  Its Kafka test, and the one of `generate-tests`, read from the start of
+  the topic without a property of their own, which started one more
+  application context.
 - `generate-use-case` writes a command that creates unless the thing
   exists also when a value is optional or when it publishes a domain
   event, in `hexagonal` and `layered`: the event goes out only if the row
@@ -110,6 +134,37 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- The health checks of Keycloak and of the application in `compose.yaml`
+  have a `start_period` of three minutes. When several services started at
+  once on two cores they needed more than the 150 seconds they had, and
+  `docker compose up --wait` failed. An existing `compose.yaml` gets the
+  same with `start_period: 3m` in those two blocks.
+- The Keycloak container of the tests of `add-auth` may take five minutes
+  to start. It had the 60 seconds of Testcontainers, too few on a loaded
+  machine. An existing project gets the same with
+  `.withStartupTimeout(Duration.ofMinutes(5))` on the `Wait` of its
+  `KeycloakTestConfiguration`.
+- The jobs of `add-scheduled-jobs` no longer run on their own in the
+  integration tests, where they changed the rows of other tests. An
+  existing project gets the same with `initialDelayString =
+  "${jobs.initial-delay:PT0S}"` in its jobs with a fixed delay and the
+  `src/test/resources/config/application.yaml` of the skill's reference.
+- The test of `add-observability` looks only at the span of the server: it
+  failed in a project with another instrumented client, such as Redis or
+  an HTTP client. An existing project gets the same with
+  `.filteredOn(span -> span.getKind() == SpanKind.SERVER)` before its
+  `.singleElement()`.
+- `add-messaging-consumer` treats an event with `"data": null` as
+  invalid, so with Kafka it goes to the dead letters without retries. Its
+  payload used to be a Java `null`, which failed in the listener with
+  `NullPointerException`. An existing project gets the same with the first lines of
+  `payload` in the `EventReader` of the skill's reference.
+- The test of a repeated event that `add-messaging-consumer` and
+  `generate-event-handler` write sends the second message with the same
+  id and other data. With two equal messages it stayed green without the
+  inbox when the use case was idempotent by itself.
+- The publishing test that `add-messaging-publisher` writes for Kafka no
+  longer starts an application context, and containers, of its own.
 - `add-container-setup` says when nothing keeps the application running
   (no web server, listener or scheduled job): its container ends with
   code 0 and `docker compose up --wait` may still report success. The

@@ -47,7 +47,8 @@ class PurgeNotificationsJob {
         this.purgeNotifications = purgeNotifications;
     }
 
-    @Scheduled(fixedDelayString = "${jobs.purge-notifications.fixed-delay:PT1H}")
+    @Scheduled(fixedDelayString = "${jobs.purge-notifications.fixed-delay:PT1H}",
+            initialDelayString = "${jobs.initial-delay:PT0S}")
     @SchedulerLock(name = "purge-notifications", lockAtMostFor = "PT5M")
     void run() {
         purgeNotifications.purge();
@@ -62,7 +63,11 @@ class PurgeNotificationsJob {
   multiplied by the calls of one run, plus the time of its own queries,
   so limit how many calls a run makes. Add
   `lockAtLeastFor` only if runs on several instances must be spaced out.
+- `jobs.initial-delay` is one property for all the jobs with a fixed
+  delay: the wait before their first run. By default they run as soon as
+  the application starts; the tests change it (below).
 - For a calendar schedule use `@Scheduled(cron = "${jobs.<job>.cron:0 0 3 * * *}", zone = "UTC")`.
+  It takes no initial delay.
 - Exceptions are left to propagate (but see *Many independent things*):
   Spring logs them and the next run happens on schedule.
 
@@ -117,6 +122,34 @@ class PurgeNotificationsJobTest {
 
 with `mock` and `verify` imported statically from `org.mockito.Mockito`.
 
+**The integration tests.** A job that runs on its own there changes the
+rows of other tests, depending on when it runs. Stop the jobs in all of
+them at once with `src/test/resources/config/application.yaml` (create
+it, or add to it):
+
+```yaml
+# Added to the main application.yaml in every test: no job runs on its own. A test that needs one calls it.
+jobs:
+  initial-delay: P1D
+  recalculate-prices:
+    cron: "-"
+```
+
+- One `cron: "-"` for each job with a calendar schedule. Only `cron`
+  accepts `-`: as a fixed delay the application does not start.
+- The folder matters. Spring Boot reads `config/application.yaml` on top
+  of the main file. A `src/test/resources/application.yaml` replaces the
+  main one, and a property on a test class starts one more application
+  context, with its containers.
+- A test that needs the work of a job injects the job and calls `run()`,
+  from the package of the job, as the integration test of section 6
+  does. The lock works the same: `run()` goes through its proxy.
+- `TestApplication` reads that file too. To see a job run there, start it
+  with `--jobs.initial-delay=PT0S`, or `--jobs.<job>.cron=…` for one with
+  a calendar schedule.
+- If the project has jobs whose annotation lacks `initialDelayString`,
+  offer to add it to them, as a diff.
+
 ### Many independent things
 
 Expire each order, release each reservation: each thing stands on its
@@ -149,7 +182,8 @@ class ExpirePendingOrdersJob {
         this.expireOrder = expireOrder;
     }
 
-    @Scheduled(fixedDelayString = "${jobs.expire-pending-orders.fixed-delay:PT1M}")
+    @Scheduled(fixedDelayString = "${jobs.expire-pending-orders.fixed-delay:PT1M}",
+            initialDelayString = "${jobs.initial-delay:PT0S}")
     @SchedulerLock(name = "expire-pending-orders", lockAtMostFor = "PT5M")
     void run() {
         for (var id : expiredOrders.find()) {
@@ -344,7 +378,8 @@ where `messaging-publisher` has already set ShedLock up in `shared`.
 The lock is set up once for the project; each job belongs to a module.
 
 **Once for the project:** section 1, with `SchedulingConfiguration` in
-`<base package>.shared.config`. The `shedlock` table belongs to
+`<base package>.shared.config`, and the file that stops the jobs in the
+integration tests (section 2). The `shedlock` table belongs to
 `shared`, so its name carries no module.
 
 **For each module that gets a job**, follow the section of the module's
@@ -505,17 +540,8 @@ changes the packages the rule names:
 ```
 
 Expected: the build passes; the job tests and the architecture rules run
-with the rest. In integration tests the jobs run on their schedule too;
-their work must therefore be harmless on an empty database, which a job
-that only acts on what it finds is.
-
-With `observability` applied, `ObservabilityIntegrationTest` expects one
-span and a job that runs when the application starts leaves another. Add
-this line before its `.singleElement()` if it is not there:
-
-```java
-.filteredOn(span -> !span.getName().startsWith("task ") || span.getName().startsWith("task outboxRelay."))
-```
+with the rest. No job runs on its own in the integration tests
+(section 2).
 
 ## Without Python
 

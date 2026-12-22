@@ -26,5 +26,7 @@ without asking which services to include.
       running.
 - [ ] A token from `http://localhost:8180` is accepted by the
       application on `http://localhost:8080` (issuer and keys resolved).
+- [ ] The health checks of the application and of Keycloak have
+      `start_period: 3m`, and no service has a memory limit.
 - [ ] `docker compose logs app` has no `WARN` or `ERROR` lines.
 - [ ] `docker compose down -v` leaves nothing running.
