@@ -152,6 +152,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   splitting the use case into a query that returns the ids and a command
   for one, and by moving the loop to the job (*Many independent things*
   in the reference).
+- The `shedlock` table of `add-scheduled-jobs` and
+  `add-messaging-publisher` has its times without a time zone, as ShedLock
+  writes them. With one, two instances whose JVMs had different time zones
+  could run the same job at once, or wait hours for a free lock. Nothing
+  changes while all run in the same zone, as in containers. An existing
+  project gets the same with a migration that gives `lock_until` and
+  `locked_at` the type `timestamp`.
 - `generate-aggregate` and `generate-migration` declare a `unique` over
   the rows of a list of an aggregate `deferrable initially deferred`.
   Without it, moving or removing a line failed, because Hibernate updates

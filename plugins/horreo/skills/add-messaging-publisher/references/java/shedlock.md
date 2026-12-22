@@ -46,12 +46,18 @@ A new migration (see [migrations.md](migrations.md) for the number):
 
 ```sql
 create table shedlock (
-    name       varchar(64)              primary key,
-    lock_until timestamp with time zone not null,
-    locked_at  timestamp with time zone not null,
-    locked_by  varchar(255)             not null
+    name       varchar(64)  primary key,
+    lock_until timestamp    not null,
+    locked_at  timestamp    not null,
+    locked_by  varchar(255) not null
 );
 ```
+
+These two columns have no time zone, unlike any other of the project:
+with `usingDbTime()` ShedLock writes the time in UTC without one. In a
+`timestamp with time zone`, PostgreSQL would read it in the zone of the
+session, which is that of the JVM, and two instances with different zones
+could hold the same lock at once.
 
 ## Configuration
 
