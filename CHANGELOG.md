@@ -59,6 +59,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- The health checks of Keycloak and of the application in `compose.yaml`
+  have a `start_period` of three minutes. When several services started at
+  once on two cores they needed more than the 150 seconds they had, and
+  `docker compose up --wait` failed. An existing `compose.yaml` gets the
+  same with `start_period: 3m` in those two blocks.
 - `add-container-setup` says when nothing keeps the application running
   (no web server, listener or scheduled job): its container ends with
   code 0 and `docker compose up --wait` may still report success. The

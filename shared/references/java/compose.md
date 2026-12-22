@@ -177,10 +177,15 @@ through the service name.
       interval: 5s
       timeout: 3s
       retries: 30
+      start_period: 3m
 ```
 
 The image has neither `curl` nor `wget`; the health check talks HTTP
-through bash.
+through bash. The failures of the first `start_period` do not count: a
+container is healthy at its first good answer, so a fast start is not
+slowed down, and Keycloak or an application that shares two cores with
+other services that start gets more than the 150 s of the `retries`. The
+databases and the brokers do not need it.
 
 Application:
 
@@ -251,6 +256,7 @@ the same add-on:
       interval: 5s
       timeout: 3s
       retries: 30
+      start_period: 3m
 ```
 
 `wget` comes with the Alpine runtime image of the `Dockerfile`. Without
