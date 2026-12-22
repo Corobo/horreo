@@ -376,8 +376,8 @@ The relay goes on by itself in its next run, or after the restart that
 the first one needs. Built with Kafka, all three, with an event of
 1.2 MB. **Not built yet** with RabbitMQ.
 
-**With `observability` applied**, its `ObservabilityIntegrationTest` now
-finds a span for every run of the relay, once a second. Leave them out:
+**With `observability` applied**, every run of the relay, once a second,
+now leaves a span. Leave them out:
 if `ObservabilityConfiguration` has no bean for it, add this one, with
 `ScheduledTaskObservationContext` from
 `org.springframework.scheduling.support`, and show the diff:
@@ -976,9 +976,7 @@ class OrderEventsPublishingIntegrationTest {
 
     @Test
     void publishesAnOrderPlacedEventThroughTheOutbox() {
-        var fromTheStart = new Properties();
-        fromTheStart.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
-        try (var consumer = consumers.createConsumer("publishing-test", null, null, fromTheStart)) {
+        try (var consumer = consumers.createConsumer("publishing-test", null, null, fromTheStart())) {
             consumer.subscribe(List.of(Destinations.ORDER_EVENTS));
             var id = placeOrder.place(…);
 
@@ -992,6 +990,12 @@ class OrderEventsPublishingIntegrationTest {
                 });
             });
         }
+    }
+
+    private static Properties fromTheStart() {
+        var properties = new Properties();
+        properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+        return properties;
     }
 }
 ```
