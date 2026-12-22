@@ -191,18 +191,28 @@ alter table coupon add constraint coupon_percent_off_check check (percent_off be
 ```
 
 A `unique` constraint is the database's last word, not the user's
-answer: once it exists, saving a duplicate fails with a persistence
-exception that nothing maps. The check that refuses a duplicate politely
-belongs in the use case that creates or renames (`generate-use-case`
-describes it), with its exception mapped by `generate-endpoint`. If the
-project has neither, say so in the summary. Ask whether values that
-differ only in case or surrounding spaces count as the same; if they
-do, the model must normalise them or the index must be on the
-normalised expression.
+answer: once it exists, saving a duplicate fails with a
+`DataIntegrityViolationException` that nothing maps. The use case that
+creates or renames refuses a duplicate with an exception of its own,
+which `generate-endpoint` maps: by a check, and by translating the
+violation when two requests pass the check at the same time.
+`generate-use-case` writes both, also in a use case that exists. Say in
+the summary which of the two is missing and name that skill. If values
+that differ only in case or surrounding spaces count as the same, the
+model must normalise them or the index must be on the normalised
+expression.
 
 If existing rows may break the new constraint, the migration fails and
-nothing is applied. Agree with the user what happens to those rows and
-put that `update` or `delete` before the constraint, in the same file.
+nothing is applied. For a `unique`, this query lists them. If case or
+surrounding spaces do not count, write what the constraint compares, such
+as `lower(trim(code))`, wherever `code` appears:
+
+```sql
+select code, count(*) from coupon group by code having count(code) > 1;
+```
+
+What the user decides about those rows goes in an `update` or `delete`
+before the constraint, in the same file.
 
 **Rename a column, in one step.** Only when the previous release never
 runs against the new schema (it is stopped before the new one starts);
@@ -222,7 +232,9 @@ the name PostgreSQL gave it: `<table>_<column>_check`,
 `<table>_<column>_key`, `<table>_pkey`. PostgreSQL 18 also names every
 `not null` (`<table>_<column>_not_null`) and keeps that name through a
 rename; leave those alone, here and when a table is renamed: nothing
-refers to them by name. Then change the code as section 4 says and
+refers to them by name. The code may refer to a `unique` constraint or a
+primary key, to translate its violation (`getConstraintName()`): search
+`src/main/java` for each old name and change it in the same step. Then change the code as section 4 says and
 write the migration test of section 5. The file is
 `V<n>__rename_code_of_coupon_to_voucher_code.sql`.
 
@@ -236,9 +248,10 @@ alter table voucher rename constraint coupon_pkey to voucher_pkey;
 Rows, constraints, indexes and foreign keys that point at the table
 follow it; rename the constraints and indexes whose names carry the old
 table name (`alter index … rename to …` for an index that is not a
-constraint). In the code only `@Table(name = …)` and SQL written by hand
-change: the class keeps its name unless the user asks to rename the
-concept too, which is a refactoring of its own. Write the migration
+constraint). In the code only `@Table(name = …)`, SQL written by hand
+and the constraint names it compares change: the class keeps its name
+unless the user asks to rename the concept too, which is a refactoring
+of its own. Write the migration
 test of section 5 (`RenameCouponTableMigrationTest`): a row inserted
 into the old table is read from the new one. The file is
 `V<n>__rename_coupon_to_voucher.sql`.
@@ -355,7 +368,9 @@ the old column stay until it is dropped. A `check` or `unique` created
 here is a new constraint for section 5: it gets its test that breaks
 it, whose insert gives the old column a valid value and the new one
 the broken value, so that the new constraint is the one that refuses;
-from release 3 that insert names only the new column.
+from release 3 that insert names only the new column. A use case that
+compares the name of a `unique` accepts both names from this release,
+which writes both columns, and only the new one from release 3.
 
 **Release 3, stop writing** (`V<n>__stop_requiring_code_of_coupon.sql`):
 
