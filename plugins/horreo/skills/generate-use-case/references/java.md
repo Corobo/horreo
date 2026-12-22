@@ -694,7 +694,7 @@ same change:
 | The repository port | `boolean saveIfAbsent(Coupon coupon);`, with the comment below |
 | The Spring Data repository | The `insertIfAbsent` below |
 | The persistence adapter | The `saveIfAbsent` below |
-| The in-memory fake | `return coupons.putIfAbsent(coupon.id(), copy(coupon)) == null;` |
+| The in-memory fake | `return coupons.putIfAbsent(coupon.id(), copy(coupon)) == null;` (`coupon` itself if the fake makes no copies) |
 | The adapter's persistence test | The test below |
 
 ```java

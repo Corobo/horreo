@@ -210,7 +210,8 @@ was read, the commit raises Spring's
 `OptimisticLockingFailureException`. In the API, `generate-endpoint`
 answers `409`; a consumer of the broker retries the message, and a job
 does the work on its next run. A listener of another module's event has
-no retry: the event stays pending until the application restarts.
+no retry: the event stays pending until the application restarts or a
+job resubmits it.
 
 It protects a change that loads and saves in one transaction, which is
 what `generate-use-case` writes. It does not see that a client decided

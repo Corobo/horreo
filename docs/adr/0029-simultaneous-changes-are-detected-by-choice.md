@@ -32,7 +32,8 @@ default**, so that a request that says nothing gets what it got before.
 the operations that change the aggregate and maps the exception once. A
 consumer of the broker retries the message, and a job does the work on
 its next run. In a modular monolith a listener of another module's event
-has no retry: the event stays pending until the application restarts.
+has no retry: the event stays pending until the application restarts or a
+job resubmits it.
 
 ## Consequences
 
