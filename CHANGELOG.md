@@ -58,6 +58,12 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   AsyncAPI document, and how a description there can break it unnoticed.
   `add-messaging-publisher` warns that an event the broker never accepts
   holds back the later ones.
+- The outbox of `add-messaging-publisher` sends events in the order they
+  were stored, by a `position` column. It used the time of the instance
+  that wrote each one, so two instances with different clocks could turn
+  two events of one aggregate around. An existing project gets the same
+  with a migration that adds the column and `order by position` in its
+  `OutboxRelay`.
 
 ## [0.3.0] - 2026-12-21
 
