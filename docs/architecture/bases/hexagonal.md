@@ -51,6 +51,13 @@ manifest's `naming` picks the packages:
 `ports-and-adapters`. `onion` is rendered by the same templates but has
 no example.
 
+## Calls to other services
+
+`generate-http-client` writes each one as an outbound port in the
+project's words and an adapter in `<outbound adapters>.http`, the one
+place outside the inbound adapter where Spring's HTTP client may be used
+([ADR 0032](../../adr/0032-calls-to-other-services-are-a-generated-adapter.md)).
+
 ## A framework-free core
 
 Use cases are plain classes: no `@Service`, no `@Transactional`. The

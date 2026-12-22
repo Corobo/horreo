@@ -131,6 +131,40 @@ Why these options:
 The generated sources go to `target/generated-sources/openapi` and are
 never committed.
 
+**When a second project of the repository needs it** and both inherit
+from the same parent POM, the listing would be there twice. Offer to
+write it once, in the parent's `<pluginManagement>`: the whole plugin
+with its version and its `<executions>`, without `<apiPackage>` and
+`<modelPackage>`. `${project.basedir}` is then the folder of each
+project. A project keeps only what is its own:
+
+```xml
+<plugin>
+  <!-- Generates the server interfaces and models from the OpenAPI contract on every build. -->
+  <groupId>org.openapitools</groupId>
+  <artifactId>openapi-generator-maven-plugin</artifactId>
+  <configuration>
+    <apiPackage><api package></apiPackage>
+    <modelPackage><model package></modelPackage>
+  </configuration>
+</plugin>
+```
+
+It changes the parent and the first project: show both diffs, and check
+that the first one still generates the same files. A project whose
+parent already has the executions writes only this.
+
+A `modular-monolith` keeps its own executions (section 8) and turns off
+the one it inherits, or its build looks for an `openapi.yaml` that it
+does not have:
+
+```xml
+<execution>
+  <id>default</id>
+  <phase>none</phase>
+</execution>
+```
+
 ## 3. The contract
 
 Create `src/main/resources/openapi.yaml`. Use OpenAPI 3.0.3: the generator
@@ -428,6 +462,12 @@ static final ArchRule spring_web_is_only_used_by_the_controllers =
                 .allowEmptyShould(true);
 ```
 
+If the class already has the constant `HTTP_CLIENTS`
+(`generate-http-client` wrote it), the rule leaves those out too:
+`resideOutsideOfPackages(CONTROLLER, HTTP_CLIENTS, CONFIG)`. Their own
+rule allows them the HTTP client and its builder of addresses, and
+nothing else of Spring's web packages.
+
 ## 6. Base `hexagonal`
 
 Package names depend on the manifest's `naming`; use the table in
@@ -466,7 +506,8 @@ class OrderController implements OrdersApi {
 The exceptions mapped by `ProblemDetailsHandler` are the domain's and the
 application's own exceptions.
 
-- With the `cqrs` add-on, a command returns at most an id. To answer a
+- With the `cqrs` add-on, a command returns an id, or a small result of
+  its own, never the resource. To answer a
   creation with the created resource, call the matching query port after
   the command, and raise the domain's not-found exception if it returns
   nothing.
@@ -500,6 +541,12 @@ static final ArchRule spring_web_is_only_used_by_the_rest_adapter =
                 .should().dependOnClassesThat().resideInAPackage("org.springframework.web..")
                 .allowEmptyShould(true);
 ```
+
+If the class already has the constant `HTTP_CLIENTS`
+(`generate-http-client` wrote it), the rule leaves those out too:
+`resideOutsideOfPackages(REST_ADAPTER, HTTP_CLIENTS, CONFIG)`. Their own
+rule allows them the HTTP client and its builder of addresses, and
+nothing else of Spring's web packages.
 
 ## 7. Base `vertical-slice`
 
@@ -586,6 +633,11 @@ static final ArchRule spring_web_is_only_used_by_endpoints =
                 .allowEmptyShould(true);
 ```
 
+If the class already has the rule
+`http_clients_use_only_the_client_of_spring_web` (`generate-http-client`
+wrote it), add `.and().haveSimpleNameNotEndingWith("Client")` after the
+condition on `Endpoint`.
+
 ## 8. Base `modular-monolith`
 
 **Not built yet:** a module whose base is `vertical-slice`. Hexagonal
@@ -619,7 +671,9 @@ has one web layer. See [java/layouts.md](java/layouts.md).
    </execution>
    ```
 
-   When a module gets its API later, add one more execution.
+   When a module gets its API later, add one more execution. If the
+   parent POM has the execution of section 2, turn that one off here, as
+   shown there.
 3. A `ProblemDetailsHandler` as in section 4, in
    `<base package>.shared.web`, mapping only `IllegalArgumentException`
    and `ConstraintViolationException`. It also turns malformed requests,

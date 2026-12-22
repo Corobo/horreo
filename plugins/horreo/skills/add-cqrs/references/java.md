@@ -24,7 +24,9 @@ Run the build and make sure it passes:
   same package as its port or service.
 - It goes through the domain model: load the aggregate, call its method,
   save it.
-- It returns nothing, or only the id of what it created.
+- It returns nothing, or only the id of what it created. When its caller
+  needs to know what it did, it returns a small record of its own that
+  says so, never the aggregate or a view.
 
 **Queries** only read.
 
@@ -61,7 +63,7 @@ the other variants and keep the text:
 /**
  * Command ports: the operations that change the state of the service, one interface per command.
  *
- * <p>Each takes a command record and returns nothing or the id of what it created.
+ * <p>Each takes a command record and returns nothing, the id of what it created, or a small result of its own.
  */
 package <base package>.application.port.in.command;
 ```
@@ -228,7 +230,8 @@ The split is made visible, and enforced, in the name of each handler:
 | Query | `<Feature>QueryHandler` | `@Transactional(readOnly = true)` |
 
 - A command handler takes a `<Feature>Command` record, or a few plain
-  arguments, and returns nothing or the id of what it created.
+  arguments, and returns nothing, the id of what it created, or a small
+  record that says what it did.
 - A query handler returns a `…View` record of JDK types, declared in the
   feature. It may read through a repository method that returns the view
   directly instead of loading entities.

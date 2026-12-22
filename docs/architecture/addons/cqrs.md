@@ -26,7 +26,8 @@ flowchart LR
 ```
 
 - A command is named as a verb (`PlaceOrder`), takes a `…Command`
-  record and returns nothing or the id it created.
+  record and returns nothing or the id it created, or a small result of
+  its own when the caller needs to know what it did.
 - A query is named as a question (`GetOrder`), returns `…View` records
   built from JDK types, never an aggregate, and runs in a read-only
   transaction.

@@ -315,6 +315,18 @@ messages here; this is one more.
 """
 
 [[case]]
+name = "trigger-ask-the-carrier"
+kind = "positive"
+group = "http"
+state = "example:java-hexagonal-orders"
+expects = ["generate-http-client"]
+prompt = """
+Before an order is cancelled we have to ask the carrier's API whether
+the parcel has already left. They gave us GET /parcels/{orderId}, which
+answers {"dispatched": true} or a 404. Add that lookup.
+"""
+
+[[case]]
 name = "trigger-product-weight"
 kind = "positive"
 group = "data"
@@ -399,6 +411,22 @@ were cut before any skill was called.
 prompt = """
 Add a REST API for checking whether a product exists: HEAD
 /products/{id}, 200 or 404, on top of what ProductService already has.
+"""
+
+[[case]]
+name = "trigger-pair-tell-the-tax-office"
+kind = "pair"
+group = "http"
+state = "example:java-clean-billing"
+expects = ["generate-http-client"]
+note = """
+Against generate-endpoint, add-rest-api and generate-domain-event: the
+REST API is somebody else's and this service is the one that calls it.
+"""
+prompt = """
+The tax office has a REST API where invoices must be registered: POST
+/registrations with the number and the total, and it answers with a
+reference or refuses. Our billing service has to send them there.
 """
 
 [[case]]

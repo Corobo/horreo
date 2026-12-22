@@ -296,8 +296,8 @@ class CouponRepositoryTest {
 }
 ```
 
-Assert every mapped field, collections included. Clearing the entity
-manager makes the test read the row back.
+Assert every mapped field except the version, collections included.
+Clearing the entity manager makes the test read the row back.
 
 Imports: `DataJpaTest` is in
 `org.springframework.boot.data.jpa.test.autoconfigure`,
