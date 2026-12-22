@@ -61,6 +61,17 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - Inside a monorepo, `add-observability` gives the collector's block for
   the root `compose.yaml` instead of leaving it open; built with one
   service.
+- `generate-domain-event` says how a field that may be null goes in the
+  AsyncAPI document, and how a description there can break it unnoticed.
+  `add-messaging-publisher` warns that an event the broker never accepts
+  holds back the later ones.
+- The outbox of `add-messaging-publisher` sends events in the order they
+  were stored, by a `position` column. It used the time of the instance
+  that wrote each one, so two instances with different clocks could turn
+  two events of one aggregate around. An existing project gets the same
+  with `order by position` in its `OutboxRelay` and a migration that adds
+  the column and replaces the index. Apply it when no event is pending:
+  PostgreSQL numbers the rows already there in no particular order.
 
 ## [0.3.0] - 2026-12-21
 

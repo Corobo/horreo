@@ -25,8 +25,9 @@ side and an inbox on the consuming side.
   [0007](0007-cloudevents-envelope.md) and inserts a row into an
   `outbox_event` table. It runs inside the transaction of the use case, so
   the row exists only if the state change was committed.
-- A relay reads unpublished rows in insertion order, sends them to the
-  broker, waits for the broker's acknowledgement and marks them as
+- A relay reads unpublished rows in insertion order (a number the
+  database gives each row, not a time, since the clocks of two instances
+  may differ), sends them to the broker, waits for the broker's acknowledgement and marks them as
   published. It runs on a fixed delay, guarded by a ShedLock lock so that
   only one instance relays at a time.
 - A row that fails to send stays unpublished and is retried on the next
