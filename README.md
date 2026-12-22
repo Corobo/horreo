@@ -123,7 +123,7 @@ flowchart LR
     scaffold["scaffold-project<br/>interview"]
     manifest[("horreo.toml")]
     addons["add-* skills<br/>capabilities"]
-    generators["generate-* skills<br/>aggregates, use cases,<br/>endpoints, events, tests"]
+    generators["generate-* skills<br/>aggregates, use cases,<br/>endpoints, events,<br/>HTTP clients, tests"]
     build["./mvnw verify<br/>ArchUnit + Testcontainers"]
     user --> scaffold --> manifest
     manifest --> addons --> manifest
@@ -169,7 +169,7 @@ in each base, with a diagram.
 
 ## Skills
 
-25 skills, each a self-contained folder under
+26 skills, each a self-contained folder under
 [plugins/horreo/skills/](plugins/horreo/skills).
 
 | Family | Skill | What it does |
@@ -194,6 +194,7 @@ in each base, with a diagram.
 | Generator | [`generate-endpoint`](plugins/horreo/skills/generate-endpoint) | OpenAPI operation, implementation, web and end-to-end tests |
 | Generator | [`generate-domain-event`](plugins/horreo/skills/generate-domain-event) | Domain event published through the outbox or between modules |
 | Generator | [`generate-event-handler`](plugins/horreo/skills/generate-event-handler) | Idempotent listener for an event, wired to a use case |
+| Generator | [`generate-http-client`](plugins/horreo/skills/generate-http-client) | Call to another service: port, adapter with timeouts and clear errors, tests against a stub |
 | Generator | [`generate-migration`](plugins/horreo/skills/generate-migration) | Next Flyway migration with the model kept in step |
 | Generator | [`generate-tests`](plugins/horreo/skills/generate-tests) | Tests of the kind each layer calls for |
 | Delivery | [`add-container-setup`](plugins/horreo/skills/add-container-setup) | Multi-stage Dockerfile and a `compose.yaml` with what the add-ons need (for a service inside a monorepo, the blocks for the root one) |

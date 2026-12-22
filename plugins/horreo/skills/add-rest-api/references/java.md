@@ -428,6 +428,12 @@ static final ArchRule spring_web_is_only_used_by_the_controllers =
                 .allowEmptyShould(true);
 ```
 
+If the class already has the constant `HTTP_CLIENTS`
+(`generate-http-client` wrote it), the rule leaves those out too:
+`resideOutsideOfPackages(CONTROLLER, HTTP_CLIENTS, CONFIG)`. Their own
+rule allows them the HTTP client and its builder of addresses, and
+nothing else of Spring's web packages.
+
 ## 6. Base `hexagonal`
 
 Package names depend on the manifest's `naming`; use the table in
@@ -501,6 +507,12 @@ static final ArchRule spring_web_is_only_used_by_the_rest_adapter =
                 .should().dependOnClassesThat().resideInAPackage("org.springframework.web..")
                 .allowEmptyShould(true);
 ```
+
+If the class already has the constant `HTTP_CLIENTS`
+(`generate-http-client` wrote it), the rule leaves those out too:
+`resideOutsideOfPackages(REST_ADAPTER, HTTP_CLIENTS, CONFIG)`. Their own
+rule allows them the HTTP client and its builder of addresses, and
+nothing else of Spring's web packages.
 
 ## 7. Base `vertical-slice`
 
@@ -586,6 +598,11 @@ static final ArchRule spring_web_is_only_used_by_endpoints =
                 .should().dependOnClassesThat().resideInAPackage("org.springframework.web..")
                 .allowEmptyShould(true);
 ```
+
+If the class already has the rule
+`http_clients_use_only_the_client_of_spring_web` (`generate-http-client`
+wrote it), add `.and().haveSimpleNameNotEndingWith("Client")` after the
+condition on `Endpoint`.
 
 ## 8. Base `modular-monolith`
 

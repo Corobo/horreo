@@ -120,6 +120,11 @@ Errors, each as a problem detail:
 | Malformed or invalid request, `IllegalArgumentException` | `400` | `BadRequest` |
 | `…NotFoundException` | `404` | `NotFound` |
 | A broken business rule (`CouponAlreadyRedeemedException`, `CouponAlreadyExistsException`) | `409` | `Conflict` |
+| Another service the use case calls does not answer (`…UnavailableException`) | `503` | `ServiceUnavailable` |
+| Another service refuses the call (`…RefusedException`) | `502` | `BadGateway` |
+
+The last two exist only when the use case calls another service through a
+client written by `generate-http-client`. Unmapped, both are a `500`.
 
 Never map `DataIntegrityViolationException`: it covers every broken
 constraint, also those that are errors of the service. If the use case
@@ -156,9 +161,9 @@ exceptions. The first operation of a contract that has none replaces the
 empty `tags: []` and `paths: {}` that `rest-api` wrote. And shared error
 responses that list only `application/problem+json` gain a second media
 type, as the rule on error responses below says. The third is the next
-paragraph. The fourth is a `409` that gains fields: each operation that raises it
-changes `Conflict` for a response whose schema extends the one it had (*An error
-with fields of its own*, below).
+paragraph. The fourth is a `409` that gains fields: each operation that
+raises it changes `Conflict` for a response whose schema extends the one
+it had (*An error with fields of its own*, below).
 
 **A new error of an existing operation.** When the use case behind an
 operation gains an exception, add three things: its response in that

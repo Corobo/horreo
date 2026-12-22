@@ -58,9 +58,25 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   conflict with `409`
   ([ADR 0029](docs/adr/0029-simultaneous-changes-are-detected-by-choice.md),
   [ADR 0030](docs/adr/0030-new-aggregates-refuse-simultaneous-changes.md)).
+- `generate-http-client`, a new skill: a call to another service over
+  HTTP with Spring's `RestClient`, with its address and timeouts as
+  configuration, two exceptions (refused and unavailable) instead of
+  those of the HTTP library, no redirects and no retries, tests against
+  a stub server, and the call kept outside any transaction. It has been
+  built on `hexagonal`, `layered`, `vertical-slice` and a hexagonal module
+  ([ADR 0032](docs/adr/0032-calls-to-other-services-are-a-generated-adapter.md)).
+  In a project with `rest-api` it proposes a change to the rule of
+  `ArchitectureTest` about `org.springframework.web`, which the user
+  confirms; manifests and projects that do not use it do not change.
 
 ### Changed
 
+- `add-rest-api` leaves the HTTP clients out of its architecture rule
+  when the project already has some.
+- `add-persistence` and the wiring reference leave a use case that calls
+  another service over HTTP without a transaction.
+- A `client` package is part of the `layered` base: the detector no
+  longer reports it as stray, and the diagram draws it.
 - The workflow of `add-github-actions` does not run when only Markdown
   changes, except the Markdown under `src/`.
 - The Dependabot configuration leaves alone the versions horreo pins

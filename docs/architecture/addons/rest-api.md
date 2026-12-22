@@ -36,7 +36,9 @@ test calls the running application.
 The contract is in `src/main/resources/openapi.yaml` (one file per
 module in a modular monolith). Rules appended to `ArchitectureTest`
 keep Spring Web and the HTTP model inside the REST adapter, the
-controllers or the endpoints.
+controllers or the endpoints. The one exception is Spring's HTTP client
+in the classes that [generate-http-client](../../../plugins/horreo/skills/generate-http-client)
+writes to call other services.
 
 ## More
 

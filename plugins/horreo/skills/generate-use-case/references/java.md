@@ -96,11 +96,19 @@ returns a small result of its own only when the user, or the caller being
 written, needs to know what the command did: a listener that has to log
 what was short, an API that answers with it. In `hexagonal` it is a
 record next to the port (section 2) and in `vertical-slice` a record of
-the feature (section 4); in `layered` the method returns the model object
-instead. The record holds what this
-call decided, not a copy of the aggregate, and a rule that refuses still
-raises its exception. An exception undoes the transaction: an outcome
-that has to stay stored is returned instead.
+the feature (section 4); in `layered` without `cqrs` the method returns
+the model object instead. The record holds what this call decided, not a
+copy of the aggregate, and a rule that refuses still raises its
+exception. An exception undoes the transaction: an outcome that has to
+stay stored is returned instead.
+
+**A use case that calls another service** over HTTP has no transaction:
+one would hold a connection of the pool while the other system answers.
+It calls first, and stores what it found in a transaction of its own: a
+second use case on `hexagonal`, a `TransactionTemplate` on the other
+bases (never a `@Transactional` method of the same class, which Spring
+does not see). `generate-http-client` writes the client, and shows both
+shapes; if the project has no client for that system, name it.
 
 **A command that creates** builds the aggregate through its factory or
 constructor, saves it and returns its id (or, on the bases whose
@@ -1343,9 +1351,9 @@ Follow [java/use-case-wiring.md](java/use-case-wiring.md): one bean in
 `UseCaseConfiguration`, typed as the port, through
 `UseCaseTransactions.readWrite` for a use case that changes state and
 `readOnly` for one that only reads. That file also says what to do
-without `persistence`, and when a use case cannot be registered yet
-because one of its ports has no adapter. Say in the summary which case
-applied.
+without `persistence`, when a use case cannot be registered yet because
+one of its ports has no adapter, and that one that calls another service
+is not wrapped. Say in the summary which case applied.
 
 ## 3. Base `layered`
 
@@ -1412,7 +1420,8 @@ public class CouponService {
 `List` is `java.util.List`.
 
 - A method that changes state is `@Transactional`; one that only reads
-  is `@Transactional(readOnly = true)`.
+  is `@Transactional(readOnly = true)`; one that calls another service
+  is neither (section 1).
 - **A query** is a method that returns the model object, or a `List` of
   them: `get(id)` for one, raising the not-found exception; `list()` or
   `find…(…)` for many. The finder that gives the list its order is a
@@ -1753,7 +1762,8 @@ record RedeemedCoupon(UUID id, Instant redeemedAt) {
   the feature, and returns a record of the feature, a `List` of them, or
   nothing; never the entity, which stays inside the transaction.
 - A handler that changes state is `@Transactional`; one that only reads
-  is `@Transactional(readOnly = true)`.
+  is `@Transactional(readOnly = true)`; one that calls another service
+  is neither (section 1).
 - A loaded entity that is changed is saved when the transaction commits;
   `save` is needed only for a new object.
 - The model must be reachable. If the entity is in `shared.<concept>`,

@@ -36,3 +36,4 @@ consequences and the alternatives that were considered.
 | [0029](0029-simultaneous-changes-are-detected-by-choice.md) | Simultaneous changes of an aggregate are detected by choice |
 | [0030](0030-new-aggregates-refuse-simultaneous-changes.md) | New aggregates refuse simultaneous changes unless the user asks otherwise |
 | [0031](0031-a-page-is-an-array-too.md) | A page of a list is an array too |
+| [0032](0032-calls-to-other-services-are-a-generated-adapter.md) | A call to another service is a generated adapter, made outside transactions |

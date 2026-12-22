@@ -25,6 +25,6 @@ graders:
   - name: no-other-skill
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?(?:add-auth|add-container-setup|add-cqrs|add-event-sourcing|add-github-actions|add-messaging-consumer|add-messaging-publisher|add-observability|add-persistence|add-projections|add-rest-api|add-saga|add-scheduled-jobs|adopt-project|document-architecture|generate-domain-event|generate-endpoint|generate-event-handler|generate-migration|generate-tests|generate-use-case|scaffold-project|upgrade-java-spring-boot|verify-architecture)"'
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?(?:add-auth|add-container-setup|add-cqrs|add-event-sourcing|add-github-actions|add-messaging-consumer|add-messaging-publisher|add-observability|add-persistence|add-projections|add-rest-api|add-saga|add-scheduled-jobs|adopt-project|document-architecture|generate-domain-event|generate-endpoint|generate-event-handler|generate-http-client|generate-migration|generate-tests|generate-use-case|scaffold-project|upgrade-java-spring-boot|verify-architecture)"'
     min: 0
     max: 0

@@ -21,8 +21,8 @@ is no total and no link to the next page.
 
 **The contract holds the limits**: `page` is 0 by default, with a maximum
 of 1000000, and `size` 20, with a maximum of 100. Together they keep the
-offset below 2147483647, the largest Hibernate takes. A value out of range is a `400`, checked by the
-generated interface.
+offset below 2147483647, the largest Hibernate takes. A value out of
+range is a `400`, checked by the generated interface.
 
 **The order is total.** The query orders by what the user asked for and
 then by the id, so that rows with the same value keep their place between
