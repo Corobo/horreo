@@ -79,9 +79,9 @@ Do not use it when:
 
 Ask in one round. An event from another service is a contract owned by
 its publisher, and its destination, its type string and its fields come
-from that contract, never from a guess. The type string carries the
-publisher's base package, which this project cannot know. The contract
-is one of:
+from that contract, never from a guess. The format of the type string is
+the publisher's choice, which this project cannot know. The contract is
+one of:
 
 - **The publisher's AsyncAPI document**, given as a path: in the same
   repository (for example

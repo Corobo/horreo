@@ -74,7 +74,10 @@ is `<Name>Saga`, its steps `<short name>Step`, its commands a sealed
 consumer name `<name>` in kebab case. The short name drops the
 aggregate (`Fulfilment`).
 
-**Contracts.** Command types are `<receiver's base package>.<command>.v<major>`,
+**Contracts.** The type of the event that starts the saga is the one this
+service already publishes: copy it from its adapter or `asyncapi.yaml`,
+since the project may have a format of its own; the listings show the
+default. Command types are `<receiver's base package>.<command>.v<major>`,
 the command in kebab case and in the imperative (`reserve-stock`); the
 receiver owns its command topic, `<receiver short name>.<aggregate>-commands`
 (`inventory.stock-commands`). Replies are the participants' events,

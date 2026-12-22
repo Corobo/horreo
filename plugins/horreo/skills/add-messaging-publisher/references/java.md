@@ -454,6 +454,11 @@ topic constant. A message that reaches the exchange while no queue is
 bound to it is dropped by the broker: that is how a topic exchange
 works, and the consumers' queues are theirs to declare.
 
+**Event types.** The listings of every base and of the tests write the
+default format. With an `event-type` chosen for the project, write the
+types as [java/messaging.md](java/messaging.md) says (*Another format for
+the event type*), also in `asyncapi.yaml` and the tests.
+
 ## 6. Base `hexagonal`
 
 Package names depend on the manifest's `naming`; use the table in
@@ -598,7 +603,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Payload of {@code price-changed.v1}: the price of a product changed.
+ * Payload of the event {@code PriceChanged}, version 1: the price of a product changed.
  */
 record PriceChangedV1(UUID productId, long priceCents, Instant changedAt) {
 
@@ -785,7 +790,8 @@ base (6, 7 or 8) for the event-specific pieces only: the outbound port,
 the adapter or publisher component, and the payload records, with
 `<base package>.<module>` in place of `<base package>`. They use the
 shared `Outbox`. Event types then carry the module:
-`<base package>.<module>.<event-name>.v<major>`.
+`<base package>.<module>.<event-name>.v<major>`, or the project's own
+format with the module's package as `{base-package}`.
 
 ### Architecture rules for `modular-monolith`
 

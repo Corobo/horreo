@@ -78,6 +78,7 @@ the user is unsure about the broker.
 |---|---|---|
 | Broker | none: always ask | `kafka` or `rabbitmq` |
 | Outbox | `true` | Only `true` is implemented. If the user wants to publish without an outbox, explain that events can then be lost between the commit and the send, and stop if they insist |
+| Format of the event types | `{base-package}.{event-name}.v{major}` | Name the default with an example of the project; the user may have a convention of their own. *Another format for the event type* in `references/java/messaging.md` says what it may contain. When the add-on is already applied (one more module), do not ask: follow the recorded one |
 | Events to publish | the domain events that exist, if any | For each: its integration event name and payload fields |
 | Modules | every module | Only when the base is modular: the modules that get this capability |
 
@@ -136,6 +137,9 @@ Record the add-on with the chosen broker:
 ```bash
 python3 <skill>/scripts/horreo_manifest.py add-addon messaging-publisher --set broker=<broker> --set outbox=true
 ```
+
+If the user chose another format for the event types, add
+`--set 'event-type=<format>'` to that command, in single quotes.
 
 Summarise in three to five lines: the events published and their
 destination, where the outbox and the relay live and how often the relay
