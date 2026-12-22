@@ -200,8 +200,10 @@ rendered files, which the renderer writes with the defaults:
 | `maven` | `distributionUrl` in `.mvn/wrapper/maven-wrapper.properties`, where it appears twice |
 
 The other keys are read by the add-ons that need them. In a child of a
-parent POM, the versions of the parent win (section 5): tell the user
-when they chose another one.
+parent POM these properties are the parent's (section 5): what it already
+has wins, and tell the user when they chose another version; what this
+skill adds to it (ArchUnit, Spring Modulith) takes `[versions]` first and
+then the table.
 
 ```bash
 ./mvnw -B verify
@@ -340,7 +342,8 @@ are not the ones of the table, and say which ones differ.
    measures coverage could lose it without a warning.
 
    For the same reason, keep an `argLine` the parent already sets. If it
-   is surefire configuration, append the agent to it. If a plugin sets it
+   is surefire configuration, write its value followed by the agent, in
+   the `pom.xml` where the agent goes. If a plugin sets it
    as a property, as JaCoCo does, write
    `@{argLine} -javaagent:${org.mockito:mockito-core:jar} -Xshare:off`;
    without such a property, `@{argLine}` makes the tests fail.

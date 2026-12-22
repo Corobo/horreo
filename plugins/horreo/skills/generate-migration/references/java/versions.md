@@ -35,7 +35,9 @@ first of these that exists:
 
 1. **The version its files already have**: `pom.xml` or the parent POM,
    the wrapper, `compose.yaml`, and the image tags of the tests. The same
-   image has one tag in the tests and in `compose.yaml`.
+   image has one tag in the tests and in `compose.yaml`; if they differ,
+   ask which one stays. In a root `compose.yaml` only this project's
+   services and the shared ones count, not those of another project.
 2. **`[versions]` in `horreo.toml`**: what the user chose. Read it with
    `horreo_manifest.py get versions.<key>`, which exits 1 when there is
    none.
@@ -43,9 +45,9 @@ first of these that exists:
 
 If 1 and 2 differ, keep 1 and say so. A file just rendered from a
 template does not count for 1: put the versions of `[versions]` in it
-first. The listings and templates of the
-skills are written with the versions of the tables; write the project's
-instead wherever they appear.
+first. The listings and templates of the skills are written with the
+versions of the tables; write the project's instead wherever they
+appear.
 
 | Key in `[versions]` | Component |
 |---|---|
@@ -61,10 +63,13 @@ A value is an exact version or tag that exists. If the user names only a
 line ("PostgreSQL 17"), take its latest patch, with the variant of the
 default tag (`-alpine`), and show them the exact value. Check it before
 writing it: Maven Central's `maven-metadata.xml` for what Maven
-downloads, and the image's own registry for a tag. horreo's examples build only with the tables, so
-say in the summary that a chosen version is verified by the project's own
-build and nothing else. Java is `[stack].java`, and the `eclipse-temurin`
-images follow it.
+downloads, and the image's own registry for a tag. When a chosen
+Spring Boot is of another line than the table's, check that Spring
+Modulith and ShedLock support it and say what you found. horreo's
+examples build only with the tables, so say in the summary that a chosen
+version is verified by the project's own build, or by its `compose.yaml`
+when no test uses that image, and by nothing else. Java is
+`[stack].java`, and the `eclipse-temurin` images follow it.
 
 ## Inside a larger repository
 
