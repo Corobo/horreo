@@ -44,20 +44,28 @@ Four races ran 20 rounds each, with both sides holding what they had
 read before either wrote: a cancellation and the last reply, the event
 of the cancellation and the last reply, a deadline and a reply, and two
 instances of the job. The complete `asyncapi.yaml` was valid for
-`@asyncapi/parser` 3.6.6.
+`@asyncapi/parser` 3.6.6. A second saga, the same one with other names
+and participants, ran next to the first in one project.
 
 An earlier version of this reference, without the success outcome, the
 cancellation and the deadlines, was applied cold by agents to build two
 other sagas; one of them is an example of the repository and CI builds
-it.
+it. The review of this version built one more with it, cold (authorise
+the payment, then book a pickup), before its last corrections.
 
-**Not built yet:** this version applied cold by an agent; a last step
+**Not built yet:** a last step
 that cannot be undone (section 3); adding the cancellation and the
 deadlines to a saga generated before them, which keeps working as it
 is; RabbitMQ; the `clean` and `onion` namings; a project without `cqrs`
 (the inbound ports then go in the inbound ports package itself, and the
 use cases in the use cases package); a saga started by a command
 instead of an event.
+
+**Limits to tell the user.** The saga does not wait for the answer to a
+compensation: the participant must make it succeed. A cancelled saga
+whose `unanswered` is not null never got its answer, so the participant
+may still hold something. Look for those rows, and replay the dead
+letters of the reply topics.
 
 ## Before you start
 
@@ -82,7 +90,13 @@ is `<Name>Saga`, its steps `<short name>Step`, its commands a sealed
 `<short name>Command` with one record per command, the table
 `<name>_saga` in snake case, the listener `<Name>Listener` with the
 consumer name `<name>` in kebab case. The short name drops the
-aggregate (`Fulfilment`).
+aggregate (`Fulfilment`). A project may have several sagas, so ports,
+beans, the job and its lock carry the short name too. What belongs to a
+topic or to the aggregate is shared: a second saga reuses the constants
+of `Destinations`, `OrderReferenceV1`, the dead-letter topic beans and
+the operations and reasons of the aggregate that exist. If it asks the
+same participant for the same thing, its commands, payloads and reply
+port need names of their own (`HandleDeliveryStockReplyUseCase`).
 
 **Contracts.** The type of the event that starts the saga is the one this
 service already publishes: copy it from its adapter or `asyncapi.yaml`,
@@ -94,78 +108,33 @@ receiver owns its command topic, `<receiver short name>.<aggregate>-commands`
 named as in [java/messaging.md](java/messaging.md) and read from their
 topics (`inventory.stock-events`). Use the names the user gave; propose
 these when there are none, and say the participants must agree. So must
-they on what a compensation asks of them: it may come long after their
-success, and find nothing left to undo.
+they on what the commands ask of them: the same command may arrive
+twice, and a compensation may come long after their success and find
+nothing left to undo.
 
 **Correlation.** The subject of a reply is the participant's own
 aggregate (a payment, a reservation), as
 [java/messaging.md](java/messaging.md) says, so the saga finds itself
 by the **saga's id in the payload** of every message it reads
 (`orderId`), starting event included. Agree that field with the
-participants. The saga's own commands have the saga's id as subject:
-they are about the order.
+participants. A reply whose id matches no saga changes nothing and leaves
+only its row in the inbox, without a log line. The saga's own commands
+have the saga's id as subject: they are about the order.
 
 ## 1. Consumer pieces that may be missing
 
 The `messaging-consumer` add-on created the inbox table, `Inbox`,
 `EventReader` and `InvalidEventException` in the inbound messaging
 adapter. If it was applied with nothing to consume, the following may
-still be missing; add each one that is not there.
+still be missing; add each one that is not there. The error handler of
+`MessagingConfiguration` (`kafkaErrorHandler`) is always written by that
+add-on, and the saga counts on it: it retries what lost against another
+change and sends the rest to `<topic>.<service short name>.dlt`. If the
+project has none, stop and say that `add-messaging-consumer` describes it.
 
 - `spring.kafka.consumer.auto-offset-reset: earliest` and
   `messaging.consumer.retries: 2` in `application.yaml`.
-- The error handler with dead letters, in `MessagingConfiguration` of
-  the configuration package (create or add to it; show the diff):
-
-```java
-    private static final Logger log = LoggerFactory.getLogger(MessagingConfiguration.class);
-
-    @Bean
-    DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> kafka,
-            @Value("${messaging.consumer.retries:2}") int retries) {
-        var recoverer = new DeadLetterPublishingRecoverer(kafka, (record, exception) -> {
-            log.error("Dead letter: {}-{}@{}", record.topic(), record.partition(), record.offset());
-            return new TopicPartition(record.topic() + ".orders.dlt", -1);
-        });
-        var backOff = new ExponentialBackOff(1000, 2);
-        backOff.setMaxAttempts(retries);
-        var handler = new DefaultErrorHandler(recoverer, backOff);
-        handler.addNotRetryableExceptions(InvalidEventException.class);
-        handler.setBackOffFunction((record, exception) -> switch (exception) {
-            // Wait for the database, however long it takes.
-            case Exception _ when databaseOutage(exception) -> new FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS);
-            // A value the domain refuses: it can never pass.
-            case IllegalArgumentException _ -> new FixedBackOff(0, 0);
-            default -> null; // the back-off above
-        });
-        // An outage is not counted: a failure of another kind after it gets its own retries.
-        handler.setRetryListeners((record, exception, attempt) -> {
-            if (databaseOutage(exception)) {
-                handler.clearThreadStateFor(List.of(new TopicPartition(record.topic(), record.partition())));
-            }
-        });
-        return handler;
-    }
-
-    /** The database cannot be reached (no transaction opens) or its disk is full (53100): no event can pass. */
-    private static boolean databaseOutage(Throwable exception) {
-        for (var cause = exception; cause != null; cause = cause.getCause()) {
-            if (cause instanceof CannotCreateTransactionException
-                    || cause instanceof SQLException sql && "53100".equals(sql.getSQLState())) {
-                return true;
-            }
-        }
-        return false;
-    }
-```
-
-  `DefaultErrorHandler` and `DeadLetterPublishingRecoverer` are in
-  `org.springframework.kafka.listener`, `TopicPartition` in
-  `org.apache.kafka.common`, `ExponentialBackOff` and `FixedBackOff` in
-  `org.springframework.util.backoff`, `CannotCreateTransactionException`
-  in `org.springframework.transaction`, `SQLException` in `java.sql`,
-  `List` in `java.util`. `.orders.dlt` is `.<service short name>.dlt`.
-  `InvalidEventException` must be public for this class.
+- `InvalidEventException` is public, for `MessagingConfiguration`.
 - For the tests: `testcontainers-kafka` and `awaitility` (test scope)
   in `pom.xml`, and the Kafka container in `TestcontainersConfiguration`,
   as [java/messaging.md](java/messaging.md) shows.
@@ -219,8 +188,8 @@ All in the domain package.
 
 **The steps**, final ones last, each with the time its participant has
 to answer. It counts from the moment the command is stored, so an outage
-of the broker, on either side, counts too: make it longer than the ones
-you expect.
+of the broker or of this service, whose replies wait meanwhile, counts
+too: make it longer than the ones you expect.
 
 ```java
 package <base package>.domain;
@@ -547,7 +516,10 @@ aggregate. **Not built yet.**
 
 **The aggregate.** The outcome on success changes it too: an order left
 `PENDING` after a completed fulfilment would later be cancelled by the
-job that expires unpaid orders. If it has no such operation, add it,
+job that expires unpaid orders. That job must also wait longer than all
+the deadlines together, or it cancels orders whose saga is still in
+time: agree the new value with the user. If the aggregate has no such
+operation, add it,
 with its event, as `generate-domain-event` does (show the diff): here
 `CONFIRMED` in `OrderStatus`, `OrderConfirmed(OrderId orderId, Instant
 occurredAt)` in the sealed `OrderEvent`, its payload `OrderConfirmedV1`
@@ -600,13 +572,15 @@ not say so:
 
 - If the reply was stored last, the order is `CONFIRMED` until that
   event arrives, and other services see `order-cancelled`,
-  `order-confirmed` and `order-cancelled` again.
+  `order-confirmed` and `order-cancelled` again, this one with
+  `CUSTOMER_REQUEST` whatever the first one said.
 - If the cancellation was stored last, they see `order-cancelled` and
   `order-confirmed`, and nothing after: for them the cancelled order
   stays confirmed, for good.
 
 If the entity has no version, tell the user this and recommend
-`generate-migration` before the saga.
+`generate-migration` before the saga. An event-sourced aggregate needs
+none: its store already refuses the second change.
 
 ## 4. The application
 
@@ -615,29 +589,6 @@ its command record: one to start the saga, one per participant's
 replies, where a participant's answers become one record with the
 outcome, and one for each other thing that moves it.
 
-```java
-package <base package>.application.port.in.command;
-
-import java.util.Objects;
-
-public record StartOrderFulfilmentCommand(OrderId orderId) {
-
-    public StartOrderFulfilmentCommand {
-        Objects.requireNonNull(orderId, "orderId");
-    }
-}
-```
-```java
-package <base package>.application.port.in.command;
-
-/**
- * Starts fulfilling a placed order. Starting it again does nothing.
- */
-public interface StartOrderFulfilmentUseCase {
-
-    void start(StartOrderFulfilmentCommand command);
-}
-```
 ```java
 package <base package>.application.port.in.command;
 
@@ -670,12 +621,18 @@ passes to `FulfilmentProgress`, below:
 
 | Port | Command | Change and reason |
 |---|---|---|
+| `StartOrderFulfilmentUseCase` | `StartOrderFulfilmentCommand(OrderId orderId)` | none, it is listed below; its method is `start` |
 | `HandlePaymentReplyUseCase` | `PaymentReplyCommand(OrderId orderId, boolean charged)` | `paymentCharged` or `paymentDeclined`, `PAYMENT_DECLINED` |
-| `HandleOrderCancelledUseCase` | `OrderCancelledCommand(OrderId orderId, CancellationReason reason)` | `OrderFulfilmentSaga::orderCancelled`, `command.reason()` |
-| `HandleNoAnswerUseCase` | `NoAnswerCommand(OrderId orderId)` | `OrderFulfilmentSaga::noAnswer`, `NO_ANSWER` |
+| `UndoFulfilmentUseCase` | `UndoFulfilmentCommand(OrderId orderId)` | `OrderFulfilmentSaga::orderCancelled`, `CUSTOMER_REQUEST` |
+| `GiveUpOnFulfilmentUseCase` | `GiveUpOnFulfilmentCommand(OrderId orderId)` | `OrderFulfilmentSaga::noAnswer`, `NO_ANSWER` |
+
+The reason of `UndoFulfilmentUseCase` is used only when the order is
+found not cancelled, which a version in the order makes impossible
+(section 3). Do not take it from the event: undoing must not depend on a
+reason this release may not know.
 
 If nothing but the saga can cancel the aggregate, leave out
-`HandleOrderCancelledUseCase` and its case in the listener.
+`UndoFulfilmentUseCase` and its case in the listener.
 
 **Outbound ports**, in the outbound ports package: the saga's storage
 and the sending of its commands:
@@ -711,8 +668,10 @@ public interface FulfilmentCommandSender {
 
 **Use cases**, in the command side of the use cases. Starting is
 idempotent: a saga that exists is not started again, and an aggregate
-that can no longer go through the process (an order cancelled before
-the saga starts) is skipped. **Known limit:** starting looks for the saga
+that is no longer waiting for the process (here, an order that is no
+longer pending) is skipped. On its first deployment the listener reads
+the topic from the start, so every order still pending gets a saga. Tell
+the user. **Known limit:** starting looks for the saga
 and then saves it. The inbox keeps two deliveries of one message apart,
 but two different messages that start the same saga at the same moment
 would both find none, and the second would fail on the primary key and
@@ -724,7 +683,7 @@ package <base package>.application.usecase.command;
 import java.time.Clock;
 
 /**
- * Starts the fulfilment of a placed order, once. An order cancelled before it starts is not fulfilled.
+ * Starts the fulfilment of a placed order, once. An order that is no longer pending is not fulfilled.
  */
 public class StartOrderFulfilmentService implements StartOrderFulfilmentUseCase {
 
@@ -748,7 +707,7 @@ public class StartOrderFulfilmentService implements StartOrderFulfilmentUseCase 
         }
         var order = orders.findById(command.orderId())
                 .orElseThrow(() -> new OrderNotFoundException(command.orderId()));
-        if (order.status() == OrderStatus.CANCELLED) {
+        if (order.status() != OrderStatus.PENDING) {
             return;
         }
         var fulfilment = OrderFulfilmentSaga.start(order, clock.instant());
@@ -871,10 +830,9 @@ service reads from and sends to (show the diff):
 saga, with its own consumer group and inbox name, reading the topic of
 this service's own events, for the start and for the cancellation of the
 aggregate, and the topics of the replies. It reads only the saga's id
-from each payload, with one record for all of them except the
-cancellation, whose reason it needs, and only for the types the saga
-handles, so other events of the same topics are ignored whatever their
-shape. The saga's own cancellations come back to it here and change
+from each payload, with one record for all of them, and only for the
+types the saga handles, so other events of the same topics are ignored
+whatever their shape. The saga's own cancellations come back to it here and change
 nothing, since it has already ended:
 
 ```java
@@ -883,21 +841,10 @@ package <base package>.infrastructure.adapter.in.messaging;
 import java.util.UUID;
 
 /**
- * The part of each event the fulfilment listener reads: the order it is about. The placed order and every reply of
- * the inventory and payment services carry it as {@code orderId}; their other fields are ignored.
+ * The part of each event the fulfilment listener reads: the order it is about. The events of the order and every reply
+ * of the inventory and payment services carry it as {@code orderId}; their other fields are ignored.
  */
 record OrderReferenceV1(UUID orderId) {
-}
-```
-```java
-package <base package>.infrastructure.adapter.in.messaging;
-
-import java.util.UUID;
-
-/**
- * The part of {@code <base package>.order-cancelled.v1} the fulfilment listener reads.
- */
-record OrderCancelledV1(UUID orderId, String reason) {
 }
 ```
 ```java
@@ -933,18 +880,18 @@ class OrderFulfilmentListener {
     private final StartOrderFulfilmentUseCase start;
     private final HandleStockReplyUseCase stockReply;
     private final HandlePaymentReplyUseCase paymentReply;
-    private final HandleOrderCancelledUseCase orderCancelled;
+    private final UndoFulfilmentUseCase undo;
 
     OrderFulfilmentListener(EventReader reader, Inbox inbox, TransactionTemplate transaction,
             StartOrderFulfilmentUseCase start, HandleStockReplyUseCase stockReply,
-            HandlePaymentReplyUseCase paymentReply, HandleOrderCancelledUseCase orderCancelled) {
+            HandlePaymentReplyUseCase paymentReply, UndoFulfilmentUseCase undo) {
         this.reader = reader;
         this.inbox = inbox;
         this.transaction = transaction;
         this.start = start;
         this.stockReply = stockReply;
         this.paymentReply = paymentReply;
-        this.orderCancelled = orderCancelled;
+        this.undo = undo;
     }
 
     @KafkaListener(topics = {Destinations.ORDER_EVENTS, Destinations.STOCK_EVENTS, Destinations.PAYMENT_EVENTS},
@@ -966,8 +913,7 @@ class OrderFulfilmentListener {
                 case STOCK_UNAVAILABLE -> stockReply.handle(new StockReplyCommand(orderId(envelope), false));
                 case PAYMENT_CHARGED -> paymentReply.handle(new PaymentReplyCommand(orderId(envelope), true));
                 case PAYMENT_DECLINED -> paymentReply.handle(new PaymentReplyCommand(orderId(envelope), false));
-                case ORDER_CANCELLED -> orderCancelled.handle(
-                        new OrderCancelledCommand(orderId(envelope), reason(envelope)));
+                case ORDER_CANCELLED -> undo.undo(new UndoFulfilmentCommand(orderId(envelope)));
                 default -> log.debug("Ignoring event type {}", envelope.type());
             }
         });
@@ -979,10 +925,6 @@ class OrderFulfilmentListener {
             throw new InvalidEventException("No order id in " + envelope.type(), null);
         }
         return new OrderId(reference.orderId());
-    }
-
-    private CancellationReason reason(EventEnvelope envelope) {
-        return CancellationReason.valueOf(reader.payload(envelope, OrderCancelledV1.class).reason());
     }
 }
 ```
@@ -1204,10 +1146,11 @@ inside the transaction of the use case that calls it.
     }
 ```
 
-The other `Handle…` use cases are registered like the last one.
+The other use cases that take `FulfilmentProgress` are registered like
+the last one.
 
 Add a dead-letter topic for each topic the listener reads
-(`ORDER_EVENTS`, `STOCK_EVENTS`, `PAYMENT_EVENTS`), in
+(`ORDER_EVENTS`, `STOCK_EVENTS`, `PAYMENT_EVENTS`) that has none yet, in
 `MessagingConfiguration`:
 
 ```java
@@ -1225,7 +1168,7 @@ user that a participant that never answers leaves the saga waiting and
 that `add-scheduled-jobs` provides what is missing. If they do not want
 it now, leave out this section, `noAnswer`, the `deadline` of the saga,
 its table and its adapter, the times of the enum, `NO_ANSWER` and
-`HandleNoAnswerUseCase`; keep `unanswered`, which cancellations need.
+`GiveUpOnFulfilmentUseCase`; keep `unanswered`, which cancellations need.
 
 A job finds the sagas past their deadline and gives up on each in a
 transaction of its own, so that one that fails does not stop the rest.
@@ -1260,34 +1203,10 @@ public interface OverdueFulfilments {
     List<UUID> findOverdue(Instant now);
 }
 ```
-```java
-package <base package>.application.usecase.query;
 
-import java.time.Clock;
-import java.util.List;
-import java.util.UUID;
-
-/**
- * Finds the fulfilments past the deadline of their step.
- */
-public class FindOverdueFulfilmentsService implements FindOverdueFulfilmentsQuery {
-
-    private final OverdueFulfilments overdue;
-    private final Clock clock;
-
-    public FindOverdueFulfilmentsService(OverdueFulfilments overdue, Clock clock) {
-        this.overdue = overdue;
-        this.clock = clock;
-    }
-
-    @Override
-    public List<UUID> find() {
-        return overdue.findOverdue(clock.instant());
-    }
-}
-```
-
-Register it with `readOnly`. The job goes in the scheduling adapter:
+Its use case, `FindOverdueFulfilmentsService` in the query side, returns
+`overdue.findOverdue(clock.instant())`. Register it with
+`readOnly`. The job goes in the scheduling adapter:
 
 ```java
 package <base package>.infrastructure.adapter.in.scheduling;
@@ -1295,6 +1214,7 @@ package <base package>.infrastructure.adapter.in.scheduling;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -1307,11 +1227,12 @@ class OverdueFulfilmentsJob {
     private static final Logger log = LoggerFactory.getLogger(OverdueFulfilmentsJob.class);
 
     private final FindOverdueFulfilmentsQuery overdueFulfilments;
-    private final HandleNoAnswerUseCase noAnswer;
+    private final GiveUpOnFulfilmentUseCase giveUpOnFulfilment;
 
-    OverdueFulfilmentsJob(FindOverdueFulfilmentsQuery overdueFulfilments, HandleNoAnswerUseCase noAnswer) {
+    OverdueFulfilmentsJob(FindOverdueFulfilmentsQuery overdueFulfilments,
+            GiveUpOnFulfilmentUseCase giveUpOnFulfilment) {
         this.overdueFulfilments = overdueFulfilments;
-        this.noAnswer = noAnswer;
+        this.giveUpOnFulfilment = giveUpOnFulfilment;
     }
 
     @Scheduled(fixedDelayString = "${jobs.overdue-fulfilments.fixed-delay:PT1M}")
@@ -1319,7 +1240,9 @@ class OverdueFulfilmentsJob {
     void run() {
         for (var id : overdueFulfilments.find()) {
             try {
-                noAnswer.handle(new NoAnswerCommand(new OrderId(id)));
+                giveUpOnFulfilment.giveUp(new GiveUpOnFulfilmentCommand(new OrderId(id)));
+            } catch (OptimisticLockingFailureException exception) {
+                log.info("The fulfilment of order {} changed meanwhile; the next run looks at it again", id);
             } catch (RuntimeException exception) {
                 log.error("Could not give up on the fulfilment of order {}; the next run tries it again", id, exception);
             }
@@ -1350,8 +1273,7 @@ jobs:
   in another transaction. When a reply, or the job of another instance,
   changes the saga at the same moment, the version lets one through.
   If the reply loses, its retry compensates it; if the job loses, it
-  logs an `ERROR` although nothing is wrong, and its next run no longer
-  finds the saga.
+  says so at `INFO`, and its next run no longer finds the saga.
 - The limit of the query must stay well above the sagas that can fail
   at once: they come first in every run.
 
@@ -1556,117 +1478,16 @@ class OrderFulfilmentSagaTest {
 ```
 
 **Fakes** of the two outbound ports, next to the existing fakes of the
-use case tests:
+use case tests: `InMemoryOrderFulfilmentSagaRepository`, a map by order
+id, and `RecordingFulfilmentCommandSender`, whose `sent()` returns every
+command it was given.
 
-```java
-package <base package>.application;
+**Use cases**, with the fakes. At least: starting twice sends one
+command, an order that is cancelled and one that is confirmed get no
+saga, each outcome of each participant, a second reply that changes
+nothing, and a success that finds the aggregate cancelled. The test of
+the last participant:
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Optional;
-
-/**
- * Fake of {@link OrderFulfilmentSagaRepository} for use case tests.
- */
-public class InMemoryOrderFulfilmentSagaRepository implements OrderFulfilmentSagaRepository {
-
-    private final Map<OrderId, OrderFulfilmentSaga> fulfilments = new LinkedHashMap<>();
-
-    @Override
-    public void save(OrderFulfilmentSaga fulfilment) {
-        fulfilments.put(fulfilment.orderId(), fulfilment);
-    }
-
-    @Override
-    public Optional<OrderFulfilmentSaga> findByOrderId(OrderId orderId) {
-        return Optional.ofNullable(fulfilments.get(orderId));
-    }
-}
-```
-```java
-package <base package>.application;
-
-import java.util.ArrayList;
-import java.util.List;
-
-/**
- * Fake of {@link FulfilmentCommandSender} for use case tests: it keeps what was sent.
- */
-public class RecordingFulfilmentCommandSender implements FulfilmentCommandSender {
-
-    private final List<FulfilmentCommand> sent = new ArrayList<>();
-
-    @Override
-    public void send(List<FulfilmentCommand> commands) {
-        sent.addAll(commands);
-    }
-
-    public List<FulfilmentCommand> sent() {
-        return List.copyOf(sent);
-    }
-}
-```
-
-**Use cases**, with the fakes. At least: starting once, skipping an
-aggregate that cannot go through the process, each outcome of each
-participant, a second reply that changes nothing, and a success that
-finds the aggregate cancelled. The tests of the start and of the last
-participant:
-
-```java
-package <base package>.application.usecase.command;
-
-import static org.assertj.core.api.Assertions.assertThat;
-
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import java.util.List;
-import java.util.UUID;
-import org.junit.jupiter.api.Test;
-
-class StartOrderFulfilmentServiceTest {
-
-    private final InMemoryOrderRepository orders = new InMemoryOrderRepository();
-    private final InMemoryOrderFulfilmentSagaRepository fulfilments = new InMemoryOrderFulfilmentSagaRepository();
-    private final RecordingFulfilmentCommandSender commands = new RecordingFulfilmentCommandSender();
-    private final Clock clock = Clock.fixed(Instant.parse("2026-11-26T10:00:00Z"), ZoneOffset.UTC);
-    private final StartOrderFulfilmentService service =
-            new StartOrderFulfilmentService(orders, fulfilments, commands, clock);
-
-    @Test
-    void startsOnceAndAsksForTheStock() {
-        var order = placed();
-
-        service.start(new StartOrderFulfilmentCommand(order.id()));
-        service.start(new StartOrderFulfilmentCommand(order.id()));
-
-        assertThat(fulfilments.findByOrderId(order.id())).get().extracting(f -> f.step())
-                .isEqualTo(FulfilmentStep.RESERVING_STOCK);
-        assertThat(commands.sent()).singleElement().isInstanceOf(ReserveStock.class);
-    }
-
-    @Test
-    void anOrderCancelledBeforeItStartsIsNotFulfilled() {
-        var order = placed();
-        order.cancel(CancellationReason.CUSTOMER_REQUEST, clock.instant());
-        orders.save(order);
-
-        service.start(new StartOrderFulfilmentCommand(order.id()));
-
-        assertThat(fulfilments.findByOrderId(order.id())).isEmpty();
-        assertThat(commands.sent()).isEmpty();
-    }
-
-    private Order placed() {
-        var order = Order.place(OrderId.newId(), new CustomerId(UUID.randomUUID()),
-                List.of(new OrderLine("MUG-1", 1, 1200)), clock.instant());
-        orders.save(order);
-        order.pullEvents();
-        return order;
-    }
-}
-```
 ```java
 package <base package>.application.usecase.command;
 
@@ -1763,42 +1584,13 @@ class HandlePaymentReplyServiceTest {
 }
 ```
 
-Write the tests of the other use cases the same way. That of the
-cancellation includes an order that is `CONFIRMED` (everything is undone
-and it ends cancelled), and that of the missing answer a deadline that
-has not passed.
+Write the tests of the other use cases the same way. That of
+`UndoFulfilmentUseCase` includes an order that is `CONFIRMED` (everything
+is undone and it ends cancelled), and that of `GiveUpOnFulfilmentUseCase`
+a deadline that has not passed.
 
-**The job**, with one that fails in the middle:
-
-```java
-package <base package>.infrastructure.adapter.in.scheduling;
-
-import static org.assertj.core.api.Assertions.assertThat;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-import org.junit.jupiter.api.Test;
-
-class OverdueFulfilmentsJobTest {
-
-    @Test
-    void goesOnWhenOneFulfilmentFails() {
-        var ids = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
-        var givenUp = new ArrayList<UUID>();
-        var job = new OverdueFulfilmentsJob(() -> ids, command -> {
-            if (command.orderId().value().equals(ids.get(1))) {
-                throw new IllegalStateException("This fulfilment cannot be given up");
-            }
-            givenUp.add(command.orderId().value());
-        });
-
-        job.run();
-
-        assertThat(givenUp).containsExactly(ids.get(0), ids.get(2));
-    }
-}
-```
+**The job**, with a query that returns three ids and a use case that
+throws for the second one: the other two are given up.
 
 **The saga's state**, against PostgreSQL:
 

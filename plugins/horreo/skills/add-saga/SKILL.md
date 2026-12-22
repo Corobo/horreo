@@ -100,9 +100,9 @@ that the add-on is experimental, then ask:
 | Starting event | none | The event that begins the process, its type and topic, and the aggregate it is about. The aggregate's id is the saga's id |
 | Steps | none | In order: the participant (service), the command sent, the replies that mean success and failure, and the data the command carries |
 | Compensations | none | For each step, the last one included: the command that undoes it. The success of the last step may arrive after its deadline or after the aggregate was cancelled |
-| Deadlines | 5 minutes a step | How long each participant has to answer before the saga gives up on it. Longer than the outages of the broker the user expects |
-| Outcome | none | What happens to this service's aggregate when the saga ends, on success **and** on failure (the order is confirmed; the order is cancelled with a new reason). Check what else acts on that aggregate's state, such as a job that expires pending orders: a success that changes nothing may be undone by it |
-| Cancellation | the aggregate's own event | The event that says the aggregate was cancelled by somebody else while the saga runs; the saga then undoes the steps done. Ask whether it may still be cancelled after the success: if it may, the saga undoes everything. Nothing if nobody else can cancel it. If the aggregate has no version, tell the user what the reference says about two changes at the same moment and recommend `generate-migration` first |
+| Deadlines | 5 minutes a step | How long each participant has to answer before the saga gives up on it. Longer than the outages of the broker or of this service the user expects |
+| Outcome | none | What happens to this service's aggregate when the saga ends, on success **and** on failure (the order is confirmed; the order is cancelled with a new reason). Check what else acts on that aggregate's state, such as a job that expires pending orders: a success that changes nothing may be undone by it, and a job that cancels after a time must wait longer than all the deadlines together (agree the new value) |
+| Cancellation | the aggregate's own event | The event that says the aggregate was cancelled by somebody else while the saga runs; the saga then undoes the steps done. Ask whether it may still be cancelled after the success: if it may, the saga undoes everything. Nothing if nobody else can cancel it. If the aggregate has no version and is not event-sourced, tell the user what the reference says about two changes at the same moment and recommend `generate-migration` first |
 | Contracts | the receivers' names | Command types and topics are owned by the participants; ask for them, or propose names and say the participants must agree. Every reply must carry the saga's id in its payload (`orderId`) |
 
 Before writing, show the saga back as a table of steps: for each step,
@@ -165,4 +165,6 @@ Summarise in three to five lines: the saga and its steps, the
 compensations, the commands and topics the participants must provide,
 the deadlines (or that a participant that never answers leaves the saga
 waiting, if they were left out), what happens when the aggregate is
-cancelled meanwhile, and that the add-on is experimental.
+cancelled meanwhile, that the saga does not wait for the answer to a
+compensation, which the participant must make succeed, and that the
+add-on is experimental.
