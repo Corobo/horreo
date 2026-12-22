@@ -124,8 +124,8 @@ user; `horreo_manifest.py` checks them again when it records the option.
 In a `modular-monolith` only `{base-package}` names the module, and the
 format is one for the whole project: never keep a module's name as fixed
 text. When the user's types name the module in another way, tell them the
-format cannot express it and agree on one that does not name it, or on
-the default.
+format cannot express it and agree on the default, or on one that does
+not name the module if no two modules may have an event of the same name.
 
 When the user gives an example instead of a format, replace each part
 that is the value of a placeholder and keep the rest. For
