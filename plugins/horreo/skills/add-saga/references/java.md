@@ -13,15 +13,20 @@ migration rules in [java/migrations.md](java/migrations.md).
 `<base package path>` the same with `/` instead of `.`. The listings
 build an `OrderFulfilment` saga in an orders service:
 
-| Step | Command (to) | Success reply | Failure reply | Compensation on a later failure |
-|---|---|---|---|---|
-| Reserve stock | `reserve-stock.v1` (inventory) | `stock-reserved.v1` | `stock-unavailable.v1` | `release-stock.v1` |
-| Charge payment | `charge-payment.v1` (payments) | `payment-charged.v1` | `payment-declined.v1` | none: it is the last step |
+| Step | Command (to) | Success reply | Failure reply | Deadline | Compensation |
+|---|---|---|---|---|---|
+| Reserve stock | `reserve-stock.v1` (inventory) | `stock-reserved.v1` | `stock-unavailable.v1` | 5 min | `release-stock.v1` |
+| Charge payment | `charge-payment.v1` (payments) | `payment-charged.v1` | `payment-declined.v1` | 15 min | `refund-payment.v1` |
 
 It starts when an order is placed (`order-placed.v1`, published by this
-service), ends `COMPLETED` when the payment is charged, and ends
-`CANCELLED`, cancelling the order, when the stock is unavailable or the
-payment is declined (after releasing the stock).
+service). It ends `COMPLETED`, confirming the order, when the payment is
+charged. It ends `CANCELLED`, with the order cancelled and the steps
+done undone, when the stock is unavailable, the payment is declined, a
+participant does not answer in time, or somebody else cancels the order
+(`order-cancelled.v1`, also published by this service).
+
+The last step has a compensation too: its success may arrive after the
+order was cancelled or its deadline passed.
 
 | Base | Broker | Supported |
 |---|---|---|
@@ -29,25 +34,30 @@ payment is declined (after releasing the stock).
 | `hexagonal` | `rabbitmq` | No: not built yet. Say so and stop |
 | others | | No. The catalog refuses them |
 
-Built: this saga on a copy of `java-hexagonal-orders` (cqrs,
-persistence, rest-api, a Kafka publisher with outbox, scheduled jobs)
-with the pieces of `messaging-consumer` added for Kafka: 55 tests, no
-warnings. An agent following this skill cold built a different saga
-(authorize a payment, then allocate a shipment, voiding the
-authorization if there is none) on another copy, after applying
-`add-messaging-consumer` with nothing to consume: 65 tests, no
-warnings. Neither is an example of the repository. An agent following
-the skills cold also built this saga's shape (reserve stock, charge the
-payment, release the stock) on a new project whose aggregate is
-event-sourced, with a test of the listener's dead letters: 79 tests, no
-warnings. That project is an example and CI builds it.
+Built: this saga, with everything below, on a copy of
+`java-hexagonal-orders` (cqrs, persistence, rest-api, a Kafka publisher
+with outbox, scheduled jobs) with the pieces of `messaging-consumer`
+added for Kafka, once with a version in the order and once without, and
+once with the deadlines left out as section 7 says. The files were
+generated from these listings by a script and by hand, not by an agent.
+Four races ran 20 rounds each, with both sides holding what they had
+read before either wrote: a cancellation and the last reply, the event
+of the cancellation and the last reply, a deadline and a reply, and two
+instances of the job. The complete `asyncapi.yaml` was valid for
+`@asyncapi/parser` 3.6.6.
 
-**Not built yet:** a success outcome that changes the aggregate
-(section 3); the AsyncAPI entries (section 8); RabbitMQ; the `clean` and `onion` namings; a project
-without `cqrs` (the inbound ports then go in the inbound ports package
-itself, and the use cases in the use cases package); timeouts; changes
-to the aggregate while the saga runs (a customer cancelling the order
-between two steps); a saga started by a command instead of an event.
+An earlier version of this reference, without the success outcome, the
+cancellation and the deadlines, was applied cold by agents to build two
+other sagas; one of them is an example of the repository and CI builds
+it.
+
+**Not built yet:** this version applied cold by an agent; a last step
+that cannot be undone (section 3); adding the cancellation and the
+deadlines to a saga generated before them, which keeps working as it
+is; RabbitMQ; the `clean` and `onion` namings; a project without `cqrs`
+(the inbound ports then go in the inbound ports package itself, and the
+use cases in the use cases package); a saga started by a command
+instead of an event.
 
 ## Before you start
 
@@ -83,7 +93,9 @@ receiver owns its command topic, `<receiver short name>.<aggregate>-commands`
 (`inventory.stock-commands`). Replies are the participants' events,
 named as in [java/messaging.md](java/messaging.md) and read from their
 topics (`inventory.stock-events`). Use the names the user gave; propose
-these when there are none, and say the participants must agree.
+these when there are none, and say the participants must agree. So must
+they on what a compensation asks of them: it may come long after their
+success, and find nothing left to undo.
 
 **Correlation.** The subject of a reply is the participant's own
 aggregate (a payment, a reservation), as
@@ -167,9 +179,9 @@ still be missing; add each one that is not there.
 ## 2. The saga's table
 
 A new migration, numbered as [java/migrations.md](java/migrations.md)
-says, for example `V5__create_order_fulfilment_saga.sql`. One row per
+says, for example `V6__create_order_fulfilment_saga.sql`. One row per
 saga instance, keyed by the saga's id; the columns are the data later
-steps and compensations need, the current step and a version:
+steps and compensations need, where the process stands and a version:
 
 ```sql
 create table order_fulfilment_saga (
@@ -178,41 +190,65 @@ create table order_fulfilment_saga (
     amount_cents bigint                   not null check (amount_cents >= 0),
     step         varchar(32)              not null
         check (step in ('RESERVING_STOCK', 'CHARGING_PAYMENT', 'COMPLETED', 'CANCELLED')),
+    unanswered   varchar(32)              check (unanswered in ('RESERVING_STOCK', 'CHARGING_PAYMENT')),
+    deadline     timestamp with time zone,
     version      bigint                   not null,
     started_at   timestamp with time zone not null,
     updated_at   timestamp with time zone not null
 );
+
+create index order_fulfilment_saga_deadline_idx on order_fulfilment_saga (deadline) where deadline is not null;
 ```
 
-The `check` lists every step. The table has no foreign key to the
-aggregate's table: the saga refers to it by id only.
+The first `check` lists every step. `unanswered` is the step that was
+waiting for its answer when the saga was cancelled, until that answer
+arrives. `deadline` is null once the saga ends, so the index holds only
+the sagas that wait. The table has no foreign key to the aggregate's
+table: the saga refers to it by id only.
 
 Keep in the saga what later steps and compensations need: here the
 customer and the amount for the payment, copied from the order when the
-saga starts, so a reply needs only the saga's row. A list (the lines of
-the order, for a command sent after the first reply) goes in a child
-table written with the saga's first row; an agent following this
-skill cold did that, and it built green. Loading the aggregate in the
-reply's use case and passing it to the saga's method instead is
-**not built yet**.
+saga starts. A list (the lines of the order, for a command sent after
+the first reply) goes in a child table written with the saga's first
+row; an agent following this skill cold did that, and it built green.
+Passing the aggregate to the saga's method instead is **not built yet**.
 
 ## 3. The domain
 
 All in the domain package.
 
-**The steps**, final ones last:
+**The steps**, final ones last, each with the time its participant has
+to answer. It counts from the moment the command is stored, so an outage
+of the broker, on either side, counts too: make it longer than the ones
+you expect.
 
 ```java
 package <base package>.domain;
+
+import java.time.Duration;
+import java.time.Instant;
 
 /**
  * Where the fulfilment of an order stands. {@code COMPLETED} and {@code CANCELLED} are final.
  */
 public enum FulfilmentStep {
-    RESERVING_STOCK,
-    CHARGING_PAYMENT,
-    COMPLETED,
-    CANCELLED
+    RESERVING_STOCK(Duration.ofMinutes(5)),
+    CHARGING_PAYMENT(Duration.ofMinutes(15)),
+    COMPLETED(null),
+    CANCELLED(null);
+
+    private final Duration timeToAnswer;
+
+    FulfilmentStep(Duration timeToAnswer) {
+        this.timeToAnswer = timeToAnswer;
+    }
+
+    /**
+     * Until when a step entered now waits for its answer, or null if it waits for none.
+     */
+    Instant deadline(Instant now) {
+        return timeToAnswer == null ? null : now.plus(timeToAnswer);
+    }
 }
 ```
 
@@ -225,7 +261,7 @@ package <base package>.domain;
 /**
  * A request the fulfilment of an order sends to another service.
  */
-public sealed interface FulfilmentCommand permits ReserveStock, ChargePayment, ReleaseStock {
+public sealed interface FulfilmentCommand permits ReserveStock, ChargePayment, ReleaseStock, RefundPayment {
 
     OrderId orderId();
 }
@@ -249,28 +285,33 @@ public record ReserveStock(OrderId orderId, List<OrderLine> lines) implements Fu
 package <base package>.domain;
 
 /**
- * Asks payments to charge the customer the total of an order.
- */
-public record ChargePayment(OrderId orderId, CustomerId customerId, long amountCents) implements FulfilmentCommand {
-}
-```
-```java
-package <base package>.domain;
-
-/**
  * Compensation of {@link ReserveStock}: asks the inventory to give back what it holds for an order.
  */
 public record ReleaseStock(OrderId orderId) implements FulfilmentCommand {
 }
 ```
 
-**The saga.** One method per reply. Each checks that the reply fits the
-current step and returns `false` without changing anything if it does
-not; otherwise it moves to the next step and records the commands to
-send. Compensations are recorded in the method of the failure that
-needs them. `start` takes the aggregate the process is about and
-records the first command. `restore` rebuilds it from the stored row.
-The version is that of the stored row, `0` for a new saga:
+`ChargePayment(OrderId orderId, CustomerId customerId, long
+amountCents)` and its compensation `RefundPayment(OrderId orderId)` are
+written the same way.
+
+**The saga.** One method per reply, one for the cancellation of the
+aggregate and one for a participant that does not answer. Each returns
+`false`, changing nothing, when it does not fit where the saga stands:
+
+| Step | Reserved | Unavailable | Charged | Declined | Order cancelled | No answer in time |
+|---|---|---|---|---|---|---|
+| `RESERVING_STOCK` | charge → `CHARGING_PAYMENT` | → `CANCELLED` | | | → `CANCELLED`, stock unanswered | the same |
+| `CHARGING_PAYMENT` | | | → `COMPLETED` | release → `CANCELLED` | release → `CANCELLED`, payment unanswered | the same |
+| `COMPLETED` | | | | | refund, release → `CANCELLED` | |
+| `CANCELLED`, stock unanswered | release | nothing to undo | | | | |
+| `CANCELLED`, payment unanswered | | | refund | nothing to undo | | |
+| `CANCELLED` | | | | | | |
+
+An empty cell changes nothing. A success that arrives after the saga
+was cancelled is compensated, once: ignoring it would leave the stock
+reserved, or the customer charged, for good. Show the user this table
+with their steps before writing the class:
 
 ```java
 package <base package>.domain;
@@ -279,13 +320,15 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Saga that takes a placed order through the services that fulfil it: reserve the stock, then charge the payment.
- * If a step fails, the steps already done are compensated and the order is cancelled.
+ * If a step fails or gets no answer, or the order is cancelled meanwhile, the steps already done are compensated.
  *
- * <p>It decides what to ask next from each reply and records those requests as commands. A reply that does not fit
- * the current step (a duplicate, or one arriving after the saga ended) changes nothing.
+ * <p>It decides what to ask next from each reply and records those requests as commands. Every method that changes it
+ * returns whether it did: a reply that does not fit where the fulfilment stands (a duplicate, for example) changes
+ * nothing.
  */
 public final class OrderFulfilmentSaga {
 
@@ -294,17 +337,21 @@ public final class OrderFulfilmentSaga {
     private final long amountCents;
     private final Instant startedAt;
     private FulfilmentStep step;
+    private FulfilmentStep unanswered;
+    private Instant deadline;
     private Instant updatedAt;
     private final long version;
     private final List<FulfilmentCommand> commands = new ArrayList<>();
 
     private OrderFulfilmentSaga(OrderId orderId, CustomerId customerId, long amountCents, Instant startedAt,
-            FulfilmentStep step, Instant updatedAt, long version) {
+            FulfilmentStep step, FulfilmentStep unanswered, Instant deadline, Instant updatedAt, long version) {
         this.orderId = Objects.requireNonNull(orderId, "orderId");
         this.customerId = Objects.requireNonNull(customerId, "customerId");
         this.amountCents = amountCents;
         this.startedAt = Objects.requireNonNull(startedAt, "startedAt");
         this.step = Objects.requireNonNull(step, "step");
+        this.unanswered = unanswered;
+        this.deadline = deadline;
         this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt");
         this.version = version;
     }
@@ -313,8 +360,9 @@ public final class OrderFulfilmentSaga {
      * Starts fulfilling a placed order: asks the inventory to reserve its lines.
      */
     public static OrderFulfilmentSaga start(Order order, Instant now) {
-        var fulfilment = new OrderFulfilmentSaga(order.id(), order.customerId(), order.totalCents(), now,
-                FulfilmentStep.RESERVING_STOCK, now, 0);
+        var first = FulfilmentStep.RESERVING_STOCK;
+        var fulfilment = new OrderFulfilmentSaga(order.id(), order.customerId(), order.totalCents(), now, first, null,
+                first.deadline(now), now, 0);
         fulfilment.commands.add(new ReserveStock(order.id(), order.lines()));
         return fulfilment;
     }
@@ -323,14 +371,19 @@ public final class OrderFulfilmentSaga {
      * Rebuilds a fulfilment from stored state. No rule is checked again and no command is recorded.
      */
     public static OrderFulfilmentSaga restore(OrderId orderId, CustomerId customerId, long amountCents, Instant startedAt,
-            FulfilmentStep step, Instant updatedAt, long version) {
-        return new OrderFulfilmentSaga(orderId, customerId, amountCents, startedAt, step, updatedAt, version);
+            FulfilmentStep step, FulfilmentStep unanswered, Instant deadline, Instant updatedAt, long version) {
+        return new OrderFulfilmentSaga(orderId, customerId, amountCents, startedAt, step, unanswered, deadline,
+                updatedAt, version);
     }
 
     /**
-     * The stock is held: charge the customer. Returns whether the reply was applied.
+     * The stock is held: charge the customer, or give it back if the fulfilment was cancelled meanwhile.
      */
     public boolean stockReserved(Instant now) {
+        if (answeredLate(FulfilmentStep.RESERVING_STOCK, now)) {
+            commands.add(new ReleaseStock(orderId));
+            return true;
+        }
         if (step != FulfilmentStep.RESERVING_STOCK) {
             return false;
         }
@@ -340,21 +393,21 @@ public final class OrderFulfilmentSaga {
     }
 
     /**
-     * The stock could not be held: nothing to compensate, the order is cancelled. Returns whether the reply was
-     * applied.
+     * The stock could not be held: the fulfilment is cancelled.
      */
     public boolean stockUnavailable(Instant now) {
-        if (step != FulfilmentStep.RESERVING_STOCK) {
-            return false;
-        }
-        moveTo(FulfilmentStep.CANCELLED, now);
-        return true;
+        return refused(FulfilmentStep.RESERVING_STOCK, now);
     }
 
     /**
-     * The customer was charged: the order is fulfilled. Returns whether the reply was applied.
+     * The customer was charged: the order is fulfilled, or the money goes back if the fulfilment was cancelled
+     * meanwhile.
      */
     public boolean paymentCharged(Instant now) {
+        if (answeredLate(FulfilmentStep.CHARGING_PAYMENT, now)) {
+            commands.add(new RefundPayment(orderId));
+            return true;
+        }
         if (step != FulfilmentStep.CHARGING_PAYMENT) {
             return false;
         }
@@ -363,15 +416,31 @@ public final class OrderFulfilmentSaga {
     }
 
     /**
-     * The payment was declined: release the reserved stock, and the order is cancelled. Returns whether the reply was
-     * applied.
+     * The payment was declined: the fulfilment is cancelled.
      */
     public boolean paymentDeclined(Instant now) {
-        if (step != FulfilmentStep.CHARGING_PAYMENT) {
+        return refused(FulfilmentStep.CHARGING_PAYMENT, now);
+    }
+
+    /**
+     * The order was cancelled by somebody else: everything done for it is undone, also after the fulfilment completed.
+     */
+    public boolean orderCancelled(Instant now) {
+        if (step == FulfilmentStep.CANCELLED) {
             return false;
         }
-        moveTo(FulfilmentStep.CANCELLED, now);
-        commands.add(new ReleaseStock(orderId));
+        abandon(now);
+        return true;
+    }
+
+    /**
+     * Gives up on a participant that did not answer before the deadline of the step.
+     */
+    public boolean noAnswer(Instant now) {
+        if (deadline == null || now.isBefore(deadline)) {
+            return false;
+        }
+        abandon(now);
         return true;
     }
 
@@ -384,8 +453,44 @@ public final class OrderFulfilmentSaga {
         return pulled;
     }
 
+    private boolean refused(FulfilmentStep asked, Instant now) {
+        if (step != asked) {
+            return answeredLate(asked, now);
+        }
+        undo(now);
+        return true;
+    }
+
+    /** Cancels without the answer of the step in progress, which may still arrive. */
+    private void abandon(Instant now) {
+        unanswered = step == FulfilmentStep.COMPLETED ? null : step;
+        undo(now);
+    }
+
+    /** Takes the answer that was missing when the fulfilment was cancelled, only once. */
+    private boolean answeredLate(FulfilmentStep asked, Instant now) {
+        if (unanswered != asked) {
+            return false;
+        }
+        unanswered = null;
+        updatedAt = now;
+        return true;
+    }
+
+    /** Compensates the steps before the current one, the last one first, and cancels. */
+    private void undo(Instant now) {
+        if (step == FulfilmentStep.COMPLETED) {
+            commands.add(new RefundPayment(orderId));
+        }
+        if (step == FulfilmentStep.COMPLETED || step == FulfilmentStep.CHARGING_PAYMENT) {
+            commands.add(new ReleaseStock(orderId));
+        }
+        moveTo(FulfilmentStep.CANCELLED, now);
+    }
+
     private void moveTo(FulfilmentStep next, Instant now) {
         step = next;
+        deadline = next.deadline(now);
         updatedAt = now;
     }
 
@@ -409,6 +514,17 @@ public final class OrderFulfilmentSaga {
         return step;
     }
 
+    /**
+     * The step whose answer was still missing when the fulfilment was cancelled, until it arrives.
+     */
+    public Optional<FulfilmentStep> unanswered() {
+        return Optional.ofNullable(unanswered);
+    }
+
+    public Optional<Instant> deadline() {
+        return Optional.ofNullable(deadline);
+    }
+
     public Instant updatedAt() {
         return updatedAt;
     }
@@ -422,29 +538,73 @@ public final class OrderFulfilmentSaga {
 }
 ```
 
-**The outcome on success matters too.** If other code acts on the
-aggregate's state, the saga's success must change that state: an order
-left `PENDING` after a completed fulfilment would later be cancelled by
-the job that expires unpaid orders. Ask, and add the operation to the
-aggregate (`confirm`) with its event, applied by the use case of the
-last reply. The listings below change nothing on success, because
-building them did not cover this; see *Not built yet*.
+**A step that cannot be undone** must be the last one and gets no
+deadline (`null` in the enum, and it is never `unanswered`). While it
+runs, a cancellation cannot stop it. Ask what should happen then; the
+clean answer is that the aggregate refuses to be cancelled from the
+moment that step is asked for, which needs a state of its own in the
+aggregate. **Not built yet.**
 
-If the outcome on failure changes this service's aggregate (cancelling
-the order), the aggregate needs a way to say why: here two new
-`CancellationReason` values, `STOCK_UNAVAILABLE` and `PAYMENT_DECLINED`
-(show the diff of the enum). Check that nothing maps the enum
-exhaustively in a way that would now fail, such as a database `check`
-on the reason. If a published event carries the value (the reason of
-`order-cancelled.v1`), its consumers will see new values: add them to
-the enum of the AsyncAPI document and tell the user.
+**The aggregate.** The outcome on success changes it too: an order left
+`PENDING` after a completed fulfilment would later be cancelled by the
+job that expires unpaid orders. If it has no such operation, add it,
+with its event, as `generate-domain-event` does (show the diff): here
+`CONFIRMED` in `OrderStatus`, `OrderConfirmed(OrderId orderId, Instant
+occurredAt)` in the sealed `OrderEvent`, its payload `OrderConfirmedV1`
+and its case in `OrderEventsOutboxAdapter`, and in `Order`:
+
+```java
+    /**
+     * Confirms an order that was fulfilled. It records an {@link OrderConfirmed} event.
+     */
+    public void confirm(Instant now) {
+        if (status != OrderStatus.PENDING) {
+            throw new IllegalStateException("Order %s is %s and cannot be confirmed".formatted(id.value(), status));
+        }
+        status = OrderStatus.CONFIRMED;
+        events.add(new OrderConfirmed(id, now));
+    }
+```
+
+The outcome on failure needs a way to say why: here `STOCK_UNAVAILABLE`,
+`PAYMENT_DECLINED` and `NO_ANSWER` in `CancellationReason`.
+
+Look for everything that lists the values of those two enums: a `check`
+of the database (a new migration replaces it), the `enum` of a field in
+`openapi.yaml` and `asyncapi.yaml` (tell the user that callers and
+consumers will see new values), a `switch`. Here the migration, for
+example `V5__allow_confirmed_orders.sql`, is:
+
+```sql
+alter table customer_order drop constraint customer_order_status_check;
+alter table customer_order add constraint customer_order_status_check
+    check (status in ('PENDING', 'CONFIRMED', 'CANCELLED'));
+```
+
+**Cancelling after the success.** `Order.cancel` still accepts a
+confirmed order, and the saga then undoes everything. If the user wants
+a confirmed order to stay so, `cancel` must refuse it, which changes
+what its callers get: agree it first.
+
+**Two changes at the same moment.** A cancellation and the last reply
+both change the order and only meet in its row. With a version there
+(`@Version`; `generate-migration` adds it) the second one to commit
+fails. If it is the reply, the listener tries it again, finds the order
+cancelled and compensates; if it is the cancellation, its caller gets
+the conflict, and `generate-endpoint` answers it with `409`. Without a
+version both commit and one overwrites the other. The saga still ends
+right, because the event of the cancellation undoes what was done, but
+for a moment the order may be `CONFIRMED` after somebody was told that
+it was cancelled, and other services may see `order-cancelled`,
+`order-confirmed` and `order-cancelled` again. If the entity has no
+version, say so and offer `generate-migration` before the saga.
 
 ## 4. The application
 
-**Inbound ports**, in the command side of the inbound ports: one to
-start the saga and one per participant's replies, each with its
-command record. A participant's replies become one record with the
-outcome:
+**Inbound ports**, in the command side of the inbound ports, each with
+its command record: one to start the saga, one per participant's
+replies, where a participant's answers become one record with the
+outcome, and one for each other thing that moves it.
 
 ```java
 package <base package>.application.port.in.command;
@@ -495,32 +655,18 @@ public interface HandleStockReplyUseCase {
     void handle(StockReplyCommand command);
 }
 ```
-```java
-package <base package>.application.port.in.command;
 
-import java.util.Objects;
+The others have the same shape. The last column is what their use case
+passes to `FulfilmentProgress`, below:
 
-/**
- * The payment service's answer to a charge: charged or declined.
- */
-public record PaymentReplyCommand(OrderId orderId, boolean charged) {
+| Port | Command | Change and reason |
+|---|---|---|
+| `HandlePaymentReplyUseCase` | `PaymentReplyCommand(OrderId orderId, boolean charged)` | `paymentCharged` or `paymentDeclined`, `PAYMENT_DECLINED` |
+| `HandleOrderCancelledUseCase` | `OrderCancelledCommand(OrderId orderId, CancellationReason reason)` | `OrderFulfilmentSaga::orderCancelled`, `command.reason()` |
+| `HandleNoAnswerUseCase` | `NoAnswerCommand(OrderId orderId)` | `OrderFulfilmentSaga::noAnswer`, `NO_ANSWER` |
 
-    public PaymentReplyCommand {
-        Objects.requireNonNull(orderId, "orderId");
-    }
-}
-```
-```java
-package <base package>.application.port.in.command;
-
-/**
- * Moves the fulfilment of an order on after the payment service answered.
- */
-public interface HandlePaymentReplyUseCase {
-
-    void handle(PaymentReplyCommand command);
-}
-```
+If nothing but the saga can cancel the aggregate, leave out
+`HandleOrderCancelledUseCase` and its case in the listener.
 
 **Outbound ports**, in the outbound ports package: the saga's storage
 and the sending of its commands:
@@ -557,10 +703,7 @@ public interface FulfilmentCommandSender {
 **Use cases**, in the command side of the use cases. Starting is
 idempotent: a saga that exists is not started again, and an aggregate
 that can no longer go through the process (an order cancelled before
-the saga starts) is skipped. Each reply use case loads the saga, applies
-the reply, stops if it was not applied, saves, sends the commands and
-applies the outcome to the aggregate. A reply for a saga this service
-does not run is ignored. **Known limit:** starting looks for the saga
+the saga starts) is skipped. **Known limit:** starting looks for the saga
 and then saves it. The inbox keeps two deliveries of one message apart,
 but two different messages that start the same saga at the same moment
 would both find none, and the second would fail on the primary key and
@@ -605,17 +748,26 @@ public class StartOrderFulfilmentService implements StartOrderFulfilmentUseCase 
     }
 }
 ```
+
+Everything after the start goes through one class, so the outcome is
+applied in one place. It looks at the aggregate before the change: when
+the order is already cancelled, the event that says so may still be on
+its way, and the saga learns it here, before the reply. That is what
+settles the last reply that arrives just after a cancellation:
+
 ```java
 package <base package>.application.usecase.command;
 
 import java.time.Clock;
+import java.time.Instant;
+import java.util.function.BiPredicate;
 
 /**
- * Applies the answer of the inventory to the fulfilment of an order, sends what it asks for next and cancels the order
- * if the fulfilment failed. A reply that does not fit the current step, or for an order this service is not
- * fulfilling, changes nothing.
+ * Moves the fulfilment of an order on, sends what it asks for next and, when it ends, confirms or cancels the order,
+ * all in the caller's transaction. A change that does not fit where the fulfilment stands, or for an order this
+ * service is not fulfilling, does nothing.
  */
-public class HandleStockReplyService implements HandleStockReplyUseCase {
+public class FulfilmentProgress {
 
     private final OrderFulfilmentSagaRepository fulfilments;
     private final FulfilmentCommandSender commands;
@@ -623,98 +775,69 @@ public class HandleStockReplyService implements HandleStockReplyUseCase {
     private final OrderEventPublisher events;
     private final Clock clock;
 
-    public HandleStockReplyService(OrderFulfilmentSagaRepository fulfilments, FulfilmentCommandSender commands,
+    public FulfilmentProgress(OrderFulfilmentSagaRepository fulfilments, FulfilmentCommandSender commands,
             OrderRepository orders, OrderEventPublisher events, Clock clock) {
         this.fulfilments = fulfilments;
         this.commands = commands;
         this.orders = orders;
         this.events = events;
         this.clock = clock;
+    }
+
+    void advance(OrderId orderId, BiPredicate<OrderFulfilmentSaga, Instant> change, CancellationReason ifCancelled) {
+        var found = fulfilments.findByOrderId(orderId);
+        if (found.isEmpty()) {
+            return;
+        }
+        var fulfilment = found.get();
+        var order = orders.findById(orderId).orElseThrow(() -> new OrderNotFoundException(orderId));
+        var now = clock.instant();
+        // The event of a cancellation may still be on its way.
+        var cancelled = order.status() == OrderStatus.CANCELLED && fulfilment.orderCancelled(now);
+        var changed = change.test(fulfilment, now);
+        if (!cancelled && !changed) {
+            return;
+        }
+        fulfilments.save(fulfilment);
+        commands.send(fulfilment.pullCommands());
+        if (fulfilment.step() == FulfilmentStep.COMPLETED && order.status() == OrderStatus.PENDING) {
+            order.confirm(now);
+        } else if (fulfilment.step() == FulfilmentStep.CANCELLED && order.status() != OrderStatus.CANCELLED) {
+            order.cancel(ifCancelled, now);
+        } else {
+            return;
+        }
+        orders.save(order);
+        events.publish(order.pullEvents());
+    }
+}
+```
+```java
+package <base package>.application.usecase.command;
+
+/**
+ * Applies the answer of the inventory to the fulfilment of an order.
+ */
+public class HandleStockReplyService implements HandleStockReplyUseCase {
+
+    private final FulfilmentProgress progress;
+
+    public HandleStockReplyService(FulfilmentProgress progress) {
+        this.progress = progress;
     }
 
     @Override
     public void handle(StockReplyCommand command) {
-        var found = fulfilments.findByOrderId(command.orderId());
-        if (found.isEmpty()) {
-            return;
-        }
-        var fulfilment = found.get();
-        var now = clock.instant();
-        var applied = command.reserved() ? fulfilment.stockReserved(now) : fulfilment.stockUnavailable(now);
-        if (!applied) {
-            return;
-        }
-        fulfilments.save(fulfilment);
-        commands.send(fulfilment.pullCommands());
-        if (fulfilment.step() == FulfilmentStep.CANCELLED) {
-            var order = orders.findById(command.orderId())
-                    .orElseThrow(() -> new OrderNotFoundException(command.orderId()));
-            if (order.status() != OrderStatus.CANCELLED) {
-                order.cancel(CancellationReason.STOCK_UNAVAILABLE, now);
-                orders.save(order);
-                events.publish(order.pullEvents());
-            }
-        }
-    }
-}
-```
-```java
-package <base package>.application.usecase.command;
-
-import java.time.Clock;
-
-/**
- * Applies the answer of the payment service to the fulfilment of an order, sends what it asks for next and cancels the order
- * if the fulfilment failed. A reply that does not fit the current step, or for an order this service is not
- * fulfilling, changes nothing.
- */
-public class HandlePaymentReplyService implements HandlePaymentReplyUseCase {
-
-    private final OrderFulfilmentSagaRepository fulfilments;
-    private final FulfilmentCommandSender commands;
-    private final OrderRepository orders;
-    private final OrderEventPublisher events;
-    private final Clock clock;
-
-    public HandlePaymentReplyService(OrderFulfilmentSagaRepository fulfilments, FulfilmentCommandSender commands,
-            OrderRepository orders, OrderEventPublisher events, Clock clock) {
-        this.fulfilments = fulfilments;
-        this.commands = commands;
-        this.orders = orders;
-        this.events = events;
-        this.clock = clock;
-    }
-
-    @Override
-    public void handle(PaymentReplyCommand command) {
-        var found = fulfilments.findByOrderId(command.orderId());
-        if (found.isEmpty()) {
-            return;
-        }
-        var fulfilment = found.get();
-        var now = clock.instant();
-        var applied = command.charged() ? fulfilment.paymentCharged(now) : fulfilment.paymentDeclined(now);
-        if (!applied) {
-            return;
-        }
-        fulfilments.save(fulfilment);
-        commands.send(fulfilment.pullCommands());
-        if (fulfilment.step() == FulfilmentStep.CANCELLED) {
-            var order = orders.findById(command.orderId())
-                    .orElseThrow(() -> new OrderNotFoundException(command.orderId()));
-            if (order.status() != OrderStatus.CANCELLED) {
-                order.cancel(CancellationReason.PAYMENT_DECLINED, now);
-                orders.save(order);
-                events.publish(order.pullEvents());
-            }
-        }
+        progress.advance(command.orderId(), (fulfilment, now) -> command.reserved()
+                ? fulfilment.stockReserved(now) : fulfilment.stockUnavailable(now), CancellationReason.STOCK_UNAVAILABLE);
     }
 }
 ```
 
-Changing the aggregate is guarded (`if (order.status() != OrderStatus.CANCELLED)`)
-instead of letting its exception roll back the reply: a failure there
-would leave the reply to be retried and dead-lettered.
+Changing the aggregate is guarded by its status instead of letting its
+exception roll back the reply: a failure there would leave the reply to
+be retried and dead-lettered. If success changes nothing in the
+aggregate, leave the branch of `confirm` out.
 
 ## 5. The adapters
 
@@ -737,10 +860,13 @@ service reads from and sends to (show the diff):
 
 **The listener**, in the inbound messaging adapter. One class for the
 saga, with its own consumer group and inbox name, reading the topic of
-the starting event and the topics of the replies. It reads only the
-saga's id from each payload, with one record for all of them, and only
-for the types the saga handles, so other events of the same topics are
-ignored whatever their shape:
+this service's own events, for the start and for the cancellation of the
+aggregate, and the topics of the replies. It reads only the saga's id
+from each payload, with one record for all of them except the
+cancellation, whose reason it needs, and only for the types the saga
+handles, so other events of the same topics are ignored whatever their
+shape. The saga's own cancellations come back to it here and change
+nothing, since it has already ended:
 
 ```java
 package <base package>.infrastructure.adapter.in.messaging;
@@ -757,6 +883,17 @@ record OrderReferenceV1(UUID orderId) {
 ```java
 package <base package>.infrastructure.adapter.in.messaging;
 
+import java.util.UUID;
+
+/**
+ * The part of {@code <base package>.order-cancelled.v1} the fulfilment listener reads.
+ */
+record OrderCancelledV1(UUID orderId, String reason) {
+}
+```
+```java
+package <base package>.infrastructure.adapter.in.messaging;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -764,14 +901,16 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Drives the fulfilment of orders: starts it when an order is placed and moves it on with each reply of the
- * inventory and payment services, each message once. Every one of them carries the order id in its payload.
+ * Drives the fulfilment of orders: starts it when an order is placed, moves it on with each reply of the inventory and
+ * payment services and undoes it when the order is cancelled, each message once. Every one of them carries the order
+ * id in its payload.
  */
 @Component
 class OrderFulfilmentListener {
 
     static final String CONSUMER = "order-fulfilment";
     static final String ORDER_PLACED = "<base package>.order-placed.v1";
+    static final String ORDER_CANCELLED = "<base package>.order-cancelled.v1";
     static final String STOCK_RESERVED = "io.github.corobo.shop.inventory.stock-reserved.v1";
     static final String STOCK_UNAVAILABLE = "io.github.corobo.shop.inventory.stock-unavailable.v1";
     static final String PAYMENT_CHARGED = "io.github.corobo.shop.payments.payment-charged.v1";
@@ -785,16 +924,18 @@ class OrderFulfilmentListener {
     private final StartOrderFulfilmentUseCase start;
     private final HandleStockReplyUseCase stockReply;
     private final HandlePaymentReplyUseCase paymentReply;
+    private final HandleOrderCancelledUseCase orderCancelled;
 
     OrderFulfilmentListener(EventReader reader, Inbox inbox, TransactionTemplate transaction,
             StartOrderFulfilmentUseCase start, HandleStockReplyUseCase stockReply,
-            HandlePaymentReplyUseCase paymentReply) {
+            HandlePaymentReplyUseCase paymentReply, HandleOrderCancelledUseCase orderCancelled) {
         this.reader = reader;
         this.inbox = inbox;
         this.transaction = transaction;
         this.start = start;
         this.stockReply = stockReply;
         this.paymentReply = paymentReply;
+        this.orderCancelled = orderCancelled;
     }
 
     @KafkaListener(topics = {Destinations.ORDER_EVENTS, Destinations.STOCK_EVENTS, Destinations.PAYMENT_EVENTS},
@@ -816,6 +957,8 @@ class OrderFulfilmentListener {
                 case STOCK_UNAVAILABLE -> stockReply.handle(new StockReplyCommand(orderId(envelope), false));
                 case PAYMENT_CHARGED -> paymentReply.handle(new PaymentReplyCommand(orderId(envelope), true));
                 case PAYMENT_DECLINED -> paymentReply.handle(new PaymentReplyCommand(orderId(envelope), false));
+                case ORDER_CANCELLED -> orderCancelled.handle(
+                        new OrderCancelledCommand(orderId(envelope), reason(envelope)));
                 default -> log.debug("Ignoring event type {}", envelope.type());
             }
         });
@@ -827,6 +970,10 @@ class OrderFulfilmentListener {
             throw new InvalidEventException("No order id in " + envelope.type(), null);
         }
         return new OrderId(reference.orderId());
+    }
+
+    private CancellationReason reason(EventEnvelope envelope) {
+        return CancellationReason.valueOf(reader.payload(envelope, OrderCancelledV1.class).reason());
     }
 }
 ```
@@ -856,36 +1003,11 @@ record ReserveStockV1(UUID orderId, List<Line> lines) {
     }
 }
 ```
-```java
-package <base package>.infrastructure.adapter.out.messaging;
 
-import java.util.UUID;
+`ChargePaymentV1(UUID orderId, UUID customerId, long amountCents)`,
+`ReleaseStockV1(UUID orderId)` and `RefundPaymentV1(UUID orderId)` are
+written the same way.
 
-/**
- * Payload of {@code io.github.corobo.shop.payments.charge-payment.v1}.
- */
-record ChargePaymentV1(UUID orderId, UUID customerId, long amountCents) {
-
-    static ChargePaymentV1 from(ChargePayment command) {
-        return new ChargePaymentV1(command.orderId().value(), command.customerId().value(), command.amountCents());
-    }
-}
-```
-```java
-package <base package>.infrastructure.adapter.out.messaging;
-
-import java.util.UUID;
-
-/**
- * Payload of {@code io.github.corobo.shop.inventory.release-stock.v1}.
- */
-record ReleaseStockV1(UUID orderId) {
-
-    static ReleaseStockV1 from(ReleaseStock command) {
-        return new ReleaseStockV1(command.orderId().value());
-    }
-}
-```
 ```java
 package <base package>.infrastructure.adapter.out.messaging;
 
@@ -924,6 +1046,8 @@ class FulfilmentCommandsOutboxAdapter implements FulfilmentCommandSender {
                         envelope("io.github.corobo.shop.payments.charge-payment.v1", command, ChargePaymentV1.from(charge)));
                 case ReleaseStock release -> outbox.append(Destinations.STOCK_COMMANDS,
                         envelope("io.github.corobo.shop.inventory.release-stock.v1", command, ReleaseStockV1.from(release)));
+                case RefundPayment refund -> outbox.append(Destinations.PAYMENT_COMMANDS,
+                        envelope("io.github.corobo.shop.payments.refund-payment.v1", command, RefundPaymentV1.from(refund)));
             }
         }
     }
@@ -941,12 +1065,17 @@ project has none, declare it there as
 
 **The saga's state**, in the persistence adapter, with `JdbcClient`. A
 new saga is inserted with version 1; an update must find the version it
-was loaded with, or it fails:
+was loaded with, or it fails. `OverdueFulfilments` is the read port of
+section 7:
 
 ```java
 package <base package>.infrastructure.adapter.out.persistence;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -955,10 +1084,21 @@ import org.springframework.stereotype.Component;
 
 /**
  * Stores the state of each fulfilment in one row, with a version: saving a fulfilment whose row changed since it was
- * loaded fails, so two replies handled at the same time cannot both move it on.
+ * loaded fails, so two changes made at the same time cannot both move it on.
  */
 @Component
-class OrderFulfilmentSagaJdbcAdapter implements OrderFulfilmentSagaRepository {
+class OrderFulfilmentSagaJdbcAdapter implements OrderFulfilmentSagaRepository, OverdueFulfilments {
+
+    private static final String INSERT = """
+            insert into order_fulfilment_saga
+                (order_id, customer_id, amount_cents, step, unanswered, deadline, version, started_at, updated_at)
+            values (:orderId, :customerId, :amountCents, :step, :unanswered, :deadline, 1, :startedAt, :updatedAt)
+            """;
+    private static final String UPDATE = """
+            update order_fulfilment_saga set step = :step, unanswered = :unanswered, deadline = :deadline,
+                updated_at = :updatedAt, version = version + 1
+            where order_id = :orderId and version = :version
+            """;
 
     private final JdbcClient jdbc;
 
@@ -968,30 +1108,18 @@ class OrderFulfilmentSagaJdbcAdapter implements OrderFulfilmentSagaRepository {
 
     @Override
     public void save(OrderFulfilmentSaga fulfilment) {
-        if (fulfilment.version() == 0) {
-            jdbc.sql("""
-                    insert into order_fulfilment_saga (order_id, customer_id, amount_cents, step, version, started_at, updated_at)
-                    values (:orderId, :customerId, :amountCents, :step, 1, :startedAt, :updatedAt)
-                    """)
-                    .param("orderId", fulfilment.orderId().value())
-                    .param("customerId", fulfilment.customerId().value())
-                    .param("amountCents", fulfilment.amountCents())
-                    .param("step", fulfilment.step().name())
-                    .param("startedAt", Timestamp.from(fulfilment.startedAt()))
-                    .param("updatedAt", Timestamp.from(fulfilment.updatedAt()))
-                    .update();
-            return;
-        }
-        var updated = jdbc.sql("""
-                update order_fulfilment_saga set step = :step, updated_at = :updatedAt, version = version + 1
-                where order_id = :orderId and version = :version
-                """)
-                .param("step", fulfilment.step().name())
-                .param("updatedAt", Timestamp.from(fulfilment.updatedAt()))
+        var written = jdbc.sql(fulfilment.version() == 0 ? INSERT : UPDATE)
                 .param("orderId", fulfilment.orderId().value())
+                .param("customerId", fulfilment.customerId().value())
+                .param("amountCents", fulfilment.amountCents())
+                .param("step", fulfilment.step().name())
+                .param("unanswered", fulfilment.unanswered().map(Enum::name).orElse(null))
+                .param("deadline", fulfilment.deadline().map(Timestamp::from).orElse(null))
+                .param("startedAt", Timestamp.from(fulfilment.startedAt()))
+                .param("updatedAt", Timestamp.from(fulfilment.updatedAt()))
                 .param("version", fulfilment.version())
                 .update();
-        if (updated == 0) {
+        if (written == 0) {
             throw new OptimisticLockingFailureException(
                     "Fulfilment of order %s changed after version %d".formatted(fulfilment.orderId().value(),
                             fulfilment.version()));
@@ -1001,31 +1129,56 @@ class OrderFulfilmentSagaJdbcAdapter implements OrderFulfilmentSagaRepository {
     @Override
     public Optional<OrderFulfilmentSaga> findByOrderId(OrderId orderId) {
         return jdbc.sql("""
-                select order_id, customer_id, amount_cents, step, version, started_at, updated_at
+                select order_id, customer_id, amount_cents, step, unanswered, deadline, version, started_at, updated_at
                 from order_fulfilment_saga where order_id = :orderId
                 """)
                 .param("orderId", orderId.value())
-                .query((row, number) -> OrderFulfilmentSaga.restore(
-                        new OrderId(row.getObject("order_id", UUID.class)),
-                        new CustomerId(row.getObject("customer_id", UUID.class)), row.getLong("amount_cents"),
-                        row.getTimestamp("started_at").toInstant(), FulfilmentStep.valueOf(row.getString("step")),
-                        row.getTimestamp("updated_at").toInstant(), row.getLong("version")))
+                .query((row, number) -> toDomain(row))
                 .optional();
+    }
+
+    @Override
+    public List<UUID> findOverdue(Instant now) {
+        return jdbc.sql("""
+                select order_id from order_fulfilment_saga where deadline <= :now order by deadline limit 500
+                """)
+                .param("now", Timestamp.from(now))
+                .query(UUID.class)
+                .list();
+    }
+
+    private static OrderFulfilmentSaga toDomain(ResultSet row) throws SQLException {
+        var unanswered = row.getString("unanswered");
+        var deadline = row.getTimestamp("deadline");
+        return OrderFulfilmentSaga.restore(new OrderId(row.getObject("order_id", UUID.class)),
+                new CustomerId(row.getObject("customer_id", UUID.class)), row.getLong("amount_cents"),
+                row.getTimestamp("started_at").toInstant(), FulfilmentStep.valueOf(row.getString("step")),
+                unanswered == null ? null : FulfilmentStep.valueOf(unanswered),
+                deadline == null ? null : deadline.toInstant(),
+                row.getTimestamp("updated_at").toInstant(), row.getLong("version"));
     }
 }
 ```
 
-An `OptimisticLockingFailureException` rolls back the reply; the
-listener's error handler retries it, the saga is loaded again, and a
-reply that no longer fits is ignored.
+An `OptimisticLockingFailureException`, of the saga's row or of the
+aggregate's, rolls back the whole message; the listener's error handler
+retries it, both are loaded again, and a reply that no longer fits is
+ignored or compensated.
 
 ## 6. Wiring
 
 Register the use cases in `UseCaseConfiguration`, as
-[java/use-case-wiring.md](java/use-case-wiring.md) says, all three with
-`readWrite` (show the diff):
+[java/use-case-wiring.md](java/use-case-wiring.md) says, all with
+`readWrite` (show the diff). `FulfilmentProgress` is not a port: it runs
+inside the transaction of the use case that calls it.
 
 ```java
+    @Bean
+    FulfilmentProgress fulfilmentProgress(OrderFulfilmentSagaRepository fulfilments, FulfilmentCommandSender commands,
+            OrderRepository orders, OrderEventPublisher events, Clock clock) {
+        return new FulfilmentProgress(fulfilments, commands, orders, events, clock);
+    }
+
     @Bean
     StartOrderFulfilmentUseCase startOrderFulfilmentUseCase(OrderRepository orders,
             OrderFulfilmentSagaRepository fulfilments, FulfilmentCommandSender commands, Clock clock,
@@ -1035,23 +1188,17 @@ Register the use cases in `UseCaseConfiguration`, as
     }
 
     @Bean
-    HandleStockReplyUseCase handleStockReplyUseCase(OrderFulfilmentSagaRepository fulfilments,
-            FulfilmentCommandSender commands, OrderRepository orders, OrderEventPublisher events, Clock clock,
+    HandleStockReplyUseCase handleStockReplyUseCase(FulfilmentProgress progress,
             PlatformTransactionManager transactions) {
-        return UseCaseTransactions.readWrite(HandleStockReplyUseCase.class,
-                new HandleStockReplyService(fulfilments, commands, orders, events, clock), transactions);
-    }
-
-    @Bean
-    HandlePaymentReplyUseCase handlePaymentReplyUseCase(OrderFulfilmentSagaRepository fulfilments,
-            FulfilmentCommandSender commands, OrderRepository orders, OrderEventPublisher events, Clock clock,
-            PlatformTransactionManager transactions) {
-        return UseCaseTransactions.readWrite(HandlePaymentReplyUseCase.class,
-                new HandlePaymentReplyService(fulfilments, commands, orders, events, clock), transactions);
+        return UseCaseTransactions.readWrite(HandleStockReplyUseCase.class, new HandleStockReplyService(progress),
+                transactions);
     }
 ```
 
-Add a dead-letter topic for each topic the listener reads, in
+The other `Handle…` use cases are registered like the last one.
+
+Add a dead-letter topic for each topic the listener reads
+(`ORDER_EVENTS`, `STOCK_EVENTS`, `PAYMENT_EVENTS`), in
 `MessagingConfiguration`:
 
 ```java
@@ -1059,28 +1206,157 @@ Add a dead-letter topic for each topic the listener reads, in
     NewTopic orderEventsDeadLetters() {
         return TopicBuilder.name(Destinations.ORDER_EVENTS + ".orders.dlt").partitions(1).build();
     }
-
-    @Bean
-    NewTopic stockEventsDeadLetters() {
-        return TopicBuilder.name(Destinations.STOCK_EVENTS + ".orders.dlt").partitions(1).build();
-    }
-
-    @Bean
-    NewTopic paymentEventsDeadLetters() {
-        return TopicBuilder.name(Destinations.PAYMENT_EVENTS + ".orders.dlt").partitions(1).build();
-    }
 ```
 
-## 7. Tests
+## 7. Deadlines
+
+They need the `scheduled-jobs` add-on
+(`horreo_manifest.py has-addon scheduled-jobs`). Without it, tell the
+user that a participant that never answers leaves the saga waiting and
+that `add-scheduled-jobs` provides what is missing. If they do not want
+it now, leave out this section, `noAnswer`, the `deadline` of the saga,
+its table and its adapter, the times of the enum, `NO_ANSWER` and
+`HandleNoAnswerUseCase`; keep `unanswered`, which cancellations need.
+
+A job finds the sagas past their deadline and gives up on each in a
+transaction of its own, so that one that fails does not stop the rest.
+The query port and its read port, in the query side of each:
+
+```java
+package <base package>.application.port.in.query;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Finds the orders whose fulfilment waits for an answer that should have arrived already.
+ */
+public interface FindOverdueFulfilmentsQuery {
+
+    List<UUID> find();
+}
+```
+```java
+package <base package>.application.port.out.query;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Reads which fulfilments are past the deadline of their step, the oldest deadline first.
+ */
+public interface OverdueFulfilments {
+
+    List<UUID> findOverdue(Instant now);
+}
+```
+```java
+package <base package>.application.usecase.query;
+
+import java.time.Clock;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Finds the fulfilments past the deadline of their step.
+ */
+public class FindOverdueFulfilmentsService implements FindOverdueFulfilmentsQuery {
+
+    private final OverdueFulfilments overdue;
+    private final Clock clock;
+
+    public FindOverdueFulfilmentsService(OverdueFulfilments overdue, Clock clock) {
+        this.overdue = overdue;
+        this.clock = clock;
+    }
+
+    @Override
+    public List<UUID> find() {
+        return overdue.findOverdue(clock.instant());
+    }
+}
+```
+
+Register it with `readOnly`. The job goes in the scheduling adapter:
+
+```java
+package <base package>.infrastructure.adapter.in.scheduling;
+
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+/**
+ * Gives up on the fulfilments whose current step got no answer in time, each in its own transaction.
+ */
+@Component
+class OverdueFulfilmentsJob {
+
+    private static final Logger log = LoggerFactory.getLogger(OverdueFulfilmentsJob.class);
+
+    private final FindOverdueFulfilmentsQuery overdueFulfilments;
+    private final HandleNoAnswerUseCase noAnswer;
+
+    OverdueFulfilmentsJob(FindOverdueFulfilmentsQuery overdueFulfilments, HandleNoAnswerUseCase noAnswer) {
+        this.overdueFulfilments = overdueFulfilments;
+        this.noAnswer = noAnswer;
+    }
+
+    @Scheduled(fixedDelayString = "${jobs.overdue-fulfilments.fixed-delay:PT1M}")
+    @SchedulerLock(name = "overdue-fulfilments", lockAtMostFor = "PT5M")
+    void run() {
+        for (var id : overdueFulfilments.find()) {
+            try {
+                noAnswer.handle(new NoAnswerCommand(new OrderId(id)));
+            } catch (RuntimeException exception) {
+                log.error("Could not give up on the fulfilment of order {}; the next run tries it again", id, exception);
+            }
+        }
+    }
+}
+```
+
+Write its default in `application.yaml` and set the scheduler's threads
+to the number of `@Scheduled` methods of the application, this one
+included:
+
+```yaml
+spring:
+  task:
+    scheduling:
+      pool:
+        size: 4
+
+jobs:
+  overdue-fulfilments:
+    fixed-delay: PT1M
+```
+
+- A deadline is noticed up to one run of the job later. A reply that
+  arrives in between is still in time.
+- `noAnswer` checks the deadline again, since the list was read before,
+  in another transaction. When a reply, or the job of another instance,
+  changes the saga at the same moment, the version lets one through.
+  If the reply loses, its retry compensates it; if the job loses, it
+  logs an `ERROR` although nothing is wrong, and its next run no longer
+  finds the saga.
+- The limit of the query must stay well above the sagas that can fail
+  at once: they come first in every run.
+
+## 8. Tests
 
 **The state machine**, a unit test next to the saga in the test
-sources. Every path, and a reply that does not fit the step:
+sources. Every cell of the table of section 3, the empty ones included:
 
 ```java
 package <base package>.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -1092,6 +1368,8 @@ class OrderFulfilmentSagaTest {
     private static final List<OrderLine> LINES = List.of(new OrderLine("MUG-1", 2, 1200));
 
     private final Order order = Order.place(OrderId.newId(), new CustomerId(UUID.randomUUID()), LINES, NOW);
+    private final ReleaseStock releaseStock = new ReleaseStock(order.id());
+    private final RefundPayment refundPayment = new RefundPayment(order.id());
 
     @Test
     void startingAsksTheInventoryToReserveTheLines() {
@@ -1103,7 +1381,7 @@ class OrderFulfilmentSagaTest {
 
     @Test
     void reservedStockIsFollowedByChargingTheTotal() {
-        var fulfilment = started();
+        var fulfilment = reserving();
 
         assertThat(fulfilment.stockReserved(NOW)).isTrue();
 
@@ -1119,7 +1397,18 @@ class OrderFulfilmentSagaTest {
         assertThat(fulfilment.paymentCharged(NOW)).isTrue();
 
         assertThat(fulfilment.step()).isEqualTo(FulfilmentStep.COMPLETED);
+        assertThat(fulfilment.deadline()).isEmpty();
         assertThat(fulfilment.pullCommands()).isEmpty();
+    }
+
+    @Test
+    void unavailableStockCancelsWithNothingToCompensate() {
+        var fulfilment = reserving();
+
+        assertThat(fulfilment.stockUnavailable(NOW)).isTrue();
+
+        assertCancelled(fulfilment);
+        assertNothingElseFits(fulfilment);
     }
 
     @Test
@@ -1128,43 +1417,128 @@ class OrderFulfilmentSagaTest {
 
         assertThat(fulfilment.paymentDeclined(NOW)).isTrue();
 
-        assertThat(fulfilment.step()).isEqualTo(FulfilmentStep.CANCELLED);
-        assertThat(fulfilment.pullCommands()).containsExactly(new ReleaseStock(order.id()));
+        assertCancelled(fulfilment, releaseStock);
+        assertNothingElseFits(fulfilment);
     }
 
     @Test
-    void unavailableStockCancelsWithNothingToCompensate() {
-        var fulfilment = started();
+    void aReplyOfAnotherStepChangesNothing() {
+        var reserving = reserving();
+        assertThat(reserving.paymentCharged(NOW)).isFalse();
+        assertThat(reserving.paymentDeclined(NOW)).isFalse();
+        assertThat(reserving.step()).isEqualTo(FulfilmentStep.RESERVING_STOCK);
 
-        assertThat(fulfilment.stockUnavailable(NOW)).isTrue();
-
-        assertThat(fulfilment.step()).isEqualTo(FulfilmentStep.CANCELLED);
-        assertThat(fulfilment.pullCommands()).isEmpty();
+        var charging = charging();
+        assertThat(charging.stockReserved(NOW)).isFalse();
+        assertThat(charging.stockUnavailable(NOW)).isFalse();
+        assertThat(charging.step()).isEqualTo(FulfilmentStep.CHARGING_PAYMENT);
+        assertThat(charging.pullCommands()).isEmpty();
     }
 
     @Test
-    void aReplyThatDoesNotFitTheStepChangesNothing() {
+    void stockReservedAfterTheOrderWasCancelledIsReleasedOnce() {
+        var fulfilment = reserving();
+        assertThat(fulfilment.orderCancelled(NOW)).isTrue();
+        assertCancelled(fulfilment);
+        assertThat(fulfilment.paymentCharged(NOW)).isFalse();
+
+        assertThat(fulfilment.stockReserved(NOW)).isTrue();
+
+        assertCancelled(fulfilment, releaseStock);
+        assertNothingElseFits(fulfilment);
+    }
+
+    @Test
+    void aPaymentChargedAfterTheOrderWasCancelledIsRefundedOnce() {
+        var fulfilment = charging();
+        assertThat(fulfilment.orderCancelled(NOW)).isTrue();
+        assertCancelled(fulfilment, releaseStock);
+        assertThat(fulfilment.stockReserved(NOW)).isFalse();
+
+        assertThat(fulfilment.paymentCharged(NOW)).isTrue();
+
+        assertCancelled(fulfilment, refundPayment);
+        assertNothingElseFits(fulfilment);
+    }
+
+    @Test
+    void aRefusalAfterTheOrderWasCancelledLeavesNothingToUndo() {
+        var reserving = reserving();
+        reserving.orderCancelled(NOW);
+        assertThat(reserving.stockUnavailable(NOW)).isTrue();
+        assertCancelled(reserving);
+        assertNothingElseFits(reserving);
+
+        var charging = charging();
+        charging.orderCancelled(NOW);
+        charging.pullCommands();
+        assertThat(charging.paymentDeclined(NOW)).isTrue();
+        assertCancelled(charging);
+        assertNothingElseFits(charging);
+    }
+
+    @Test
+    void cancellingAFulfilledOrderUndoesEveryStepTheLastOneFirst() {
+        var fulfilment = charging();
+        fulfilment.paymentCharged(NOW);
+
+        assertThat(fulfilment.orderCancelled(NOW)).isTrue();
+
+        assertCancelled(fulfilment, refundPayment, releaseStock);
+        assertNothingElseFits(fulfilment);
+    }
+
+    @Test
+    void aStepIsGivenUpOnlyAfterItsDeadline() {
+        var fulfilment = reserving();
+
+        assertThat(fulfilment.noAnswer(NOW.plus(Duration.ofMinutes(5)).minusNanos(1))).isFalse();
+        assertThat(fulfilment.noAnswer(NOW.plus(Duration.ofMinutes(5)))).isTrue();
+
+        assertCancelled(fulfilment);
+        assertThat(fulfilment.stockReserved(NOW)).isTrue();
+        assertCancelled(fulfilment, releaseStock);
+        assertNothingElseFits(fulfilment);
+    }
+
+    @Test
+    void theLastStepIsGivenUpAfterItsOwnDeadline() {
         var fulfilment = charging();
 
+        assertThat(fulfilment.noAnswer(NOW.plus(Duration.ofMinutes(5)))).isFalse();
+        assertThat(fulfilment.noAnswer(NOW.plus(Duration.ofMinutes(15)))).isTrue();
+
+        assertCancelled(fulfilment, releaseStock);
+        assertThat(fulfilment.paymentCharged(NOW)).isTrue();
+        assertCancelled(fulfilment, refundPayment);
+        assertNothingElseFits(fulfilment);
+    }
+
+    private void assertCancelled(OrderFulfilmentSaga fulfilment, FulfilmentCommand... sent) {
+        assertThat(fulfilment.step()).isEqualTo(FulfilmentStep.CANCELLED);
+        assertThat(fulfilment.deadline()).isEmpty();
+        assertThat(fulfilment.pullCommands()).containsExactly(sent);
+    }
+
+    private void assertNothingElseFits(OrderFulfilmentSaga fulfilment) {
         assertThat(fulfilment.stockReserved(NOW)).isFalse();
         assertThat(fulfilment.stockUnavailable(NOW)).isFalse();
-        fulfilment.paymentDeclined(NOW);
-        fulfilment.pullCommands();
-
-        assertThat(fulfilment.paymentDeclined(NOW)).isFalse();
         assertThat(fulfilment.paymentCharged(NOW)).isFalse();
-        assertThat(fulfilment.step()).isEqualTo(FulfilmentStep.CANCELLED);
+        assertThat(fulfilment.paymentDeclined(NOW)).isFalse();
+        assertThat(fulfilment.orderCancelled(NOW)).isFalse();
+        assertThat(fulfilment.noAnswer(NOW.plus(Duration.ofDays(1)))).isFalse();
+        assertThat(fulfilment.unanswered()).isEmpty();
         assertThat(fulfilment.pullCommands()).isEmpty();
     }
 
-    private OrderFulfilmentSaga started() {
+    private OrderFulfilmentSaga reserving() {
         var fulfilment = OrderFulfilmentSaga.start(order, NOW);
         fulfilment.pullCommands();
         return fulfilment;
     }
 
     private OrderFulfilmentSaga charging() {
-        var fulfilment = started();
+        var fulfilment = reserving();
         fulfilment.stockReserved(NOW);
         fulfilment.pullCommands();
         return fulfilment;
@@ -1226,8 +1600,9 @@ public class RecordingFulfilmentCommandSender implements FulfilmentCommandSender
 
 **Use cases**, with the fakes. At least: starting once, skipping an
 aggregate that cannot go through the process, each outcome of each
-participant, and a second reply that changes nothing. The tests of the
-start and of the last participant:
+participant, a second reply that changes nothing, and a success that
+finds the aggregate cancelled. The tests of the start and of the last
+participant:
 
 ```java
 package <base package>.application.usecase.command;
@@ -1302,8 +1677,8 @@ class HandlePaymentReplyServiceTest {
     private final RecordingFulfilmentCommandSender commands = new RecordingFulfilmentCommandSender();
     private final RecordingOrderEventPublisher events = new RecordingOrderEventPublisher();
     private final Clock clock = Clock.fixed(Instant.parse("2026-11-26T10:00:00Z"), ZoneOffset.UTC);
-    private final HandlePaymentReplyService service =
-            new HandlePaymentReplyService(fulfilments, commands, orders, events, clock);
+    private final HandlePaymentReplyService service = new HandlePaymentReplyService(
+            new FulfilmentProgress(fulfilments, commands, orders, events, clock));
 
     @Test
     void aDeclinedPaymentReleasesTheStockAndCancelsTheOrder() {
@@ -1328,15 +1703,30 @@ class HandlePaymentReplyServiceTest {
     }
 
     @Test
-    void aChargedPaymentCompletesWithoutTouchingTheOrder() {
+    void aChargedPaymentConfirmsTheOrder() {
         var order = chargingPayment();
 
         service.handle(new PaymentReplyCommand(order.id(), true));
 
-        assertThat(fulfilments.findByOrderId(order.id())).get().extracting(OrderFulfilmentSaga::step)
-                .isEqualTo(FulfilmentStep.COMPLETED);
+        assertThat(step(order)).isEqualTo(FulfilmentStep.COMPLETED);
         assertThat(commands.sent()).isEmpty();
-        assertThat(orders.findById(order.id())).get().extracting(Order::status).isEqualTo(OrderStatus.PENDING);
+        assertThat(orders.findById(order.id())).get().extracting(Order::status).isEqualTo(OrderStatus.CONFIRMED);
+        assertThat(events.published()).singleElement().isInstanceOf(OrderConfirmed.class);
+    }
+
+    @Test
+    void aPaymentChargedForACancelledOrderIsUndoneBeforeTheEventOfTheCancellationArrives() {
+        var order = chargingPayment();
+        order.cancel(CancellationReason.CUSTOMER_REQUEST, clock.instant());
+        order.pullEvents();
+        orders.save(order);
+
+        service.handle(new PaymentReplyCommand(order.id(), true));
+
+        assertThat(step(order)).isEqualTo(FulfilmentStep.CANCELLED);
+        assertThat(commands.sent()).containsExactly(new ReleaseStock(order.id()), new RefundPayment(order.id()));
+        assertThat(orders.findById(order.id())).get().extracting(Order::status).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(events.published()).isEmpty();
     }
 
     @Test
@@ -1344,6 +1734,10 @@ class HandlePaymentReplyServiceTest {
         service.handle(new PaymentReplyCommand(OrderId.newId(), true));
 
         assertThat(commands.sent()).isEmpty();
+    }
+
+    private FulfilmentStep step(Order order) {
+        return fulfilments.findByOrderId(order.id()).orElseThrow().step();
     }
 
     private Order chargingPayment() {
@@ -1360,9 +1754,42 @@ class HandlePaymentReplyServiceTest {
 }
 ```
 
-Write the test of every other participant's use case the same way
-(`HandleStockReplyServiceTest` for the inventory): it is not listed
-here, and was not in the spike either.
+Write the tests of the other use cases the same way. That of the
+cancellation includes an order that is `CONFIRMED` (everything is undone
+and it ends cancelled), and that of the missing answer a deadline that
+has not passed.
+
+**The job**, with one that fails in the middle:
+
+```java
+package <base package>.infrastructure.adapter.in.scheduling;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class OverdueFulfilmentsJobTest {
+
+    @Test
+    void goesOnWhenOneFulfilmentFails() {
+        var ids = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        var givenUp = new ArrayList<UUID>();
+        var job = new OverdueFulfilmentsJob(() -> ids, command -> {
+            if (command.orderId().value().equals(ids.get(1))) {
+                throw new IllegalStateException("This fulfilment cannot be given up");
+            }
+            givenUp.add(command.orderId().value());
+        });
+
+        job.run();
+
+        assertThat(givenUp).containsExactly(ids.get(0), ids.get(2));
+    }
+}
+```
 
 **The saga's state**, against PostgreSQL:
 
@@ -1372,6 +1799,7 @@ package <base package>.infrastructure.adapter.out.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -1390,6 +1818,9 @@ class OrderFulfilmentSagaJdbcAdapterTest {
 
     @Autowired
     OrderFulfilmentSagaRepository fulfilments;
+
+    @Autowired
+    OverdueFulfilments overdue;
 
     @Test
     void storesAndRestoresAFulfilment() {
@@ -1417,6 +1848,35 @@ class OrderFulfilmentSagaJdbcAdapterTest {
     }
 
     @Test
+    void storesTheStepACancelledFulfilmentStillWaitsFor() {
+        var fulfilment = OrderFulfilmentSaga.start(newOrder(), NOW);
+        fulfilments.save(fulfilment);
+        var loaded = fulfilments.findByOrderId(fulfilment.orderId()).orElseThrow();
+
+        loaded.orderCancelled(NOW);
+        fulfilments.save(loaded);
+
+        assertThat(fulfilments.findByOrderId(fulfilment.orderId())).get().satisfies(stored -> {
+            assertThat(stored.unanswered()).contains(FulfilmentStep.RESERVING_STOCK);
+            assertThat(stored.deadline()).isEmpty();
+        });
+    }
+
+    @Test
+    void findsOnlyTheFulfilmentsPastTheirDeadlineTheOldestFirst() {
+        var late = startedAt(NOW.minus(Duration.ofHours(1)));
+        var later = startedAt(NOW.minus(Duration.ofHours(2)));
+        var recent = startedAt(NOW);
+        var ended = startedAt(NOW.minus(Duration.ofHours(3)));
+        var loaded = fulfilments.findByOrderId(ended).orElseThrow();
+        loaded.stockUnavailable(NOW);
+        fulfilments.save(loaded);
+
+        assertThat(overdue.findOverdue(NOW)).containsSubsequence(later.value(), late.value())
+                .doesNotContain(recent.value(), ended.value());
+    }
+
+    @Test
     void refusesToSaveAFulfilmentThatChangedSinceItWasLoaded() {
         var fulfilment = OrderFulfilmentSaga.start(newOrder(), NOW);
         fulfilments.save(fulfilment);
@@ -1428,6 +1888,12 @@ class OrderFulfilmentSagaJdbcAdapterTest {
         second.stockUnavailable(NOW);
 
         assertThatThrownBy(() -> fulfilments.save(second)).isInstanceOf(OptimisticLockingFailureException.class);
+    }
+
+    private OrderId startedAt(Instant instant) {
+        var fulfilment = OrderFulfilmentSaga.start(newOrder(), instant);
+        fulfilments.save(fulfilment);
+        return fulfilment.orderId();
     }
 
     private static Order newOrder() {
@@ -1449,30 +1915,22 @@ tests (a missing topic fills the log with warnings):
     NewTopic stockEvents() {
         return TopicBuilder.name(Destinations.STOCK_EVENTS).partitions(1).build();
     }
-
-    @Bean
-    NewTopic paymentEvents() {
-        return TopicBuilder.name(Destinations.PAYMENT_EVENTS).partitions(1).build();
-    }
-
-    @Bean
-    NewTopic stockCommands() {
-        return TopicBuilder.name(Destinations.STOCK_COMMANDS).partitions(1).build();
-    }
-
-    @Bean
-    NewTopic paymentCommands() {
-        return TopicBuilder.name(Destinations.PAYMENT_COMMANDS).partitions(1).build();
-    }
 ```
+
+and the same for `PAYMENT_EVENTS`, `STOCK_COMMANDS` and
+`PAYMENT_COMMANDS`.
 
 `NewTopic` is `org.apache.kafka.clients.admin.NewTopic` and
 `TopicBuilder` is `org.springframework.kafka.config.TopicBuilder`. The
-test runs the failing path with its compensation, and a duplicate reply
-sent as a new message, which must be processed (its inbox row exists)
-and change nothing. It reads the order through `GetOrderQuery`; a
-project without a query port for the aggregate reads its table with
-`JdbcClient` instead:
+first test runs the failing path with its compensation, and a duplicate
+reply sent as a new message, which must be processed (its inbox row
+exists) and change nothing. The second cancels the order between two
+steps, and the success that arrives later is compensated. The third
+cancels it while the transaction of the last reply is open; it passes
+with and without a version in the aggregate, since the saga ends the
+same. They read the
+order through `GetOrderQuery`; a project without a query port for the
+aggregate reads its table with `JdbcClient` instead:
 
 ```java
 package <base package>;
@@ -1485,14 +1943,17 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -1503,11 +1964,28 @@ import tools.jackson.databind.json.JsonMapper;
 @Import(TestcontainersConfiguration.class)
 class OrderFulfilmentIntegrationTest {
 
+    private static final String RESERVE_STOCK = "io.github.corobo.shop.inventory.reserve-stock.v1";
+    private static final String STOCK_RESERVED = "io.github.corobo.shop.inventory.stock-reserved.v1";
+    private static final String RELEASE_STOCK = "io.github.corobo.shop.inventory.release-stock.v1";
+    private static final String CHARGE_PAYMENT = "io.github.corobo.shop.payments.charge-payment.v1";
+    private static final String PAYMENT_CHARGED = "io.github.corobo.shop.payments.payment-charged.v1";
+    private static final String PAYMENT_DECLINED = "io.github.corobo.shop.payments.payment-declined.v1";
+    private static final String REFUND_PAYMENT = "io.github.corobo.shop.payments.refund-payment.v1";
+
     @Autowired
     PlaceOrderUseCase placeOrder;
 
     @Autowired
+    CancelOrderUseCase cancelOrder;
+
+    @Autowired
+    HandlePaymentReplyUseCase paymentReply;
+
+    @Autowired
     GetOrderQuery getOrder;
+
+    @Autowired
+    TransactionTemplate transaction;
 
     @Autowired
     KafkaTemplate<String, String> kafka;
@@ -1523,33 +2001,70 @@ class OrderFulfilmentIntegrationTest {
 
     @Test
     void aDeclinedPaymentReleasesTheStockAndCancelsTheOrderOnce() throws Exception {
-        try (var commands = consumers.createConsumer("fulfilment-test", null)) {
+        try (var commands = consumers.createConsumer("declined-payment-test", null)) {
             commands.subscribe(List.of(Destinations.STOCK_COMMANDS, Destinations.PAYMENT_COMMANDS));
-            var id = placeOrder.place(new PlaceOrderCommand(new CustomerId(UUID.randomUUID()),
-                    List.of(new OrderLine("MUG-1", 2, 1200))));
             var received = new ArrayList<EventEnvelope>();
-
-            awaitCommands(commands, id, received, "io.github.corobo.shop.inventory.reserve-stock.v1");
-            reply(Destinations.STOCK_EVENTS, "io.github.corobo.shop.inventory.stock-reserved.v1", id);
-            awaitCommands(commands, id, received, "io.github.corobo.shop.inventory.reserve-stock.v1",
-                    "io.github.corobo.shop.payments.charge-payment.v1");
+            var id = chargingPayment(commands, received);
             assertThat(received.get(1).data().get("amountCents").asLong()).isEqualTo(2400);
 
-            reply(Destinations.PAYMENT_EVENTS, "io.github.corobo.shop.payments.payment-declined.v1", id);
-            awaitCommands(commands, id, received, "io.github.corobo.shop.inventory.reserve-stock.v1",
-                    "io.github.corobo.shop.payments.charge-payment.v1",
-                    "io.github.corobo.shop.inventory.release-stock.v1");
-            await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(getOrder.get(id.value()))
-                    .get().satisfies(order -> assertThat(order.status()).isEqualTo("CANCELLED")));
+            reply(Destinations.PAYMENT_EVENTS, PAYMENT_DECLINED, id);
+            awaitCommands(commands, id, received, RESERVE_STOCK, CHARGE_PAYMENT, RELEASE_STOCK);
+            awaitCancelled(id);
 
             // A second decline, a new message with the same meaning, is processed and changes nothing.
-            var again = reply(Destinations.PAYMENT_EVENTS, "io.github.corobo.shop.payments.payment-declined.v1", id);
+            var again = reply(Destinations.PAYMENT_EVENTS, PAYMENT_DECLINED, id);
             await().atMost(Duration.ofSeconds(30)).until(() -> jdbc.sql(
                     "select count(*) from inbox_event where event_id = :id").param("id", again)
                     .query(Long.class).single() == 1);
             poll(commands, id, received);
             assertThat(received).hasSize(3);
         }
+    }
+
+    @Test
+    void anOrderCancelledWhileThePaymentIsChargedIsRefundedWhenTheAnswerArrives() throws Exception {
+        try (var commands = consumers.createConsumer("late-payment-test", null)) {
+            commands.subscribe(List.of(Destinations.STOCK_COMMANDS, Destinations.PAYMENT_COMMANDS));
+            var received = new ArrayList<EventEnvelope>();
+            var id = chargingPayment(commands, received);
+
+            cancelOrder.cancel(new CancelOrderCommand(id));
+            awaitCommands(commands, id, received, RESERVE_STOCK, CHARGE_PAYMENT, RELEASE_STOCK);
+
+            reply(Destinations.PAYMENT_EVENTS, PAYMENT_CHARGED, id);
+            awaitCommands(commands, id, received, RESERVE_STOCK, CHARGE_PAYMENT, RELEASE_STOCK, REFUND_PAYMENT);
+        }
+    }
+
+    @Test
+    void anOrderCancelledDuringTheLastReplyEndsWithEverythingUndone() throws Exception {
+        try (var commands = consumers.createConsumer("cancelled-order-test", null)) {
+            commands.subscribe(List.of(Destinations.STOCK_COMMANDS, Destinations.PAYMENT_COMMANDS));
+            var received = new ArrayList<EventEnvelope>();
+            var id = chargingPayment(commands, received);
+            var charged = new PaymentReplyCommand(id, true);
+
+            try {
+                transaction.executeWithoutResult(status -> {
+                    paymentReply.handle(charged);
+                    CompletableFuture.runAsync(() -> cancelOrder.cancel(new CancelOrderCommand(id))).join();
+                });
+            } catch (OptimisticLockingFailureException exception) {
+                paymentReply.handle(charged); // as the listener does
+            }
+
+            awaitCommands(commands, id, received, RESERVE_STOCK, CHARGE_PAYMENT, RELEASE_STOCK, REFUND_PAYMENT);
+            awaitCancelled(id);
+        }
+    }
+
+    private OrderId chargingPayment(Consumer<String, String> commands, List<EventEnvelope> received) throws Exception {
+        var id = placeOrder.place(new PlaceOrderCommand(new CustomerId(UUID.randomUUID()),
+                List.of(new OrderLine("MUG-1", 2, 1200))));
+        awaitCommands(commands, id, received, RESERVE_STOCK);
+        reply(Destinations.STOCK_EVENTS, STOCK_RESERVED, id);
+        awaitCommands(commands, id, received, RESERVE_STOCK, CHARGE_PAYMENT);
+        return id;
     }
 
     private String reply(String topic, String type, OrderId id) throws Exception {
@@ -1560,11 +2075,17 @@ class OrderFulfilmentIntegrationTest {
         return envelope.id();
     }
 
+    private void awaitCancelled(OrderId id) {
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(getOrder.get(id.value()))
+                .get().satisfies(order -> assertThat(order.status()).isEqualTo("CANCELLED")));
+    }
+
+    /** Waits for exactly these commands. Those of different topics may arrive in any order. */
     private void awaitCommands(Consumer<String, String> consumer, OrderId id, List<EventEnvelope> received,
             String... types) {
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
             poll(consumer, id, received);
-            assertThat(received).extracting(EventEnvelope::type).containsExactly(types);
+            assertThat(received).extracting(EventEnvelope::type).containsExactlyInAnyOrder(types);
         });
     }
 
@@ -1582,17 +2103,110 @@ class OrderFulfilmentIntegrationTest {
 the project has no test of the dead-letter path yet, add one as the
 consumer add-on describes for its first listener.
 
-## 8. AsyncAPI document
+## 9. AsyncAPI document
 
-Add to `src/main/resources/asyncapi.yaml`, as
-[java/messaging.md](java/messaging.md) shows: one channel per topic the
-saga reads or sends to, one `send` operation per command topic and one
-`receive` operation per topic read, and one message per command and
-per reply type. The replies' `source` is the participant
-(`/payments-service`), not this service. Describe the dead-letter
-topics in the description of the channel they belong to.
+Add to `src/main/resources/asyncapi.yaml` one channel per topic the
+saga reads or sends to, one `send` operation per command topic, one
+`receive` operation per topic read and one message per command and per
+reply. Here is one command and one reply of the inventory; every other
+one is the same in its channel, its operation and its message, with a
+schema of its own only when it carries more than the saga's id:
 
-## 9. Architecture rules
+```yaml
+channels:
+  stockCommands:
+    address: inventory.stock-commands
+    description: Kafka topic owned by inventory-service. Record key is the order id.
+    messages:
+      reserveStockV1:
+        $ref: '#/components/messages/reserveStockV1'
+  stockEvents:
+    address: inventory.stock-events
+    description: >-
+      Kafka topic owned by inventory-service: its replies to the stock commands. Messages this service cannot process
+      go to inventory.stock-events.orders.dlt.
+    messages:
+      stockReservedV1:
+        $ref: '#/components/messages/stockReservedV1'
+operations:
+  sendStockCommands:
+    action: send
+    channel:
+      $ref: '#/channels/stockCommands'
+    messages:
+      - $ref: '#/channels/stockCommands/messages/reserveStockV1'
+  receiveStockEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/stockEvents'
+    messages:
+      - $ref: '#/channels/stockEvents/messages/stockReservedV1'
+  receiveOrderEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/orderEvents'
+    messages:
+      - $ref: '#/channels/orderEvents/messages/orderPlacedV1'
+      - $ref: '#/channels/orderEvents/messages/orderCancelledV1'
+components:
+  messages:
+    reserveStockV1:
+      name: io.github.corobo.shop.inventory.reserve-stock.v1
+      title: Reserve stock (v1)
+      summary: Asks inventory-service to hold the products of an order.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/reserveStockV1'
+    stockReservedV1:
+      name: io.github.corobo.shop.inventory.stock-reserved.v1
+      title: Stock reserved (v1)
+      summary: Reply of inventory-service. The payment is charged next, or the stock released if the order was cancelled.
+      payload:
+        allOf:
+          - $ref: '#/components/schemas/envelope'
+          - type: object
+            properties:
+              data:
+                $ref: '#/components/schemas/orderReferenceV1'
+  schemas:
+    reserveStockV1:
+      type: object
+      required: [orderId, lines]
+      properties:
+        orderId: { type: string, format: uuid }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [sku, quantity]
+            properties:
+              sku: { type: string }
+              quantity: { type: integer, format: int32 }
+    orderReferenceV1:
+      type: object
+      description: The order a command or a reply is about. A reply may have more fields, which this service ignores.
+      required: [orderId]
+      properties:
+        orderId: { type: string, format: uuid }
+```
+
+Then correct what was true while the service only published; a parser
+does not notice these:
+
+- `source` in the `envelope` schema loses its `const`, since the
+  replies come from other services, and the `description` of `subject`
+  no longer says that it is always this service's aggregate.
+- The description of the service's own channel says that this service
+  reads it too, and names its dead-letter topic.
+- The event of the success (`orderConfirmedV1`) is added to the channel
+  and to its `send` operation, and the new reasons to the `enum` of
+  `orderCancelledV1`.
+
+## 10. Architecture rules
 
 None is added. The rules of the base keep the saga and its commands
 framework-free in the domain and the use cases away from the adapters;
@@ -1600,7 +2214,7 @@ the rules of the messaging add-ons keep Kafka in the messaging adapters
 and the outbox in the outbound one. Run `ArchitectureTest`: if it fails,
 a piece is in the wrong package.
 
-## 10. Build
+## 11. Build
 
 ```bash
 ./mvnw -B verify
@@ -1608,7 +2222,8 @@ a piece is in the wrong package.
 
 The build passes with the new tests, and the number of output lines
 containing `WARN` is the same as before. The listener's retries of a
-stale update log nothing at `WARN` while they succeed.
+stale update log nothing at `WARN` while they succeed. The test of the
+job leaves one `ERROR` line.
 
 ## Without Python
 
