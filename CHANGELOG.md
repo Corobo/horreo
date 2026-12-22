@@ -52,6 +52,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 - `add-rest-api` leaves the HTTP clients out of its architecture rule
   when the project already has some.
+- `add-persistence` and the wiring reference leave a use case that calls
+  another service over HTTP without a transaction.
 - A `client` package is part of the `layered` base: the detector no
   longer reports it as stray, and the diagram draws it.
 - The workflow of `add-github-actions` does not run when only Markdown
