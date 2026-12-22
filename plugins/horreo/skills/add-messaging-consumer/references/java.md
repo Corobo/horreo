@@ -390,7 +390,8 @@ What happens to a record that fails:
 - **The database cannot be reached.** The listener opens a transaction
   for every record, so an outage shows as
   `CannotCreateTransactionException`, at the latest on the first retry
-  of a record it caught halfway. The listener stays on that record, and
+  of a record it caught halfway (with `retries: 0` there is none, and
+  that record ends in the dead letters). The listener stays on that record, and
   its other partitions wait too, until the database is back. Each
   attempt lasts up to Hikari's `connection-timeout` (30 s) plus the
   pause of 1 s; keep that sum below Kafka's `max.poll.interval.ms`
@@ -402,6 +403,17 @@ What happens to a record that fails:
   `IllegalArgumentException` among them, and that call deserves its
   retries.
 - **Anything else**, a bug included: the retries, then the dead letters.
+  One exception: a bare `RuntimeException` on a record that already met
+  an outage. Spring Kafka takes it for the same failure, because it is a
+  superclass, and never gives the record up. Throw a class of your own.
+
+An outage is told by that exception alone. A connection pool that is
+used up and wrong credentials raise it too, and the events wait for
+them as well. With `spring.datasource.connection-fetch: lazy` a
+transaction opens without a connection, so an outage raises another
+exception and good events end in the dead letters: do not set it here.
+A use case with a `REQUIRES_NEW` transaction needs two connections at
+once; with a pool that cannot give both, the listener waits forever.
 
 Each dead letter leaves one `ERROR` line with its topic, partition and
 offset (one more if it cannot be sent and is tried again). Do not add
@@ -541,7 +553,9 @@ MessageRecoverer rabbitMessageRecoverer() {
 The three recoverers are in `org.springframework.amqp.rabbit.retry` and
 the exception in `org.springframework.transaction`. The listener opens a
 transaction for every message, so that exception is what an outage looks
-like. While it lasts, every round of retries logs three `WARN` lines and
+like, with the limits that section 5 names. Only the last attempt of a
+round counts: a message whose last attempt was cut halfway ends in the
+dead letters. While it lasts, every round of retries logs three `WARN` lines and
 the consumer starts again.
 
 ## 7. Base `hexagonal`

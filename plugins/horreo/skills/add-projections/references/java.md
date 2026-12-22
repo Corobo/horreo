@@ -1059,7 +1059,10 @@ event id without naming the consumer can find two: make it count the rows
 of its own consumer (`inboxRows(eventId, "reserve-stock")`). That
 changes an existing test and needs confirmation. A record that no
 feature can read now reaches the dead-letter topic once per consumer
-group; a test that looks for it with `contains` needs no change. (In
+group; a test that looks for it with `contains` needs no change. A test
+of a database that cannot be reached (a `@MockitoSpyBean` of
+`TransactionTemplate`) needs four failures more, one consumer's
+attempts: with fewer, it passes without proving anything. (In
 a vertical-slice module the existing tests already name their consumer:
 section 7.)
 

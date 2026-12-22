@@ -136,7 +136,10 @@ them now (**not built yet**: this path has not been run end to end):
   `@MockitoSpyBean TransactionTemplate` whose `executeWithoutResult`
   raises `CannotCreateTransactionException` once more than the attempts
   an event gets (four times by default) and then works; the event is
-  handled.
+  handled. A project needs this test once. If it has it, and the new
+  listener reads the same topic or queue, that test gets four failures
+  more, after confirmation: with fewer, it passes without proving
+  anything;
 
 `<source>` is the aggregate or stream in the destination name: the
 Kafka topic `orders.order-events` and the RabbitMQ exchange
@@ -816,11 +819,12 @@ with `orderCancelled` as in the Kafka listing.
 ./mvnw -B verify
 ```
 
-Expected: the build passes and its output has no line containing `WARN`
-that was not there before, other than, with RabbitMQ, the two lines of
-a new dead-letter test (section 8) and the three of a test of a database
-that cannot be reached; the consuming test and
-`ArchitectureTest` pass.
+Expected: the build passes, with the consuming test and
+`ArchitectureTest`, and its output has no line containing `WARN` that
+was not there before. Two exceptions: with RabbitMQ, the two lines of a
+new dead-letter test (section 8) and the three of a test of a database
+that cannot be reached; with Kafka, one `ERROR` line for each new dead
+letter, if `MessagingConfiguration` logs it.
 
 - Warnings about an unknown topic or partition in a Kafka test: the
   source topic is not declared in `TestcontainersConfiguration`
