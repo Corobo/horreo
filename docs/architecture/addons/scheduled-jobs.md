@@ -40,4 +40,5 @@ APIs inside the jobs.
 - Skill: [add-scheduled-jobs](../../../plugins/horreo/skills/add-scheduled-jobs)
 - ShedLock setup: [java/shedlock.md](../../../shared/references/java/shedlock.md)
 - Example: [java-hexagonal-orders](../../../examples/java-hexagonal-orders)
-  cancels the orders still pending after the payment window
+  cancels the orders still pending after the payment window, all in one
+  transaction: it was written before the skill gave each its own

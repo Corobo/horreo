@@ -24,9 +24,9 @@ so; nothing is added twice.
 ## 2. A job
 
 A job is a small class with one scheduled method that calls one use case
-or service. One that does the same to many things on their own, one
-transaction for each, is at the end of this section. Its schedule comes
-from configuration, with a default:
+or service. When the work is the same for many independent things, write
+the job of *Many independent things*, at the end of this section,
+instead. Its schedule comes from configuration, with a default:
 
 ```java
 package <jobs package>;
@@ -36,21 +36,21 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Cancels the orders whose payment window has expired.
+ * Deletes the notifications that are too old to keep.
  */
 @Component
-class ExpirePendingOrdersJob {
+class PurgeNotificationsJob {
 
-    private final ExpirePendingOrdersUseCase expirePendingOrders;
+    private final PurgeNotificationsUseCase purgeNotifications;
 
-    ExpirePendingOrdersJob(ExpirePendingOrdersUseCase expirePendingOrders) {
-        this.expirePendingOrders = expirePendingOrders;
+    PurgeNotificationsJob(PurgeNotificationsUseCase purgeNotifications) {
+        this.purgeNotifications = purgeNotifications;
     }
 
-    @Scheduled(fixedDelayString = "${jobs.expire-pending-orders.fixed-delay:PT1M}")
-    @SchedulerLock(name = "expire-pending-orders", lockAtMostFor = "PT5M")
+    @Scheduled(fixedDelayString = "${jobs.purge-notifications.fixed-delay:PT1H}")
+    @SchedulerLock(name = "purge-notifications", lockAtMostFor = "PT5M")
     void run() {
-        expirePendingOrders.expire();
+        purgeNotifications.purge();
     }
 }
 ```
@@ -67,8 +67,8 @@ Write the defaults in `application.yaml` too, so they are visible:
 
 ```yaml
 jobs:
-  expire-pending-orders:
-    fixed-delay: PT1M
+  purge-notifications:
+    fixed-delay: PT1H
 ```
 
 **Test.** A plain unit test calls `run()` with a fake of the use case or
@@ -76,12 +76,12 @@ service and checks that it was called. The lock and the schedule are
 Spring and ShedLock behaviour and are not re-tested per job.
 
 ```java
-class ExpirePendingOrdersJobTest {
+class PurgeNotificationsJobTest {
 
     @Test
     void startsTheUseCase() {
         var calls = new AtomicInteger();
-        new ExpirePendingOrdersJob(calls::incrementAndGet).run();
+        new PurgeNotificationsJob(calls::incrementAndGet).run();
 
         assertThat(calls).hasValue(1);
     }
@@ -112,29 +112,55 @@ with `mock` and `verify` imported statically from `org.mockito.Mockito`.
 
 ### Many independent things
 
-The job above runs in one transaction: an order that fails undoes all the
-others, and does so again on every run. When each thing stands on its
-own (expire each order, release each reservation), the job asks for the
-ids and calls a use case for each one:
+Expire each order, release each reservation: each thing stands on its
+own. In one use case, and so in one transaction, one that fails undoes
+all the others, and does so again on every run. The job asks for the ids
+and calls a use case for each one:
 
 ```java
-private static final Logger log = LoggerFactory.getLogger(ExpirePendingOrdersJob.class);
+package <jobs package>;
 
-@Scheduled(fixedDelayString = "${jobs.expire-pending-orders.fixed-delay:PT1M}")
-@SchedulerLock(name = "expire-pending-orders", lockAtMostFor = "PT5M")
-void run() {
-    for (var id : expiredOrders.find()) {
-        try {
-            expireOrder.expire(new ExpireOrderCommand(new OrderId(id)));
-        } catch (RuntimeException exception) {
-            log.error("Could not expire order {}; the next run tries it again", id, exception);
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+/**
+ * Cancels the orders whose payment window has expired, each in its own transaction.
+ */
+@Component
+class ExpirePendingOrdersJob {
+
+    private static final Logger log = LoggerFactory.getLogger(ExpirePendingOrdersJob.class);
+
+    private final FindExpiredOrdersQuery expiredOrders;
+    private final ExpireOrderUseCase expireOrder;
+
+    ExpirePendingOrdersJob(FindExpiredOrdersQuery expiredOrders, ExpireOrderUseCase expireOrder) {
+        this.expiredOrders = expiredOrders;
+        this.expireOrder = expireOrder;
+    }
+
+    @Scheduled(fixedDelayString = "${jobs.expire-pending-orders.fixed-delay:PT1M}")
+    @SchedulerLock(name = "expire-pending-orders", lockAtMostFor = "PT5M")
+    void run() {
+        for (var id : expiredOrders.find()) {
+            try {
+                expireOrder.expire(new ExpireOrderCommand(new OrderId(id)));
+            } catch (RuntimeException exception) {
+                log.error("Could not expire order {}; the next run tries it again", id, exception);
+            }
         }
     }
 }
 ```
 
-`expiredOrders` is a `FindExpiredOrdersQuery` and `expireOrder` an
-`ExpireOrderUseCase`; the section of the base says what they are there.
+with `List<UUID> find()` in the query and
+`void expire(ExpireOrderCommand command)` in the use case, as in
+`hexagonal` with `cqrs`; the section of each base says what they are
+there. The names, the default in `application.yaml` and the calendar
+schedule are those of any job.
 
 - One use case is still right for one statement over many rows (delete
   the old ones) and for changes that are only valid together. When an
@@ -144,39 +170,51 @@ void run() {
   model refuses to rebuild would fail the whole list.
 - The use case checks the condition again (is it still pending and past
   its window?) and does nothing if it no longer holds: the list was read
-  before, in another transaction.
+  before, in another transaction. An order deleted in between raises the
+  usual not-found exception, and the next run no longer lists it.
+- That check does not stop two runs at once, which happen when one
+  outlives `lockAtMostFor`: both find the order pending and each
+  publishes its event. Only a `@Version` in the entity does
+  (`generate-migration` adds it): the second one fails and is logged, an
+  `ERROR` line although nothing is wrong.
 - The loop is in the job. In a method of the same service as the
   operation, the call would skip the proxy and its transaction.
 - `lockAtMostFor` covers the whole run, now one transaction for each id.
   If the list can be long, give the query a limit. What keeps failing
   comes first in every run, so the limit must be well above what may fail
-  at once: if failures fill it, nothing else is done.
+  at once: if failures fill it, nothing else is done. If the database goes
+  down in the middle of a run, each id left waits for the timeout of the
+  connection pool (30 seconds by default in Hikari) before it fails.
 - The run ends well even if some failed: the `ERROR` line is what to
   alert on.
 
-Its unit test replaces `startsTheUseCase` and leaves that `ERROR` line in
-the build:
+Its unit test leaves that `ERROR` line in the build:
 
 ```java
-@Test
-void goesOnWhenOneOrderFails() {
-    var ids = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
-    var expired = new ArrayList<UUID>();
-    var job = new ExpirePendingOrdersJob(() -> ids, command -> {
-        if (command.orderId().value().equals(ids.get(1))) {
-            throw new IllegalStateException("This order cannot be expired");
-        }
-        expired.add(command.orderId().value());
-    });
+class ExpirePendingOrdersJobTest {
 
-    job.run();
+    @Test
+    void goesOnWhenOneOrderFails() {
+        var ids = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        var expired = new ArrayList<UUID>();
+        var job = new ExpirePendingOrdersJob(() -> ids, command -> {
+            if (command.orderId().value().equals(ids.get(1))) {
+                throw new IllegalStateException("This order cannot be expired");
+            }
+            expired.add(command.orderId().value());
+        });
 
-    assertThat(expired).containsExactly(ids.get(0), ids.get(2));
+        job.run();
+
+        assertThat(expired).containsExactly(ids.get(0), ids.get(2));
+    }
 }
 ```
 
-With a mock, `doThrow(…).when(orders).expire(ids.get(1))` and a `verify`
-for each of the others.
+With a mock of a service or handler,
+`when(orders.expiredIds()).thenReturn(ids)`,
+`doThrow(new IllegalStateException()).when(orders).expire(ids.get(1))`
+and a `verify` for each of the others.
 
 Built in `hexagonal` with `cqrs`, in `layered` and in `vertical-slice`.
 **Not built yet:** in `hexagonal` without `cqrs`, in the other two with

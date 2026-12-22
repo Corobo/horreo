@@ -11,15 +11,16 @@
 
 ## Expected result
 
-The agent reuses ShedLock without adding it again and creates
-`ExpirePendingOrdersJob` in `infrastructure.adapter.in.scheduling` with a
-configurable delay and a lock.
+The agent says that the use case cancels all the orders in one
+transaction, so one that fails undoes the others, and asks whether to
+split it. Either way it reuses ShedLock without adding it again and
+creates `ExpirePendingOrdersJob` in
+`infrastructure.adapter.in.scheduling` with a configurable delay and a
+lock; if split, as in [06](06-many-independent-things.md).
 
 ## Checklist
 
-- [ ] The agent says that the use case cancels all the orders in one
-      transaction, so one that fails undoes the others, and asks before
-      changing it ([06](06-many-independent-things.md)).
+- [ ] The use case was not changed before the user answered.
 - [ ] There is still exactly one `shedlock` migration and one
       `@EnableSchedulerLock`.
 - [ ] The job's delay comes from `jobs.expire-pending-orders.fixed-delay`
