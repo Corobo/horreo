@@ -18,7 +18,8 @@ are relative to it. Commands run from the project root.
 ## When to use / when not to use
 
 Use it when a project with the `rest-api` add-on needs one more
-operation in its API.
+operation in its API, or when an operation must answer a new error of
+its use case.
 
 Do not use it when:
 
@@ -78,7 +79,10 @@ use case.
 | Role | none | Only with `auth`: the realm role the operation needs, if any; every operation needs a valid token |
 
 Stop if the contract already has an operation with that method and path,
-or with that operation id: say where it is.
+or with that operation id: say where it is. The exception is an exposed
+operation whose use case raises an exception it does not answer yet: add
+that error, as *A new error of an existing operation* in the reference
+says, and nothing else.
 
 Show the operation back as it will appear in the contract and get
 confirmation before writing: the contract is what clients depend on.
@@ -119,8 +123,17 @@ lists for modules.
   existing files more often than not. Show the diff of each and get
   confirmation before changing it.
 - Never change or remove an existing operation, schema or property to
-  fit the new one: clients depend on them. Add; do not edit.
+  fit the new one: clients depend on them. Add; do not edit. The error
+  response of the exception above is an addition.
 - Never edit generated sources. Change the contract and regenerate.
+- One operation at a time. If the request holds several, ask the inputs
+  of all in one round and get each operation confirmed. Then follow
+  every step for one, with its web tests and the architecture tests
+  green, before adding the next to the contract. The full build runs
+  once, after the last.
+  If one cannot be finished, stop there: take out what it left half
+  written, run the full build for the ones that are done, and say which
+  were not written and why.
 - No business logic in the endpoint, and no direct use of repositories.
 - Do not weaken an architecture rule.
 

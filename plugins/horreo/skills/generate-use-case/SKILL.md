@@ -93,7 +93,10 @@ Ask in one round, offering the defaults.
 | Result | nothing for a command, or the id of what it created; a read model for a query, or a list of them in a stated order | |
 | Rule involved | none | If the operation is not yet a method of the aggregate, what it must check |
 
-Stop if a use case with that name already exists: say where it is.
+Stop if a use case with that name already exists: say where it is. The
+exception is a request to make it refuse duplicates, or to refuse them
+also when two requests arrive at the same time: that changes the
+existing use case, as *Rules about the whole set* in the reference shows.
 
 Check the request against rule 4 of
 [references/domain.md](references/domain.md). If it changes two different
@@ -139,8 +142,13 @@ lists for modules.
   touching the aggregate.
 - Do not add framework annotations where the base forbids them, and do
   not weaken an architecture rule.
-- One use case per run. If the request holds several, list them and
-  generate them one at a time.
+- One use case at a time. If the request holds several, list them, ask
+  the inputs of all in one round and get each one confirmed. Then follow
+  every step for one, with its tests and the architecture tests green,
+  before starting the next. The full build runs once, after the last.
+  If one cannot be finished, stop there: take out what it left half
+  written, run the full build for the ones that are done, and say which
+  were not written and why.
 
 ## Verification
 

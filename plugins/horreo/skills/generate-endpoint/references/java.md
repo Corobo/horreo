@@ -18,8 +18,9 @@ What this skill writes on each base:
 | `vertical-slice` | The same, one tag per feature | `<Feature>Endpoint` in the feature's package | The feature's handler |
 | `modular-monolith` | `src/main/resources/openapi/<module>.yaml` | As the module's base says | As the module's base says |
 
-Built: creations and actions on `hexagonal` (with `cqrs`, and with the
-`clean` naming without `cqrs`), `layered`,
+Built: a new error of an operation that exists, on `hexagonal` with
+`cqrs` and on `layered`. Creations and actions on `hexagonal` (with
+`cqrs`, and with the `clean` naming without `cqrs`), `layered`,
 `vertical-slice`, and hexagonal and layered modules of a
 `modular-monolith`. Reads of one resource (`GET /coupons/{id}`), reads
 of a list answered as an array (`GET /coupons`) and removals
@@ -33,9 +34,9 @@ constraint of a path parameter to `400` (section 2) was built on
 body answering a request that accepts only `application/json` was built
 on `hexagonal`, with `cqrs` and with the `clean` naming without it.
 
-**Not built yet:** reads and removals on `hexagonal` without `cqrs` and
-inside a module of a `modular-monolith`; a list answered in
-pages, and optional query parameters; a removal answered `204` when the
+**Not built yet:** a new error of an operation that exists, on the other
+bases; reads and removals on `hexagonal` without `cqrs` and inside a
+module of a `modular-monolith`; a list answered in pages, and optional query parameters; a removal answered `204` when the
 resource does not exist; `cqrs` on `layered` and `vertical-slice`; the
 `onion` naming; modules whose base is `vertical-slice`; creating the
 first error handler of a module; mapping a broken constraint of a path
@@ -116,16 +117,32 @@ Errors, each as a problem detail:
 |---|---|---|
 | Malformed or invalid request, `IllegalArgumentException` | `400` | `BadRequest` |
 | `…NotFoundException` | `404` | `NotFound` |
-| A broken business rule (`CouponAlreadyRedeemedException`) | `409` | `Conflict` |
+| A broken business rule (`CouponAlreadyRedeemedException`, `CouponAlreadyExistsException`) | `409` | `Conflict` |
+
+Never map `DataIntegrityViolationException`: it covers every broken
+constraint, also those that are errors of the service. If the use case
+lets it out when two requests create the same thing, offer
+`generate-use-case`, which turns it into the use case's own exception.
 
 ## 2. The contract
 
-Add to the document; never change what is there. There are two
+Add to the document; never change what is there. There are three
 exceptions. The first operation of a contract that has none replaces the
 empty `tags: []` and `paths: {}` that `rest-api` wrote. And shared error
 responses that list only `application/problem+json` gain a second media
-type, as the rule on error responses below says. An operation with a
-body that creates something:
+type, as the rule on error responses below says. The third is the next
+paragraph.
+
+**A new error of an existing operation.** When the use case behind an
+operation gains an exception, add three things: its response in that
+operation (`'409'` with `$ref: '#/components/responses/Conflict'`), its
+method where the section of the base puts errors
+(`ProblemDetailsHandler`, or the endpoint class for an exception of one
+feature) and its web test. If the operation already lists that status,
+the contract does not change. Nothing else of the operation changes, nor
+of its controller or endpoint.
+
+An operation with a body that creates something:
 
 ```yaml
   /coupons:
@@ -817,8 +834,9 @@ An operation that answers with the changed resource returns
 - It passes plain values to the service and maps the model object the
   service returns to the generated record, in a private static method.
 - **Errors** go in `ProblemDetailsHandler` in `controller`, as in
-  section 4. Not-found exceptions are in `exception`; exceptions for
-  broken rules are in `model`.
+  section 4. The exceptions the service raises (not found, a duplicate)
+  are in `exception`; those the model raises for its own rules are in
+  `model`.
 
 **Web test**, `<Resource>ControllerTest` in the `controller` test
 package: `@WebMvcTest(<Resource>Controller.class)` with the service as a
@@ -1275,7 +1293,13 @@ summary.
 ```
 
 Expected: the build passes with no warnings, and the web test, the
-end-to-end test and `ArchitectureTest` pass.
+end-to-end test and `ArchitectureTest` pass. The `WARN` lines of
+`org.hibernate.orm.jdbc.error` that a `…ConcurrencyIntegrationTest`
+leaves are expected.
+
+With several operations in one run, this build runs once, after the
+last. After each one, run its web test and the architecture tests, for
+example `./mvnw -B test -Dtest='CouponControllerTest,ArchitectureTest'`.
 
 - A compile error saying the controller "is not abstract and does not
   override abstract method" means an operation of the contract has no

@@ -27,7 +27,11 @@ queries that return one thing in `hexagonal` with `cqrs` and in
 without `cqrs`; hexagonal and layered modules of a `modular-monolith`,
 without `cqrs`; a command that creates unless the thing exists, in
 `hexagonal` (the base with `cqrs`, and a module of a `modular-monolith`
-without it) and in `layered`.
+without it) and in `layered`; the refusal of a duplicate when two
+requests arrive at the same time, for a `unique` and for a natural key,
+in `hexagonal` with `cqrs`, `layered` (also for a rename) and
+`vertical-slice`; a method that returns a page, in a service of
+`layered`.
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered` and `vertical-slice`;
@@ -37,11 +41,14 @@ in `hexagonal`, and one with an argument in `layered` and
 `vertical-slice`; a query that returns one
 thing in `layered` through this skill (the listing is the `get` of the
 layered example, which was written by hand); a removal that records a
-domain event; a query that returns its list in pages; the `onion`
-naming; modules whose base is `vertical-slice`; a command that creates
-unless the thing exists on `vertical-slice`, for an aggregate with child
-rows or a `@Version`, for an event-sourced aggregate, or that does
-something more when it stored the thing (recording a domain event).
+domain event; a query that returns its list in pages, except that
+method; the `onion` naming; modules whose base is `vertical-slice`; a
+command that creates unless the thing exists on `vertical-slice`; the
+same command, or one that refuses a natural key that exists, for an aggregate with child rows
+or a `@Version`, for an event-sourced aggregate, or that does something
+more when it stored the thing (recording a domain event); the refusal of
+a simultaneous duplicate in `hexagonal` without `cqrs` or with the
+`clean` naming, and inside a module of a `modular-monolith`.
 
 ## Before you start
 
@@ -137,13 +144,109 @@ if (coupons.existsByCode(command.code())) {
   normalises the value (upper case, trimmed), build the aggregate first
   and check with its accessor, and normalise the same way in every use
   case that looks the aggregate up by that value.
-- Saving an object whose id already exists overwrites the stored one;
-  with a natural key this check is what prevents it.
+- Saving an object whose id already exists overwrites the stored one.
+  With a natural key, neither this check nor what follows closes the
+  gap: see *A natural key* below.
 - A finder added for this is covered in the repository's integration
   test, with a row that matches and one that does not.
-- Two requests can pass this check at the same time. Tell the user that
-  only a `unique` constraint closes that gap, and name
-  `generate-migration` if the table has none.
+- Two requests can pass this check at the same time. Only a `unique`
+  constraint closes that gap. If the table has none, tell the user and
+  offer `generate-migration` before this use case; without the
+  constraint, leave out what follows and say that the gap stays.
+
+**When the constraint refuses.** The second of two simultaneous requests
+passes the check and fails when its row is written, with a
+`DataIntegrityViolationException` that nothing maps: a `500` with
+`rest-api`. It must get the exception of the check instead. Save like
+this, in the class the base section names:
+
+```java
+try {
+    coupons.saveAndFlush(coupon);
+} catch (DataIntegrityViolationException exception) {
+    if (exception.getCause() instanceof ConstraintViolationException violation
+            && "coupon_code_key".equals(violation.getConstraintName())) {
+        throw new CouponAlreadyExistsException(coupon.getCode());
+    }
+    throw exception;
+}
+```
+
+`DataIntegrityViolationException` is in `org.springframework.dao` and
+`ConstraintViolationException` in `org.hibernate.exception` (not the one
+of `jakarta.validation`).
+
+- `saveAndFlush`, not `save`: `save` leaves the statement for the
+  commit, after the method has returned, where this `catch` never sees
+  it.
+- Compare the name. Every broken constraint raises the same exception,
+  and the others are errors that must stay errors. The name is in the
+  migration; a `unique` written without one is `<table>_<column>_key`.
+  Hibernate takes it from
+  PostgreSQL's message, so the server must send its messages in English
+  (`lc_messages`), as the container does; in another language the name
+  is `null` and the exception is not translated.
+- Raise the exception and nothing else. PostgreSQL refuses every later
+  statement of that transaction, and Spring rolls it back even if a
+  caller catches the exception: there is nothing to read, retry or save
+  in it.
+- Keep the check. It answers the ordinary duplicate without a failed
+  statement, which Hibernate logs as a `WARN`.
+- Where the model is the JPA entity, a use case that changes the value
+  of a loaded object (a rename) runs the check **before** changing it,
+  with the new value normalised as the model does: the query writes
+  pending changes first, outside the `try`. If the model normalises in
+  private, move that line to a public static method of the model
+  (`Coupon.normalizedCode(code)`) that both call, and show the diff. The
+  check leaves out the object itself (`existsByCodeAndIdNot`).
+
+Its test is the `<Name>ConcurrencyIntegrationTest` of section 2 (*A
+command that creates unless the thing exists*), in which one of the two
+calls is refused:
+
+```java
+Callable<Boolean> call = () -> {
+    start.await(10, TimeUnit.SECONDS);
+    try {
+        issueCoupon.issue(command);
+        return true;
+    } catch (CouponAlreadyExistsException exception) {
+        return false;
+    }
+};
+
+var first = executor.submit(call);
+var second = executor.submit(call);
+
+assertThat(List.of(first.get(30, TimeUnit.SECONDS), second.get(30, TimeUnit.SECONDS)))
+        .containsExactlyInAnyOrder(true, false);
+```
+
+Each round uses a value of its own, and the test deletes its rows by it.
+A creation and a rename each need this test; that of a rename gives two
+stored rows the same new value, and deletes both. The refused rows leave
+`WARN` lines of `org.hibernate.orm.jdbc.error` in the build, which are
+expected: two for a refused creation, four for a refused rename, because
+Hibernate tries the failed update again by itself and PostgreSQL answers
+`current transaction is aborted`.
+
+**A natural key** (the code is the id). `saveAndFlush` reads the row
+before writing it, so if the other request commits just after the check
+nothing fails: the second one overwrites what the first one stored, and
+both succeed. Use the statement of *Create unless it exists* instead of
+the check and the `try`, and raise the exception when it stored nothing:
+
+```java
+if (!coupons.saveIfAbsent(coupon)) {
+    throw new CouponAlreadyExistsException(coupon.code());
+}
+```
+
+(`coupons.insertIfAbsent(…) == 0` where the repository is a Spring Data
+interface.) In the concurrency test give the two calls different data,
+and assert that the stored data is that of the call that succeeded. For
+an aggregate with child rows or a `@Version` this is not built: write
+the check, and tell the user that the gap was not closed.
 
 **Create unless it exists.** When the user wants a repeat to change
 nothing instead of failing (a reaction to an event that may arrive
@@ -168,8 +271,12 @@ coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.di
   table has no such constraint PostgreSQL refuses the statement ("there
   is no unique or exclusion constraint matching the ON CONFLICT
   specification"): tell the user and name `generate-migration`.
+- It covers `<key>` only. Another `unique` of the table still raises a
+  `DataIntegrityViolationException`; the `try` of *When the constraint
+  refuses*, around this call, translates it.
 - The method returns whether it stored the row. The use case returns
-  nothing, and so does its inbound port.
+  nothing, and so does its inbound port (the refusal of a natural key
+  that exists raises its exception instead).
 - The model still builds the object first, so its rules run on every
   call, also on a repeat. A rule that depends on the time (a coupon
   must expire in the future) can then refuse a repeat that arrives
@@ -190,8 +297,8 @@ coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.di
 **A query** reads and maps. It never calls a method that changes state.
 One that returns a list returns it in a stated order (by name, the most
 recent first), carried by the finder it calls, and every element it
-holds; it is not paged. An empty result is an empty list, never an
-error.
+holds; it is not paged, except by a service of `layered` (section 3). An
+empty result is an empty list, never an error.
 
 **Time.** A use case that needs the current time takes a
 `java.time.Clock` in its constructor and passes `clock.instant()` to the
@@ -203,7 +310,8 @@ the id. Create it if it does not exist, where the base section says.
 With the `rest-api` add-on, check the project's `ProblemDetailsHandler`:
 if it has no method for an exception this use case can raise (the
 not-found one, or a rule of the aggregate), tell the user that
-`generate-endpoint` maps it when the use case is exposed.
+`generate-endpoint` maps it when the use case is exposed, or adds it to
+the operation if it already is.
 
 **One aggregate.** A command saves one aggregate. See rule 4 of
 [domain.md](domain.md). Checking first that another aggregate exists
@@ -311,6 +419,26 @@ public class CouponNotFoundException extends RuntimeException {
     public CouponNotFoundException(CouponId id) {
         super("Coupon " + id.value() + " does not exist");
     }
+}
+```
+
+**A rule about the whole set.** The use case only checks. The `try` of
+section 1 goes in the persistence adapter's `save`, around
+`coupons.saveAndFlush(entity)`: the application ring knows neither
+Spring nor Hibernate. The comment of `save` in the port says which
+exception it raises and when. The fake does not imitate it, so that the
+test of the use case fails if the check is missing. For a natural key,
+use the statement of section 1 instead of the `try`. Add a test to the
+adapter's persistence test, with the refused `save` as its last
+statement on the database:
+
+```java
+@Test
+void refusesASecondCouponWithTheSameCode() {
+    coupons.save(Coupon.issue(CouponId.newId(), "WELCOME", new Discount(10), NOW.plus(Duration.ofDays(7)), NOW));
+    var second = Coupon.issue(CouponId.newId(), "WELCOME", new Discount(50), NOW.plus(Duration.ofDays(7)), NOW);
+
+    assertThatThrownBy(() -> coupons.save(second)).isInstanceOf(CouponAlreadyExistsException.class);
 }
 ```
 
@@ -1074,7 +1202,12 @@ public class CouponService {
   `find…(…)` for many. The finder that gives the list its order is a
   derived query added to the repository interface
   (`List<Coupon> findAllByOrderByCodeAsc();`); cover it through the
-  service test.
+  service test. `Pageable` and `Page` are Spring Data types, which
+  `ArchitectureTest` refuses in a service. If the user asks for pages,
+  write the service method (`list(int page, int size)`) on a repository
+  method that takes plain numbers:
+  `@Query("select c from Coupon c order by c.code, c.id limit :limit offset :offset") List<Coupon> findPage(int limit, long offset);`.
+  Its HTTP operation is not built: say so.
 - **A removal** loads the object and hands it to the repository's
   `delete`, which every Spring Data repository already has. When the
   service has no `get`, load inline as the note below says. A rule that
@@ -1128,6 +1261,12 @@ public class CouponService {
   public `get` that nobody asked for.
 - A rule-specific exception the service raises (a duplicate) goes in
   `exception`, like the not-found one.
+- The `try` of section 1, for a duplicate that arrives at the same time,
+  goes in the service, in a private method if a creation and a rename
+  share it. A rename calls `saveAndFlush` too, although the object is
+  loaded. For a natural key, the statement of section 1 instead. The
+  concurrency test of section 1 goes in the base package of
+  the test sources and calls the service.
 - Arguments are plain values (ids, strings, numbers), not HTTP types:
   `dto` belongs to the controllers.
 - `CouponNotFoundException` goes in `exception`.
@@ -1367,12 +1506,16 @@ record RedeemedCoupon(UUID id, Instant redeemedAt) {
   `shared.<concept>`: several features will raise it. An exception only
   this feature can raise (a duplicate on creation) stays in the feature,
   package-private.
+- The `try` of section 1, for a duplicate that arrives at the same time,
+  goes in the handler, and the concurrency test in the feature's test
+  package. For a natural key the repository has the `insertIfAbsent` of
+  section 3.
 - If the handler takes a `Clock` and the project declares none, add
   `ClockConfiguration` (shown in section 3) in
   `<base package>.shared.config`.
-- **Not built yet** on this base: a handler that creates unless the
-  thing exists (section 1). It would call a repository method like the
-  one of section 3; say that it was not built here when you write it.
+- **Not built yet** on this base: a handler that changes nothing when the
+  thing exists (*Create unless it exists*, section 1). It would call a
+  repository method like the one of section 3; say that it was not built here when you write it.
 
 **Test**, in the feature's test package, against the container database:
 
@@ -1623,8 +1766,18 @@ them all; a hexagonal module without a `naming` uses
 ./mvnw -B verify
 ```
 
-Expected: the build passes with no warnings, and the new tests,
-`ApplicationTests` and `ArchitectureTest` pass.
+Expected: the build passes with no warnings (but those a concurrency
+test expects, section 1), and the new tests, `ApplicationTests` and
+`ArchitectureTest` pass.
+
+With several use cases in one run, this build runs once, after the last.
+After each one, run its tests and the architecture tests, for example:
+
+```bash
+./mvnw -B test -Dtest='RedeemCoupon*Test,CouponTest,CouponServiceTest,CouponPersistenceAdapterTest,ArchitectureTest'
+```
+
+Leave out the classes the project does not have.
 
 If the application context fails to start with an unsatisfied
 dependency on a port, a use case was registered before its port had an

@@ -119,6 +119,14 @@ lists for modules.
 - Mapping the new exceptions to HTTP statuses is not done here:
   `generate-endpoint` does it when an operation is exposed.
 - Never edit an existing migration. Add a new one.
+- One aggregate at a time. If the request holds several, ask the inputs
+  of all in one round and get the outline of each confirmed. Then follow
+  every step for one, with its own migration and with its tests and the
+  architecture tests green, before starting the next. The full build
+  runs once, after the last.
+  If one cannot be finished, stop there: take out what it left half
+  written, run the full build for the ones that are done, and say which
+  were not written and why.
 - Do not weaken an architecture rule, and do not add framework or
   persistence annotations to code the base keeps free of them.
 - Do not add operations, fields or events the user did not ask for.
