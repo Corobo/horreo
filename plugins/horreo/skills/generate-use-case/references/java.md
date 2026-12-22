@@ -1074,7 +1074,10 @@ public class CouponService {
   `find…(…)` for many. The finder that gives the list its order is a
   derived query added to the repository interface
   (`List<Coupon> findAllByOrderByCodeAsc();`); cover it through the
-  service test.
+  service test. `Pageable` and `Page` are Spring Data types, which
+  `ArchitectureTest` refuses in a service. Pages are not built here; if
+  the user writes one, the repository method takes plain numbers:
+  `@Query("select c from Coupon c order by c.code, c.id limit :limit offset :offset") List<Coupon> findPage(int limit, long offset);`.
 - **A removal** loads the object and hands it to the repository's
   `delete`, which every Spring Data repository already has. When the
   service has no `get`, load inline as the note below says. A rule that

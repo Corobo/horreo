@@ -269,6 +269,10 @@ static final ArchRule spring_data_is_only_used_by_the_repositories =
                 .allowEmptyShould(true);
 ```
 
+The second rule keeps `Pageable` and `Page` out of the services: a
+repository method that returns a page takes plain numbers instead
+(`@Query("select p from Product p order by p.name, p.id limit :limit offset :offset") List<Product> findPage(int limit, long offset);`).
+
 ## 6. Base `hexagonal`
 
 Package names depend on the manifest's `naming`; use the table in
