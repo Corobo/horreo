@@ -477,15 +477,23 @@ public class InMemoryCouponRepository implements CouponRepository {
 
     @Override
     public void save(Coupon coupon) {
-        coupons.put(coupon.id(), coupon);
+        coupons.put(coupon.id(), copy(coupon));
     }
 
     @Override
     public Optional<Coupon> findById(CouponId id) {
-        return Optional.ofNullable(coupons.get(id));
+        return Optional.ofNullable(coupons.get(id)).map(InMemoryCouponRepository::copy);
+    }
+
+    private static Coupon copy(Coupon coupon) {
+        return Coupon.restore(coupon.id(), coupon.code(), coupon.discount(), coupon.expiresAt(), coupon.redeemedAt());
     }
 }
 ```
+
+It keeps and returns copies, as a database does. With the same instance,
+the test of a command that forgets to save would pass. If the fake of
+the project returns what it was given, change it, and show the diff.
 
 A fake implements every method of the port with real behaviour (a finder
 filters the map by the same condition its name states), and may offer
@@ -676,7 +684,7 @@ same change:
 | The repository port | `boolean saveIfAbsent(Coupon coupon);`, with the comment below |
 | The Spring Data repository | The `insertIfAbsent` below |
 | The persistence adapter | The `saveIfAbsent` below |
-| The in-memory fake | `return coupons.putIfAbsent(coupon.id(), coupon) == null;` |
+| The in-memory fake | `return coupons.putIfAbsent(coupon.id(), copy(coupon)) == null;` |
 | The adapter's persistence test | The test below |
 
 ```java
