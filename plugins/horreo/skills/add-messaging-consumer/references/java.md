@@ -253,7 +253,7 @@ Jackson cuts the decimals of a number to fit an integer: `19.99` in a
 spring:
   jackson:
     deserialization:
-      accept-float-as-int: false # 12.99 for an integer is a 400, not 12
+      accept-float-as-int: false # 12.99 for an integer is refused, not read as 12
 ```
 
 Such an event is then an `InvalidEventException` and ends in the dead
@@ -404,8 +404,9 @@ What happens to a record that fails:
 - **Anything else**, a bug included: the retries, then the dead letters.
 
 Each dead letter leaves one `ERROR` line with its topic, partition and
-offset (one more if it cannot be sent and is tried again). Do not add the exception or its message, which may quote the
-event; they travel in the headers of the dead letter.
+offset (one more if it cannot be sent and is tried again). Do not add
+the exception or its message, which may quote the event; they travel in
+the headers of the dead letter.
 
 Add to `application.yaml`:
 
