@@ -941,6 +941,10 @@ that was not there before; the new unit tests, the
 integration test (with `persistence`) and `ArchitectureTest` pass, and
 Flyway applies the new migration in the container database.
 
+With several aggregates in one run, this build runs once, after the
+last. After each one, run its tests and the architecture tests, for
+example `./mvnw -B test -Dtest='Coupon*Test,DiscountTest,ArchitectureTest'`.
+
 If Hibernate reports a schema-validation error at startup, the mapping
 and the migration disagree: compare column names and types, and fix
 whichever is wrong. Do not change `ddl-auto`.

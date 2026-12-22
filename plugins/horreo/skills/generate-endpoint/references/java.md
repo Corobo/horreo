@@ -1272,6 +1272,10 @@ summary.
 Expected: the build passes with no warnings, and the web test, the
 end-to-end test and `ArchitectureTest` pass.
 
+With several operations in one run, this build runs once, after the
+last. After each one, run its web test and the architecture tests, for
+example `./mvnw -B test -Dtest='CouponControllerTest,ArchitectureTest'`.
+
 - A compile error saying the controller "is not abstract and does not
   override abstract method" means an operation of the contract has no
   implementation: the signature differs from the generated one, or the

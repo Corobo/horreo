@@ -1728,6 +1728,13 @@ them all; a hexagonal module without a `naming` uses
 Expected: the build passes with no warnings, and the new tests,
 `ApplicationTests` and `ArchitectureTest` pass.
 
+With several use cases in one run, this build runs once, after the last.
+After each one, run its tests and the architecture tests, for example:
+
+```bash
+./mvnw -B test -Dtest='RedeemCoupon*Test,CouponTest,ArchitectureTest'
+```
+
 If the application context fails to start with an unsatisfied
 dependency on a port, a use case was registered before its port had an
 adapter: see [java/use-case-wiring.md](java/use-case-wiring.md).

@@ -120,6 +120,11 @@ lists for modules.
 - Never change or remove an existing operation, schema or property to
   fit the new one: clients depend on them. Add; do not edit.
 - Never edit generated sources. Change the contract and regenerate.
+- One operation at a time. If the request holds several, ask the inputs
+  of all in one round and get each operation confirmed. Then follow
+  every step for one, with its web tests and the architecture tests
+  green, before adding the next to the contract. The full build runs
+  once, after the last.
 - No business logic in the endpoint, and no direct use of repositories.
 - Do not weaken an architecture rule.
 

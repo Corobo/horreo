@@ -142,8 +142,10 @@ lists for modules.
   touching the aggregate.
 - Do not add framework annotations where the base forbids them, and do
   not weaken an architecture rule.
-- One use case per run. If the request holds several, list them and
-  generate them one at a time.
+- One use case at a time. If the request holds several, list them, ask
+  the inputs of all in one round and get each one confirmed. Then follow
+  every step for one, with its tests and the architecture tests green,
+  before starting the next. The full build runs once, after the last.
 
 ## Verification
 
