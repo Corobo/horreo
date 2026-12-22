@@ -29,6 +29,11 @@ unit tests and an adapter test.
       `order_id` column without a foreign key.
 - [ ] The migration has the next version number and a `check` for the amount
       and for the status values.
+- [ ] `RefundEntity` has a `@Version` field without getter or setter, the
+      table a `version bigint not null default 0`, and a test commits a
+      change over a stale refund and expects
+      `OptimisticLockingFailureException`. `Refund`, its port and its
+      adapter do not mention a version.
 - [ ] `RefundPersistenceAdapterTest` saves and restores through the port
       against the container database, calling `flush()` and `clear()` on
       a `TestEntityManager` between each save and the read that follows.

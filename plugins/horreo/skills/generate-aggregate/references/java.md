@@ -197,9 +197,12 @@ PostgreSQL keeps instants to the microsecond. Truncate them in test data
 (`Instant.now().truncatedTo(ChronoUnit.MICROS)`) or a stored value will
 not equal the original.
 
-**Simultaneous changes.** When the user chose to detect them, the class
+**Simultaneous changes.** Unless the user asked to leave it out, the class
 mapped with JPA (the entity in `hexagonal`, the model class in the other
-bases) has one more field after its id, and its table one more column:
+bases) has one more field after its id, and its table one more column,
+also when the aggregate has no operation yet: the first one comes later,
+and nothing would add the version then. The listings of sections 2 and 3
+have both.
 
 ```java
 @Version
@@ -229,7 +232,8 @@ Where the model class is the entity, `save` of a new object whose id
 exists now fails on the primary key; without a version it overwrites the
 stored one.
 
-Add this test to the integration test of the storage. It commits a
+When the aggregate has an operation that changes it, add this test to
+the integration test of the storage. It commits a
 change while another transaction holds the same coupon. It is written for
 `hexagonal`; where the model class is the entity, use `coupon.getId()`,
 `UUID` for `CouponId`, no `.value()`, and build the coupon as the other
@@ -517,6 +521,7 @@ package <outbound adapters>.persistence;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -526,6 +531,9 @@ class CouponEntity {
 
     @Id
     private UUID id;
+
+    @Version
+    private Long version;
 
     private String code;
 
@@ -547,7 +555,7 @@ class CouponEntity {
         this.id = id;
     }
 
-    // a getter and a setter for every other field, both package-private
+    // a getter and a setter for every other field except the version, both package-private
 }
 ```
 
@@ -653,6 +661,7 @@ the same path.
 ```sql
 create table coupon (
     id          uuid                     primary key,
+    version     bigint                   not null default 0,
     code        text                     not null,
     percent_off integer                  not null check (percent_off between 1 and 100),
     expires_at  timestamp with time zone not null,
@@ -765,6 +774,7 @@ import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -778,6 +788,9 @@ public class Coupon {
 
     @Id
     private UUID id;
+
+    @Version
+    private Long version;
 
     private String code;
 
@@ -879,8 +892,8 @@ Hibernate's own collection. The repository test asserts the collection
 too, in order.
 
 **Without `persistence`**, write the same classes without the
-`jakarta.persistence` annotations and without the protected constructor,
-and no repository. `add-persistence` maps them later.
+`jakarta.persistence` annotations, the version and the protected
+constructor, and no repository. `add-persistence` maps them later.
 
 **Unit test** in the `model` test package, as in section 2, building the
 object with its public constructor.
