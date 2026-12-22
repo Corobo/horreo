@@ -38,8 +38,8 @@ rules with a class that breaks each one.
 `vertical-slice` without `rest-api`; a second operation, a second system
 or a second module that calls the same one; a port only a query uses,
 with `cqrs`; a field that may be absent; moving a client to
-`shared.<system>`; the line of `compose.yaml`; `add-rest-api` or
-`add-persistence` applied after a client.
+`shared.<system>`; the line of `compose.yaml`; `add-rest-api` applied
+after a client, or `add-persistence` on another base than `hexagonal`.
 
 **Not written by this skill:** forwarding the token of the caller, and
 OAuth 2.0 credentials of the service itself.
