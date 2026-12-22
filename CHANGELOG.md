@@ -59,6 +59,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- The test of `add-observability` looks only at the span of the server: it
+  failed in a project with another instrumented client, such as Redis or
+  an HTTP client. An existing project gets the same with
+  `.filteredOn(span -> span.getKind() == SpanKind.SERVER)` before its
+  `.singleElement()`.
 - `add-container-setup` says when nothing keeps the application running
   (no web server, listener or scheduled job): its container ends with
   code 0 and `docker compose up --wait` may still report success. The
