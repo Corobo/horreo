@@ -53,10 +53,14 @@ class UseCaseConfiguration {
   uses `readOnly` (with the `cqrs` add-on: everything under the command
   and query sub-packages respectively).
 - Constructor arguments that are not ports are provided by the same
-  class: a `java.time.Clock` bean (`Clock.systemUTC()`) if a use case
-  takes one and no such bean exists, and settings such as a `Duration`
-  bound with `@Value("${<project prefix>.<setting>:<default>}")`, with
-  the default also written in `application.yaml`.
+  class: a `java.time.Clock` bean, if a use case takes one and no such
+  bean exists, and settings such as a `Duration` bound with
+  `@Value("${<project prefix>.<setting>:<default>}")`, with the default
+  also written in `application.yaml`. The clock is
+  `Clock.tick(Clock.systemUTC(), Duration.ofNanos(1_000))`: on Linux the
+  system clock gives nanoseconds and PostgreSQL keeps microseconds, so a
+  time would change between the object just created and the one read
+  back.
 
 **Register a use case only when every port it takes has an adapter.** A
 bean whose port has no implementation stops the application from
