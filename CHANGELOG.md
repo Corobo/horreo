@@ -72,6 +72,12 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   with `order by position` in its `OutboxRelay` and a migration that adds
   the column and replaces the index. Apply it when no event is pending:
   PostgreSQL numbers the rows already there in no particular order.
+- `add-rest-api` makes the API refuse a number with decimals where the
+  contract asks for an integer. Jackson cut it without an error: a price
+  of `12.99` was stored as `12`. An existing project gets the same with
+  `spring.jackson.deserialization.accept-float-as-int: false`.
+- `generate-endpoint` lists `'400'` for every operation with a parameter
+  that may be malformed, such as a `uuid`: it already answered so.
 
 ## [0.3.0] - 2026-12-21
 
