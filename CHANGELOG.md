@@ -58,6 +58,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   asks for it and `generate-domain-event` follows it
   ([ADR 0028](docs/adr/0028-a-project-may-choose-the-format-of-its-event-types.md)).
   The default is the format horreo has always used.
+- `add-container-setup` asks whether to limit the memory of the
+  application, Kafka and Keycloak, so that several services fit on one
+  machine. By default there is no limit, as before.
+- In a repository with several projects, `add-container-setup` shares one
+  Keycloak in the root `compose.yaml`, with the realm of each project.
 - `generate-migration` may write a required column without a value for
   existing rows, only when the user says that no value is right and that
   the table is empty: the migration then fails if there are rows. It used
@@ -122,6 +127,16 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- The health checks of Keycloak and of the application in `compose.yaml`
+  have a `start_period` of three minutes. When several services started at
+  once on two cores they needed more than the 150 seconds they had, and
+  `docker compose up --wait` failed. An existing `compose.yaml` gets the
+  same with `start_period: 3m` in those two blocks.
+- The Keycloak container of the tests of `add-auth` may take five minutes
+  to start. It had the 60 seconds of Testcontainers, too few on a loaded
+  machine. An existing project gets the same with
+  `.withStartupTimeout(Duration.ofMinutes(5))` on the `Wait` of its
+  `KeycloakTestConfiguration`.
 - The jobs of `add-scheduled-jobs` no longer run on their own in the
   integration tests, where they changed the rows of other tests. An
   existing project gets the same with `initialDelayString =
