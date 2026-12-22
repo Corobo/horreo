@@ -30,3 +30,6 @@ and repository tests.
       asserts the collection.
 - [ ] No service or controller was created; `ArchitectureTest` passes
       unchanged.
+- [ ] Variant, "each product only once per promotion": the `unique` over
+      `promotion_product` is `deferrable initially deferred`, and
+      `Promotion` refuses a repeated product itself.

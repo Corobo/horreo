@@ -27,7 +27,8 @@ queries that return one thing in `hexagonal` with `cqrs` and in
 without `cqrs`; hexagonal and layered modules of a `modular-monolith`,
 without `cqrs`; a command that creates unless the thing exists, in
 `hexagonal` (the base with `cqrs`, and a module of a `modular-monolith`
-without it) and in `layered`; the refusal of a duplicate when two
+without it) and in `layered`, also with a domain event that is published
+only when it stored the thing; the refusal of a duplicate when two
 requests arrive at the same time, for a `unique` and for a natural key,
 in `hexagonal` with `cqrs`, `layered` (also for a rename) and
 `vertical-slice`; a method that returns a page, in a service of
@@ -45,8 +46,9 @@ domain event; a query that returns its list in pages, except that
 method; the `onion` naming; modules whose base is `vertical-slice`; a
 command that creates unless the thing exists on `vertical-slice`; the
 same command, or one that refuses a natural key that exists, for an
-aggregate with child rows, for an event-sourced aggregate, or that does
-something more when it stored the thing (recording a domain event); the
+aggregate with child rows or an event-sourced one; that refusal of a
+natural key with a domain event; a command that creates unless the thing
+exists with a domain event, inside a module of a `modular-monolith`; the
 refusal of a simultaneous duplicate in `hexagonal` without `cqrs` or
 with the `clean` naming, and inside a module of a `modular-monolith`.
 
@@ -286,10 +288,20 @@ coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.di
   has one.
 - Do not write it through `save`: the adapter's `save` reads the row
   and then writes it, which is the same gap in another place.
+- If the aggregate records a domain event, publish it only when the
+  method says that it stored the row. A repeat builds the object again,
+  with its event, and would announce it twice:
+
+  ```java
+  if (coupons.saveIfAbsent(coupon)) {
+      events.publish(coupon.pullEvents());
+  }
+  ```
+
 - Where the method goes is in the section of the base. It was not built
-  for an aggregate with child rows (the statement writes one row), nor
-  with a null value among its parameters. With a `@Version` field the
-  statement stays as it is: the default of the column fills it.
+  for an aggregate with child rows (the statement writes one row). With a
+  `@Version` field the statement stays as it is: the default of the
+  column fills it.
 - Its tests are the ones the section of the base lists: a repeat that
   changes nothing, and one that makes two calls at the same moment
   against the container database (section 2, *A command that creates
@@ -457,7 +469,9 @@ coupons.save(coupon);
 events.publish(coupon.pullEvents());
 ```
 
-Do not introduce events here; that is `generate-domain-event`.
+With `saveIfAbsent`, only if it returned `true` (*Create unless it
+exists*, section 1). Do not introduce events here; that is
+`generate-domain-event`.
 
 ### Fakes
 
@@ -737,7 +751,13 @@ public boolean saveIfAbsent(Coupon coupon) {
 - The statement names the table and the columns as the migration does,
   and has one parameter for each column a new object has a value for. A
   column that is always null in a new object (`redeemed_at`) is left
-  out.
+  out. One that may be null is passed as it is, in a parameter of a
+  wrapper type (`Integer`, not `int`); the persistence test then stores
+  one object with the value and one without. No cast was needed for text,
+  numbers, booleans, dates, instants or a `uuid` with the versions of
+  [java/versions.md](java/versions.md); a `jsonb` column needs one. If
+  PostgreSQL refuses the type of a parameter, write
+  `cast(:code as varchar)`, with the type of the column.
 - The adapter unwraps what the entity would: the value of an id or a
   value object, `name()` for an enum stored as text. An `Instant` is
   passed as it is.
@@ -750,6 +770,10 @@ public boolean saveIfAbsent(Coupon coupon) {
   call stored, through a finder of the port or the fake's own accessor.
 - The row is written by the statement, not through the entity. Reading
   it afterwards (`findById`) loads it from the table.
+- When the coupon records an event, the class also takes the port that
+  publishes them, and publishes inside the `if` of section 1. With a key
+  that is not the id, the event of the repeat would even carry an id that
+  nobody stored.
 
 **Tests.** In the test of the use case, a repeat that changes nothing:
 
@@ -868,6 +892,18 @@ class RegisterCouponConcurrencyIntegrationTest {
   table as they expect it.
 - Assert through an inbound port that reads the thing when the project
   has one; otherwise count the rows, as here.
+- When it publishes an event, the test of the repeat asserts that the
+  recording fake holds one, and this one counts the rows of the outbox
+  next to those of the coupon, and deletes them too:
+
+  ```java
+  assertThat(jdbc.sql("select count(*) from outbox_event where subject = ?").param(couponId.toString())
+          .query(Long.class).single()).isEqualTo(1);
+  ```
+
+  With a key that is not the id, the subject is another in each call:
+  check that each round adds one row to the whole table. With such a key,
+  this is the only test that was run.
 
 ### A query
 
@@ -1272,7 +1308,9 @@ public class CouponService {
   `org.springframework.data.jpa.repository`. The notes on the statement
   in section 2 (*A command that creates unless the thing exists*) apply.
   The method returns nothing: the object it built may not be the one
-  stored.
+  stored. If it publishes an event, the call to the publisher goes in an
+  `if (coupons.insertIfAbsent(…) == 1)`. That was run with the classes of
+  the outbox copied by hand, without a broker.
 - Other methods return the model object when the caller needs it, and
   nothing otherwise.
 - If the method needs to load by id and the service has no method for
@@ -1450,10 +1488,14 @@ void keepsTheStoredCouponWhenTheSameOneIsRegisteredAgain() {
 }
 ```
 
-and the `<Name>ConcurrencyIntegrationTest` of section 2 (*A command
-that creates unless the thing exists*), in the base package of the test
+and the `<Name>ConcurrencyIntegrationTest` of section 2 (*A command that
+creates unless the thing exists*), in the base package of the test
 sources, with the service in place of the inbound port
-(`service.register(couponId, "WELCOME", 10, expiresAt)`).
+(`service.register(couponId, "WELCOME", 10, expiresAt)`). When the
+service publishes an event, the publisher is a `@MockitoBean` in the
+first test, which ends with
+`then(events).should().registered(any(), any());`: it fails on a second
+call.
 
 Without `persistence` the service has no repository to call; write a
 plain unit test that builds the service with `new`.
