@@ -18,6 +18,10 @@ BASES = """
     version_key = "java"
     versions = [25]
 
+    [languages.java.components]
+    spring-boot = { row = "Spring Boot", major = 4 }
+    postgres = { row = "postgres" }
+
     [bases.layered]
     status = "stable"
     languages = ["java"]
@@ -72,6 +76,11 @@ ADDONS = """
     [addons.publisher.options.outbox]
     type = "boolean"
     default = true
+
+    [addons.publisher.options.event-type]
+    type = "string"
+    format = "event-type"
+    default = "{base-package}.{event-name}.v{major}"
 
     [addons.cqrs]
     status = "stable"
@@ -179,6 +188,69 @@ class ValidateManifestTest(ManifestTestCase):
         data = self.manifest()
         data["stack"]["language"] = "cobol"
         self.assertIn("unknown language 'cobol'", self.errors(data))
+
+    def test_event_type_formats(self):
+        data = self.manifest()
+        for value in (
+            "{base-package}.{event-name}.v{major}",
+            "{service}.{aggregate}.{change}.v{major}",
+            "com.acme/{event-name}:{major}",
+        ):
+            data["addons"]["publisher"]["event-type"] = value
+            self.assertEqual(self.errors(data), "", value)
+        for value, problem in (
+            ("{base-package}.{event-name}", "needs {major}"),
+            ("{service}.v{major}", "needs {event-name}"),
+            ("{service}.{change}.v{major}", "needs {event-name}"),
+            ("{servicio}.{event-name}.v{major}", "unknown placeholder {servicio}"),
+            ("{event-name} v{major}", "only letters"),
+            ("orders.#.{event-name}.v{major}", "only letters"),
+            ("{event-name}.v{major}}", "only letters"),
+            ("{event-name}.v{major}\n", "only letters"),
+            (3, "is not a string"),
+        ):
+            data["addons"]["publisher"]["event-type"] = value
+            self.assertIn(problem, self.errors(data), value)
+
+    def test_add_addon_records_an_event_type(self):
+        text = MANIFEST.split("    [addons.publisher]")[0]
+        write(self.manifest_path, text)
+        value = "{service}.{aggregate}.{change}.v{major}"
+        argv = ("add-addon", "publisher", "--set", "broker=kafka", "--set", f"event-type={value}")
+        code, _, err = self.run_cli(*argv, "--manifest", str(self.manifest_path), "--catalog", str(self.catalog_dir))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.manifest()["addons"]["publisher"], {"broker": "kafka", "event-type": value})
+
+    def test_versions_are_optional_and_exact(self):
+        data = self.manifest()
+        for value in ("17.8-alpine", "4.4.1", "25.0.5.1_2-jre-alpine", "12.0"):
+            data["versions"] = {"postgres": value}
+            self.assertEqual(self.errors(data), "", value)
+        for value in ("latest", "17", "17.x", "17.12.x", "17.12-latest", "[17.1,18)", "^17.1", "17.8 ", "17.8\n", "", 17.8):
+            data["versions"] = {"postgres": value}
+            self.assertIn("[versions].postgres", self.errors(data), value)
+
+    def test_versions_only_for_known_components(self):
+        data = self.manifest()
+        data["versions"] = {"postgresql": "17.8"}
+        self.assertIn("[versions]: unknown key 'postgresql' (allowed: spring-boot, postgres)", self.errors(data))
+        data["versions"] = "17.8"
+        self.assertIn("[versions]: must be a table", self.errors(data))
+
+    def test_versions_keep_the_supported_major(self):
+        data = self.manifest()
+        data["versions"] = {"spring-boot": "4.2.1"}
+        self.assertEqual(self.errors(data), "")
+        for value in ("3.5.16", "40.1.0"):
+            data["versions"] = {"spring-boot": value}
+            self.assertIn("written for 4.x", self.errors(data), value)
+
+    def test_get_reads_a_chosen_version(self):
+        path = str(self.manifest_path)
+        self.assertEqual(self.run_cli("get", "versions.postgres", "--manifest", path)[0], 1)
+        write(self.manifest_path, MANIFEST + '\n    [versions]\n    postgres = "17.8-alpine"\n')
+        code, out, _ = self.run_cli("get", "versions.postgres", "--manifest", path)
+        self.assertEqual((code, out), (0, "17.8-alpine\n"))
 
     def test_unknown_base(self):
         data = self.manifest()

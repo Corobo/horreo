@@ -32,8 +32,9 @@ constructor only, the outbox, the relay and the sender, and an
 `asyncapi.yaml` with the `asyncapi`, `info` and `defaultContentType`
 lines of the example in [java/messaging.md](java/messaging.md), and
 empty `channels` and `operations` (`{}`). The relay then runs and finds
-nothing to send. The architecture rule of the base section is added
-now: the sender already uses the broker's API. With RabbitMQ the
+nothing to send. With `observability` applied, section 5 says how to
+leave those runs out of the traces. The architecture rule of the base
+section is added now: the sender already uses the broker's API. With RabbitMQ the
 `EVENTS` constant and its exchange bean wait for the first event too.
 Keep all of step 1, test dependencies included (the broker's
 Testcontainers module, Awaitility) and the broker container in
@@ -333,6 +334,20 @@ so a row is marked as published only after the broker acknowledged it. If
 the process stops in between, the row is sent again: that is the
 at-least-once guarantee, and why consumers keep an inbox.
 
+**With `observability` applied**, its `ObservabilityIntegrationTest` now
+finds a span for every run of the relay, once a second. Leave them out:
+if `ObservabilityConfiguration` has no bean for it, add this one, with
+`ScheduledTaskObservationContext` from
+`org.springframework.scheduling.support`, and show the diff:
+
+```java
+@Bean
+ObservationPredicate noOutboxObservations() {
+    return (name, context) -> !(context instanceof ScheduledTaskObservationContext task
+            && task.getTargetClass().getSimpleName().equals("OutboxRelay"));
+}
+```
+
 ### Kafka sender
 
 ```java
@@ -453,6 +468,11 @@ publisher component or adapter of the service appends to
 topic constant. A message that reaches the exchange while no queue is
 bound to it is dropped by the broker: that is how a topic exchange
 works, and the consumers' queues are theirs to declare.
+
+**Event types.** The listings of every base and of the tests write the
+default format. With an `event-type` chosen for the project, write the
+types as [java/messaging.md](java/messaging.md) says (*Another format for
+the event type*), also in `asyncapi.yaml` and the tests.
 
 ## 6. Base `hexagonal`
 
@@ -598,7 +618,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Payload of {@code price-changed.v1}: the price of a product changed.
+ * Payload of the event {@code PriceChanged}, version 1: the price of a product changed.
  */
 record PriceChangedV1(UUID productId, long priceCents, Instant changedAt) {
 
@@ -785,7 +805,8 @@ base (6, 7 or 8) for the event-specific pieces only: the outbound port,
 the adapter or publisher component, and the payload records, with
 `<base package>.<module>` in place of `<base package>`. They use the
 shared `Outbox`. Event types then carry the module:
-`<base package>.<module>.<event-name>.v<major>`.
+`<base package>.<module>.<event-name>.v<major>`, or the project's own
+format with the module's package as `{base-package}`.
 
 ### Architecture rules for `modular-monolith`
 

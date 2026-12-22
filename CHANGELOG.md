@@ -20,6 +20,17 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   diff to confirm
   ([ADR 0026](docs/adr/0026-scaffold-generates-a-child-of-the-parent-pom.md)).
   Without a parent POM it generates a complete project, as before.
+- A project may choose the version of a component instead of the one in
+  horreo's tables, in the optional `[versions]` table of `horreo.toml`;
+  every skill that writes that version follows it
+  ([ADR 0027](docs/adr/0027-a-project-may-choose-its-versions.md)).
+  Without the table nothing changes, and existing manifests stay valid.
+- `messaging-publisher` has an optional `event-type`: the format of the
+  types of the events a service publishes, for example
+  `{service}.{aggregate}.{change}.v{major}`. `add-messaging-publisher`
+  asks for it and `generate-domain-event` follows it
+  ([ADR 0028](docs/adr/0028-a-project-may-choose-the-format-of-its-event-types.md)).
+  The default is the format horreo has always used.
 
 ### Changed
 
@@ -54,6 +65,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `add-rest-api` say not to map that exception.
 - `add-persistence` and `generate-use-case` say how a `layered` service
   reads a page, since `ArchitectureTest` refuses `Pageable` there.
+- `add-observability` works without `rest-api` (it adds the test starter
+  its test needs) and with `messaging-publisher` (the relay of the
+  outbox, which runs every second, is left out of the observations). An
+  existing project with both needs the bean of the reference by hand.
+- Inside a monorepo, `add-observability` gives the collector's block for
+  the root `compose.yaml` instead of leaving it open; built with one
+  service.
 
 ## [0.3.0] - 2026-12-21
 

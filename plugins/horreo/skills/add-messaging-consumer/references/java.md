@@ -430,7 +430,10 @@ the producer's prefix (its event types up to the event name:
 `io.github.corobo.shop.orders.`) and `#` for a listener that handles, or is going
 to handle, several types of a source (one listener per source), the
 exact type for a listener that handles one (a feature's listener in
-`vertical-slice`).
+`vertical-slice`). A producer may name its types in another format: take
+them from its contract, and when they share no prefix that ends in a dot,
+declare one binding per type (`#` only stands for whole words between
+dots).
 
 Retries are Spring Boot's listener retry. After the last attempt the
 message is rejected without requeue, and the queue dead-letters it. An
@@ -799,6 +802,9 @@ records and its identity as a consumer belong to the module.
        return TopicBuilder.name(Destinations.SHIPMENT_EVENTS).partitions(1).build();
    }
    ```
+
+   The tag is the default one; use the project's if it has another (*A
+   project's own versions* in [java/versions.md](java/versions.md)).
 
    From now on every `@SpringBootTest` of the project starts the
    listeners; those tests already import that class for the database,

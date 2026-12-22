@@ -9,7 +9,8 @@
 #                      An option has either `values` (allowed strings) or
 #                      `type` ("boolean" | "integer" | "string"), and may
 #                      have a `default`. Options without a default are
-#                      required.
+#                      required. A string option may name a `format` that
+#                      horreo_manifest.py checks.
 #
 # Entries are listed in the order add-ons are applied when no `requires`
 # says otherwise: structural add-ons (cqrs) first, then persistence, then
@@ -70,6 +71,11 @@ values = ["kafka", "rabbitmq"]
 [addons.messaging-publisher.options.outbox]
 type = "boolean"
 default = true
+
+[addons.messaging-publisher.options.event-type]
+type = "string"
+format = "event-type"
+default = "{base-package}.{event-name}.v{major}"
 
 
 [addons.messaging-consumer]

@@ -81,7 +81,7 @@ style in what the listings leave open.
 | What | Value |
 |---|---|
 | Payload record | `CouponRedeemedV1` |
-| Event type | `com.acme.coupons.coupon-redeemed.v1` |
+| Event type | `com.acme.coupons.coupon-redeemed.v1`, or in the project's own format: *Another format for the event type* in [java/messaging.md](java/messaging.md) |
 | Source | `/coupons-service` |
 | Subject | The id of the aggregate, as a string |
 | Kafka topic (constant in `Destinations`) | `coupons.coupon-events`, as `COUPON_EVENTS`: one topic per aggregate |
@@ -106,7 +106,7 @@ factory, shown in the base section, copies from the model:
 
 ```java
 /**
- * Payload of {@code coupon-redeemed.v1}: a coupon was redeemed.
+ * Payload of the event {@code CouponRedeemed}, version 1: a coupon was redeemed.
  */
 record CouponRedeemedV1(UUID couponId, String code, int percentOff, Instant redeemedAt) {
 }
@@ -467,6 +467,10 @@ The `switch` has no `default`: over a sealed type, a new event that is
 not mapped does not compile. With RabbitMQ the destination is the
 exchange constant instead of a topic.
 
+The listings of this reference write the default type. With a format of
+the project's own, `TYPE_PREFIX`, the text of each event and the types in
+the tests and in `asyncapi.yaml` follow it.
+
 ## 3. Base `layered`
 
 There is no separate domain event: the service that performs the
@@ -491,7 +495,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Payload of {@code coupon-redeemed.v1}: a coupon was redeemed.
+ * Payload of the event {@code CouponRedeemed}, version 1: a coupon was redeemed.
  */
 record CouponRedeemedV1(UUID couponId, String code, int percentOff, Instant redeemedAt) {
 
@@ -1351,7 +1355,8 @@ in place of `<base package>`, and:
   `<base package>.shared.messaging` (the outbox in its `outbox`
   sub-package). `Destinations` lists the destinations of every module.
 - The event type carries the module:
-  `<base package>.<module>.<event-name>.v<major>`.
+  `<base package>.<module>.<event-name>.v<major>`, or the project's own
+  format with the module's package as `{base-package}`.
 - The topic bean goes in the shared `MessagingConfiguration`; its `@Bean`
   method name must be unique in the project.
 

@@ -2,8 +2,9 @@
 
 A multi-stage `Dockerfile` that builds with the Maven wrapper and runs
 the layered Spring Boot jar on a JRE, and a `compose.yaml` assembled from
-[java/compose.md](java/compose.md). Image tags come from the container
-images table in [java/versions.md](java/versions.md). The reasoning is in
+[java/compose.md](java/compose.md). Image tags come from
+[java/versions.md](java/versions.md): the project's own, or the container
+images table. The reasoning is in
 horreo's ADRs 0013 and 0014.
 
 Built and run with compose: a modular monolith with PostgreSQL, Keycloak
@@ -17,9 +18,11 @@ Inside a larger repository (section 4), built: two Kafka services whose
 `pom.xml` inherits from a parent POM at the repository root, one with
 its own wrapper and one using the root's, each image built from the
 root, run together from a root `compose.yaml` with the blocks of
-section 4 (an event published by one consumed by the other). **Not built yet:** a project inside a larger repository
-whose `pom.xml` does not inherit from a local parent (section 1 as it
-is, with `context: <path>`), RabbitMQ, Keycloak and the collector there.
+section 4 (an event published by one consumed by the other), and one
+service with the collector in the root file (its traces and metrics
+arrived). **Not built yet:** a project inside a larger repository whose
+`pom.xml` does not inherit from a local parent (section 1 as it is, with
+`context: <path>`), RabbitMQ and Keycloak there.
 
 ## 1. Dockerfile
 
@@ -320,8 +323,9 @@ whose `Dockerfile` is built from the root:
       retries: 30
 ```
 
-and the `kafka` block of [java/compose.md](java/compose.md) unchanged,
-only if the root file does not have it. When the application serves no
+and the `kafka` block of [java/compose.md](java/compose.md), only if the
+root file does not have it. Both images carry the project's tags (*A
+project's own versions* in [java/versions.md](java/versions.md)). When the application serves no
 HTTP (section 1), leave `ports` out. If nothing keeps it running (*An
 application that ends* in section 2), say so with the blocks, and that
 the application's one is better added when it has an API, a consumer or a

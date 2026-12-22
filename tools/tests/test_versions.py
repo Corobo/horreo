@@ -1,10 +1,12 @@
 """The templates, the examples and the versions table must agree."""
 
 import re
+import tomllib
 import unittest
 
 from support import REPO_ROOT
 
+from horreo_manifest import VERSION_RE
 from version_locations import ARCHUNIT_RE, MAVEN_RE, PARENT_RE, PROPERTY_RES, WRAPPER_RE
 from version_locations import TEMPLATE_POM as TEMPLATE_POM_PATH
 from version_locations import VERSIONS as VERSIONS_PATH
@@ -75,6 +77,18 @@ class VersionsTest(unittest.TestCase):
                 for found in pattern.findall(text):
                     with self.subTest(file=str(path.relative_to(REPO_ROOT)), component=component):
                         self.assertEqual(found, table[component])
+
+    def test_components_a_project_may_choose_have_a_row(self):
+        catalog = tomllib.loads((REPO_ROOT / "catalog/bases.toml").read_text(encoding="utf-8"))
+        rows = {**versions_table(), **{image: min(tags) for image, tags in image_tag_set().items()}}
+        documented = VERSIONS.read_text(encoding="utf-8").split("## A project's own versions", 1)[1].split("\n## ", 1)[0]
+        for name, component in catalog["languages"]["java"]["components"].items():
+            with self.subTest(component=name):
+                self.assertIn(component["row"], rows)
+                self.assertRegex(rows[component["row"]], VERSION_RE)
+                self.assertIn(f"`{name}`", documented)
+                if "major" in component:
+                    self.assertEqual(rows[component["row"]].split(".")[0], str(component["major"]))
 
     def test_container_images_match_the_table(self):
         tags = image_tag_set()

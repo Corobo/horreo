@@ -21,6 +21,10 @@ java = 25
 framework = "spring-boot"
 build = "maven"
 
+# only if the user chose versions other than horreo's
+# [versions]
+# postgres = "17.12-alpine"
+
 [architecture]
 base = "hexagonal"               # layered | hexagonal | vertical-slice | modular-monolith
 naming = "ports-and-adapters"    # hexagonal only: ports-and-adapters | clean | onion
@@ -47,6 +51,7 @@ newer is required.
 |---|---|
 | Validate | `python3 <skill>/scripts/horreo_manifest.py validate` |
 | Read a value | `python3 <skill>/scripts/horreo_manifest.py get architecture.base` |
+| A version the user chose | `python3 <skill>/scripts/horreo_manifest.py get versions.postgres` (exit 1: none, use the default) |
 | Is an add-on applied? | `python3 <skill>/scripts/horreo_manifest.py has-addon persistence` (exit 0 yes, 1 no) |
 | Applied add-ons, in dependency order | `python3 <skill>/scripts/horreo_manifest.py addons` |
 | Order in which to apply new add-ons | `python3 <skill>/scripts/horreo_manifest.py order rest-api messaging-publisher` |
@@ -71,17 +76,20 @@ Do the same checks by reading the files:
 2. Check that `[architecture].base` exists in `bases.toml` and its `status`
    is not `planned`; that `naming` is one of the base's `namings`; that
    `[[modules]]` is present only for a base with `module_bases`.
-3. For each `[addons.<name>]`: it exists in `addons.toml` and is not
+3. Each key of `[versions]` is one of the language's `components` in
+   `bases.toml`, with an exact version, of its `major` if it has one.
+4. For each `[addons.<name>]`: it exists in `addons.toml` and is not
    `planned`; the base is in its `supported_bases`; the language is in its
    `supported_languages`; everything in `requires` is also in the manifest;
    nothing in `conflicts` is; every key is a known option with an allowed
-   value; every option without a `default` is present.
-4. To apply several add-ons, apply the ones listed in `requires` first;
+   value; every option without a `default` is present; an `event-type`
+   has `{major}`, and `{event-name}` or both `{aggregate}` and `{change}`.
+5. To apply several add-ons, apply the ones listed in `requires` first;
    otherwise keep the order in which `addons.toml` lists them
    (structural add-ons such as `cqrs` come first).
-5. To record an add-on, append its `[addons.<name>]` table at the end of
+6. To record an add-on, append its `[addons.<name>]` table at the end of
    the file with its options, then repeat the checks.
-6. Leave `horreo-version` as it is: without the script the release is
+7. Leave `horreo-version` as it is: without the script the release is
    not recorded.
 
 State in the final summary that the manifest was checked by hand.

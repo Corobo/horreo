@@ -247,7 +247,7 @@ look for a name (`cqrs`, `hexagonal`, `add-persistence`,
 | [add-projections](add-projections) | 5 (01, 02 and 04 to 06; 03 is an automated case) |
 | [add-scheduled-jobs](add-scheduled-jobs) | 4 (01, 02, 04 and 05; 03 is an automated case) |
 | [add-auth](add-auth) | 3 |
-| [add-observability](add-observability) | 2 |
+| [add-observability](add-observability) | 3 |
 | [add-event-sourcing](add-event-sourcing) (experimental) | 3 |
 | [add-saga](add-saga) (experimental) | 3 |
 | [add-container-setup](add-container-setup) | 5 (01 to 03, 05 and 06; 04 is an automated case) |

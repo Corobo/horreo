@@ -42,7 +42,7 @@ import tools.jackson.databind.JsonNode;
  * @param specversion CloudEvents version, always {@value #SPEC_VERSION}
  * @param id unique id of the event; consumers use it to detect duplicates
  * @param source the producing service, as {@code /<service name>}
- * @param type {@code <base package>.<event-name>.v<major>}
+ * @param type the event type, as the publisher's contract names it
  * @param subject id of the aggregate the event is about
  * @param time when the change happened
  * @param datacontenttype media type of {@code data}, always {@code application/json}
@@ -92,7 +92,7 @@ type 'tools.jackson.databind.json.JsonMapper'".
 
 | What | Rule | Example |
 |---|---|---|
-| Event type | `<base package>.<event-name>.v<major>`, event name in kebab case and past tense | `io.github.corobo.shop.orders.order-placed.v1` |
+| Event type | `<base package>.<event-name>.v<major>`, event name in kebab case and past tense, unless the project has *Another format for the event type* | `io.github.corobo.shop.orders.order-placed.v1` |
 | Source | `/` + `project.name` | `/orders-service` |
 | Payload record | event name in camel case + `V<major>` | `OrderPlacedV1` |
 | Kafka topic | `<service short name>.<aggregate>-events` | `orders.order-events` |
@@ -100,6 +100,49 @@ type 'tools.jackson.databind.json.JsonMapper'".
 | RabbitMQ queue of a consumer | `<service short name>.<source>`, durable; in `vertical-slice`, `<service short name>.<feature>`, one per feature | `shipping.order-events`, `inventory.reserve-stock` |
 | RabbitMQ dead-letter queue | the queue's name + `.dlq` | `shipping.order-events.dlq` |
 | RabbitMQ dead-letter exchange | `<service short name>.dead-letters`, type `direct`, one for the service | `shipping.dead-letters` |
+
+**Another format for the event type.** The types a service publishes
+follow, in this order: the types it already publishes; the
+`event-type` option of `messaging-publisher`
+(`horreo_manifest.py get addons.messaging-publisher.event-type`, exit 1
+when there is none); the rule of the table. The option is a format with
+these placeholders:
+
+| Placeholder | Value | For `OrderPlaced` of `Order` |
+|---|---|---|
+| `{base-package}` | The base package; the module's in a `modular-monolith` | `io.github.corobo.shop.orders` |
+| `{service}` | The service short name | `orders` |
+| `{event-name}` | The event in kebab case | `order-placed` |
+| `{aggregate}` | The aggregate or model class in kebab case | `order` |
+| `{change}` | The event in kebab case without the words of the class's name; `price-changed` for `ProductPriceChanged` of `Product` | `placed` |
+| `{major}` | The major version of the payload | `1` |
+
+A format needs `{major}`, and `{event-name}` or both `{aggregate}` and
+`{change}`, so that no two events share a type; the rest is letters,
+digits and `. _ : / -`. Check these rules before showing a format to the
+user; `horreo_manifest.py` checks them again when it records the option.
+In a `modular-monolith` only `{base-package}` names the module, and the
+format is one for the whole project: never keep a module's name as fixed
+text. When the user's types name the module in another way, tell them the
+format cannot express it and agree on the default, or on one that does
+not name the module if no two modules may have an event of the same name.
+
+When the user gives an example instead of a format, replace each part
+that is the value of a placeholder and keep the rest. For
+`catalog.product.created.v1` in `catalog-service`, that is
+`{service}.{aggregate}.{change}.v{major}`. Show them the format and the
+type of an event of two words, and in a `modular-monolith` that of an
+event of a second module, before writing anything.
+
+With `{service}.{aggregate}.{change}.v{major}` that event is
+`orders.order.placed.v1`. In the listings, `TYPE_PREFIX` is what all the
+types of the class have in common before the event (`orders.order.`), and
+the rest is the text of each event (`placed.v1`); leave the constant out
+when they share nothing. On RabbitMQ the type is also the routing key.
+The format never applies to what comes from another service, or to a
+command sent to one: those types are in its contract. Changing it later
+changes the contract of every event: publish a new type next to the old
+one, as for a new major version.
 
 The service short name is `project.name` without a `-service` suffix.
 Topics and exchanges belong to the **publisher**: the consumer only
@@ -138,7 +181,9 @@ The body of every message is the envelope as JSON, on both brokers.
 
 - Exchange: the publisher's topic exchange.
 - Routing key: the envelope's `type`, so consumers can bind to the
-  events they want, for example `io.github.corobo.shop.orders.#`.
+  events they want, for example `io.github.corobo.shop.orders.#`. When
+  the producer's types share no prefix that ends in a dot, bind once per
+  type: `#` only stands for whole words between dots.
 - Message properties: content type `application/cloudevents+json`,
   message id = the envelope's `id`, persistent delivery.
 
@@ -290,7 +335,8 @@ this service reads.
 ## Containers for the tests
 
 Add the broker container to the `TestcontainersConfiguration` class that
-`persistence` created, with the tag from [versions.md](versions.md).
+`persistence` created, with the project's tag or the default one from
+[versions.md](versions.md) (*A project's own versions*).
 
 ```xml
 <dependency>

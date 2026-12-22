@@ -471,7 +471,8 @@ public class KeycloakTestConfiguration {
 }
 ```
 
-Take the image tag from the container images table in
+The tag of the listing is the default one. Use the project's if it has
+another: *A project's own versions* in
 [java/versions.md](java/versions.md). The `testcontainers-keycloak`
 library is not needed: the realm import does the setup. The
 `@Qualifier` matters: the PostgreSQL container of

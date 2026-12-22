@@ -592,7 +592,9 @@ def detect(root: Path, catalog) -> dict:
     for name, options in addons.items():
         defined = catalog.addons.get(name, {}).get("options", {})
         options = {key: options[key] if key in options else spec["default"]
-                   for key, spec in defined.items() if key in options or "default" in spec}
+                   for key, spec in defined.items()
+                   # The default of a format may not be what the project does: leave it out.
+                   if key in options or ("default" in spec and "format" not in spec)}
         addons[name] = options
     ordered = manifest_tools.ordered_addons({"addons": addons}, catalog)
     report["addons"] = {name: addons[name] for name in ordered}

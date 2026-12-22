@@ -16,6 +16,22 @@ builds = ["maven"]
 version_key = "java"
 versions = [25]
 
+# Components whose version a project may choose in its [versions] table.
+# `row` is the component's row in references/java/versions.md, which holds
+# the default; `major` is the only major the templates are written for.
+[languages.java.components]
+spring-boot = { row = "Spring Boot", major = 4 }
+maven = { row = "Maven" }
+archunit = { row = "ArchUnit" }
+openapi-generator = { row = "OpenAPI Generator" }
+shedlock = { row = "ShedLock" }
+spring-modulith = { row = "Spring Modulith" }
+postgres = { row = "postgres" }
+kafka = { row = "apache/kafka" }
+rabbitmq = { row = "rabbitmq" }
+keycloak = { row = "quay.io/keycloak/keycloak" }
+otel-collector = { row = "otel/opentelemetry-collector-contrib" }
+
 [bases.layered]
 description = "Controller, service and repository layers over a shared model."
 status = "stable"

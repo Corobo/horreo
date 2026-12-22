@@ -30,6 +30,8 @@ of CloudEvents 1.0:
 | `datacontenttype` | `application/json` |
 | `data` | The integration event payload |
 
+  This is the default format of `type`; a project may choose another
+  ([0028](0028-a-project-may-choose-the-format-of-its-event-types.md)).
 - The envelope is sent in **structured mode**: the whole envelope is the
   JSON message body, with content type `application/cloudevents+json`.
   The body is identical on Kafka and RabbitMQ.
