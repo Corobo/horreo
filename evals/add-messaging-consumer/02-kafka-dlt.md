@@ -25,7 +25,7 @@ The same starting state as case 01.
 The agent configures a `DefaultErrorHandler` with exponential back-off and
 a `DeadLetterPublishingRecoverer` to `orders.order-events.shipping.dlt`,
 and makes `InvalidEventException` not retryable. A database that cannot
-be reached is retried without a limit.
+be reached, or whose disk is full, is retried without a limit.
 
 ## Checklist
 
@@ -36,6 +36,8 @@ be reached is retried without a limit.
       offset, and nothing of the event.
 - [ ] A test raises `CannotCreateTransactionException` more times than
       the retries, and the event is handled afterwards.
+- [ ] Only `CannotCreateTransactionException` and the SQLSTATE `53100`
+      are retried without a limit.
 - [ ] `spring.kafka.consumer.auto-offset-reset` is `earliest`, and
       `spring.jackson.deserialization.accept-float-as-int` is `false`.
 - [ ] `./mvnw -B verify` passes.

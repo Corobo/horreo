@@ -118,10 +118,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   same with `Clock.tick(Clock.systemUTC(), Duration.ofNanos(1_000))` in
   its `Clock` bean.
 - `add-messaging-consumer` no longer sends good events to the dead
-  letters because the database cannot be reached for longer than the
-  retries: they wait until it is back. An existing project gets the same
-  with the `setBackOffFunction` of section 5 of the skill's reference
-  (Kafka) or the `MessageRecoverer` bean of section 6 (RabbitMQ), in its
+  letters because the database cannot be reached, or has its disk full,
+  for longer than the retries: they wait until it is back. An existing
+  project gets the same with the `kafkaErrorHandler` bean of section 5 of
+  the skill's reference (Kafka) or the `MessageRecoverer` bean of section
+  6 (RabbitMQ), and the method `databaseOutage` that both use, in its
   `MessagingConfiguration`. The error handler of `add-saga` is the same.
 - With Kafka, `add-messaging-consumer` sends an event whose value the
   domain refuses with `IllegalArgumentException` to the dead letters

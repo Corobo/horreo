@@ -43,9 +43,11 @@ side and an inbox on the consuming side.
 - Failures are retried a bounded number of times with back-off. A message
   that still fails, or that cannot be parsed, goes to a dead-letter topic
   (Kafka) or dead-letter queue (RabbitMQ) and is not retried again.
-- While the database cannot be reached no event can be processed, so
-  that failure has no limit of retries: the event waits, and those behind
-  it, instead of ending in the dead letters.
+- While the database cannot be reached, or its disk is full, no event
+  can be processed, so those two failures have no limit of retries: the
+  event waits, and those behind it, instead of ending in the dead
+  letters. No other failure of the database waits: the event itself may
+  cause it, and would then hold back every event behind it for ever.
 
 Because the inbox is a table, **`messaging-consumer` requires
 `persistence`** in the catalog. The original catalog listed no

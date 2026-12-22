@@ -19,7 +19,7 @@ flowchart TB
     inbox -- yes --> skip
     inbox -- no --> work
     work -- fails --> retry
-    work -- "database unreachable:<br/>wait and try again" --> listener
+    work -- "database unreachable<br/>or disk full:<br/>wait and try again" --> listener
     retry -- still failing --> dlq
     listener -- "invalid envelope<br/>or payload" --> dlq
 ```
@@ -27,9 +27,10 @@ flowchart TB
 With Kafka, a message that is not a valid envelope or payload, or that
 carries a value the domain refuses, goes to dead letters at once; with
 RabbitMQ it is retried first, like any other failure. While the database
-cannot be reached the events wait, without a limit of retries. The
-listener never catches the exceptions of the use case: doing so would
-mark the transaction rollback-only and lose the inbox row.
+cannot be reached, or its disk is full, the events wait, without a limit
+of retries. The listener never catches the exceptions of the use case:
+doing so would mark the transaction rollback-only and lose the inbox
+row.
 
 ## Where it lives
 
