@@ -23,7 +23,7 @@ How one statement applies an event:
   keeps a value already there).
 - State columns change only if the event is newer than the row's
   `last_event_at`, which then becomes the newest of both. State columns
-  that different events set have a time for each group instead.
+  that not every event brings have a time for each group instead.
 - An event that arrives before the row exists inserts it with what it
   knows.
 
