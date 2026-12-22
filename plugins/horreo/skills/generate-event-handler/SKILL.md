@@ -71,7 +71,7 @@ Do not use it when:
    ```
 
    Exit code 1 from `has-addon` means there is nothing to receive with:
-   stop and offer `add-messaging-consumer`.
+   stop and offer the skill `add-messaging-consumer`, by that name.
 6. The build must pass before anything changes. Run it as the language
    reference says.
 

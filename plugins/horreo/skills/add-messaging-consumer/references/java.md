@@ -33,7 +33,8 @@ first listener. **Not built yet:** adding the pieces left out with
 `generate-event-handler`, and this split with RabbitMQ.
 
 Create: the broker starter, the inbox table, `Inbox`, `EventReader`,
-`InvalidEventException`, the envelope, the retry configuration, and an
+`InvalidEventException`, the envelope, the retry configuration, the
+Jackson setting of section 4, and an
 `asyncapi.yaml` with empty `channels` and `operations` if none exists.
 
 Leave out: the listener, the payload records, `Destinations` (there is
@@ -43,9 +44,10 @@ Testcontainers module, Awaitility, the broker container in
 them. `generate-event-handler` adds them with the first listener and its
 test.
 
-For RabbitMQ, the listener retry settings apply as soon as the first
-listener exists. For Kafka, add the error handler bean now and its
-dead-letter topic with the first listener.
+For RabbitMQ, add the retry settings and the `MessageRecoverer` bean
+now; they apply as soon as the first listener exists. For Kafka, add the
+error handler bean now and its dead-letter topic with the first
+listener.
 
 ## 1. Dependencies
 
@@ -243,6 +245,21 @@ service needs, named as in [java/messaging.md](java/messaging.md)
 `JsonMapper`, so the producer can add fields without breaking the
 consumer.
 
+Jackson cuts the decimals of a number to fit an integer: `19.99` in a
+`long` field is read as `19`, without an error. Turn that off in
+`application.yaml`, unless it is there (`add-rest-api` sets it too):
+
+```yaml
+spring:
+  jackson:
+    deserialization:
+      accept-float-as-int: false # 12.99 for an integer is refused, not read as 12
+```
+
+Such an event is then an `InvalidEventException` and ends in the dead
+letters. So is one with `19.0` or `1e3`: the setting looks at how the
+number is written.
+
 **The listener.** One class per source, named after it
 (`OrderEventsListener`). It deduplicates and dispatches inside one
 transaction, and ignores event types it does not handle:
@@ -310,6 +327,11 @@ transaction manager of `persistence`. A use case behind a transactional
 port joins this transaction. If the work fails, the inbox row is rolled
 back with it, so the retry is not mistaken for a duplicate.
 
+A use case that calls another system cannot have the inbox row, the call
+and its answer in one transaction. Give the call a key taken from the
+event, such as its id, by which the other system does it only once: a
+crash or a failure after the call repeats it.
+
 ## 5. Kafka
 
 The listener method:
@@ -326,15 +348,26 @@ Retries and dead letters, in the configuration package, in a class named
 `CommonErrorHandler` bean for every listener:
 
 ```java
+private static final Logger log = LoggerFactory.getLogger(MessagingConfiguration.class);
+
 @Bean
 DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> kafka,
         @Value("${messaging.consumer.retries:2}") int retries) {
-    var recoverer = new DeadLetterPublishingRecoverer(kafka,
-            (record, exception) -> new TopicPartition(record.topic() + ".<service>.dlt", -1));
+    var recoverer = new DeadLetterPublishingRecoverer(kafka, (record, exception) -> {
+        log.error("Dead letter: {}-{}@{}", record.topic(), record.partition(), record.offset());
+        return new TopicPartition(record.topic() + ".<service>.dlt", -1);
+    });
     var backOff = new ExponentialBackOff(1000, 2);
     backOff.setMaxAttempts(retries);
     var handler = new DefaultErrorHandler(recoverer, backOff);
     handler.addNotRetryableExceptions(InvalidEventException.class);
+    handler.setBackOffFunction((record, exception) -> switch (exception) {
+        // The database cannot be reached: wait for it, however long it takes.
+        case CannotCreateTransactionException _ -> new FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS);
+        // A value the domain refuses: it can never pass.
+        case IllegalArgumentException _ -> new FixedBackOff(0, 0);
+        default -> null; // the back-off above
+    });
     return handler;
 }
 
@@ -346,10 +379,46 @@ NewTopic orderEventsDeadLetters() {
 
 `DefaultErrorHandler` and `DeadLetterPublishingRecoverer` are in
 `org.springframework.kafka.listener`, `TopicPartition` in
-`org.apache.kafka.common`, `ExponentialBackOff` in
-`org.springframework.util.backoff`. The configuration package may use
+`org.apache.kafka.common`, `ExponentialBackOff` and `FixedBackOff` in
+`org.springframework.util.backoff`, `CannotCreateTransactionException`
+in `org.springframework.transaction`. The configuration package may use
 the consumer package's `InvalidEventException`: make it public if the
 packages differ.
+
+What happens to a record that fails:
+
+- **The database cannot be reached.** The listener opens a transaction
+  for every record, so an outage shows as
+  `CannotCreateTransactionException`, at the latest on the first retry
+  of a record it caught halfway (with `retries: 0` there is none, and
+  that record ends in the dead letters). The listener stays on that
+  record, and its other partitions wait too, until the database is back.
+  Each attempt lasts up to Hikari's `connection-timeout` (30 s) plus the
+  pause of 1 s; keep that sum below Kafka's `max.poll.interval.ms`
+  (5 min), or the consumer leaves its group on every attempt.
+- **The domain refuses a value** with `IllegalArgumentException`, in the
+  mapping, a value object or the use case: dead letters, without
+  retries. Only the exception itself counts, not its causes: an HTTP
+  client that cannot resolve a host name has an
+  `IllegalArgumentException` among them, and that call deserves its
+  retries.
+- **Anything else**, a bug included: the retries, then the dead letters.
+  One exception: a bare `RuntimeException` on a record that already met
+  an outage. Spring Kafka takes it for the same failure, because it is a
+  superclass, and never gives the record up. Throw a class of your own.
+
+An outage is told by that exception alone. A connection pool that is
+used up and wrong credentials raise it too, and the events wait for
+them as well. With `spring.datasource.connection-fetch: lazy` a
+transaction opens without a connection, so an outage raises another
+exception and good events end in the dead letters: do not set it here.
+A use case with a `REQUIRES_NEW` transaction needs two connections at
+once; with a pool that cannot give both, the listener waits forever.
+
+Each dead letter leaves one `ERROR` line with its topic, partition and
+offset (one more if it cannot be sent and is tried again). Do not add
+the exception or its message, which may quote the event; they travel in
+the headers of the dead letter.
 
 Add to `application.yaml`:
 
@@ -437,13 +506,14 @@ dots).
 
 Retries are Spring Boot's listener retry. After the last attempt the
 message is rejected without requeue, and the queue dead-letters it. An
-unreadable message is retried too before it is dead-lettered (a few
-seconds with these settings); that is harmless, because reading it fails
-before the transaction starts. When it gives a message up, Spring AMQP
-logs two `WARN` lines, each followed by a stack trace: `Retries
-exhausted for message` (`RejectAndDontRequeueRecoverer`) and `Execution
-of Rabbit message listener failed` (`ConditionalRejectingErrorHandler`).
-They are the record of a dead letter, not a defect. Add to
+unreadable message, or one with a value the domain refuses, is retried
+too before it is dead-lettered (a few seconds with these settings); that
+is harmless, because nothing is committed. When it gives a message up,
+Spring AMQP logs two `WARN` lines, each followed by a stack trace:
+`Retries exhausted for message` (`RejectAndDontRequeueRecoverer`) and
+`Execution of Rabbit message listener failed`
+(`ConditionalRejectingErrorHandler`). They are the record of a dead
+letter, not a defect. Add to
 `application.yaml`, under the `spring.rabbitmq` key that may already be
 there:
 
@@ -459,6 +529,34 @@ spring:
           initial-interval: 1s
           multiplier: 2
 ```
+
+An outage of the database would outlast those retries and send good
+events to the dead letters. Spring Boot gives a `MessageRecoverer` bean
+the messages whose retries are spent; in `MessagingConfiguration`:
+
+```java
+@Bean
+MessageRecoverer rabbitMessageRecoverer() {
+    var requeue = new ImmediateRequeueMessageRecoverer();
+    var deadLetter = new RejectAndDontRequeueRecoverer();
+    return (message, cause) -> {
+        // The database cannot be reached: back to the queue, until it can.
+        if (cause != null && cause.getCause() instanceof CannotCreateTransactionException) {
+            requeue.recover(message, cause);
+        } else {
+            deadLetter.recover(message, cause);
+        }
+    };
+}
+```
+
+The three recoverers are in `org.springframework.amqp.rabbit.retry` and
+the exception in `org.springframework.transaction`. The listener opens a
+transaction for every message, so that exception is what an outage looks
+like, with the limits that section 5 names. Only the last attempt of a
+round counts: a message whose last attempt was cut halfway ends in the
+dead letters. While it lasts, every round of retries logs three `WARN`
+lines and the consumer starts again.
 
 ## 7. Base `hexagonal`
 
@@ -743,6 +841,8 @@ records and its identity as a consumer belong to the module.
 
    import org.apache.kafka.clients.admin.NewTopic;
    import org.apache.kafka.common.TopicPartition;
+   import org.slf4j.Logger;
+   import org.slf4j.LoggerFactory;
    import org.springframework.beans.factory.annotation.Value;
    import org.springframework.context.annotation.Bean;
    import org.springframework.context.annotation.Configuration;
@@ -750,7 +850,9 @@ records and its identity as a consumer belong to the module.
    import org.springframework.kafka.core.KafkaTemplate;
    import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
    import org.springframework.kafka.listener.DefaultErrorHandler;
+   import org.springframework.transaction.CannotCreateTransactionException;
    import org.springframework.util.backoff.ExponentialBackOff;
+   import org.springframework.util.backoff.FixedBackOff;
 
    /**
     * Retries and dead letters of every Kafka listener of this application, whatever its module.
@@ -758,15 +860,26 @@ records and its identity as a consumer belong to the module.
    @Configuration(proxyBeanMethods = false)
    class MessagingConfiguration {
 
+       private static final Logger log = LoggerFactory.getLogger(MessagingConfiguration.class);
+
        @Bean
        DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<String, String> kafka,
                @Value("${messaging.consumer.retries:2}") int retries) {
-           var recoverer = new DeadLetterPublishingRecoverer(kafka,
-                   (record, exception) -> new TopicPartition(record.topic() + ".shop.dlt", -1));
+           var recoverer = new DeadLetterPublishingRecoverer(kafka, (record, exception) -> {
+               log.error("Dead letter: {}-{}@{}", record.topic(), record.partition(), record.offset());
+               return new TopicPartition(record.topic() + ".shop.dlt", -1);
+           });
            var backOff = new ExponentialBackOff(1000, 2);
            backOff.setMaxAttempts(retries);
            var handler = new DefaultErrorHandler(recoverer, backOff);
            handler.addNotRetryableExceptions(InvalidEventException.class);
+           handler.setBackOffFunction((record, exception) -> switch (exception) {
+               // The database cannot be reached: wait for it, however long it takes.
+               case CannotCreateTransactionException _ -> new FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS);
+               // A value the domain refuses: it can never pass.
+               case IllegalArgumentException _ -> new FixedBackOff(0, 0);
+               default -> null; // the back-off above
+           });
            return handler;
        }
 
@@ -1037,9 +1150,8 @@ and earlier tests gave up. In a vertical-slice module `CONSUMER` and
 with the event: the sample body takes as parameters the fields the
 module reads, and the count is of the rows its work writes.
 
-With Kafka the build output had no `WARN` or `ERROR` line, as section
-13 says: an unreadable record is not retried and goes straight to the
-dead letters.
+The test of the outage (section 12) is written once for the
+application, in the first of these classes.
 
 ## 11. AsyncAPI document
 
@@ -1105,6 +1217,35 @@ class OrderEventsConsumingIntegrationTest {
 To check "once", count the rows the work created, or the inbox rows for
 the event id, after the second message has certainly been processed: send
 a third, different event and wait for its effect first.
+
+**An outage of the database**, once per project, in the first of these
+classes, with either broker:
+
+```java
+@MockitoSpyBean
+TransactionTemplate transaction;
+
+@Test
+void waitsForADatabaseThatCannotBeReached() {
+    var unreachable = new CannotCreateTransactionException("No connection");
+    // One failure more than the attempts an event gets.
+    willThrow(unreachable, unreachable, unreachable, unreachable).willCallRealMethod()
+            .given(transaction).executeWithoutResult(any());
+
+    send(envelope);              // a valid envelope of a handled type
+
+    await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> …);   // the work was done
+}
+```
+
+It takes a few seconds and stops no container, but the spy gives the
+class a Spring context, and containers, of its own. The listeners share
+the `TransactionTemplate`: if several read this event, add four failures
+for each of them. On a project whose `MessagingConfiguration` predates
+this behaviour the test fails; offer the change first, as a diff.
+`MockitoSpyBean` is in
+`org.springframework.test.context.bean.override.mockito`, `willThrow` in
+`org.mockito.BDDMockito` and `any` in `org.mockito.ArgumentMatchers`.
 
 With RabbitMQ:
 
@@ -1207,7 +1348,8 @@ with the fields this service ignores.
   (`Destinations.RESERVE_STOCK_DEAD_LETTERS`). The routing key of the
   unreadable message must be one the feature's queue is bound with.
 - The dead-letter test takes a few seconds, the time of the retries, and
-  leaves in the build output the two `WARN` lines of section 6.
+  leaves in the build output the two `WARN` lines of section 6. The test
+  of the outage leaves the three of an outage.
 
 ## 13. Build
 
@@ -1217,9 +1359,10 @@ with the fields this service ignores.
 
 Expected: the build passes; the integration test starts PostgreSQL and
 the broker, the event is processed once and the unreadable message ends
-in the dead-letter destination. With Kafka the output has no warnings.
-With RabbitMQ it has the two `WARN` lines of section 6 for each
-dead-letter test, and no other.
+in the dead-letter destination. With Kafka the output has no warnings,
+and one `ERROR` line (section 5) for each dead letter. With RabbitMQ it
+has the `WARN` lines of section 6, two for each dead-letter test and
+three for the test of the outage, and no other.
 
 ## Without Python
 
