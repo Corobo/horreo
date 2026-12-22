@@ -55,8 +55,8 @@ create table shedlock (
 These two columns have no time zone, unlike any other of the project:
 with `usingDbTime()` ShedLock writes the time in UTC without one. In a
 `timestamp with time zone`, PostgreSQL would read it in the zone of the
-session, which is that of the JVM, and two instances with different zones
-could hold the same lock at once.
+session, which is that of the JVM: two instances could hold the same lock
+at once if their zones differ, or on the night the clocks go forward.
 
 ## Configuration
 
