@@ -205,7 +205,7 @@ expression.
 If existing rows may break the new constraint, the migration fails and
 nothing is applied. For a `unique`, this query lists them. If case or
 surrounding spaces do not count, write what the constraint compares, such
-as `lower(trim(code))`, in both places of `code`:
+as `lower(trim(code))`, wherever `code` appears:
 
 ```sql
 select code, count(*) from coupon group by code having count(code) > 1;
