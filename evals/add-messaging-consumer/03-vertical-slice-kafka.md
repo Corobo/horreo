@@ -33,7 +33,8 @@ consumer group.
       id is the application name followed by the feature.
 - [ ] `asyncapi.yaml` describes the channel, the message and the
       dead-letter topic.
-- [ ] `./mvnw -B verify` passes with no warnings; the integration test
+- [ ] `./mvnw -B verify` passes with no `WARN` line and one `ERROR` line
+      for each dead letter; the integration test
       sends the same event twice and the stock is reserved once.
 - [ ] An unreadable record ends in the dead-letter topic.
 - [ ] A handler that uses `KafkaTemplate` makes `ArchitectureTest` fail.

@@ -39,4 +39,5 @@ listener on its own queue, `inventory.reserve-stock`, bound to
 - [ ] An unreadable message ends in `inventory.reserve-stock.dlq`.
 - [ ] `./mvnw -B verify` passes; its only `WARN` lines are the two that
       Spring AMQP logs for the dead letter (`Retries exhausted for
-      message` and `Execution of Rabbit message listener failed`).
+      message` and `Execution of Rabbit message listener failed`) and the
+      three of the outage test.

@@ -51,7 +51,8 @@ projector. Nothing is added to `shared`.
       `notifications.service.projection` has a method annotated with
       `@ApplicationModuleListener`, and a test publishes `OrderPlaced`
       twice inside a transaction and finds one row with `PLACED`.
-- [ ] `./mvnw -B verify` passes with no `WARN` or `ERROR` line;
+- [ ] `./mvnw -B verify` passes with no `WARN` line and one
+      `ERROR` line for each dead letter;
       `ModularityTest` and the `ArchitectureTest` of every module pass.
 - [ ] A command service of the module that uses the projector makes
       `command_services_do_not_depend_on_projections` fail, and a class

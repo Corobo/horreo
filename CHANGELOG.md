@@ -108,6 +108,26 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   exception.
 - `generate-aggregate` and `generate-migration` accept a foreign key to
   another aggregate of the same service that is never removed.
+- The generated `Clock` bean gives microseconds, as PostgreSQL keeps them.
+  On Linux it gave nanoseconds, so a time in an event or in the answer of
+  a command could differ from the stored one. An existing project gets the
+  same with `Clock.tick(Clock.systemUTC(), Duration.ofNanos(1_000))` in
+  its `Clock` bean.
+- `add-messaging-consumer` no longer sends good events to the dead
+  letters because the database cannot be reached for longer than the
+  retries: they wait until it is back. An existing project gets the same
+  with the `setBackOffFunction` of section 5 of the skill's reference
+  (Kafka) or the `MessageRecoverer` bean of section 6 (RabbitMQ), in its
+  `MessagingConfiguration`. The error handler of `add-saga` is the same.
+- With Kafka, `add-messaging-consumer` sends an event whose value the
+  domain refuses with `IllegalArgumentException` to the dead letters
+  without retries, and logs one `ERROR` line with the topic, partition
+  and offset of each dead letter. An existing project gets both with the
+  `kafkaErrorHandler` bean of the same section.
+- `add-messaging-consumer` makes an event with decimals where an integer
+  is expected end in the dead letters; `19.99` was read as `19`. An
+  existing project gets the same with the setting named above for
+  `add-rest-api`.
 - `add-scheduled-jobs` writes a job that does the same to many
   independent things with one transaction for each. In a single one, a
   thing that failed undid all the others, on every run. A job that does

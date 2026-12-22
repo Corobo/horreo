@@ -32,7 +32,8 @@ in its configuration key.
       `PurgeNotificationsJobIntegrationTest` runs the job through its
       bean, finds the old notification deleted and the recent one kept,
       and finds the row of the lock in `shedlock`.
-- [ ] `./mvnw -B verify` passes with no `WARN` or `ERROR` line;
+- [ ] `./mvnw -B verify` passes with no `WARN` line and one
+      `ERROR` line for each dead letter;
       `ModularityTest` passes.
 - [ ] `horreo_detect.py drift` reports no stray package for the module.
 - [ ] A `@Scheduled` method in the module's service makes

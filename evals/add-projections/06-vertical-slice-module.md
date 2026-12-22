@@ -45,8 +45,10 @@ not change.
       `ShipmentEventsConsumingIntegrationTest` sends the delivery before
       the dispatch and the dispatch twice, and finds `DELIVERED` with
       the tracking code, one row and one inbox row of the new consumer;
-      the two existing tests are unchanged.
-- [ ] `./mvnw -B verify` passes with no `WARN` or `ERROR` line;
+      the existing tests are unchanged, except that the test of the
+      outage gets four failures more.
+- [ ] `./mvnw -B verify` passes with no `WARN` line and one
+      `ERROR` line for each dead letter;
       `ModularityTest` and the `ArchitectureTest` of every module pass.
 - [ ] A `…CommandHandler` of the module that uses the store makes
       `command_handlers_do_not_read_projections` fail.

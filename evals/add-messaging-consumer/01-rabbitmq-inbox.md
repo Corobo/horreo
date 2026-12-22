@@ -27,4 +27,7 @@ there is no web starter, and an integration test.
       inbox row.
 - [ ] An unreadable message ends in `shipping.order-events.dlq`.
 - [ ] The listener depends on the inbound port, not on the use case class.
-- [ ] `./mvnw -B verify` passes with no warnings.
+- [ ] While the database cannot be reached a message goes back to the
+      queue, and a test shows that it is handled afterwards.
+- [ ] `./mvnw -B verify` passes; its only `WARN` lines are the ones
+      Spring AMQP logs for the dead letter and the outage.
