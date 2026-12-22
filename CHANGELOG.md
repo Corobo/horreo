@@ -20,6 +20,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   diff to confirm
   ([ADR 0026](docs/adr/0026-scaffold-generates-a-child-of-the-parent-pom.md)).
   Without a parent POM it generates a complete project, as before.
+- A project may choose the version of a component instead of the one in
+  horreo's tables, in the optional `[versions]` table of `horreo.toml`;
+  every skill that writes that version follows it
+  ([ADR 0027](docs/adr/0027-a-project-may-choose-its-versions.md)).
+  Without the table nothing changes, and existing manifests stay valid.
 
 ### Changed
 
