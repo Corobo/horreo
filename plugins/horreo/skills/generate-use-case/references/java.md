@@ -28,11 +28,15 @@ without `cqrs`; hexagonal and layered modules of a `modular-monolith`,
 without `cqrs`; a command that creates unless the thing exists, in
 `hexagonal` (the base with `cqrs`, and a module of a `modular-monolith`
 without it) and in `layered`, also with a domain event that is published
-only when it stored the thing; the refusal of a duplicate when two
+only when it stored the thing; the same command for an aggregate with
+child rows, in `hexagonal` with `cqrs` (with a domain event), `layered`
+and `vertical-slice`; the refusal of a duplicate when two
 requests arrive at the same time, for a `unique` and for a natural key,
 in `hexagonal` with `cqrs`, `layered` (also for a rename) and
-`vertical-slice`; a method that returns a page, in a service of
-`layered`.
+`vertical-slice`; the refusal of a natural key for an aggregate with
+child rows, in `hexagonal` with `cqrs` (with a domain event) and
+`layered`; a command that returns a result of its own, in `hexagonal`
+with `cqrs`; a method that returns a page, in a service of `layered`.
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered` and `vertical-slice`;
@@ -44,11 +48,15 @@ thing in `layered` through this skill (the listing is the `get` of the
 layered example, which was written by hand); a removal that records a
 domain event; a query that returns its list in pages, except that
 method; the `onion` naming; modules whose base is `vertical-slice`; a
-command that creates unless the thing exists on `vertical-slice`; the
-same command, or one that refuses a natural key that exists, for an
-aggregate with child rows or an event-sourced one; that refusal of a
-natural key with a domain event; a command that creates unless the thing
-exists with a domain event, inside a module of a `modular-monolith`; the
+command that creates unless the thing exists, or one that refuses a
+natural key that exists, for an event-sourced aggregate, and either of
+them for an aggregate with child rows in `hexagonal` without `cqrs` and
+inside a module of a `modular-monolith`; a command that creates unless
+the thing exists on `vertical-slice`, for an aggregate without child
+rows; that refusal of a natural key with a domain event in
+`layered`, and for an aggregate with child rows in `vertical-slice`; a
+command that creates unless the thing exists with a domain event, inside
+a module of a `modular-monolith`; the
 refusal of a simultaneous duplicate in `hexagonal` without `cqrs` or
 with the `clean` naming, and inside a module of a `modular-monolith`.
 
@@ -82,6 +90,16 @@ If a fourth step appears that decides something (an `if` on the
 aggregate's state, a calculation), it belongs in the aggregate: add a
 method there, with a unit test in the aggregate's test class, and call
 it. Show that change as a diff.
+
+**What a command returns.** Nothing, or the id of what it created. It
+returns a small result of its own only when the user, or the caller being
+written, needs to know what the command did: a listener that has to log
+what was short, an API that answers with it. Section 2 says where the
+result goes; in `layered` and `vertical-slice`, whose methods return the
+model object or a record of the feature, those serve. It holds what this
+call decided, not a copy of the aggregate, and a rule that refuses still
+raises its exception. An exception undoes the transaction: an outcome
+that has to stay stored is returned instead.
 
 **A command that creates** builds the aggregate through its factory or
 constructor, saves it and returns its id (or, on the bases whose
@@ -251,9 +269,8 @@ if (!coupons.saveIfAbsent(coupon)) {
 
 (`coupons.insertIfAbsent(…) == 0` where the repository is a Spring Data
 interface.) In the concurrency test give the two calls different data,
-and assert that the stored data is that of the call that succeeded. For
-an aggregate with child rows this is not built: write the check, and
-tell the user that the gap was not closed.
+and assert that the stored data is that of the call that succeeded, its
+child rows included.
 
 **Create unless it exists.** When the user wants a repeat to change
 nothing instead of failing (a reaction to an event that may arrive
@@ -282,8 +299,8 @@ coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.di
   `DataIntegrityViolationException`; the `try` of *When the constraint
   refuses*, around this call, translates it.
 - The method returns whether it stored the row. The use case returns
-  nothing, and so does its inbound port (the refusal of a natural key
-  that exists raises its exception instead).
+  nothing by default, and so does its inbound port (the refusal of a
+  natural key that exists raises its exception instead).
 - The model still builds the object first, so its rules run on every
   call, also on a repeat. A rule that depends on the time (a coupon
   must expire in the future) can then refuse a repeat that arrives
@@ -301,10 +318,15 @@ coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.di
   }
   ```
 
-- Where the method goes is in the section of the base. It was not built
-  for an aggregate with child rows (the statement writes one row). With a
-  `@Version` field the statement stays as it is: the default of the
-  column fills it.
+- Where the method goes is in the section of the base. With a `@Version`
+  field the statement stays as it is: the default of the column fills it.
+- **Child rows** (the lines of an order) are written after the
+  statement, in the same transaction, and only by the call that stored
+  the row. The other call waited for that transaction to end, so the
+  aggregate has the children of one call. How they are written is in the
+  section of the base. A `unique` of their table is checked at the
+  commit, where no `try` sees it: check it before the statement, as
+  *Rules about the whole set* says.
 - Its tests are the ones the section of the base lists: a repeat that
   changes nothing, and one that makes two calls at the same moment
   against the container database (section 2, *A command that creates
@@ -316,6 +338,13 @@ One that returns a list returns it in a stated order (by name, the most
 recent first), carried by the finder it calls, and every element it
 holds; it is not paged, except by a service of `layered` (section 3). An
 empty result is an empty list, never an error.
+
+**A finder without an index.** When the use case adds a finder, look in
+the migrations for an index, a `unique` or a primary key that starts with
+the column it filters by. If the table will grow and there is none (the id
+of another aggregate, a status with a date; PostgreSQL does not index a
+foreign key by itself), tell the user and offer `generate-migration` for
+the index.
 
 **Time.** A use case that needs the current time takes a
 `java.time.Clock` in its constructor and passes `clock.instant()` to the
@@ -387,7 +416,24 @@ public record RedeemCouponCommand(CouponId couponId) {
 
 The method is the verb of the use case. It returns nothing, or the id of
 what it created (`CouponId issue(IssueCouponCommand command)`); the use
-case generates that id (`CouponId.newId()`). The command's fields are
+case generates that id (`CouponId.newId()`). When the caller needs more
+(*What a command returns*, section 1), the result is a record next to the
+port, in domain types, and the test of the use case asserts it. This ring
+has no logger, so this is also how a listener or a job gets what it logs:
+
+```java
+package <inbound ports>.command;
+
+import java.time.Instant;
+
+/**
+ * What {@link RedeemCouponUseCase} did.
+ */
+public record RedeemedCoupon(CouponId couponId, Instant redeemedAt) {
+}
+```
+
+The command's fields are
 the domain's types wherever the domain has one: id types for ids, value
 objects for values (`Discount`, not `int`). The adapter that builds the
 command builds them, so an invalid value is refused at the edge. A record
@@ -773,10 +819,39 @@ public boolean saveIfAbsent(Coupon coupon) {
   call stored, through a finder of the port or the fake's own accessor.
 - The row is written by the statement, not through the entity. Reading
   it afterwards (`findById`) loads it from the table.
+- If the aggregate never changes and nothing calls the port's `save` any
+  more, tell the user and offer to take it out of the port: left there,
+  it is a way to overwrite what is stored.
 - When the coupon records an event, the class also takes the port that
   publishes them, and publishes inside the `if` of section 1. With a key
   that is not the id, the event of the repeat would even carry an id that
   nobody stored.
+
+**With child rows** the statement stores the row of the root and the
+adapter's own `save` does the rest: it reads that row and adds the
+children to it, in the same transaction. For an `Order` with lines:
+
+```java
+@Override
+public boolean saveIfAbsent(Order order) {
+    // one value for each column a new order has, the required ones at least
+    if (orders.insertIfAbsent(order.id().value(), order.customerId().value(), order.placedAt()) == 0) {
+        return false;
+    }
+    // the row is there now: this adds the lines
+    save(order);
+    return true;
+}
+```
+
+- This needs a `save` that looks the entity up by id and fills it, as
+  `generate-aggregate` writes it. One that builds a new entity every time
+  fails on the primary key when the entity has a `@Version`: write the
+  children as section 3 does.
+- With a `@Version`, the aggregate starts at version 1 instead of 0. No
+  code depends on that.
+- If `save` is taken out of the port, the adapter keeps it as a private
+  method.
 
 **Tests.** In the test of the use case, a repeat that changes nothing:
 
@@ -809,6 +884,10 @@ void storesACouponOnlyWhenItIsNotStoredYet() {
     assertThat(coupons.findById(first.id())).get().usingRecursiveComparison().isEqualTo(first);
 }
 ```
+
+With child rows, give the second object other children, and flush and
+clear the entity manager before the last assertion (as in *A command that
+removes*): without that it reads back the entity `save` has just filled.
 
 And `<Name>ConcurrencyIntegrationTest`, in the base package of the test
 sources (in a module, where section 5 says). It makes two calls for the same key at the same moment through
@@ -895,6 +974,14 @@ class RegisterCouponConcurrencyIntegrationTest {
   table as they expect it.
 - Assert through an inbound port that reads the thing when the project
   has one; otherwise count the rows, as here.
+- With child rows, the two calls carry different children, and the ones
+  stored are exactly those of one call:
+
+  ```java
+  assertThat(jdbc.sql("select sku from order_line where order_id = ? order by position").param(orderId)
+          .query(String.class).list()).isIn(List.of("A-1", "A-2"), List.of("B-1", "B-2", "B-3"));
+  ```
+
 - When it publishes an event, the test of the repeat asserts that the
   recording fake holds one, and this one counts the rows of the outbox
   next to those of the coupon, and deletes them too:
@@ -1314,6 +1401,40 @@ public class CouponService {
   stored. If it publishes an event, the call to the publisher goes in an
   `if (coupons.insertIfAbsent(…) == 1)`. That was run with the classes of
   the outbox copied by hand, without a broker.
+- **Create unless it exists, with child rows.** One more statement of the
+  repository interface inserts a child, and only the call that stored the
+  root uses it. For an `Order` with lines, whose `@OrderColumn` counts
+  from 0:
+
+  ```java
+  /**
+   * Inserts one line of an order that {@link #insertIfAbsent} has just stored.
+   */
+  @Modifying
+  @Query(value = """
+          insert into order_line (order_id, position, sku, quantity)
+          values (:orderId, :position, :sku, :quantity)
+          """, nativeQuery = true)
+  void insertLine(UUID orderId, int position, String sku, int quantity);
+  ```
+
+  ```java
+  private boolean saveIfAbsent(Order order) {
+      if (orders.insertIfAbsent(order.getId(), order.getCustomerId(), order.getPlacedAt()) == 0) {
+          return false;
+      }
+      var lines = order.getLines();
+      for (int position = 0; position < lines.size(); position++) {
+          var line = lines.get(position);
+          orders.insertLine(order.getId(), position, line.sku(), line.quantity());
+      }
+      return true;
+  }
+  ```
+
+  Do not hand the object to `save` after the first statement. With a
+  `@Version` field, which is null in a new object, Spring Data takes it
+  for a new row, inserts it again and fails on the primary key.
 - Other methods return the model object when the caller needs it, and
   nothing otherwise.
 - If the method needs to load by id and the service has no method for
@@ -1578,9 +1699,10 @@ record RedeemedCoupon(UUID id, Instant redeemedAt) {
 - If the handler takes a `Clock` and the project declares none, add
   `ClockConfiguration` (shown in section 3) in
   `<base package>.shared.config`.
-- **Not built yet** on this base: a handler that changes nothing when the
-  thing exists (*Create unless it exists*, section 1). It would call a
-  repository method like the one of section 3; say that it was not built here when you write it.
+- A handler that changes nothing when the thing exists (*Create unless it
+  exists*, section 1) calls repository methods like those of section 3,
+  with child rows or without, and has the same two tests in the feature's
+  test package. Only the one with child rows was run on this base.
 
 **Test**, in the feature's test package, against the container database:
 

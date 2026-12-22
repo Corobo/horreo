@@ -10,6 +10,16 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Added
 
+- `generate-use-case` writes "create unless it exists", and the refusal of
+  a natural key that exists, for an aggregate with child rows: two calls
+  at the same moment leave one aggregate with the children of one of
+  them. It also works in `vertical-slice`
+  ([ADR 0024](docs/adr/0024-create-unless-it-exists-is-one-statement.md)).
+- A command may return a small result of its own when its caller needs to
+  know what it did. Nothing, or an id, is still the default.
+- `generate-use-case` offers `generate-migration` when a finder it adds
+  filters by a column without an index, and says when "create unless it
+  exists" leaves a `save` that nothing calls.
 - `add-github-actions` asks whether to publish the image. If not, the
   image job only builds it, without permissions, login or tags.
 - Inside a monorepo, `add-github-actions` adds to `paths` the contracts
