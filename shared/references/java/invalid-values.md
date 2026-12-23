@@ -33,8 +33,9 @@ public class InvalidValueException extends IllegalArgumentException {
 - **It extends `IllegalArgumentException`**, so code and tests that
   expect that one keep working.
 - **Only the model raises it.** When the JDK or a library parses the
-  value (`Currency.getInstance`, `URI.create`, the `valueOf` of an enum),
-  the value object or the enum catches that exception and raises this one with the rule as its message.
+  value (`Currency.getInstance`, `URI.create`, the `valueOf` of an
+  enum), the value object or the enum catches that exception and raises
+  this one with the rule as its message.
 - **State read back is not a value somebody sent.** A check on it (a
   history without its first event) raises any other exception.
 

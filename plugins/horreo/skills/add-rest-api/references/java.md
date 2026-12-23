@@ -534,8 +534,10 @@ void anErrorOfTheServiceIsNotTheClientsFault() {
 
 An exception that no handler takes is a 500 in the running application.
 Do not use `hasFailed()` here: it is also true when a handler answered.
-If an operation takes a text as a query parameter, one more test sends it
-with `%00` and expects a `400`.
+If an operation takes a text as a query parameter, one more test sends
+the character in it, `.param("name", "Mu\0g")`, and expects a `400`. Do
+not write `%00` in the address: `uri` encodes the `%` again and the
+application receives another text.
 
 An operation whose success has no body (`204`) gets two more tests,
 which accept only `application/json`: the one below, and the same

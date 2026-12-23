@@ -432,11 +432,11 @@ What happens to a record that fails:
   the same class does not: a full disk on its last attempt sends it to
   the dead letters.
 - **The domain refuses a value** with `IllegalArgumentException` (the
-  model's `InvalidValueException` is one), in the mapping, a value object
-  or the use case: dead letters, without retries. Only the exception
-  itself counts, not its causes: an HTTP client that cannot resolve a host name has an
-  `IllegalArgumentException` among them, and that call deserves its
-  retries.
+  model's `InvalidValueException` is one), in the mapping, a value
+  object or the use case: dead letters, without retries. Only the
+  exception itself counts, not its causes: an HTTP client that cannot
+  resolve a host name has an `IllegalArgumentException` among them, and
+  that call deserves its retries.
 - **Anything else**, a bug included: the retries, then the dead letters.
 
 Do not add other errors to `databaseOutage`. The event itself can cause
