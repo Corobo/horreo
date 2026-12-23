@@ -238,6 +238,9 @@ Rewrite the aggregate root (show the diff). The rules:
 - `restore(history)` replaces the `restore` that took stored state. It
   checks only that the history starts with the creation event; no other
   rule runs again.
+- The other checks keep the exception they raise today:
+  `InvalidValueException` in a project that has it. The listing is of a
+  project that uses `IllegalArgumentException`.
 - Two lists: **unsaved** events, read by the repository through
   `unsavedEvents()` and cleared by `markSaved()`, which also advances
   `version()`; and **unpublished** events, pulled by the use case with

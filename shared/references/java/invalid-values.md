@@ -33,15 +33,17 @@ public class InvalidValueException extends IllegalArgumentException {
 - **It extends `IllegalArgumentException`**, so code and tests that
   expect that one keep working.
 - **Only the model raises it.** When the JDK or a library parses the
-  value (`Currency.getInstance`, `URI.create`), the value object catches
-  that exception and raises this one with the rule as its message.
+  value (`Currency.getInstance`, `URI.create`, the `valueOf` of an enum),
+  the value object or the enum catches that exception and raises this one with the rule as its message.
 - **State read back is not a value somebody sent.** A check on it (a
   history without its first event) raises any other exception.
 
-**A project generated before this class existed** has none, and its
-`ProblemDetailsHandler` maps `IllegalArgumentException`. Keep its way:
+**A project generated before this class existed** maps
+`IllegalArgumentException` in its `ProblemDetailsHandler`. Keep its way:
 new model code raises `IllegalArgumentException` too, and this class is
-not added. Two ways in one project would answer some invalid values with
-a `500`. If the user asks for the change, do it all at once: add the
-class, raise it wherever the model raised `IllegalArgumentException` for
-a value, and map it instead in the handler.
+not added, so that the project says it in one way. A project without that
+handler takes this class, and `add-rest-api` changes the rest of the
+model when it is applied. If the user asks for the change, do it all at
+once: add the class, raise it wherever the model raised
+`IllegalArgumentException` for a value, and map it instead in the
+handler. A place left behind would be a `500`.

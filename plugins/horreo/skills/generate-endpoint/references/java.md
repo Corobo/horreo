@@ -450,10 +450,27 @@ Rules:
   string (a number) is not a constrained one and needs no method: a value
   that cannot be converted is already answered `400`. The operation lists
   `'400'` all the same, and needs no web test for it. A plain string
-  without constraints is never malformed and gives no `'400'`, unless it
-  is a required query parameter, which can be missing. An inline `enum`
-  arrives as a `String`: the answer is `400` only if the controller
-  converts it to the model's enum.
+  without constraints gives no `'400'`, unless it is a required query
+  parameter, which can be missing. (The only text it refuses is one with
+  the character U+0000, which needs no entry.)
+- **An inline `enum` arrives as a `String`** and nothing has checked it.
+  `valueOf` raises a plain `IllegalArgumentException` for a value that
+  does not exist, which is a `500`. Convert it with a method of the
+  model's enum that raises the exception of
+  [java/invalid-values.md](java/invalid-values.md):
+
+  ```java
+  public static CouponStatus of(String name) {
+      try {
+          return valueOf(name);
+      } catch (IllegalArgumentException _) {
+          throw new InvalidValueException("A coupon status is ISSUED or REDEEMED");
+      }
+  }
+  ```
+
+  The operation lists `'400'`, and its web test sends one value that does
+  not exist.
 - **Every error** the operation can answer has a response entry that
   refers to a shared response. If `components.responses` lacks one that
   is needed, add it following the shape of the others.

@@ -36,6 +36,8 @@ for it, in the whole project at once.
   client nothing about the inside.
 - A value that the JDK parses needs a value object that translates the
   exception; without it, a bad value is a `500`.
+- In a modular monolith, a value refused by another module is a `500`
+  unless the module that calls it checks it or translates the refusal.
 - A model has one more class, and a modular monolith one for each module.
 - The mapper is shared, so a message with U+0000 in a text is refused as
   malformed too.

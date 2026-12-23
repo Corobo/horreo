@@ -144,6 +144,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   model raises `IllegalArgumentException` for a value, and map it instead
   in `ProblemDetailsHandler`
   ([ADR 0033](docs/adr/0033-the-model-says-which-values-it-refuses.md)).
+- `generate-endpoint` converts an inline `enum` parameter with a method of
+  the model's enum, so that a value that does not exist is a `400`.
 - `add-rest-api` refuses with `400` a text with the character U+0000. It
   was a `500`, because PostgreSQL does not accept it. An existing project
   gets the same with the class `RequestText` of section 4 of the skill's

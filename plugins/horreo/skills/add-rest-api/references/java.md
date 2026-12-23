@@ -326,17 +326,19 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
 
 - Map only exceptions the application raises on purpose: not-found
   exceptions to 404, broken business rules to 409, invalid values to 400.
+  `DataIntegrityViolationException` is not one of them: the application
+  turns the broken `unique` it expects into its own exception
+  (`generate-use-case` does it).
 - `InvalidValueException` is the model's:
   [java/invalid-values.md](java/invalid-values.md) has the class and its
   package. Write it if it is missing. If the model already raises
   `IllegalArgumentException` for its invalid values, change those to the
-  new class in this same step: unmapped, they would be a 500.
+  new class in this same step: unmapped, they would be a 500. Search
+  the model for `new IllegalArgumentException` afterwards; only checks on
+  state read back may remain.
 - Never map `IllegalArgumentException` itself. The JDK and the libraries
   raise it too, for example for a wrong address in the configuration, and
   the client would get the blame and the address.
-  `DataIntegrityViolationException` is not one of them: the application
-  turns the broken `unique` it expects into its own exception
-  (`generate-use-case` does it).
 - Always write `invalidParameter`, whether or not the contract has a
   constrained parameter yet. A path or query parameter with a constraint
   in the contract (`minLength`, `maximum`, `pattern`…) is checked on the
@@ -492,7 +494,7 @@ including a 400 for an invalid body and, for a path or query parameter
 with a constraint in the contract, a 400 for a value that breaks it. A
 400 that only a malformed id can cause needs no test: Spring answers it.
 
-Once in the project, two more tests, on any operation that takes a body
+Once in the project, three more tests, on any operation that takes a body
 with a text:
 
 ```java
@@ -504,6 +506,18 @@ void refusesATextWithTheCharacterZero() {
             .hasStatus(HttpStatus.BAD_REQUEST)
             .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
     then(products).shouldHaveNoInteractions();
+}
+
+@Test
+void answersAValueTheModelRefusesAsAProblem() {
+    given(products.create(any(), anyLong()))
+            .willThrow(new InvalidValueException("A product name has 1 to 120 characters"));
+
+    assertThat(mvc.post().uri("/products").contentType(MediaType.APPLICATION_JSON).content("""
+            {"name": " ", "priceCents": 1200}
+            """))
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
 }
 
 @Test
@@ -520,6 +534,8 @@ void anErrorOfTheServiceIsNotTheClientsFault() {
 
 An exception that no handler takes is a 500 in the running application.
 Do not use `hasFailed()` here: it is also true when a handler answered.
+If an operation takes a text as a query parameter, one more test sends it
+with `%00` and expects a `400`.
 
 An operation whose success has no body (`204`) gets two more tests,
 which accept only `application/json`: the one below, and the same
@@ -782,8 +798,10 @@ has one web layer. See [java/layouts.md](java/layouts.md).
 - **Controllers and web tests** as the module's base section says.
 - **The module's errors.** In the package where the module's base puts
   `ProblemDetailsHandler`, create one that maps only the module's own
-  exceptions, its `InvalidValueException` included, applies only to the module's controllers and goes before
-  the shared one:
+  exceptions, its `InvalidValueException` included, applies only to the
+  module's controllers and goes before the shared one. If the handler in
+  `shared.web` maps `IllegalArgumentException` (an older project), leave
+  it, and map no invalid value here:
 
   ```java
   @RestControllerAdvice(basePackages = "<base package>.<module>")
