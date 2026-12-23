@@ -30,7 +30,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-use-case` writes "create unless it exists", and the refusal of
   a natural key that exists, for an aggregate with child rows: two calls
   at the same moment leave one aggregate with the children of one of
-  them. It also works in `vertical-slice`
+  them. "Create unless it exists" with child rows also works in
+  `vertical-slice`
   ([ADR 0024](docs/adr/0024-create-unless-it-exists-is-one-statement.md)).
 - A command may return a small result of its own when its caller needs to
   know what it did. Nothing, or an id, is still the default.
@@ -226,8 +227,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   of `12.99` was stored as `12`. An existing project gets the same with
   `spring.jackson.deserialization.accept-float-as-int: false`.
 - `generate-endpoint` lists `'400'` for every operation with a parameter
-  that may be malformed, such as a `uuid`: it already answered so. It no
-  longer lists it for a plain string without constraints that is not a
+  that may be malformed, such as a `uuid`: it already answered so. A
+  plain string without constraints still gives none, unless it is a
   required query parameter.
 - The in-memory fakes of `generate-use-case` keep copies. They returned
   the same instance, so the test of a command that forgot to save passed.
