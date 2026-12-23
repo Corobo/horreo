@@ -137,7 +137,7 @@ interface, as the sections of `layered` and `vertical-slice` show.)
   redeemed coupon is kept"). The rule is a method of the aggregate that
   raises an exception of its own (named after the rule, a
   `RuntimeException` next to the not-found one, even where the model's
-  other checks raise `IllegalArgumentException`: the caller must be able
+  other checks raise `InvalidValueException`: the caller must be able
   to tell it from an invalid value) and changes nothing, with a unit
   test in the aggregate's test class that calls it in both states. When nothing can refuse, leave the line out;
   do not add an empty method.
@@ -2022,7 +2022,9 @@ them all; a hexagonal module without a `naming` uses
   something another module owns, it asks through that module's public
   API, as [java/layouts.md](java/layouts.md) describes: in a hexagonal
   module, an outbound port implemented by an adapter in
-  `<outbound adapters>.<other module>`.
+  `<outbound adapters>.<other module>`. A value the other module refuses
+  is a `500` for whoever called this one: check it before the call, or
+  turn the refusal into an exception of this module.
 - **A use case that other modules must call** is exposed by an interface
   in the module package, written with JDK types, and implemented where
   [java/layouts.md](java/layouts.md) says for the module's base (in a

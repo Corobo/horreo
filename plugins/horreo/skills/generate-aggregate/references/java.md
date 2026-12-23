@@ -57,7 +57,9 @@ The `cqrs` add-on changes nothing for this skill.
 rule was broken (`CouponAlreadyRedeemedException`,
 `CouponExpiredException`) and extend `RuntimeException`. An argument that
 is simply invalid (a blank code, a negative amount) raises
-`IllegalArgumentException` with a message that states the rule.
+`InvalidValueException` with a message that states the rule:
+[java/invalid-values.md](java/invalid-values.md) has the class, its
+package, and what to do in a project that uses `IllegalArgumentException`.
 
 **Value objects** are records that validate in the compact constructor:
 
@@ -69,7 +71,7 @@ public record Discount(int percent) {
 
     public Discount {
         if (percent < 1 || percent > 100) {
-            throw new IllegalArgumentException("A discount is between 1 and 100 percent");
+            throw new InvalidValueException("A discount is between 1 and 100 percent");
         }
     }
 }
@@ -354,10 +356,10 @@ public final class Coupon {
      */
     public static Coupon issue(CouponId id, String code, Discount discount, Instant expiresAt, Instant now) {
         if (code == null || code.isBlank()) {
-            throw new IllegalArgumentException("A coupon needs a code");
+            throw new InvalidValueException("A coupon needs a code");
         }
         if (!expiresAt.isAfter(now)) {
-            throw new IllegalArgumentException("A coupon must expire in the future");
+            throw new InvalidValueException("A coupon must expire in the future");
         }
         return new Coupon(id, code, discount, expiresAt, null);
     }
@@ -439,7 +441,6 @@ the aggregate adds it.
 package <domain>;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
@@ -460,8 +461,8 @@ class CouponTest {
 
     @Test
     void aCouponMustExpireInTheFuture() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> Coupon.issue(CouponId.newId(), "WELCOME", new Discount(10), NOW, NOW));
+        assertThatThrownBy(() -> Coupon.issue(CouponId.newId(), "WELCOME", new Discount(10), NOW, NOW))
+                .isInstanceOf(InvalidValueException.class);
     }
 
     @Test
@@ -809,10 +810,10 @@ public class Coupon {
 
     public Coupon(UUID id, String code, Discount discount, Instant expiresAt, Instant now) {
         if (code == null || code.isBlank()) {
-            throw new IllegalArgumentException("A coupon needs a code");
+            throw new InvalidValueException("A coupon needs a code");
         }
         if (!expiresAt.isAfter(now)) {
-            throw new IllegalArgumentException("A coupon must expire in the future");
+            throw new InvalidValueException("A coupon must expire in the future");
         }
         this.id = Objects.requireNonNull(id, "id");
         this.code = code;
@@ -879,7 +880,7 @@ public record Discount(@Column(name = "percent_off") int percent) {
 
     public Discount {
         if (percent < 1 || percent > 100) {
-            throw new IllegalArgumentException("A discount is between 1 and 100 percent");
+            throw new InvalidValueException("A discount is between 1 and 100 percent");
         }
     }
 }

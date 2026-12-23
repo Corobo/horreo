@@ -134,6 +134,22 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- `generate-aggregate` raises `InvalidValueException` for a value the model
+  refuses, and the API of `add-rest-api` answers `400` only for that one.
+  It used to answer `400` for every `IllegalArgumentException`, so an
+  error of the service, such as a wrong address in the configuration, was
+  answered as a mistake of the client, with that address in the body and
+  nothing in the log. Projects already generated keep their way, and the
+  skills follow it. To change one: add the class, raise it wherever the
+  model raises `IllegalArgumentException` for a value, and map it instead
+  in `ProblemDetailsHandler`
+  ([ADR 0033](docs/adr/0033-the-model-says-which-values-it-refuses.md)).
+- `generate-endpoint` converts an inline `enum` parameter with a method of
+  the model's enum, so that a value that does not exist is a `400`.
+- `add-rest-api` refuses with `400` a text with the character U+0000. It
+  was a `500`, because PostgreSQL does not accept it. An existing project
+  gets the same with the class `RequestText` of section 4 of the skill's
+  reference.
 - The health checks of Keycloak and of the application in `compose.yaml`
   have a `start_period` of three minutes. When several services started at
   once on two cores they needed more than the 150 seconds they had, and

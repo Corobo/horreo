@@ -275,7 +275,7 @@ Rules for the document:
 
 If nothing is exposed yet, write `info`, `tags: []`, `paths: {}` and the
 `components` block; the build then generates no interface, and the
-`ProblemDetailsHandler` maps only `IllegalArgumentException` and
+`ProblemDetailsHandler` maps only `InvalidValueException` and
 `ConstraintViolationException` until there are application exceptions.
 
 ## 4. Errors as problem details
@@ -306,8 +306,8 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.NOT_FOUND, "Order not found", exception);
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    ProblemDetail invalid(IllegalArgumentException exception) {
+    @ExceptionHandler(InvalidValueException.class)
+    ProblemDetail invalidValue(InvalidValueException exception) {
         return problem(HttpStatus.BAD_REQUEST, "Invalid request", exception);
     }
 
@@ -329,6 +329,16 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
   `DataIntegrityViolationException` is not one of them: the application
   turns the broken `unique` it expects into its own exception
   (`generate-use-case` does it).
+- `InvalidValueException` is the model's:
+  [java/invalid-values.md](java/invalid-values.md) has the class and its
+  package. Write it if it is missing. If the model already raises
+  `IllegalArgumentException` for its invalid values, change those to the
+  new class in this same step: unmapped, they would be a 500. Search
+  the model for `new IllegalArgumentException` afterwards; only checks on
+  state read back may remain.
+- Never map `IllegalArgumentException` itself. The JDK and the libraries
+  raise it too, for example for a wrong address in the configuration, and
+  the client would get the blame and the address.
 - Always write `invalidParameter`, whether or not the contract has a
   constrained parameter yet. A path or query parameter with a constraint
   in the contract (`minLength`, `maximum`, `pattern`…) is checked on the
@@ -361,6 +371,59 @@ The request is then answered `400`. The setting looks at how the number
 is written, so `12.0` and `1e3` are refused too, and it also holds for
 the messages a consumer of the project reads. If the user has clients
 that send whole numbers that way, show them the choice.
+
+**The character U+0000.** Java and JSON accept it in a text and
+PostgreSQL does not, not even to compare: without this class, a request
+with one is a 500. Create it next to `ProblemDetailsHandler`:
+
+```java
+package <handler package>;
+
+import org.springframework.boot.jackson.JacksonComponent;
+import org.springframework.core.convert.converter.Converter;
+import org.springframework.stereotype.Component;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.deser.jdk.StringDeserializer;
+
+/**
+ * Refuses a text with the character U+0000, which PostgreSQL cannot store or compare: the request is answered 400.
+ */
+class RequestText {
+
+    private static final String REASON = "A text cannot contain the character U+0000";
+
+    /** In a request body. */
+    @JacksonComponent
+    static class InBody extends StringDeserializer {
+
+        @Override
+        public String deserialize(JsonParser parser, DeserializationContext context) {
+            var text = super.deserialize(parser, context);
+            return text != null && text.indexOf('\0') >= 0 ? context.reportInputMismatch(this, REASON) : text;
+        }
+    }
+
+    /** In a query parameter or a header. */
+    @Component
+    static class InParameter implements Converter<String, String> {
+
+        @Override
+        public String convert(String text) {
+            if (text.indexOf('\0') >= 0) {
+                throw new IllegalArgumentException(REASON);
+            }
+            return text;
+        }
+    }
+}
+```
+
+Spring Boot registers both. In a path, the server refuses the character
+before the application sees it. The first one is used by everything the
+application's `JsonMapper` reads, the messages of a consumer included.
+It does not look at the keys of a free-form object
+(`additionalProperties`): check those in the model if they are stored.
 
 ## 5. Base `layered`
 
@@ -430,6 +493,51 @@ Cover the success path and every error status of each operation,
 including a 400 for an invalid body and, for a path or query parameter
 with a constraint in the contract, a 400 for a value that breaks it. A
 400 that only a malformed id can cause needs no test: Spring answers it.
+
+Once in the project, three more tests, on any operation that takes a body
+with a text:
+
+```java
+@Test
+void refusesATextWithTheCharacterZero() {
+    assertThat(mvc.post().uri("/products").contentType(MediaType.APPLICATION_JSON).content("""
+            {"name": "Mu\\u0000g", "priceCents": 1200}
+            """))
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    then(products).shouldHaveNoInteractions();
+}
+
+@Test
+void answersAValueTheModelRefusesAsAProblem() {
+    given(products.create(any(), anyLong()))
+            .willThrow(new InvalidValueException("A product name has 1 to 120 characters"));
+
+    assertThat(mvc.post().uri("/products").contentType(MediaType.APPLICATION_JSON).content("""
+            {"name": " ", "priceCents": 1200}
+            """))
+            .hasStatus(HttpStatus.BAD_REQUEST)
+            .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+}
+
+@Test
+void anErrorOfTheServiceIsNotTheClientsFault() {
+    given(products.create(any(), anyLong())).willThrow(new IllegalArgumentException("a wrong address"));
+
+    var result = mvc.post().uri("/products").contentType(MediaType.APPLICATION_JSON).content("""
+            {"name": "Mug", "priceCents": 1200}
+            """).exchange();
+
+    assertThat(result.getUnresolvedException()).hasMessageContaining("a wrong address");
+}
+```
+
+An exception that no handler takes is a 500 in the running application.
+Do not use `hasFailed()` here: it is also true when a handler answered.
+If an operation takes a text as a query parameter, one more test sends
+the character in it, `.param("name", "Mu\0g")`, and expects a `400`. Do
+not write `%00` in the address: `uri` encodes the `%` again and the
+application receives another text.
 
 An operation whose success has no body (`204`) gets two more tests,
 which accept only `application/json`: the one below, and the same
@@ -675,8 +783,9 @@ has one web layer. See [java/layouts.md](java/layouts.md).
    parent POM has the execution of section 2, turn that one off here, as
    shown there.
 3. A `ProblemDetailsHandler` as in section 4, in
-   `<base package>.shared.web`, mapping only `IllegalArgumentException`
-   and `ConstraintViolationException`. It also turns malformed requests,
+   `<base package>.shared.web`, mapping only
+   `ConstraintViolationException`, and `RequestText` next to it. The
+   handler also turns malformed requests,
    failed validation and unknown paths into problem details for every
    module.
 4. The `spring.jackson` setting at the end of section 4, in
@@ -691,8 +800,10 @@ has one web layer. See [java/layouts.md](java/layouts.md).
 - **Controllers and web tests** as the module's base section says.
 - **The module's errors.** In the package where the module's base puts
   `ProblemDetailsHandler`, create one that maps only the module's own
-  exceptions, applies only to the module's controllers and goes before
-  the shared one:
+  exceptions, its `InvalidValueException` included, applies only to the
+  module's controllers and goes before the shared one. If the handler in
+  `shared.web` maps `IllegalArgumentException` (an older project), leave
+  it, and map no invalid value here:
 
   ```java
   @RestControllerAdvice(basePackages = "<base package>.<module>")
@@ -711,6 +822,10 @@ has one web layer. See [java/layouts.md](java/layouts.md).
   It does not extend `ResponseEntityExceptionHandler`: the shared
   handler already does. `Order` is
   `org.springframework.core.annotation.Order`.
+
+  A value that another module refuses through its public API has no
+  mapping here and is a `500`: the module that calls it checks the value
+  before, or turns the refusal into an exception of its own.
 
 The end-to-end test of the next section goes in the base package of the
 test sources when a flow crosses modules, and in the module's test

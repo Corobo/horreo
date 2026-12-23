@@ -772,8 +772,9 @@ class CouponServiceTest {
   `var coupon = service.issue(…); then(events).should().issued(coupon, NOW);`.
 - Leave out `FixedClock` only if the service takes no clock.
 - The second test is for an operation that can refuse: assert the
-  exception it really throws (a plain `IllegalArgumentException` when
-  the model has no exception of its own). When the operation can end
+  exception it really throws (`InvalidValueException`, or a plain
+  `IllegalArgumentException` in a project without that class, when the
+  model has no exception for the rule). When the operation can end
   without the event being true and without failing (a reservation that
   is rejected and recorded as such), assert that outcome and
   `shouldHaveNoInteractions()`. Leave the test out when nothing can

@@ -24,4 +24,9 @@ and maps errors to problem details.
 - [ ] `GET /products/<unknown id>` answers 404 with
       `application/problem+json` in `ProductControllerTest`.
 - [ ] An invalid body answers 400 as a problem detail.
+- [ ] `Product` raises `InvalidValueException` where it raised
+      `IllegalArgumentException`, and `ProblemDetailsHandler` maps the new
+      one and not `IllegalArgumentException`. A test shows that an
+      `IllegalArgumentException` of the service is not answered as a 400.
+- [ ] A name with the character U+0000 answers 400, in a test.
 - [ ] `./mvnw -B verify` passes with no generator warnings.

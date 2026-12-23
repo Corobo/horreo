@@ -117,7 +117,7 @@ Errors, each as a problem detail:
 
 | Cause | Status | Shared response in the contract |
 |---|---|---|
-| Malformed or invalid request, `IllegalArgumentException` | `400` | `BadRequest` |
+| Malformed or invalid request, `InvalidValueException` ([java/invalid-values.md](java/invalid-values.md)) | `400` | `BadRequest` |
 | `…NotFoundException` | `404` | `NotFound` |
 | A broken business rule (`CouponAlreadyRedeemedException`, `CouponAlreadyExistsException`) | `409` | `Conflict` |
 | Another service the use case calls does not answer (`…UnavailableException`) | `503` | `ServiceUnavailable` |
@@ -135,7 +135,8 @@ If the class mapped with JPA has a `@Version` field, every operation that
 changes the aggregate or removes it can also answer `409`, because
 another request changed it at the same moment. The use case does not
 raise that exception; the commit does. List `'409'` with `Conflict`, and
-map it once, in the class that maps `IllegalArgumentException`. If a
+map it once, in the class that extends
+`ResponseEntityExceptionHandler`. If a
 method there already maps it, keep that one with the detail below: two
 for one exception stop the application.
 
@@ -449,10 +450,27 @@ Rules:
   string (a number) is not a constrained one and needs no method: a value
   that cannot be converted is already answered `400`. The operation lists
   `'400'` all the same, and needs no web test for it. A plain string
-  without constraints is never malformed and gives no `'400'`, unless it
-  is a required query parameter, which can be missing. An inline `enum`
-  arrives as a `String`: the answer is `400` only if the controller
-  converts it to the model's enum.
+  without constraints gives no `'400'`, unless it is a required query
+  parameter, which can be missing. (The only text it refuses is one with
+  the character U+0000, which needs no entry.)
+- **An inline `enum` arrives as a `String`** and nothing has checked it.
+  `valueOf` raises a plain `IllegalArgumentException` for a value that
+  does not exist, which is a `500`. Convert it with a method of the
+  model's enum that raises the exception of
+  [java/invalid-values.md](java/invalid-values.md):
+
+  ```java
+  public static CouponStatus of(String name) {
+      try {
+          return valueOf(name);
+      } catch (IllegalArgumentException _) {
+          throw new InvalidValueException("A coupon status is ISSUED or REDEEMED");
+      }
+  }
+  ```
+
+  The operation lists `'400'`, and its web test sends one value that does
+  not exist.
 - **Every error** the operation can answer has a response entry that
   refers to a shared response. If `components.responses` lacks one that
   is needed, add it following the shape of the others.
