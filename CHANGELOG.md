@@ -8,6 +8,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
 ### Added
 
 - `add-messaging-publisher` writes a test of the outbox: a transaction
@@ -25,12 +27,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-endpoint` describes a `409` whose body carries fields of its
   own, as an extension of the shared problem schema with its own `type`.
   An existing `409` may be changed to it.
-- `generate-endpoint` no longer lists a `400` for a plain string without
-  constraints that is not a required query parameter.
 - `generate-use-case` writes "create unless it exists", and the refusal of
   a natural key that exists, for an aggregate with child rows: two calls
   at the same moment leave one aggregate with the children of one of
-  them. It also works in `vertical-slice`
+  them. "Create unless it exists" with child rows also works in
+  `vertical-slice`
   ([ADR 0024](docs/adr/0024-create-unless-it-exists-is-one-statement.md)).
 - A command may return a small result of its own when its caller needs to
   know what it did. Nothing, or an id, is still the default.
@@ -214,8 +215,6 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   service.
 - `generate-domain-event` says how a field that may be null goes in the
   AsyncAPI document, and how a description there can break it unnoticed.
-  `add-messaging-publisher` warns that an event the broker never accepts
-  holds back the later ones.
 - The outbox of `add-messaging-publisher` sends events in the order they
   were stored, by a `position` column. It used the time of the instance
   that wrote each one, so two instances with different clocks could turn
@@ -228,7 +227,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   of `12.99` was stored as `12`. An existing project gets the same with
   `spring.jackson.deserialization.accept-float-as-int: false`.
 - `generate-endpoint` lists `'400'` for every operation with a parameter
-  that may be malformed, such as a `uuid`: it already answered so.
+  that may be malformed, such as a `uuid`: it already answered so. A
+  plain string without constraints still gives none, unless it is a
+  required query parameter.
 - The in-memory fakes of `generate-use-case` keep copies. They returned
   the same instance, so the test of a command that forgot to save passed.
   Fakes that a project already has are left as they are.
@@ -724,7 +725,8 @@ First release. Java 25 and Spring Boot 4.2 only.
   that must agree, re-syncs the skill copies and lists mentions in prose
   left to review.
 
-[Unreleased]: https://github.com/Corobo/horreo/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Corobo/horreo/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Corobo/horreo/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Corobo/horreo/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Corobo/horreo/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Corobo/horreo/releases/tag/v0.1.0

@@ -42,7 +42,7 @@ import tomllib
 SCHEMA_VERSION = 1
 # The horreo release this script belongs to. tools/tests/test_release.py
 # keeps it equal to the plugin version.
-HORREO_VERSION = "0.3.0"
+HORREO_VERSION = "0.4.0"
 MANIFEST_NAME = "horreo.toml"
 # Looking for manifests below the current directory: how deep, and which
 # folders never hold a project of their own.
