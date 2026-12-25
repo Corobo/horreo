@@ -26,6 +26,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   test containers, the channel in `asyncapi.yaml` and the integration
   test of the source. It also says how a query that returns a list is
   written there.
+- `add-scheduled-jobs` says what a job over many independent things does
+  when each of them calls another system and that system is down: the
+  second call in a row without a usable answer ends the run, and the rest
+  waits for the next one. A refusal, or one call alone without an answer,
+  does not stop the others.
 
 ### Changed
 

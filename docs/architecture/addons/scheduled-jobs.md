@@ -20,7 +20,8 @@ sequenceDiagram
 A job holds no logic: it calls one use case or service method, which
 owns the transaction. When the work is many independent things, it asks
 for their ids and calls the use case once for each, so that one that
-fails does not undo the others. The outbox relay of
+fails does not undo the others. If each one calls another system and that
+system is down, the run ends early and the next one goes on. The outbox relay of
 `messaging-publisher` is one of these jobs.
 
 ## Where it lives
