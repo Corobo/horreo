@@ -1116,8 +1116,8 @@ The listener of the projection is then the first consumer of the topic,
 and maybe of the project: `messaging-consumer` applied with nothing to
 consume leaves out everything below. Write what is missing before the
 listener. The topic, the types and the fields come from the producer's
-contract (its AsyncAPI document, or what the user states); ask for it if
-you do not have it.
+contract (its AsyncAPI document, or what the user states); if you do
+not have it, ask for it and stop until you have it.
 
 With Kafka, for the topic `orders.order-events` read by
 `shipping-service`:
@@ -1293,7 +1293,7 @@ With Kafka, for the topic `orders.order-events` read by
   in `org.mockito.BDDMockito`, `any` in `org.mockito.ArgumentMatchers`
   and `await` in `org.awaitility.Awaitility`.
 
-The build then has one `ERROR` line, `Dead letter: …`, which the
+The build then has one more `ERROR` line, `Dead letter: …`, which the
 dead-letter test causes.
 
 ## 7. Base `modular-monolith`

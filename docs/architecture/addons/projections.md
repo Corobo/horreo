@@ -49,8 +49,8 @@ through an `@ApplicationModuleListener` next to the projector, with no
 inbox: the upsert alone absorbs a repeated event. Not built yet: a
 `hexagonal` module, RabbitMQ on `layered`, on `vertical-slice` and
 inside a module, a projection fed by a source that nothing reads yet
-(except on `vertical-slice` with Kafka), and module events feeding a vertical-slice module or a project without
-`messaging-consumer`.
+(except on `vertical-slice` with Kafka), and module events feeding a
+vertical-slice module or a project without `messaging-consumer`.
 
 Requires `cqrs` (projections are the query side), `messaging-consumer`
 and `persistence`. Rules appended to `ArchitectureTest` keep the command
