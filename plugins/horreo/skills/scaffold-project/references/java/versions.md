@@ -129,7 +129,8 @@ repository's.
 Used by `upgrade-java-spring-boot` to bring an older project to the
 versions above. Each step changes one thing, Spring Boot or Java, and
 builds on a JDK the versions of that step support. The Spring Boot
-version of a step is the one its recipe sets.
+version of a step is the one of this table, also when its recipe sets a
+later patch.
 
 | Step | From | To | Recipe | Builds on |
 |---|---|---|---|---|

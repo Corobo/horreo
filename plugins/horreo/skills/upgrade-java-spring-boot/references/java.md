@@ -8,15 +8,17 @@ says how to run them and what they leave to fix.
 **Built:** the whole path on a Spring Boot 1.5.22 project on Java 8 with
 the web, JPA (H2), validation and Actuator starters and JUnit 4 tests,
 through every step to Spring Boot 4.2.0 on Java 25, with the same six
-tests green after each step, twice: once while writing this reference
-and once by an agent following only this skill. The fixes that project
-needed are the Boot 2 ones on Spring Data, Actuator and the tests; the
-other fixes listed are known changes of each line that it did not
-exercise.
+tests green after each step, three times: once while writing this
+reference, once by an agent following only this skill, and once from a
+copy without the Maven Wrapper, added with the command in section 1, and
+with every step built from clean. The fixes that project needed are the
+Boot 2 ones on Spring Data, Actuator and the tests; the other fixes
+listed are known changes of each line that it did not exercise.
 
 **Not built yet:** Spring Security, Spring Cloud, Kafka or RabbitMQ,
 Spring Batch, a project that starts on Java 11, multi-module builds, and
-adding the Maven Wrapper with the command in section 1.
+a project that imports `spring-boot-dependencies` instead of using the
+parent.
 Their recipes are part of the same OpenRewrite modules, but no project
 has been taken through them; read the diff of those parts with extra
 care.
@@ -46,18 +48,24 @@ grep -rl "import org.junit.Test;" src/test | wc -l
 
 The project needs the Maven Wrapper (`mvnw`) so that every step builds
 with the same Maven on any JDK. If it has none and the baseline can be
-run here, add it before the baseline, with Maven installed locally, and
-do not commit it yet. Once the baseline passes and the plan is
-confirmed, it is the first commit of the upgrade branch, on its own,
-before the first step. If the skill stops before that, remove the files
-it added:
+run here, add it before the baseline, with Maven installed locally:
 
 ```bash
-mvn -N wrapper:wrapper -Dtype=only-script -Dmaven=3.10.3
+mvn -N org.apache.maven.plugins:maven-wrapper-plugin:3.3.4:wrapper \
+  -Dtype=only-script -Dmaven=3.10.3
 ```
 
 Maven 3.10.3 runs on Java 8 and later, so the same wrapper serves every
 step. If Maven is not installed either, ask the user to add the wrapper.
+
+Do not commit it yet. Once the baseline passes and the plan is confirmed,
+it is the first commit of the upgrade branch, on its own, before the
+first step. Commit message: `build: add the Maven Wrapper`.
+
+If the skill stops before that commit, remove what the command added:
+`mvnw`, `mvnw.cmd` and `.mvn/wrapper/`, and `.mvn/` too if that leaves it
+empty. The `target/` folder of the baseline stays: it is build output,
+which Git lists only when the project does not ignore it.
 
 **Baseline build.** Build on the JDK of the project's current Java
 version (section 2) and note the summary line that Surefire prints at the
@@ -77,7 +85,7 @@ Each step names a JDK. Use a local one if it is installed (on macOS
 the package manager), with `JAVA_HOME` set for the command:
 
 ```bash
-JAVA_HOME=/path/to/jdk-17 ./mvnw -B verify
+JAVA_HOME=/path/to/jdk-17 ./mvnw -B clean verify
 ```
 
 Otherwise build in a container with that JDK, mounting the project and
@@ -91,11 +99,15 @@ there:
 JDK_IMAGE="eclipse-temurin:17.0.21_9-jdk-noble"
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e MAVEN_OPTS=-Duser.home=/tmp \
   -v "$PWD":/project -v "$HOME/.m2":/tmp/.m2 -w /project \
-  "$JDK_IMAGE" ./mvnw -B verify
+  "$JDK_IMAGE" ./mvnw -B clean verify
 ```
 
 The recipe commands of section 3 run the same way, with the recipe
-command in place of `./mvnw -B verify`.
+command in place of `./mvnw -B clean verify`.
+
+Always build with `clean`, the baseline too: when only the `pom.xml`
+changes, Maven may not compile again, and the step would pass on the
+classes the previous JDK compiled.
 
 | Java of the step | Image |
 |---|---|
@@ -147,11 +159,17 @@ Start at the first step whose *From* matches the project. A Spring Boot
 2.x line. Spring Boot 1.x before 1.5 is not covered by the recipes;
 bring it to 1.5 by hand first.
 
+A Spring Boot recipe sets the parent to the newest patch of its line that
+it finds, which can be later than the one in the *Upgrade path* table.
+Before building, set the parent (or the imported
+`spring-boot-dependencies`) to the version of the table: it is the one
+this path was verified with.
+
 ### Boot 2: Spring Boot 1.5 to 2.7, on JDK 8
 
 Recipe: `org.openrewrite.java.spring.boot2.UpgradeSpringBoot_2_7`.
 
-It changes the parent to 2.7.18, adds `spring-boot-starter-validation`
+It changes the parent to 2.7, adds `spring-boot-starter-validation`
 (no longer part of the web starter), renames `server.context-path` and
 other properties, replaces `WebMvcConfigurerAdapter` with
 `WebMvcConfigurer`, rewrites `@RequestMapping(method = …)` to
@@ -206,7 +224,7 @@ Commit message: `build: move to Java 17`.
 
 Recipe: `org.openrewrite.java.spring.boot3.UpgradeSpringBoot_3_5`.
 
-It changes the parent to 3.5.16 and moves `javax.persistence`,
+It changes the parent to 3.5 and moves `javax.persistence`,
 `javax.validation`, `javax.servlet` and `javax.annotation` imports to
 `jakarta`. It also migrates Spring Security to 6 (no
 `WebSecurityConfigurerAdapter`) and renames properties of 3.x.
@@ -243,7 +261,7 @@ Commit message: `build: move to Java 25`.
 
 Recipe: `org.openrewrite.java.spring.boot4.UpgradeSpringBoot_4_0`.
 
-It changes the parent to 4.0.10 and applies the modular starters:
+It changes the parent to 4.0 and applies the modular starters:
 `spring-boot-starter-web` becomes `spring-boot-starter-webmvc`, test
 support comes from one test starter per technology
 (`spring-boot-starter-webmvc-test`, `spring-boot-starter-data-jpa-test`)
@@ -285,7 +303,7 @@ Commit message: `build: upgrade to Spring Boot 4.2`.
 
 A step is green when:
 
-- `./mvnw -B verify` passes on the step's JDK,
+- `./mvnw -B clean verify` passes on the step's JDK,
 - the Surefire summary reports at least the baseline number of tests run
   and not more skipped ones,
 - `git diff --stat` and `git status --short` show only what the recipe
