@@ -9,6 +9,6 @@ import org.springframework.data.jpa.repository.Query;
 
 interface OrderJpaRepository extends JpaRepository<OrderEntity, UUID> {
 
-    @Query("select o.id from OrderEntity o where o.status = :status and o.placedAt <= :placedAt order by o.placedAt")
+    @Query("select o.id from OrderEntity o where o.status = :status and o.placedAt <= :placedAt order by o.placedAt, o.id")
     List<UUID> findIdsByStatusPlacedUpTo(OrderStatus status, Instant placedAt);
 }
