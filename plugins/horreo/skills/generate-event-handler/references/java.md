@@ -777,9 +777,10 @@ Write the arrange comments and `couponIsFree` out as code.
   `org.springframework.jdbc.core.simple`, and `await` is
   `org.awaitility.Awaitility.await`.
 
-**The test of a database that cannot be reached**, in the same class. With
-the helpers of the Kafka listing (with RabbitMQ, `send` takes only the
-body):
+**The test of a database that cannot be reached**, in the same class, only
+if `MessagingConfiguration` names `CannotCreateTransactionException`
+(section 2). With the helpers of the Kafka listing (with RabbitMQ, `send`
+takes only the body):
 
 ```java
 @MockitoSpyBean
