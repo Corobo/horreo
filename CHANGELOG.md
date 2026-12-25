@@ -179,6 +179,19 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `scaffold-project` no longer says that the experimental add-ons were
   built only once: an example that CI builds uses both. What keeps them
   experimental is their known gaps.
+- `generate-endpoint` says what the three web tests written once in a
+  project assert. It said that `getUnresolvedException()` returns the
+  `IllegalArgumentException` of the use case: it returns the
+  `ServletException` that wraps it, and a test of the type failed. The
+  test of `InvalidValueException` now sends a body that the contract
+  accepts and checks `$.detail`: with a body the contract refuses, it
+  could pass without the mapping it is for.
+- `add-scheduled-jobs` says that the lock prevents two runs at once, not
+  two runs: a short `cron` job that must run once per tick needs
+  `lockAtLeastFor`, and how long it has to be.
+- `add-observability` no longer says that the events between the modules
+  of a `modular-monolith` show up as spans. They leave none, and the
+  lines the handling module logs have no `traceId`.
 - `add-auth`: a request that the server refuses before the API keeps its
   status, instead of a `401` even with a valid token.
 - `add-auth`: when the keys of the token issuer cannot be read, the answer
