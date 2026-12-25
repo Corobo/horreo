@@ -554,8 +554,8 @@ void removesAProductForARequestThatAcceptsOnlyJson() {
 }
 ```
 
-**Not built yet:** these two tests on `layered` and `vertical-slice`.
-They were built on `hexagonal`, through `generate-endpoint`.
+**Not built yet:** these two tests on `layered`. They were built on
+`hexagonal` and `vertical-slice`, through `generate-endpoint`.
 
 ### Architecture rules for `layered`
 

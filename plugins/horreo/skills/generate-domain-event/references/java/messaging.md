@@ -160,9 +160,9 @@ followed by `-events`: `order-events` for `orders.events`,
 channel (`orderEvents`).
 
 A payload is a record of JDK types (strings, numbers, `Instant`,
-`UUID`, lists and nested records). Adding an optional field is a
-compatible change; removing or renaming a field, or changing its meaning,
-is a new major version with a new type.
+`LocalDate`, `UUID`, lists and nested records). Adding an optional field
+is a compatible change; removing or renaming a field, or changing its
+meaning, is a new major version with a new type.
 
 ## Broker bindings
 
@@ -427,7 +427,8 @@ components:
 
 Types in a payload schema, published or consumed: `UUID` is
 `{ type: string, format: uuid }`, `String` `{ type: string }`, `Instant`
-`{ type: string, format: date-time }`, `int`
+`{ type: string, format: date-time }`, `LocalDate`
+`{ type: string, format: date }`, `int`
 `{ type: integer, format: int32 }`, `long`
 `{ type: integer, format: int64 }`, `boolean` `{ type: boolean }` and a
 list `{ type: array, items: … }`. A field that may be null adds `"null"`

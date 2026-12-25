@@ -18,7 +18,7 @@ services:
 |---|---|---|---|
 | `hexagonal` | A domain event record, recorded by the aggregate | The use case, through an outbound port | An adapter in `<outbound adapters>.messaging` |
 | `layered` | No separate type: the model class does not change | The service, calling a publisher component | `<Aggregate>Events` in `messaging.outbox` |
-| `vertical-slice` | No separate type: the model class does not change | The handler, calling a publisher component | `<Aggregate>Events` in the feature, or in `shared.<concept>` from the second feature that publishes |
+| `vertical-slice` | No separate type: the model class changes only to answer a question (section 4) | The handler, calling a publisher component | `<Aggregate>Events` in the feature, or in `shared.<concept>` from the second feature that publishes |
 | `modular-monolith` | As the module's base says | As the module's base says | As the module's base says, with the shared outbox |
 
 Section 5 covers the other audience of a `modular-monolith`: events for
@@ -31,7 +31,12 @@ and then an event of another one; the first and the second event of a model clas
 `vertical-slice`, the first event of a model class from a feature with
 an endpoint, and a second event from a second feature, entered through
 a listener, which moves the publisher to `shared`; a public module
-event from a hexagonal module.
+event from a hexagonal module. Also in `vertical-slice`, in a project
+with `cqrs` generated from scratch: the first event of the service, for a
+feature whose handler test existed before it and whose model method takes
+the time; a second event from that feature, published only sometimes
+together with the first; and an event from a second feature, entered
+through a job, which moves the publisher to `shared`.
 
 Built with RabbitMQ: in `layered`, the first event of the service (a
 change), which creates the exchange, cold; in `vertical-slice`, a
@@ -41,15 +46,16 @@ service from a feature with an endpoint, in a spike.
 
 **Not built yet:** RabbitMQ on `hexagonal` and inside a module; with
 RabbitMQ on `layered`, a second event; an integration event published
-from a module; a second version of a published event. On `layered` and
-`vertical-slice`: a service or handler test that existed before the
-first event (the examples had none, so the tests were created); a
-project without `rest-api`; an operation whose model method takes the
-time (in both examples only the publisher got it). On `vertical-slice`:
-a second event from the feature that already owns the publisher, a
-feature entered through a job, and stopping because the project has no
-`messaging-publisher`. Creating `MessagingConfiguration` and the first
-event on a contract document without channels ran on `layered` only;
+from a module; a second version of a published event. On `layered`: a
+service test that existed before the first event (the example had none,
+so the test was created); an operation whose model method takes the time
+(in the example only the publisher got it). On `layered` and
+`vertical-slice`: a project without `rest-api`. On `vertical-slice`:
+stopping because the project has no `messaging-publisher`, and, with
+RabbitMQ, a second event from the feature that owns the publisher and a
+feature entered through a job. Creating
+`MessagingConfiguration` and the first event on a contract document
+without channels ran on `layered`, and with Kafka on `vertical-slice`;
 a `send` channel next to a `receive` one ran on `vertical-slice` only.
 
 ## Before you start
@@ -100,10 +106,11 @@ the name the user confirmed (`StockCounted`, type `….stock-counted.v1`).
 `hexagonal`, also for the domain event record.
 
 **Payload.** A record of JDK types only: `UUID`, `String`, numbers,
-`boolean`, `Instant`, lists and nested records. It carries the id of the
-aggregate, when it happened, and what a receiver cannot know otherwise.
-Enums of the model travel as their name in a `String`. Its static `from`
-factory, shown in the base section, copies from the model:
+`boolean`, `Instant`, `LocalDate`, lists and nested records. It carries
+the id of the aggregate, when it happened, and what a receiver cannot
+know otherwise. Enums of the model travel as their name in a `String`.
+Its static `from` factory, shown in the base section, copies from the
+model:
 
 ```java
 /**
@@ -203,6 +210,7 @@ types are:
 | `String` | `{ type: string }` |
 | `String` holding an enum's name | `{ type: string, enum: [<every constant of the enum>] }` |
 | `Instant` | `{ type: string, format: date-time }` |
+| `LocalDate` | `{ type: string, format: date }` |
 | `int` | `{ type: integer, format: int32 }` |
 | `long` | `{ type: integer, format: int64 }` |
 | `boolean` | `{ type: boolean }` |
@@ -243,7 +251,9 @@ handler takes in its constructor (see
 - In `layered` and `vertical-slice` the model class does not change for
   an event. If its method already takes the time, read the clock once
   and pass the same instant to the model and to the publisher; if it
-  does not, pass `clock.instant()` to the publisher only.
+  does not, pass `clock.instant()` to the publisher only. The exception
+  is a question only the model can answer: whether it changed anything,
+  or whether a second event is true (section 4).
 
 Do not add a field or a column for the time unless the user wants it
 stored.
@@ -1068,9 +1078,13 @@ it hands over the object it holds, after `save` (one that uses
 `insertIfAbsent(…)`, only if it returned `1`). A handler that changes
 several objects of the model class calls the publisher once for each,
 after saving them; a private method of the handler may gain parameters
-for that. If the project declares no `Clock` bean, add the
-`ClockConfiguration` of section 3 in `<base package>.shared.config`
-(its comment says "handlers").
+for that. When the operation may change nothing and not fail (a job's
+handler checks its condition again), the model method returns whether it
+changed something, and the handler calls the publisher only then; a
+model method that does not say it yet is changed to, with its unit test,
+and shown as a diff. If the project declares no `Clock` bean, add the
+`ClockConfiguration` of section 3 in `<base package>.shared.config` (its
+comment says "handlers").
 
 ### The second feature: moving the publisher to `shared`
 
@@ -1092,17 +1106,25 @@ in `shared`, and show the move as a diff.
 - Type strings, the destination and the contract document do not change
   for the events already published.
 
-A second event from the feature that already owns the publisher only
-adds the record and the method, in the feature.
+A second event from the feature that already owns the publisher moves
+nothing: the record and the method are added in the feature, and the
+handler calls the method after the one of the first event. When the
+second event is true only sometimes, the model answers the question
+(`if (coupon.takesEverythingOff())`) and the handler does not calculate
+it; a model that does not say it yet is changed to, with its unit test,
+and shown as a diff.
 
 ### The handler test
 
 In the feature's test package, as the service test of section 3, with
 the handler in the `@Import` and the publisher as a `@MockitoBean`. A
 handler that loads the object the test saved is verified with that
-object, as there. A handler that builds the object itself, or saves a
-new one with an id it was given, hands over an instance the test never
-held: match it by its content instead.
+object, as there. A test class that already exists keeps its tests and
+gains the `@MockitoBean` field and the test methods; with `cqrs`, a
+handler that returns nothing has no result to assert. A handler that
+builds the object itself, or saves a new one with an id it was given,
+hands over an instance the test never held: match it by its content
+instead.
 
 ```java
 @Test
@@ -1123,6 +1145,10 @@ then(events).should().counted(assertArg(item -> assertThat(item.getSku()).isEqua
 `assertArg` and `eq` are static methods of
 `org.mockito.ArgumentMatchers`; when one argument is a matcher, all of
 them must be.
+
+When one operation may publish two events, the test where only the first
+one is true ends with `then(events).shouldHaveNoMoreInteractions()`, and
+another test verifies both.
 
 ### The publishing test
 
@@ -1198,9 +1224,18 @@ class CouponEventsPublishingIntegrationTest {
   Write the envelope JSON in this test; do not share a helper with the
   other test.
   Set the state up first through another feature or the repository.
+- A feature entered through a `<Feature>Job` is driven by calling the
+  job, which the integration tests stop from running on its own
+  (`add-scheduled-jobs`). The job is package-private, so this event has a
+  test class of its own in the feature's test package,
+  `<Feature>PublishingIntegrationTest`: the listing above without
+  `@AutoConfigureMockMvc` and the `MockMvcTester`, with the job injected.
+  Save the object through the repository, call `job.run()` in the place
+  of the request, and keep only the records of its key: the job also
+  works on the rows that other tests left.
 - When the set-up itself publishes an event of the same model object
-  (the stock was counted through its endpoint before it is reserved),
-  assert the whole sequence in order:
+  (the stock was counted through its endpoint before it is reserved), or
+  the operation publishes two, assert the whole sequence in order:
   `containsExactly("….stock-counted.v1", "….stock-reserved.v1")`, and
   read the new event with `received.getLast()`.
 - A second event is a second test method with its own consumer group
@@ -1408,10 +1443,11 @@ in place of `<base package>`, and:
 `<Aggregate>EventsPublishingIntegrationTest`, in the base package of the
 test sources (the module's test package in a `modular-monolith`). It
 performs the operation through its use case or service (in
-`vertical-slice`, through the entry point of the feature) and reads the
-broker. The listing is the `hexagonal` one; sections 3 and 4 give what
-differs on the other bases. If the test exists, add a test method, or extend the
-flow when the new event follows another one of the same aggregate.
+`vertical-slice`, through the entry point of the feature, which for a
+job means a class of its own: section 4) and reads the broker. The
+listing is the `hexagonal` one; sections 3 and 4 give what differs on the
+other bases. If the test exists, add a test method, or extend the flow
+when the new event follows another one of the same aggregate.
 
 For Kafka:
 
