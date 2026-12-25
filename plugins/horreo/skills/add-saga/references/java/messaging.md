@@ -166,10 +166,11 @@ meaning, is a new major version with a new type.
 
 ## A field that older events do not carry
 
-A field that the publisher added later is not `required` in its contract:
-the events sent before do not have it, and they can still arrive (a new
-consumer group starts at the oldest event kept). In the payload record of
-the consumer such a field is a wrapper type, never a primitive:
+A field that the publisher added later is missing from the events sent
+before, and they can still arrive (a new consumer group starts at the
+oldest event kept), so its contract should not list it as `required`. In
+the payload record of the consumer such a field is a wrapper type, never
+a primitive:
 
 ```java
 /**
@@ -197,10 +198,13 @@ var refundPercent = cancelled.refundPercent() == null ? FULL_REFUND : cancelled.
 In the payload schema of `asyncapi.yaml` the field stays out of
 `required`, and its `description` says what the absence means.
 
+A field that always comes but may be `null` is read and mapped in the same
+way. Its schema keeps it in `required`, with `"null"` in its type.
+
 The consuming test sends one more event, a sample message without the
 field, through the broker, and asserts what the agreed meaning gives.
 With `send` as that test has it, and helpers that read what the reaction
-stored (built in `hexagonal` with Kafka):
+stored (built in `hexagonal` with `cqrs` and Kafka):
 
 ```java
 @Test
@@ -485,7 +489,8 @@ list `{ type: array, items: … }`. A field that may be null adds `"null"`
 to its type (`{ type: [string, "null"], format: uuid }`) and `null` to
 its `enum`. In the schema of a published payload
 every field of the record is `required`; in a consumed one, the fields
-this service reads that the publisher's contract requires.
+this service reads that the publisher's contract requires, except one that
+older events do not carry.
 
 ## Containers for the tests
 
