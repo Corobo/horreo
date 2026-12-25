@@ -418,7 +418,8 @@ public final class Caller {
             try {
                 return UUID.fromString(token.getSubject());
             } catch (IllegalArgumentException exception) {
-                throw new InvalidBearerTokenException("The subject of the token is not a UUID", exception);
+                // Without the cause: an exception handler for IllegalArgumentException would match it and answer 400.
+                throw new InvalidBearerTokenException("The subject of the token is not a UUID");
             }
         }
         throw new InvalidBearerTokenException("The token has no subject");

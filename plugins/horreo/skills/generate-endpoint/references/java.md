@@ -655,7 +655,8 @@ unless the user chose a role or left it open to everybody. In every base:
               try {
                   return UUID.fromString(token.getSubject());
               } catch (IllegalArgumentException exception) {
-                  throw new InvalidBearerTokenException("The subject of the token is not a UUID", exception);
+                  // Without the cause: an exception handler for IllegalArgumentException would match it and answer 400.
+                  throw new InvalidBearerTokenException("The subject of the token is not a UUID");
               }
           }
           throw new InvalidBearerTokenException("The token has no subject");
