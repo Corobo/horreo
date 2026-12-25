@@ -1069,9 +1069,11 @@ it hands over the object it holds, after `save` (one that uses
 `insertIfAbsent(…)`, only if it returned `1`). A handler that changes
 several objects of the model class calls the publisher once for each,
 after saving them; a private method of the handler may gain parameters
-for that. If the project declares no `Clock` bean, add the
-`ClockConfiguration` of section 3 in `<base package>.shared.config`
-(its comment says "handlers").
+for that. When the operation may change nothing and not fail (a job's
+handler checks its condition again), the model method returns whether it
+changed something, and the handler calls the publisher only then. If the
+project declares no `Clock` bean, add the `ClockConfiguration` of section
+3 in `<base package>.shared.config` (its comment says "handlers").
 
 ### The second feature: moving the publisher to `shared`
 
@@ -1097,7 +1099,7 @@ A second event from the feature that already owns the publisher moves
 nothing: the record and the method are added in the feature, and the
 handler calls the method after the one of the first event. When the
 second event is true only sometimes, the model answers the question
-(`if (coupon.isLastOfItsBatch())`) and the handler does not calculate
+(`if (coupon.takesEverythingOff())`) and the handler does not calculate
 it; a model class without that method gets it, with its unit test.
 
 ### The handler test
@@ -1209,6 +1211,15 @@ class CouponEventsPublishingIntegrationTest {
   Write the envelope JSON in this test; do not share a helper with the
   other test.
   Set the state up first through another feature or the repository.
+- A feature entered through a `<Feature>Job` is driven by calling the
+  job, which the integration tests stop from running on its own
+  (`add-scheduled-jobs`). The job is package-private, so this event has a
+  test class of its own in the feature's test package,
+  `<Feature>PublishingIntegrationTest`: the listing above without
+  `@AutoConfigureMockMvc` and the `MockMvcTester`, with the job injected.
+  Save the object through the repository, call `job.run()` in the place
+  of the request, and keep only the records of its key: the job also
+  works on the rows that other tests left.
 - When the set-up itself publishes an event of the same model object
   (the stock was counted through its endpoint before it is reserved), or
   the operation publishes two, assert the whole sequence in order:
@@ -1419,8 +1430,8 @@ in place of `<base package>`, and:
 `<Aggregate>EventsPublishingIntegrationTest`, in the base package of the
 test sources (the module's test package in a `modular-monolith`). It
 performs the operation through its use case or service (in
-`vertical-slice`, through the entry point of the feature) and reads the
-broker. The listing is the `hexagonal` one; sections 3 and 4 give what
+`vertical-slice`, through the entry point of the feature, which for a
+job means a class of its own: section 4) and reads the broker. The listing is the `hexagonal` one; sections 3 and 4 give what
 differs on the other bases. If the test exists, add a test method, or extend the
 flow when the new event follows another one of the same aggregate.
 
