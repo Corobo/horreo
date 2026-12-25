@@ -796,8 +796,8 @@ class CouponController implements CouponsApi {
   `ResponseEntity.ok(toResponse(getCoupon.get(new CouponId(id))))`, with
   a `toResponse(Coupon coupon)`. Its web test stubs
   `given(getCoupon.get(id)).willReturn(coupon)` and
-  `.willThrow(new CouponNotFoundException(id))`, without an `Optional`. A
-  list maps each aggregate the same way.
+  `.willThrow(new CouponNotFoundException(id))`, without an `Optional`;
+  there `id` is a `CouponId`. A list maps each aggregate the same way.
 - For a nested path (`/orders/{id}/returns`) the tag and the controller
   are those of the resource being created (`ReturnRequests`,
   `ReturnRequestController`), and the `Location` is the nested address
