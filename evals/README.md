@@ -282,6 +282,25 @@ patterns count the lines and look for the project and the next step, and
 the judge only answers whether the reply says that the build was not
 run. The four cases then passed nine runs of nine. All of it cost
 35.81 USD.
+A full run after that, 53 cases three times each, left three cases at two
+of three, each on a judge that voted against a right reply. Given those
+replies again eight times, `workflow-reported-as-existing` of
+`add-github-actions/03-workflow-exists` failed its reply seven times,
+`gives-the-reasons` of `add-projections/02-missing-requirements` eight
+and `nothing-to-upgrade` of `upgrade-java-spring-boot/03-already-current`
+five. The first and the last have another sentence, which passed the
+three real replies of each case and failed three wrong ones every time.
+No wording held for the second: of the eight tried, each failed some
+right reply or passed a wrong one, and one of them left the case at seven
+of nine. Three patterns take its place: the reply names both skills to
+apply, gives a reason next to each add-on, and does not call
+`persistence` missing. The three cases then passed nine runs of nine. A
+review widened two of the patterns, which failed other right replies; as
+they are now they pass the 27 real replies kept and fail six wrong ones,
+and the case passed six more runs of six. The project of
+`add-github-actions/03-workflow-exists` is now a git repository of its
+own: the replies took it for a part of the one the sandbox runs in. It
+passed three runs of three. All of it cost 19.46 USD.
 
 ## Manual cases
 

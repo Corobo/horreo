@@ -8,6 +8,19 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Fixed
+
+- `upgrade-java-spring-boot`, after an upgrade or on a project already on
+  the newest versions, offers `adopt-project` only when there is no
+  `horreo.toml`: `adopt-project` refuses a project that has one.
+- Three more judges of the automated evals voted against right replies.
+  Those of `add-github-actions/03-workflow-exists` and
+  `upgrade-java-spring-boot/03-already-current` have a new sentence, and
+  the one of `add-projections/02-missing-requirements` is now three
+  patterns. A pattern of
+  `upgrade-java-spring-boot/01-legacy-stops-before-baseline` did not
+  accept the image for JDK 8 named without the word "image".
+
 ## [0.5.0] - 2026-12-25
 
 ### Added
