@@ -26,6 +26,16 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `add-messaging-consumer` applied with nothing to consume yet writes
   `EventReaderTest` too, with a payload record of its own.
 
+### Fixed
+
+- With Kafka, an event or a dead letter that cannot be sent no longer
+  leaves its key and the start of its body in the log. An existing
+  project adds the bean `kafkaProducerListener` to its
+  `MessagingConfiguration`, and `MessagingConfigurationTest`, from
+  *The contents of a message stay out of the log* in the
+  `java/messaging.md` of `add-messaging-publisher` or
+  `add-messaging-consumer`.
+
 ## [0.4.0] - 2026-12-23
 
 ### Added
