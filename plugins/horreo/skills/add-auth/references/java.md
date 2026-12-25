@@ -729,10 +729,12 @@ import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
 import org.springframework.boot.webmvc.autoconfigure.error.ErrorMvcAutoConfiguration;
 
 /**
- * What a real server answers when a request fails before it reaches the API. Nobody listens at the issuer's address.
+ * What a real server answers when a request fails before it reaches the API. Nobody listens at the address
+ * of the issuer or of its keys.
  */
-@SpringBootTest(classes = SecurityConfiguration.class, webEnvironment = WebEnvironment.RANDOM_PORT,
-        properties = "spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:1/realms/nobody")
+@SpringBootTest(classes = SecurityConfiguration.class, webEnvironment = WebEnvironment.RANDOM_PORT, properties = {
+        "spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:1/realms/nobody",
+        "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost:1/keys"})
 @ImportAutoConfiguration({JacksonAutoConfiguration.class, TomcatServletWebServerAutoConfiguration.class,
         DispatcherServletAutoConfiguration.class, WebMvcAutoConfiguration.class, ErrorMvcAutoConfiguration.class,
         SecurityAutoConfiguration.class, SecurityFilterAutoConfiguration.class,
@@ -778,6 +780,11 @@ Its token is a header that says `RS256`, empty claims and a signature that
 is not one. With `jwk-set-uri` the service reads the token before the keys
 of the issuer: a text that is not a signed token, such as `a.b.c`, or one
 with another algorithm, is a `401` there and never needs the keys.
+
+The test sets `jwk-set-uri` itself, to an address where nobody listens,
+also in a project that does not use it. Without that, a project whose own
+address answers during the tests would read the keys, and the test would
+get a `401`.
 
 ### Keycloak in the tests
 
