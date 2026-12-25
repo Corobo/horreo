@@ -2,7 +2,8 @@
 
 ## Starting state
 
-The `java-layered-catalog` example. Docker running.
+The `java-layered-catalog` example without the method `invalidParameter` of
+its `ProblemDetailsHandler`, as in an older project. Docker running.
 
 ## Prompt
 
@@ -24,7 +25,7 @@ optional `maxPriceCents`, answering an array.
       contract, which lists `'400'`. The last page allowed, with the
       largest size, answers `200` and `[]`.
 - [ ] `ProblemDetailsHandler` maps `ConstraintViolationException`, which
-      it did not in the example, and a web test breaks each limit.
+      it did not in the starting state, and a web test breaks each limit.
 - [ ] A test stores several products with the same name, reads every page
       and finds each product once, tied ones by id. It fails if the query
       does not order by id.
