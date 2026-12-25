@@ -8,65 +8,6 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
-### Added
-
-- `add-scheduled-jobs` was built on `hexagonal` without `cqrs` for a job
-  over many independent things, in a project generated from scratch. The
-  skill now shows the finder that returns the ids, the two use cases and
-  the tests that fix their clock, and says that the job itself has none.
-  The modelling rules say that the ids for such a job are the one thing
-  a repository returns that is not an aggregate, and `generate-use-case`
-  says where that query goes.
-
-### Changed
-
-- `generate-endpoint` on `hexagonal` without `cqrs` was built with `auth`
-  for a creation, a read of one resource, a list without parameters and
-  an action. It says how a read that returns the aggregate is mapped and
-  tested, and where the security types of its listings are.
-- An API that started without operations gets the three tests that
-  `add-rest-api` writes once in the project (the character U+0000, a value
-  the model refuses and an error of the service) with its first operation
-  that takes a text: `generate-endpoint` now writes them.
-- The projects under `examples/` follow the current skills, also in what
-  0.4.0 left an existing project to adopt. Their aggregates, in-memory
-  fakes and saga were generated earlier and stay as they were, as the
-  skills leave them: without the version column, without copies in the
-  fakes, and without what `add-saga` covers since 0.4.0 while a saga
-  runs.
-- The reference about the values the model refuses says how a whole
-  project changes to `InvalidValueException`: in a `modular-monolith`,
-  when stored state is rebuilt through the same checks, and in the web
-  tests.
-
-### Fixed
-
-- `upgrade-java-spring-boot` stops when the baseline build cannot be run,
-  not only when it fails: it could upgrade the project by hand, without
-  one verified step. It now changes nothing and says what the baseline
-  needs and the path in order, with the version each step reaches. A
-  Maven Wrapper the project lacked is no longer committed to the current
-  branch before the baseline: it is the first commit of the upgrade
-  branch, once the baseline passes and the plan is confirmed, and is
-  removed if the skill stops before that.
-- `generate-migration` no longer says that every rename takes four releases
-  while the previous one runs: that is a column; a table or a stored value
-  is not built.
-- `generate-event-handler` carries the listing and the imports of the test
-  of a database that cannot be reached, which were only in
-  `add-messaging-consumer`, and rewords the description of the envelope's
-  `subject` when the events of another service use it.
-- The summary of `scaffold-project` repeats what an add-on it applied says
-  must be done outside the project, such as making the identity provider
-  issue the audience of the service when `auth` is chosen. It was lost.
-- `scaffold-project` shows its choices and stops until they are confirmed.
-  A request that gave only some of them, such as the name and the
-  architecture, was sometimes taken as a confirmation of the defaults of
-  the rest. One that says to go ahead without asking still goes ahead.
-- `scaffold-project` no longer says that the experimental add-ons were
-  built only once: an example that CI builds uses both. What keeps them
-  experimental is their known gaps.
-
 ## [0.5.0] - 2026-12-25
 
 ### Added
@@ -84,6 +25,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   say how the command record and the views are named, and that a creation
   answers `201` with its `Location` and the id, because the endpoint may
   not call the query of another feature.
+- `generate-endpoint` on `hexagonal` without `cqrs` was built with `auth`
+  for a creation, a read of one resource, a list without parameters and
+  an action. It says how a read that returns the aggregate is mapped and
+  tested, and where the security types of its listings are.
 - `generate-domain-event` was built on `vertical-slice` for an event of a
   feature whose handler test already existed, for an operation whose
   model method takes the time, for a second event of the feature that
@@ -103,13 +48,22 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   does not stop the others. A job that a project already has does not
   change; it gets the same with the loop of *When every one calls another
   system* in the skill's reference.
+- `add-scheduled-jobs` was built on `hexagonal` without `cqrs` for a job
+  over many independent things, in a project generated from scratch. The
+  skill now shows the finder that returns the ids, the two use cases and
+  the tests that fix their clock, and says that the job itself has none.
+  The modelling rules say that the ids for such a job are the one thing
+  a repository returns that is not an aggregate, and `generate-use-case`
+  says where that query goes.
 - `add-auth` checks the audience of the tokens: one issued for another
   service, or an ID token, is refused. **In a real deployment the identity
   provider must issue the audience** (the name of the project, or the
   value of `AUTH_AUDIENCE`). An existing project keeps accepting the
   tokens it accepted. To adopt the check, make the identity provider issue
-  the audience **first**; then add `audiences` to `application.yaml` and
-  the mapper to the realm file, and recreate the Keycloak container of
+  the audience **first**; then add `audiences` to `application.yaml`, the
+  mapper to the realm file, and the new `AccessTokens` and the test
+  `aTokenIssuedForSomethingElseIsRefused` of section 7 of the skill's
+  reference to the tests, and recreate the Keycloak container of
   `compose.yaml`, which does not import a realm that it already has. Write
   `audiences` as a list, as the reference shows: the form on one line
   turns the check off when the variable is empty.
@@ -155,6 +109,20 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   a payload record with an enum in such a field sends the event to the
   dead letters: change the field to `String` and map it with a `switch`
   that has a `default`.
+- An API that started without operations gets the three tests that
+  `add-rest-api` writes once in the project (the character U+0000, a value
+  the model refuses and an error of the service) with its first operation
+  that takes a text: `generate-endpoint` now writes them.
+- The reference about the values the model refuses says how a whole
+  project changes to `InvalidValueException`: in a `modular-monolith`,
+  when stored state is rebuilt through the same checks, and in the web
+  tests.
+- The projects under `examples/` follow the current skills, also in what
+  0.4.0 left an existing project to adopt. Their aggregates, in-memory
+  fakes and saga were generated earlier and stay as they were, as the
+  skills leave them: without the version column, without copies in the
+  fakes, and without what `add-saga` covers since 0.4.0 while a saga
+  runs.
 
 ### Fixed
 
@@ -182,10 +150,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   with RabbitMQ and the headers of the dead letters with Kafka. The
   message now names the kind of failure, the field and the position. An
   existing project replaces `EventReader` and `InvalidEventException`
-  with the ones of section 4 of `add-messaging-consumer`, and adds the
-  new tests of section 12 to `EventReaderTest`. `InvalidEventException`
-  stays `public` if it was, and loses the second argument wherever the
-  project creates one itself, for example in the listener of a saga.
+  with the ones of section 4 of `add-messaging-consumer`, and adds to
+  `EventReaderTest`, from section 12,
+  `saysWhatItCannotReadWithoutQuotingTheEvent`, `rejectsANullBody` and,
+  if it is not there, `rejectsANullPayload`. The classes, and the
+  methods of `EventReader`, stay `public` if they were;
+  `InvalidEventException` loses the second argument wherever the project
+  creates one itself, for example in the listener of a saga.
 - `EventReader` refuses a body that is the JSON literal `null` as an
   invalid event. It used to fail with a `NullPointerException`, which
   with Kafka was retried before it went to the dead letters. An existing
@@ -197,6 +168,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   in the tests.
 - `generate-domain-event` and the messaging reference give the schema of a
   date (`LocalDate`) in an event payload.
+- `generate-event-handler` carries the listing and the imports of the test
+  of a database that cannot be reached, which were only in
+  `add-messaging-consumer`, and rewords the description of the envelope's
+  `subject` when the events of another service use it.
+- `generate-migration` no longer says that every rename takes four releases
+  while the previous one runs: that is a column; a table or a stored value
+  is not built.
 - The `Dockerfile` of `add-container-setup` installs Maven in a layer of
   its own. Images built at the same time on one machine, while that Maven
   version is not in the cache they share, could fail with exit code 127,
@@ -204,9 +182,28 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   repeating the installation step alone, in builds started a fraction of
   a second apart, not with the whole `Dockerfile`. An existing
   `Dockerfile` is fixed by replacing `COPY mvnw pom.xml ./` and
-  `COPY .mvn/ .mvn/` with the lines from `ENV MAVEN_USER_HOME` to
-  `COPY pom.xml ./` of the skill's reference; a service with its own
-  wrapper under a parent POM follows section 4 of that reference.
+  `COPY .mvn/ .mvn/` with the lines from the comment above
+  `ENV MAVEN_USER_HOME` to `COPY pom.xml ./` of the skill's reference; a
+  service with its own wrapper under a parent POM follows section 4 of
+  that reference.
+- `scaffold-project` shows its choices and stops until they are confirmed.
+  A request that gave only some of them, such as the name and the
+  architecture, was sometimes taken as a confirmation of the defaults of
+  the rest. One that says to go ahead without asking still goes ahead.
+- The summary of `scaffold-project` repeats what an add-on it applied says
+  must be done outside the project, such as making the identity provider
+  issue the audience of the service when `auth` is chosen. It was lost.
+- `scaffold-project` no longer says that the experimental add-ons were
+  built only once: an example that CI builds uses both. What keeps them
+  experimental is their known gaps.
+- `upgrade-java-spring-boot` stops when the baseline build cannot be run,
+  not only when it fails: it could upgrade the project by hand, without
+  one verified step. It now changes nothing and says what the baseline
+  needs and the path in order, with the version each step reaches. A
+  Maven Wrapper the project lacked is no longer committed to the current
+  branch before the baseline: it is the first commit of the upgrade
+  branch, once the baseline passes and the plan is confirmed, and is
+  removed if the skill stops before that.
 
 ## [0.4.0] - 2026-12-23
 
