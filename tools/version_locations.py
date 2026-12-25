@@ -18,6 +18,7 @@ PARENT_RE = re.compile(r"<artifactId>spring-boot-starter-parent</artifactId>\s*<
 ARCHUNIT_RE = re.compile(r"<archunit.version>([^<]+)</archunit.version>")
 MAVEN_RE = re.compile(r"apache-maven-([\d.]+)-bin\.zip")
 WRAPPER_RE = re.compile(r"wrapperVersion=([\d.]+)")
+WRAPPER_PLUGIN_RE = re.compile(r"maven-wrapper-plugin:(\d[\w.-]*):wrapper")
 
 # Pinned as a Maven property or as plugin coordinates, in poms and in references.
 PROPERTY_RES = {
@@ -27,6 +28,7 @@ PROPERTY_RES = {
     "Spring Modulith": re.compile(r"<spring-modulith.version>([^<]+)</spring-modulith.version>"),
     "OpenRewrite Maven plugin": re.compile(r"rewrite-maven-plugin:(\d[\w.-]*):run"),
     "rewrite-spring": re.compile(r"rewrite-spring:(\d[\w.-]*)"),
+    "Maven Wrapper": WRAPPER_PLUGIN_RE,
     "rewrite-migrate-java": re.compile(r"rewrite-migrate-java:(\d[\w.-]*)"),
 }
 
@@ -37,8 +39,8 @@ MAVEN_DIRECTORY_RE = re.compile(r"apache-maven/([\d.]+)/apache-maven-")
 COMPONENTS = {
     "Spring Boot": (PARENT_RE,),
     "Maven": (MAVEN_RE, MAVEN_DIRECTORY_RE),
-    "Maven Wrapper": (WRAPPER_RE,),
     **{component: (pattern,) for component, pattern in PROPERTY_RES.items()},
+    "Maven Wrapper": (WRAPPER_RE, WRAPPER_PLUGIN_RE),
 }
 
 SYNCED_MARKER = "synced from "

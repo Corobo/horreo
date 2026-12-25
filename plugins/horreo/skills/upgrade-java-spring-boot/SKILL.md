@@ -76,13 +76,16 @@ Load `references/<language>.md` and follow it:
    step in order, each with the version it reaches.
 2. **Plan.** The steps from the project's versions to the target, each
    with its recipe, its JDK and the manual fixes the reference expects.
-   Show the plan and get confirmation before changing anything.
+   Show the plan and get confirmation before changing anything. The one
+   exception is a Maven Wrapper added to run the baseline: it stays
+   uncommitted until then and is removed if the skill stops.
 3. **Each step, in order:**
    1. Run the step's recipe.
    2. Review the diff; apply the manual fixes the reference lists for
       the step and the ones the build reports.
-   3. Build on the step's JDK. The step is green when the build passes
-      and the number of tests run is not lower than the baseline.
+   3. Build with `clean` on the step's JDK. The step is green when the
+      build passes and the number of tests run is not lower than the
+      baseline.
    4. Commit the step alone.
 4. **Last check.** Build once more with deprecation warnings shown (the
    build of the last step counts when it already did), and list the
