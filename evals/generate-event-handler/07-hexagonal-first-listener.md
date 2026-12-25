@@ -29,10 +29,15 @@ the files that exist. Then it writes `PaymentEventsListener` and
 add-on left out: the constants of the source in `Destinations`, the
 dead-letter topic and the source topic of the tests. The class
 `Destinations`, the Kafka container and Awaitility are there already,
-from the publisher, and are not added again.
+from the publisher, and are not added again. The integration test has a
+case for a database that cannot be reached, because the
+`MessagingConfiguration` that the add-on wrote names
+`CannotCreateTransactionException`.
 
 ## Checklist
 
+- [ ] Before writing, the agent asked what happens to an event whose
+      order is already cancelled or does not exist.
 - [ ] `PaymentFailedV1` has only `orderId` and `reason`, and `reason` is
       a `String`.
 - [ ] A test sends a reason the contract does not list: the order is
