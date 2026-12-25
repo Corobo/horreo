@@ -28,6 +28,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   when the model says it changed something, and where the publishing test
   of a job goes: the job is package-private and does not run on its own
   in the tests.
+- `generate-use-case` says, on `vertical-slice`, that the query and the
+  command of a job over many things go in the feature of the job.
 - `generate-domain-event` gives the schema of a date (`LocalDate`) in an
   event payload.
 

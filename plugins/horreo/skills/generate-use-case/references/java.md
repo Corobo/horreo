@@ -1714,6 +1714,11 @@ A use case is a feature: a new package `<base package>.features.<feature>`,
 where `<feature>` is the use case name in lowercase without separators
 (`redeemcoupon`). Everything in it is package-private.
 
+The exception is a job over many independent things
+(`add-scheduled-jobs`), whose query for the ids and command for one id
+both go in the feature of the job, named after it: as two features, the
+job could not call them.
+
 | Piece | Name |
 |---|---|
 | Handler | `<Feature>Handler`; with `cqrs`, `<Feature>CommandHandler` or `<Feature>QueryHandler` |
