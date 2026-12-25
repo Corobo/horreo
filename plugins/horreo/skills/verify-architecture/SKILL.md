@@ -114,6 +114,8 @@ every finding that remains, with the reason.
 ## Finish
 
 The manifest changes only when the user picked a fix that changes it.
-Summarise in three to five lines: the number of findings by group, the
-fixes applied, the findings left and why, and a suggested next step
-(`document-architecture` once the architecture is clean).
+Summarise in three to five lines: the number of findings by group, with
+the class or file that shows each one if no report came before (the fix
+was picked in the request), the fixes applied, the findings left and
+why, and a suggested next step (`document-architecture` once the
+architecture is clean).
