@@ -263,9 +263,10 @@ lets Mockito attach itself. It does so even when no test uses Mockito;
 Fix by hand:
 
 - In a project without the parent, the `maven-dependency-plugin` the
-  recipe adds has no version: Maven takes the newest one with a warning,
-  and fails offline. Add `<version>3.8.1</version>`, the one Spring Boot
-  3.5.16 manages.
+  recipe adds has no version: Maven warns and takes the newest one.
+  Give it the one Spring Boot manages, `maven-dependency-plugin.version`
+  in the POM of the imported `spring-boot-dependencies`, under
+  `~/.m2/repository/org/springframework/boot/spring-boot-dependencies/`.
 - Annotation processors and bytecode tools again, to versions that
   support Java 25.
 
