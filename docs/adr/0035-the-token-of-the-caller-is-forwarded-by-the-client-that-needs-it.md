@@ -60,7 +60,7 @@ what the client logs and in the stack traces of what it raises.
   until the token expires. That is acceptable inside one organisation and
   not with a third party.
 - A system that sends the token back in an answer that cannot be read
-  puts part of it out of the header: the exception of Jackson, which is
+  can put part of it out of the header: the exception of Jackson, which is
   the cause of the failure, can quote the answer, and with `observability`
   the span of the call records it. The beginning of a token was seen in a
   span that way. The reference says it; the exception still reaches the
