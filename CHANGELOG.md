@@ -59,12 +59,23 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   value of `AUTH_AUDIENCE`).
 - `generate-http-client` can send the token of the caller to the other
   service, in a project with `auth`: only the clients that need it, only
-  while a request with a token is being served, and never in the log. Without
-  a caller nothing is sent and the call fails with a clear error. The
-  identity provider must issue the token with the audience of both
-  services. A project generated before needs no change. It was built on
+  while a request with a token is being served, and the client never
+  writes it to the log. Without a caller nothing is sent and the call
+  fails with a clear error. The identity provider must issue the token
+  with the audience of both services. A project generated before needs no change. It was built on
   `hexagonal` and `vertical-slice` with real tokens of Keycloak
   ([ADR 0035](docs/adr/0035-the-token-of-the-caller-is-forwarded-by-the-client-that-needs-it.md)).
+- `generate-migration` asks for two more tests when stored values change:
+  one that finds a constraint, an index or a default that still names a
+  value that disappeared, because a partial index left behind broke no
+  other test; and one that looks a value up in its old form. It says what
+  a value that the contract keeps becomes after a split (several constants
+  in a filter, one in a body, which the summary names), and that the
+  `of(…)` of an enum answers `400` to a kept value that was not
+  translated.
+- `generate-http-client` was built on `hexagonal` for a second operation of
+  the same system. It says where the operation goes, and how to test that
+  one that does not need the token of the caller does not send it.
 
 ### Changed
 
@@ -115,6 +126,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   real client against a stub; not with its use case and the database.
 - A job over many independent things was also built on `hexagonal` without
   `cqrs` with the `clean` naming.
+- `generate-use-case` was built on `hexagonal` without `cqrs` for a list
+  without arguments, and says where its finder goes and what it returns.
 
 ### Fixed
 
@@ -234,6 +247,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   lines the handling module logs have no `traceId`. The reference also says
   what `spring.task.execution.propagate-context`, which no skill sets,
   changes.
+- `generate-http-client` says that, when an answer of the other system
+  cannot be read, the span of the call records an exception that can quote
+  part of that answer.
 - `add-auth`: a request that the server refuses before the API keeps its
   status, instead of a `401` even with a valid token.
 - `add-auth`: when the keys of the token issuer cannot be read, the answer
