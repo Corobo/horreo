@@ -45,8 +45,12 @@ grep -rl "import org.junit.Test;" src/test | wc -l
 ```
 
 The project needs the Maven Wrapper (`mvnw`) so that every step builds
-with the same Maven on any JDK. If it has none, add it first, as its own
-commit, with Maven installed locally:
+with the same Maven on any JDK. If it has none and the baseline can be
+run here, add it before the baseline, with Maven installed locally, and
+do not commit it yet. Once the baseline passes and the plan is
+confirmed, it is the first commit of the upgrade branch, on its own,
+before the first step. If the skill stops before that, remove the files
+it added:
 
 ```bash
 mvn -N wrapper:wrapper -Dtype=only-script -Dmaven=3.10.3
@@ -98,6 +102,9 @@ command in place of `./mvnw -B verify`.
 | 8 | `"eclipse-temurin:8u512-b09-jdk-noble"` |
 | 17 | `"eclipse-temurin:17.0.21_9-jdk-noble"` |
 | 25 | A local JDK 25, the one that builds horreo projects. No image is pinned for it |
+
+No image is pinned for any other version either: name the JDK and say
+so, never a tag from memory.
 
 A project whose tests start containers (Testcontainers) needs the Docker
 socket inside that container. Prefer a local JDK for those steps, or ask

@@ -107,6 +107,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- `upgrade-java-spring-boot` stops when the baseline build cannot be run,
+  not only when it fails: it could upgrade the project by hand, without
+  one verified step. It now changes nothing and says what the baseline
+  needs and the path in order, with the version each step reaches. A
+  Maven Wrapper the project lacked is no longer committed to the current
+  branch before the baseline: it is the first commit of the upgrade
+  branch, once the baseline passes and the plan is confirmed, and is
+  removed if the skill stops before that.
 - `generate-migration` no longer says that every rename takes four releases
   while the previous one runs: that is a column; a table or a stored value
   is not built.
