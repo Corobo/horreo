@@ -28,8 +28,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   when the model says it changed something, and where the publishing test
   of a job goes: the job is package-private and does not run on its own
   in the tests.
-- The schema of a date (`LocalDate`) in an event payload was missing in
-  the messaging reference and in `generate-domain-event`.
+- `generate-domain-event` gives the schema of a date (`LocalDate`) in an
+  event payload.
 
 ## [0.4.0] - 2026-12-23
 

@@ -1106,7 +1106,7 @@ nothing: the record and the method are added in the feature, and the
 handler calls the method after the one of the first event. When the
 second event is true only sometimes, the model answers the question
 (`if (coupon.takesEverythingOff())`) and the handler does not calculate
-it; a model class without that method gets it, with its unit test.
+it.
 
 ### The handler test
 
