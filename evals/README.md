@@ -294,9 +294,13 @@ No wording held for the second: of the eight tried, each failed some
 right reply or passed a wrong one, and one of them left the case at seven
 of nine. Three patterns take its place: the reply names both skills to
 apply, gives a reason next to each add-on, and does not call
-`persistence` missing. They pass the twelve real replies kept and fail
-six wrong ones. The three cases then passed nine runs of nine. All of it
-cost 17.09 USD.
+`persistence` missing. The three cases then passed nine runs of nine. A
+review widened two of the patterns, which failed other right replies; as
+they are now they pass the 27 real replies kept and fail six wrong ones,
+and the case passed six more runs of six. The project of
+`add-github-actions/03-workflow-exists` is now a git repository of its
+own: the replies took it for a part of the one the sandbox runs in. It
+passed three runs of three. All of it cost 19.46 USD.
 
 ## Manual cases
 
