@@ -1,7 +1,7 @@
 package io.github.corobo.shop.catalog.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -17,11 +17,13 @@ class ProductTest {
 
     @Test
     void rejectsABlankName() {
-        assertThatIllegalArgumentException().isThrownBy(() -> new Product(UUID.randomUUID(), " ", 1200));
+        assertThatExceptionOfType(InvalidValueException.class)
+                .isThrownBy(() -> new Product(UUID.randomUUID(), " ", 1200));
     }
 
     @Test
     void rejectsANegativePrice() {
-        assertThatIllegalArgumentException().isThrownBy(() -> new Product(UUID.randomUUID(), "Mug", -1));
+        assertThatExceptionOfType(InvalidValueException.class)
+                .isThrownBy(() -> new Product(UUID.randomUUID(), "Mug", -1));
     }
 }
