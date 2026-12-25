@@ -677,8 +677,9 @@ projection fed by two event types of a topic that another feature
 already read, and one query. Then in a new project generated with the
 skills, whose consumer had been applied with nothing to consume: one
 projection fed by two event types of a topic that no feature read, and
-one query that returns a list. Then, with `rest-api`, in a project whose
-command feature already read a topic: one projection fed by two event
+one query that returns a list. Then, in a project with `rest-api` made
+from the shared code of that example, with another model and with `cqrs`
+added by hand, whose command feature already read a topic: one projection fed by two event
 types of another topic, which no feature read, and one fed by a single
 event type of the topic already read, each with its query. **Not built
 yet:** RabbitMQ.
@@ -1120,8 +1121,8 @@ It relies on the store being named `<Projection>Store`.
 A projection fed only by, say, the placement of an order has no order of
 events to test. All its columns are facts: it has no `status`, and
 `last_event_at` guards nothing until a second event type feeds the
-projection. The statement is the one above without the lines of the
-`status`.
+projection. The table, the change, the view and the statement of the
+store are the ones of this section without the `status`.
 
 When the event is applied again with other data, each fact keeps the
 first value that arrived, also when the other event is newer. If the
