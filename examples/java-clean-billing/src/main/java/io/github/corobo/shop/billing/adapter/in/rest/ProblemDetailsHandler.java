@@ -1,7 +1,9 @@
 package io.github.corobo.shop.billing.adapter.in.rest;
 
+import io.github.corobo.shop.billing.entity.InvalidValueException;
 import io.github.corobo.shop.billing.entity.InvoiceAlreadyPaidException;
 import io.github.corobo.shop.billing.entity.InvoiceNotFoundException;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -9,7 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
- * Turns every error of the HTTP API into an RFC 9457 problem detail.
+ * Turns the errors the HTTP API expects into RFC 9457 problem details. Any other one is left to Spring.
  */
 @RestControllerAdvice
 class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
@@ -24,8 +26,13 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.CONFLICT, "Invoice already paid", exception);
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    ProblemDetail invalid(IllegalArgumentException exception) {
+    @ExceptionHandler(InvalidValueException.class)
+    ProblemDetail invalidValue(InvalidValueException exception) {
+        return problem(HttpStatus.BAD_REQUEST, "Invalid request", exception);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    ProblemDetail invalidParameter(ConstraintViolationException exception) {
         return problem(HttpStatus.BAD_REQUEST, "Invalid request", exception);
     }
 

@@ -1,6 +1,9 @@
 spring:
   application:
     name: billing-service
+  jackson:
+    deserialization:
+      accept-float-as-int: false # 12.99 for an integer is a 400, not 12
   jpa:
     open-in-view: false
     hibernate:

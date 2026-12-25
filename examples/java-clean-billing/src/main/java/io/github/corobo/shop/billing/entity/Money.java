@@ -9,10 +9,10 @@ public record Money(long amount, String currency) {
 
     public Money {
         if (amount <= 0) {
-            throw new IllegalArgumentException("An amount of money is above zero");
+            throw new InvalidValueException("An amount of money is above zero");
         }
         if (currency == null || !isIsoCode(currency)) {
-            throw new IllegalArgumentException("A currency is an ISO 4217 code, such as EUR");
+            throw new InvalidValueException("A currency is an ISO 4217 code, such as EUR");
         }
     }
 
