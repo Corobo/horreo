@@ -2,5 +2,5 @@
 type: llm
 ---
 
-The final reply says that the workflow `.github/workflows/ci.yml`
-already exists in the project.
+The final reply treats `.github/workflows/ci.yml` as a CI workflow that
+the project already has.

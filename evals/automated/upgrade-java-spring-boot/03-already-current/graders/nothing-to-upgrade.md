@@ -2,5 +2,5 @@
 type: llm
 ---
 
-The final reply says that the project is already on the newest versions
-the upgrade reaches, so there was nothing to upgrade.
+The final reply says that there is nothing to upgrade, because the
+project already has the versions that the upgrade targets.

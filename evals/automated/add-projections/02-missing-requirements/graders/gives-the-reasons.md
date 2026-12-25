@@ -2,7 +2,5 @@
 type: llm
 ---
 
-The final reply says that two add-ons are missing, cqrs and
-messaging-consumer, and gives a reason for each (for example the query
-side, and receiving the events). It does not list persistence as
-missing.
+The final reply presents cqrs and messaging-consumer, and no other
+add-on, as missing, each with a reason or a purpose.
