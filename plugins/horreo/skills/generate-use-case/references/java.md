@@ -37,10 +37,17 @@ in `hexagonal` with `cqrs`, `layered` (also for a rename) and
 child rows, in `hexagonal` with `cqrs` (with a domain event) and
 `layered`; a command that returns a result of its own, in `hexagonal`
 with `cqrs`; a list in pages with optional filters, in `hexagonal` with
-`cqrs`, `layered` and `vertical-slice`.
+`cqrs`, `layered` and `vertical-slice`; `cqrs` on `vertical-slice`, in a
+project generated from scratch: a command that creates, one that
+changes, a query that returns one thing, one that returns a list
+without arguments, and the query for the ids and the command for one id
+of a job.
 
 **Not built yet:** a use case left unregistered because its port has no
-adapter (no `persistence`); `cqrs` on `layered` and `vertical-slice`;
+adapter (no `persistence`); `cqrs` on `layered`, and on `vertical-slice`
+for every other kind of use case (removals, lists in pages, a command
+that returns a result of its own, one that refuses a duplicate or
+creates unless the thing exists);
 removals, and queries that return a list, in `hexagonal` without `cqrs`
 and inside a module of a `modular-monolith`, in pages or not; a list that
 is not paged without arguments in `hexagonal`, and with an argument in
@@ -1708,10 +1715,16 @@ A use case is a feature: a new package `<base package>.features.<feature>`,
 where `<feature>` is the use case name in lowercase without separators
 (`redeemcoupon`). Everything in it is package-private.
 
+The exception is a job over many independent things
+(`add-scheduled-jobs`), whose query for the ids and command for one id
+both go in the feature of the job, named after it: as two features, the
+job could not call them.
+
 | Piece | Name |
 |---|---|
 | Handler | `<Feature>Handler`; with `cqrs`, `<Feature>CommandHandler` or `<Feature>QueryHandler` |
-| Result | A record named after what it holds (`RedeemedCoupon`); with `cqrs`, a query returns a `…View` record |
+| Input | Plain values, or a record of the feature when they are several; with `cqrs`, that record is `<Feature>Command` |
+| Result | A record named after what it holds (`RedeemedCoupon`); with `cqrs`, a query returns a `…View` record (the ids query of a job returns `List<UUID>`) |
 
 A command returns nothing, or the id of what it created, unless its
 caller needs more (*What a command returns*, section 1). In this listing
@@ -1873,7 +1886,8 @@ record CouponLine(UUID id, String code, int percentOff, Instant expiresAt, boole
 
 - The record belongs to this feature even when another feature has one
   with the same fields: features do not depend on each other. Give it a
-  name of its own.
+  name of its own. With `cqrs` each ends in `View`: `CouponView` for the
+  query that reads one, `CouponLineView` for this list.
 - A handler that reads one thing returns its record and raises the
   not-found exception when there is none:
 
