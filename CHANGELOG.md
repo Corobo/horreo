@@ -144,10 +144,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   written from the shell, and the judges of `add-cqrs/02-mixed-service`
   and `scaffold-project/01-hexagonal-service` voted against right
   replies.
-- Automated evals whose graders only looked at the `Write` and `Edit`
-  tools now also see a file changed from the shell: seventeen cases have
-  graders on the files that must stay as they are, on new files or on the
-  commands that write.
+- Automated evals see a file changed from the shell, not only with the
+  `Write` and `Edit` tools: thirty-five cases have new graders on the
+  files that must stay as they are, on new files or on the commands that
+  write.
 - `upgrade-java-spring-boot` stops when the baseline build cannot be run,
   not only when it fails: it could upgrade the project by hand, without
   one verified step. It now changes nothing and says what the baseline
