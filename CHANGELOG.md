@@ -17,6 +17,43 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   previous release does not run against the new schema.
 - `generate-migration` says how PostgreSQL names a `check` without a name
   that compares several columns, and how to read the name when unsure.
+- `generate-use-case` and `generate-endpoint` were built on
+  `vertical-slice` with `cqrs`: a command that creates, one that changes,
+  a query of one thing and a list, each with its endpoint. The skills now
+  say how the command record and the views are named, and that a creation
+  answers `201` with its `Location` and the id, because the endpoint may
+  not call the query of another feature.
+- `generate-domain-event` was built on `vertical-slice` for an event of a
+  feature whose handler test already existed, for an operation whose
+  model method takes the time, for a second event of the feature that
+  owns the publisher, and for a feature entered through a job.
+- `add-projections` on `vertical-slice` with Kafka writes a projection
+  whose source no feature reads yet, also when its listener is the first
+  consumer of the project: the destinations, the dead-letter topic, the
+  test containers, the channel in `asyncapi.yaml` and the integration
+  test of the source. It also says how a query that returns a list is
+  written there.
+
+### Changed
+
+- `add-scheduled-jobs` on `vertical-slice` with `cqrs` names the classes
+  of a job that works on many independent things: one query handler and
+  one command handler, in the feature of the job. Both shapes of job were
+  built there.
+- `add-messaging-consumer` applied with nothing to consume yet writes
+  `EventReaderTest` too, with a payload record of its own.
+
+### Fixed
+
+- `generate-domain-event` says, on `vertical-slice`, how to publish a
+  second event that is true only sometimes, that a handler publishes only
+  when the model says it changed something, and where the publishing test
+  of a job goes: the job is package-private and does not run on its own
+  in the tests.
+- `generate-use-case` says, on `vertical-slice`, that the query and the
+  command of a job over many things go in the feature of the job.
+- `generate-domain-event` and the messaging reference give the schema of a
+  date (`LocalDate`) in an event payload.
 
 ## [0.4.0] - 2026-12-23
 
