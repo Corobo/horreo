@@ -14,6 +14,8 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: ${AUTH_ISSUER_URI:http://localhost:8180/realms/shop}
+          audiences:
+            - ${AUTH_AUDIENCE:shop} # the token must name this service in its aud claim
 management:
   endpoint:
     health:
