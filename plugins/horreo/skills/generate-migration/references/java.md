@@ -592,7 +592,9 @@ column or table name and change every statement, in the tests too.
 **What a changed value changes in the code.** With
 `@Enumerated(EnumType.STRING)` the stored value is the name of the
 constant, so the constant is renamed, or the new ones are added and the
-model decides which one applies. Methods keep their names
+model decides which one applies. After a split, a query or a rule that
+names the old constant still compiles and now covers fewer rows: name
+each one in the summary. Methods keep their names
 (`findNewCreatedUpTo`), as in a rename. Text does not stop compiling:
 search `src/` for the old value, in SQL, JPQL and tests.
 
