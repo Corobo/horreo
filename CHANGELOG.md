@@ -8,6 +8,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Fixed
+
+- `add-persistence` says that each staleness property of Spring Modulith
+  covers only the events in its own state, so the three are needed, and
+  that the time counts from the last publication, a resubmission
+  included.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added
