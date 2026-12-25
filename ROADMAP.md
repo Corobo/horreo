@@ -97,10 +97,10 @@ rest under **Not built yet**. The largest gaps:
   modules whose base is `layered` or `vertical-slice`.
 - Generators: in `hexagonal` without `cqrs`, removals, lists with a
   parameter and lists in pages through `generate-use-case` and
-  `generate-endpoint`, and a list without parameters through the first
-  one, which has built only the lists of ids for a job; reads and
-  removals inside a module, the total of a paged list and an event for a
-  removal through both; events from a module or
+  `generate-endpoint`, and lists without parameters through
+  `generate-use-case` (the only list it has built there is the one of ids
+  for a job); reads and removals inside a module, the total of a paged
+  list and an event for a removal through both; events from a module or
   as a second version through `generate-domain-event`; a listener for
   a new source on `layered` through `generate-event-handler`; and through `generate-migration`, dropping
   a table, narrowing a type, renaming a table under a rolling release,
