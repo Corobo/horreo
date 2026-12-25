@@ -266,10 +266,9 @@ With a mock of a service or handler,
 and a `verify` for each of the others. With `cqrs` the query and the
 command are in two classes, so there is a mock of each.
 
-Built in `hexagonal` with `cqrs`, in `layered` without it, and in
-`vertical-slice` with it and without it. **Not built yet:** in
-`hexagonal` without `cqrs`, in `layered` with it, and in a module of a
-`modular-monolith`.
+Built in `hexagonal` with `cqrs` and without it, in `layered` without
+it, and in `vertical-slice` with it and without it. **Not built yet:** in
+`layered` with `cqrs`, and in a module of a `modular-monolith`.
 
 **When every one calls another system**, and that system is down, going
 on makes each one fail after its own timeout, on every run. The client
