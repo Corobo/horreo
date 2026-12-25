@@ -144,6 +144,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   written from the shell, and the judges of `add-cqrs/02-mixed-service`
   and `scaffold-project/01-hexagonal-service` voted against right
   replies.
+- Three more judges of the automated evals voted against right replies.
+  Those of `add-github-actions/03-workflow-exists` and
+  `upgrade-java-spring-boot/03-already-current` have a new sentence, and
+  the one of `add-projections/02-missing-requirements` is now three
+  patterns.
 - Automated evals see a file changed from the shell, not only with the
   `Write` and `Edit` tools: thirty-five cases have new graders on the
   files that must stay as they are, on new files or on the commands that
