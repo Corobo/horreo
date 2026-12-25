@@ -258,6 +258,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   staleness properties of Spring Modulith. It only said to use a job, and
   one that publishes again whatever is older than some time can handle an
   event several times.
+- `upgrade-java-spring-boot` says that the Java 25 recipe also changes
+  `maven.compiler.release`, and that a parent POM of the company's own was
+  not built.
 - `add-messaging-publisher` applied with no event yet speaks of the
   architecture rules of the base: `hexagonal` has two.
 - `add-observability` no longer says that the events between the modules

@@ -21,7 +21,8 @@ without, with a warning. The other fixes listed are known changes of each
 line that they did not exercise.
 
 **Not built yet:** Spring Security, Spring Cloud, Kafka or RabbitMQ,
-Spring Batch, a project that starts on Java 11, and multi-module builds.
+Spring Batch, a project that starts on Java 11, a parent POM of the
+company's own, and multi-module builds.
 Their recipes are part of the same OpenRewrite modules, but no project
 has been taken through them; read the diff of those parts with extra
 care.
@@ -254,8 +255,9 @@ Commit message: `build: upgrade to Spring Boot 3.5`.
 
 Recipe: `org.openrewrite.java.migrate.UpgradeToJava25`.
 
-It sets `java.version` (or `maven.compiler.source` and `target`) to 25
-and configures Mockito as a Java agent in Surefire
+It sets `java.version` (or `maven.compiler.release`, or
+`maven.compiler.source` and `target`) to 25 and configures Mockito as a
+Java agent in Surefire
 (`maven-dependency-plugin` `properties` goal plus
 `-javaagent:${org.mockito:mockito-core:jar}`), because the JDK no longer
 lets Mockito attach itself. It does so even when no test uses Mockito;
