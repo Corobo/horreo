@@ -746,13 +746,16 @@ Write the arrange comments and `couponIsFree` out as code.
 - **A skipped event** (see section 1) gets a test: send it, then a later
   event, wait for the later one's effect, and assert that the skipped
   event has its inbox row. That shows it was accepted, not retried.
+- **An event that must fail** (see section 1) gets a test too, below: the
+  unreadable message never reaches the use case.
 - **A field with a list of values of the publisher** (section 1) gets a
   test that sends a value the contract does not list and checks that the
   reaction happened with what the `default` gives.
 - The record key is the one the contract names, `orderId` in the
   listing.
 - Each test class uses its own consumer group name for reading dead
-  letters (`"<source>-dead-letters-test"`).
+  letters (`"<source>-dead-letters-test"`), and the test of an event that
+  must fail another one (`"<event>-dead-letters-test"`).
 - **"Once" is proven by an id that comes back with other data**, about
   another thing or with another value for the same one. Two equal
   messages prove nothing when the reaction is idempotent by itself.
@@ -765,17 +768,62 @@ Write the arrange comments and `couponIsFree` out as code.
   `and consumer = '<CONSUMER>'` to the count.
 - The sample message is the **publisher's full payload**, with the
   fields this service ignores, so the test also proves they are ignored.
-- The dead-letter test is needed once per source, not per event.
+- The dead-letter test of an unreadable message is needed once per
+  source, not per event.
 - The test of a database that cannot be reached (a `@MockitoSpyBean` of
   `TransactionTemplate`) is needed once per project. If the new listener
-  also receives the event of that test, add to it, after confirmation,
-  as many failures as it has for one listener (four by default): with
-  fewer, it can pass without proving anything.
+  also receives the event of that test, even if it ignores its type, add
+  to it, after confirmation, as many failures more as it has for one
+  listener (four by default, so eight for two listeners): with fewer, it
+  can pass without proving anything.
 - `KafkaTemplate` and `ConsumerFactory` are in
   `org.springframework.kafka.core`, `ConsumerRecord` in
   `org.apache.kafka.clients.consumer`, `JdbcClient` in
   `org.springframework.jdbc.core.simple`, and `await` is
   `org.awaitility.Awaitility.await`.
+
+**The test of an event that must fail**, in the same class, when what is
+missing makes the reaction fail (section 1). With the helpers of the
+Kafka listing:
+
+```java
+@Test
+void leavesACancellationWithoutACouponInTheDeadLettersAndCanReplayIt() {
+    var orderId = UUID.randomUUID();
+    var eventId = UUID.randomUUID().toString();
+    var body = orderCancelled(eventId, orderId);
+    try (var consumer = consumers.createConsumer("order-cancelled-dead-letters-test", null)) {
+        consumer.subscribe(List.of(Destinations.ORDER_EVENTS_DEAD_LETTERS));
+        send(orderId, body);
+
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+            var dead = consumer.poll(Duration.ofMillis(500));
+            assertThat(dead).extracting(ConsumerRecord::value).contains(body);
+        });
+    }
+    // Not accepted: without its inbox row, the same event can be sent again.
+    assertThat(inboxRows(eventId)).isZero();
+
+    // arrange: a coupon redeemed for orderId
+    send(orderId, body);
+
+    await().atMost(Duration.ofSeconds(30)).until(() -> couponIsFree(orderId));
+}
+
+private long inboxRows(String eventId) {
+    return jdbc.sql("select count(*) from inbox_event where event_id = :id and consumer = '<CONSUMER>'")
+            .param("id", eventId).query(Long.class).single();
+}
+```
+
+It proves that the event ends in the dead letters without counting as
+handled, and that the same message, sent again when what was missing is
+there, is handled. It does not prove that the event was retried before:
+it also passes with an exception that is not retried.
+
+With RabbitMQ, `send` takes only the body, and the wait for the dead
+letter is the one of `sendsAnUnreadableMessageToTheDeadLetterQueue`,
+below, with `body` as the text it expects.
 
 **The test of a database that cannot be reached**, in the same class, only
 if `MessagingConfiguration` names `CannotCreateTransactionException`

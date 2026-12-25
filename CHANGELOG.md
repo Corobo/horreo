@@ -104,6 +104,17 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   already answers a question, or says to go ahead without asking, the
   skill does not ask again and its summary says what it took as
   confirmed. A change that destroys data still needs a yes that names it.
+- `generate-event-handler` gives the test of an event that must fail
+  because something it needs is missing: it ends in the dead letters
+  without counting as handled, and the same message, sent again when what
+  was missing exists, is handled. The reference had no test for it.
+- `add-scheduled-jobs` gives a test for "in a row" to the job that ends
+  its run when the other system is down. Without it, a job that forgot
+  that a success or a refusal starts the count again passed. That job was
+  also built on `hexagonal` with `cqrs`, with its unit test and with the
+  real client against a stub; not with its use case and the database.
+- A job over many independent things was also built on `hexagonal` without
+  `cqrs` with the `clean` naming.
 
 ### Fixed
 
@@ -208,9 +219,21 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `add-scheduled-jobs` says that the lock prevents two runs at once, not
   two runs: a short `cron` job that must run once per tick needs
   `lockAtLeastFor`, and how long it has to be.
+- The ShedLock reference of `add-scheduled-jobs` and
+  `add-messaging-publisher` says what happens when an instance crashes
+  in the middle of a run: no instance runs the task until `lockAtMostFor`
+  has passed since the run started, so it should not be much longer than
+  the slowest run.
+- `add-persistence` says that republishing the events between modules
+  after a restart was observed, with one instance. It said that it had
+  not been exercised.
+- `add-messaging-publisher` applied with no event yet speaks of the
+  architecture rules of the base: `hexagonal` has two.
 - `add-observability` no longer says that the events between the modules
   of a `modular-monolith` show up as spans. They leave none, and the
-  lines the handling module logs have no `traceId`.
+  lines the handling module logs have no `traceId`. The reference also says
+  what `spring.task.execution.propagate-context`, which no skill sets,
+  changes.
 - `add-auth`: a request that the server refuses before the API keeps its
   status, instead of a `401` even with a valid token.
 - `add-auth`: when the keys of the token issuer cannot be read, the answer

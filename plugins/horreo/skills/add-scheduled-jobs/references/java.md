@@ -269,9 +269,10 @@ With a mock of a service or handler,
 and a `verify` for each of the others. With `cqrs` the query and the
 command are in two classes, so there is a mock of each.
 
-Built in `hexagonal` with `cqrs` and without it, in `layered` without
-it, and in `vertical-slice` with it and without it. **Not built yet:** in
-`layered` with `cqrs`, and in a module of a `modular-monolith`.
+Built in `hexagonal` with `cqrs` and without it (without it, also with
+the `clean` naming), in `layered` without it, and in `vertical-slice`
+with it and without it. **Not built yet:** in `layered` with `cqrs`, and
+in a module of a `modular-monolith`.
 
 **When every one calls another system**, and that system is down, going
 on makes each one fail after its own timeout, on every run. The client
@@ -355,6 +356,23 @@ class RedeemPendingPointsJobTest {
         verify(redeemPoints).redeem(command(ids.get(2)));
     }
 
+    @Test
+    void goesOnWhenTheOrdersWithoutAnAnswerAreNotInARow() {
+        // no answer, success, no answer, refused, no answer, success
+        var six = Stream.generate(UUID::randomUUID).limit(6).toList();
+        when(pendingRedemptions.find()).thenReturn(six);
+        for (var i : List.of(0, 2, 4)) {
+            doThrow(new LoyaltyUnavailableException("The loyalty service answered 503"))
+                    .when(redeemPoints).redeem(command(six.get(i)));
+        }
+        doThrow(new LoyaltyRefusedException("The loyalty service refused the request with 422"))
+                .when(redeemPoints).redeem(command(six.get(3)));
+
+        job.run();
+
+        verify(redeemPoints).redeem(command(six.get(5)));
+    }
+
     private static RedeemPointsCommand command(UUID orderId) {
         return new RedeemPointsCommand(new OrderId(orderId));
     }
@@ -362,11 +380,16 @@ class RedeemPendingPointsJobTest {
 ```
 
 with `mock`, `when`, `doThrow`, `verify` and `never` imported statically
-from `org.mockito.Mockito`. It also has the test of one that fails while
-the others go on, as above, with `LoyaltyRefusedException`.
+from `org.mockito.Mockito`, and `Stream` from `java.util.stream`. It also
+has the test of one that fails while the others go on, as above, with
+`LoyaltyRefusedException`. The test with six ids is the only one that
+fails when the job forgets either `unavailable = false`.
 
-Built in `vertical-slice` with `cqrs`. **Not built yet:** on the other
-bases, and in `vertical-slice` without `cqrs`.
+Built in `vertical-slice` with `cqrs`. In `hexagonal` with `cqrs`, the job
+was built with its unit test, and run with the real client against a stub
+of the other system, but not started by its schedule, nor together with
+its use case and the database. **Not built yet:** on the other bases, and
+without `cqrs`.
 
 ## 3. Base `hexagonal`
 

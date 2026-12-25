@@ -271,7 +271,11 @@ An event between modules leaves no span: the trace of the request that
 publishes it has the span of the request and nothing about the event. A
 method with `@ApplicationModuleListener` runs after the commit, in
 another thread and outside that trace, so what it logs has no `traceId`.
-A span opened inside it starts a trace of its own.
+A span opened inside it starts a trace of its own. This is expected.
+With `spring.task.execution.propagate-context: true`, which no skill
+sets, its lines and spans join the trace of the request, except for an
+event published again after a restart; the event itself still has no
+span.
 
 ## 9. Compose
 
