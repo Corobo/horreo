@@ -26,7 +26,8 @@ class CheckoutTest {
 
     @Test
     void aCheckoutNeedsAtLeastOneLine() {
-        assertThatExceptionOfType(InvalidValueException.class).isThrownBy(() -> Checkout.place(CheckoutId.newId(), CUSTOMER, List.of(), NOW));
+        assertThatExceptionOfType(InvalidValueException.class)
+                .isThrownBy(() -> Checkout.place(CheckoutId.newId(), CUSTOMER, List.of(), NOW));
     }
 
     @Test
