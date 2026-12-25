@@ -124,6 +124,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - The summary of `scaffold-project` repeats what an add-on it applied says
   must be done outside the project, such as making the identity provider
   issue the audience of the service when `auth` is chosen. It was lost.
+- `scaffold-project` shows its choices and stops until they are confirmed.
+  A request that gave only some of them, such as the name and the
+  architecture, was sometimes taken as a confirmation of the defaults of
+  the rest. One that says to go ahead without asking still goes ahead.
 - `scaffold-project` no longer says that the experimental add-ons were
   built only once: an example that CI builds uses both. What keeps them
   experimental is their known gaps.
