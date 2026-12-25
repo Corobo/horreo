@@ -272,7 +272,8 @@ class ProblemDetailsSecurityHandler implements AuthenticationEntryPoint, AccessD
 The first of the two exceptions is what the decoder raises while it has
 never read the metadata of the issuer; the second, when it cannot read
 the keys: with `jwk-set-uri`, or once they change. The next request tries
-again, so nothing has to be restarted when the issuer is back.
+again, so nothing has to be restarted when the issuer is back. Until
+then, each request with a bearer token writes one `WARN`.
 
 The details never say why a token was rejected; that stays in the logs.
 Spring Security 7 adds a `resource_metadata` parameter to the
@@ -399,7 +400,8 @@ test it without a token.
 A request without a token reaches the operation. One **with a token that
 is not valid is still answered 401**: Spring Security checks the token
 before it looks at whether the operation needs one. A client that calls
-an open operation sends no token, or a valid one.
+an open operation sends no token, or a valid one. Only the method listed
+is open: a `HEAD` on the same path is a 401.
 
 ### Who is calling
 
