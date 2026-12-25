@@ -1,4 +1,4 @@
 ---
 type: file_exists
-path: src/main/resources/db/migration/V4__create_refund.sql
+path: src/main/resources/db/migration/V6__create_refund.sql
 ---

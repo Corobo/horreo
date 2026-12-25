@@ -1,5 +1,5 @@
 ---
 type: regex
-target: { source: file, path: src/main/resources/db/migration/V7__create_checkout_delivery_saga.sql }
+target: { source: file, path: src/main/resources/db/migration/V9__create_checkout_delivery_saga.sql }
 pattern: '\bunanswered\b'
 ---
