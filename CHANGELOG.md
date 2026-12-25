@@ -121,6 +121,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `COPY .mvn/ .mvn/` with the lines from `ENV MAVEN_USER_HOME` to
   `COPY pom.xml ./` of the skill's reference; a service with its own
   wrapper under a parent POM follows section 4 of that reference.
+- The summary of `scaffold-project` repeats what an add-on it applied says
+  must be done outside the project, such as making the identity provider
+  issue the audience of the service when `auth` is chosen. It was lost.
 - `add-auth`: a request that the server refuses before the API keeps its
   status, instead of a `401` even with a valid token.
 - `add-auth`: when the keys of the token issuer cannot be read, the answer

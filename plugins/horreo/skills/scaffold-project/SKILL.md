@@ -173,6 +173,10 @@ add-on recorded itself. Summarise in three to five short lines, one
 sentence each, as [references/conventions.md](references/conventions.md)
 says:
 
+- first, in one line each and counted in the five, whatever the *Finish*
+  of an add-on applied here says must be done or provided outside the
+  project, such as in the identity provider or in another service, with
+  the values it gives,
 - the base, naming, modules and add-ons applied, and any add-on that was
   skipped,
 - where the code lives (the main packages) and, for a child of a parent

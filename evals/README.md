@@ -239,7 +239,7 @@ look for a name (`cqrs`, `hexagonal`, `add-persistence`,
 
 | Skill | Cases |
 |---|---|
-| [scaffold-project](scaffold-project) | 5 |
+| [scaffold-project](scaffold-project) | 7 |
 | [adopt-project](adopt-project) | 3 |
 | [verify-architecture](verify-architecture) | 3 |
 | [document-architecture](document-architecture) | 2 |
