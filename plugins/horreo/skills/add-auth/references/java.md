@@ -52,7 +52,7 @@ The test starter brings `spring-security-test`. Use these two artifacts:
 `spring-boot-testcontainers` and `org.testcontainers:testcontainers`
 (test scope, managed by Spring Boot) for the Keycloak container.
 
-## 2. Issuer
+## 2. Issuer and audience
 
 Add to `src/main/resources/application.yaml`, merging with what is there:
 
@@ -63,14 +63,29 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: ${AUTH_ISSUER_URI:http://localhost:8180/realms/<project>}
+          audiences: ${AUTH_AUDIENCE:<project>} # the token must name this service in its aud claim
 ```
 
-The default is the Keycloak of compose. The decoder reads the issuer's
+The default issuer is the Keycloak of compose. The decoder reads the issuer's
 metadata on the first token it validates, not at startup, so tests that
 send no real token start without Keycloak. Where the signing keys are
 reached at another address than the issuer (inside compose), also set
 `spring.security.oauth2.resourceserver.jwt.jwk-set-uri`; the issuer is
 still checked against the `iss` claim.
+
+**The audience** says which service a token was issued for. Without
+`audiences`, Spring Security checks the signature, the dates and the
+issuer, so the API would accept a token issued for another service of the
+same provider, or an ID token, which is meant for the client that signed
+the user in. With several values, one in common is enough.
+
+In a real deployment **the identity provider must put that value in the
+`aud` claim of the access tokens, or every token is refused with a 401**.
+In Keycloak it is an *Audience* mapper in each client that calls the
+service, or in a client scope they share; other providers call it the
+identifier of the API. If the provider already issues another value, set
+`AUTH_AUDIENCE` to it. Say this in the summary: the tests cannot see it,
+because their realm is the project's own.
 
 ## 3. Security configuration
 
@@ -264,7 +279,8 @@ container and compose mounts the same folder.
 - Realm `<project>`, with one realm role per role the user chose.
 - A public client `<project>-cli` with direct access grants, so tests and
   `curl` can get a token with a username and password. It exists only
-  for local use.
+  for local use. Its mapper puts the audience of section 2 in the access
+  tokens.
 - A user `user` with no role, and one user per role, named after the
   role. Each password is the username.
 
@@ -285,7 +301,15 @@ container and compose mounts the same folder.
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": false,
-      "directAccessGrantsEnabled": true
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "<project>", "access.token.claim": "true" }
+        }
+      ]
     }
   ],
   "users": [
@@ -629,7 +653,7 @@ import org.testcontainers.containers.GenericContainer;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Gets access tokens from the Keycloak test container for the users of the test realm.
+ * Gets tokens from the Keycloak test container for the users of the test realm.
  */
 public final class AccessTokens {
 
@@ -639,16 +663,26 @@ public final class AccessTokens {
         this.client = RestClient.create(KeycloakTestConfiguration.issuerUri(keycloak));
     }
 
-    /** The user's password is the username, as in the realm file. */
+    /** An access token. The user's password is the username, as in the realm file. */
     public String bearer(String username) {
+        return token(username, "access_token");
+    }
+
+    /** An ID token: it is for the client that signed the user in, so its audience is not this service. */
+    public String idToken(String username) {
+        return token(username, "id_token");
+    }
+
+    private String token(String username, String kind) {
         var form = new LinkedMultiValueMap<String, String>();
         form.add("grant_type", "password");
         form.add("client_id", KeycloakTestConfiguration.REALM + "-cli");
+        form.add("scope", "openid");
         form.add("username", username);
         form.add("password", username);
         var token = client.post().uri("/protocol/openid-connect/token")
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve().body(JsonNode.class);
-        return "Bearer " + token.get("access_token").asString();
+        return "Bearer " + token.get(kind).asString();
     }
 }
 ```
@@ -708,6 +742,12 @@ void theApiNeedsAValidToken() {
 }
 
 @Test
+void aTokenIssuedForSomethingElseIsRefused() {
+    assertThat(mvc.get().uri("/stock/{sku}", "MUG-1").header(HttpHeaders.AUTHORIZATION, tokens.idToken("user")))
+            .hasStatus(HttpStatus.UNAUTHORIZED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+}
+
+@Test
 void anOperationThatNeedsARoleRefusesATokenWithoutIt() {
     assertThat(mvc.put().uri("/stock/{sku}", "MUG-1").header(HttpHeaders.AUTHORIZATION, user)
             .contentType(MediaType.APPLICATION_JSON).content("{\"onHand\": 5}"))
@@ -719,15 +759,15 @@ void anOperationThatNeedsARoleRefusesATokenWithoutIt() {
 ```
 
 Use one real operation of the contract in each test. With no roles,
-replace the second test with one that sends `user`'s token to an
+replace the last test with one that sends `user`'s token to an
 operation and gets past security (any status but 401 and 403), so a
 real token is proven to be accepted. If the contract has no operation
 yet, use a path that does not exist, such as `/no-such-resource`: 401
 without a token, 404 with one. The health probes need no token; the test of
 the `observability` add-on proves it.
 
-This is the only test that proves the issuer, the signature and the
-claim mapping; the web tests trust `jwt()`.
+This is the only test that proves the issuer, the signature, the audience
+and the claim mapping; the web tests trust `jwt()`.
 
 ## 8. Base `layered`
 
