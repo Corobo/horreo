@@ -1051,6 +1051,20 @@ class CouponControllerTest {
           .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
   ```
 
+- The first operation of the project that takes a body with a text gets
+  three more tests, unless a web test has them already (search the test
+  sources for `u0000`):
+  - a text with the character U+0000 (`\\u0000` in a Java text block, with
+    both backslashes) is answered `400` as a problem, and the use case is
+    not called;
+  - an `InvalidValueException` of the use case is answered `400` as a
+    problem;
+  - an `IllegalArgumentException` of the use case is what
+    `getUnresolvedException()` of the exchanged result returns, because no
+    handler takes it.
+
+  In a project generated before `RequestText` or `InvalidValueException`
+  existed, leave out those that do not apply.
 - A void method that must fail is stubbed with
   `willThrow(…).given(mock).method(…)`; one that returns with
   `given(mock.method(…)).willThrow(…)`.
