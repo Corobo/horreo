@@ -110,6 +110,12 @@ the tests of a broad request instead of listing them first. Agents often
 write files with `Bash` rather than `Write`, so a `tool_used` grader
 that forbids a write only sees the `Write` and `Edit` tools; check what
 must exist with `file_exists` or a `regex` on the file.
+A file that must stay unchanged is read as a file too (its whole text, or
+the number of its sections), next to the tool graders, which stay; when
+an example changes such a file, its grader changes with it. A case that
+must write nothing also has `no-shell-write`, which knows the usual ways
+to write from `Bash` (a redirection, `tee`, `sed -i`, `cp`, `mv`, `open`
+for writing in Python) and not every possible one.
 The twelve cases of `add-rest-api`, `add-cqrs`, `add-messaging-publisher`,
 `add-messaging-consumer`, `add-projections` and `add-scheduled-jobs`,
 run on 2026-12-19 with Claude Code 2.1.352, cost about 18.80 USD for
