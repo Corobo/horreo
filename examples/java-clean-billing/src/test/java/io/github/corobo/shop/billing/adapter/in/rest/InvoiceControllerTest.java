@@ -6,6 +6,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
 
+import io.github.corobo.shop.billing.entity.InvalidValueException;
 import io.github.corobo.shop.billing.entity.InvoiceAlreadyPaidException;
 import io.github.corobo.shop.billing.entity.InvoiceId;
 import io.github.corobo.shop.billing.entity.InvoiceNotFoundException;
@@ -73,6 +74,18 @@ class InvoiceControllerTest {
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .bodyJson().extractingPath("$.detail").isEqualTo("Failed to read request");
         then(issueInvoice).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void answersAValueTheModelRefusesAsAProblem() {
+        given(issueInvoice.issue(any())).willThrow(new InvalidValueException("an invoice needs an amount"));
+
+        assertThat(mvc.post().uri("/invoices").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"customerId": "%s", "amount": 1250, "currency": "EUR"}
+                        """.formatted(UUID.randomUUID())))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().extractingPath("$.detail").isEqualTo("an invoice needs an amount");
     }
 
     @Test
