@@ -1711,6 +1711,7 @@ where `<feature>` is the use case name in lowercase without separators
 | Piece | Name |
 |---|---|
 | Handler | `<Feature>Handler`; with `cqrs`, `<Feature>CommandHandler` or `<Feature>QueryHandler` |
+| Input | Plain values, or a record of the feature when they are several; with `cqrs`, that record is `<Feature>Command` |
 | Result | A record named after what it holds (`RedeemedCoupon`); with `cqrs`, a query returns a `…View` record |
 
 A command returns nothing, or the id of what it created, unless its
@@ -1873,7 +1874,8 @@ record CouponLine(UUID id, String code, int percentOff, Instant expiresAt, boole
 
 - The record belongs to this feature even when another feature has one
   with the same fields: features do not depend on each other. Give it a
-  name of its own.
+  name of its own. With `cqrs` each ends in `View`: `CouponView` for the
+  query that reads one, `CouponLineView` for this list.
 - A handler that reads one thing returns its record and raises the
   not-found exception when there is none:
 
