@@ -8,13 +8,6 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
-### Fixed
-
-- `add-persistence` on a project that already has it, and `add-auth` on
-  one without `rest-api`, now name the skill to run next in the reply
-  that stops: `generate-migration` or `generate-aggregate`, and
-  `add-rest-api`. The reply could describe the step without naming it.
-
 ## [0.5.0] - 2026-12-25
 
 ### Added
@@ -193,6 +186,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `ENV MAVEN_USER_HOME` to `COPY pom.xml ./` of the skill's reference; a
   service with its own wrapper under a parent POM follows section 4 of
   that reference.
+- `add-persistence` on a project that already has it, and `add-auth` on
+  one without `rest-api`, now name the skill to run next in the reply
+  that stops: `generate-migration` or `generate-aggregate`, and
+  `add-rest-api`. The reply could describe the step without naming it.
 - `scaffold-project` shows its choices and stops until they are confirmed.
   A request that gave only some of them, such as the name and the
   architecture, was sometimes taken as a confirmation of the defaults of
