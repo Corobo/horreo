@@ -108,19 +108,6 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `add-auth`: when the keys of the token issuer cannot be read, the answer
   is a `503` and a `WARN`, instead of a `401` that sends the client for
   another token. The contract declares the `503`.
-
-An existing project with `auth` keeps working as it was. To adopt these:
-copy the new lines of `SecurityConfiguration` and
-`ProblemDetailsSecurityHandler`, and `SecurityErrorsTest`, from the
-reference of `add-auth`, and add the `503` to the contract. For the
-audience, make the identity provider issue it **first**; then add
-`audiences` to `application.yaml` and the mapper to the realm file, and
-recreate the Keycloak container of `compose.yaml`, which does not import a
-realm that it already has. Write `audiences` as a list, as the reference
-shows: the form on one line turns the check off when the variable is empty.
-
-### Fixed
-
 - The `Dockerfile` of `add-container-setup` installs Maven in a layer of
   its own. Images built at the same time on one machine, while that Maven
   version is not in the cache they share, could fail with exit code 127,
@@ -131,6 +118,16 @@ shows: the form on one line turns the check off when the variable is empty.
   `COPY .mvn/ .mvn/` with the lines from `ENV MAVEN_USER_HOME` to
   `COPY pom.xml ./` of the skill's reference; a service with its own
   wrapper under a parent POM follows section 4 of that reference.
+
+An existing project with `auth` keeps working as it was. To adopt these:
+copy the new lines of `SecurityConfiguration` and
+`ProblemDetailsSecurityHandler`, and `SecurityErrorsTest`, from the
+reference of `add-auth`, and add the `503` to the contract. For the
+audience, make the identity provider issue it **first**; then add
+`audiences` to `application.yaml` and the mapper to the realm file, and
+recreate the Keycloak container of `compose.yaml`, which does not import a
+realm that it already has. Write `audiences` as a list, as the reference
+shows: the form on one line turns the check off when the variable is empty.
 
 ## [0.4.0] - 2026-12-23
 
