@@ -18,6 +18,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   down was run on `hexagonal` with `cqrs`, started by its schedule, with
   its use case and the database. The skill now says that such a run waits
   for at most two timeouts: a refused connection fails at once.
+- `upgrade-java-spring-boot` says that the Java 17 recipe also changes
+  `maven.compiler.release`, and adds `java.version` in a project with the
+  parent. It also says that the baseline of a Java 8 project that sets
+  that property can fail on JDK 8, a case that was not built.
 
 ## [0.5.0] - 2026-12-25
 
