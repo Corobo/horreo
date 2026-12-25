@@ -75,10 +75,12 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   that has a `default`.
 - `generate-event-handler` on `hexagonal` with Kafka was built for the
   first listener of a project that had nothing to consume before.
-- The projects under `examples/` follow the current skills. Three things
-  that the skills give only to newly generated pieces are not in them:
-  the version column of an aggregate, in-memory fakes that keep copies,
-  and the cancellation and the deadlines of a saga.
+- The projects under `examples/` follow the current skills, also in what
+  0.4.0 left an existing project to adopt. Their aggregates, in-memory
+  fakes and saga were generated earlier and stay as they were, as the
+  skills leave them: without the version column, without copies in the
+  fakes, and without what `add-saga` covers since 0.4.0 while a saga
+  runs.
 - The reference about the values the model refuses says how a whole
   project changes to `InvalidValueException`: in a `modular-monolith`,
   when stored state is rebuilt through the same checks, and in the web
