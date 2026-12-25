@@ -30,7 +30,7 @@ Do not use it when:
 - The project builds with Gradle. Only Maven is covered; say so and stop.
 - The user wants to change the architecture or adopt horreo's add-ons.
   The upgrade keeps the code's behaviour and structure; `adopt-project`
-  comes after it.
+  comes after it, if there is no `horreo.toml`.
 
 ## Preconditions
 
@@ -124,5 +124,6 @@ no manifest to update. Summarise in three to five lines:
 - the versions before and after, and the commit of each step,
 - the manual fixes that were needed,
 - the warnings that remain (deprecations, runtime warnings),
-- the next step: `adopt-project`, to describe the upgraded project with a
-  `horreo.toml` so the other skills can work on it.
+- the next step, if the project has no `horreo.toml`: `adopt-project`, to
+  describe the upgraded project with one so the other skills can work on
+  it.

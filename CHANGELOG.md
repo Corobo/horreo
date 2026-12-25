@@ -144,9 +144,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   written from the shell, and the judges of `add-cqrs/02-mixed-service`
   and `scaffold-project/01-hexagonal-service` voted against right
   replies.
-- `upgrade-java-spring-boot`, on a project already on the newest
-  versions, offers `adopt-project` only when there is no `horreo.toml`:
-  `adopt-project` refuses a project that has one.
+- `upgrade-java-spring-boot`, after an upgrade or on a project already on
+  the newest versions, offers `adopt-project` only when there is no
+  `horreo.toml`: `adopt-project` refuses a project that has one.
 - Three more judges of the automated evals voted against right replies.
   Those of `add-github-actions/03-workflow-exists` and
   `upgrade-java-spring-boot/03-already-current` have a new sentence, and
