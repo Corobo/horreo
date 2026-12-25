@@ -20,6 +20,7 @@ What several features need lives in `shared`:
 |---|---|
 | Manifest | [`horreo.toml`](horreo.toml) |
 | `StockItem`, its repository and its exception | `shared.stock` |
+| The exception of a value the model refuses | `shared.validation` |
 | Interfaces and records generated from the HTTP contract | `shared.api` (in `target/`) |
 | HTTP contract | [`src/main/resources/openapi.yaml`](src/main/resources/openapi.yaml) |
 | Errors as problem details | `shared.web` |
