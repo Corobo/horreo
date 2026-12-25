@@ -116,7 +116,8 @@ reference of `add-auth`, and add the `503` to the contract. For the
 audience, make the identity provider issue it **first**; then add
 `audiences` to `application.yaml` and the mapper to the realm file, and
 recreate the Keycloak container of `compose.yaml`, which does not import a
-realm that it already has.
+realm that it already has. Write `audiences` as a list, as the reference
+shows: the form on one line turns the check off when the variable is empty.
 
 ## [0.4.0] - 2026-12-23
 
