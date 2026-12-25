@@ -8,6 +8,24 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Added
+
+- `add-projections` on `vertical-slice` with Kafka writes a projection
+  whose source no feature reads yet, also when its listener is the first
+  consumer of the project: the destinations, the dead-letter topic, the
+  test containers, the channel in `asyncapi.yaml` and the integration
+  test of the source. It also says how a query that returns a list is
+  written there.
+
+### Changed
+
+- `add-scheduled-jobs` on `vertical-slice` with `cqrs` names the classes
+  of a job that works on many independent things: one query handler and
+  one command handler, in the feature of the job. Both shapes of job were
+  built there.
+- `add-messaging-consumer` applied with nothing to consume yet writes
+  `EventReaderTest` too, with a payload record of its own.
+
 ## [0.4.0] - 2026-12-23
 
 ### Added
