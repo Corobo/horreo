@@ -36,11 +36,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-event-handler` on `hexagonal` with Kafka was built for the
   first listener of a project that had nothing to consume before.
 - `add-projections` on `vertical-slice` with Kafka writes a projection
-  whose source no feature reads yet, also when its listener is the first
-  consumer of the project: the destinations, the dead-letter topic, the
-  test containers, the channel in `asyncapi.yaml` and the integration
-  test of the source. It also says how a query that returns a list is
-  written there.
+  whose source no feature reads yet. It was built where its listener is
+  the first consumer of the project: the destinations, the dead-letter
+  topic, the test containers, the channel in `asyncapi.yaml` and the
+  integration test of the source. It also says how a query that returns a
+  list is written there.
 - `add-scheduled-jobs` says what a job over many independent things does
   when each of them calls another system and that system is down: the
   second call in a row without a usable answer ends the run, and the rest
