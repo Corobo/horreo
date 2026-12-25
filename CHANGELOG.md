@@ -208,21 +208,24 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `initialDelayString = "${jobs.initial-delay:PT0S}"` in that job and
   `jobs.initial-delay: P1D` in
   `src/test/resources/config/application.yaml`.
-- The summary of `adopt-project` names, for each add-on it records, the
-  file, class or dependency it was recognised by. A request that already
-  confirmed the manifest never saw that evidence.
+- The summary of `adopt-project` names, for each add-on it records, what
+  it was recognised by, such as a file, a class or a dependency. With a
+  request that had already confirmed the manifest, that evidence could be
+  missing from the whole conversation.
 - `add-auth`: a request that the server refuses before the API keeps its
   status, instead of a `401` even with a valid token.
 - `add-auth`: when the keys of the token issuer cannot be read, the answer
   is a `503` and a `WARN`, instead of a `401` that sends the client for
-  another token. The contract declares the `503`. The test of it also
-  holds in a project that sets `jwk-set-uri`.
+  another token. The contract declares the `503`. The test of it sets its
+  own `jwk-set-uri`, so it also holds in a project that has one, whether
+  or not that address answers.
 - `add-auth` says when the keys of the issuer are read again, and until
   when a key that the provider has removed is still accepted.
 - `add-auth` says what changes with a provider other than Keycloak: the
   exact issuer, the claim of the roles, the signing algorithms with
   `jwk-set-uri`, and the bean that accepts tokens of type `at+jwt`. It was
-  run against an issuer written for the test, not a real provider.
+  run against an issuer written for the test, not a real provider; the
+  bean, also with Keycloak.
 - `add-auth` says what an operation that answers `204` gains from the new
   responses in an older contract: a request that accepts only
   `application/json` got a `406`.
