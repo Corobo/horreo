@@ -29,10 +29,12 @@ Run the build and make sure it passes:
 On a new project, do every step except the source-specific ones.
 Built: applying this split with Kafka to a copy of
 `java-hexagonal-orders`, cold, and then the saga of `add-saga` as its
-first listener; and with Kafka in two new `vertical-slice` projects, one
-of them cold, with a projection of `add-projections` as the first
-listener. **Not built yet:** adding the pieces left out with
-`generate-event-handler`, and this split with RabbitMQ.
+first listener; the same split again, cold, with `generate-event-handler`
+adding the pieces left out and the first listener; and with Kafka in two
+new `vertical-slice` projects, one of them cold, with a projection of
+`add-projections` as the first listener. **Not built yet:** adding the
+pieces left out with `generate-event-handler` on another base, and this
+split with RabbitMQ.
 
 Create: the broker starter, the inbox table, `Inbox`, `EventReader`,
 `InvalidEventException`, the envelope, the retry configuration, the
@@ -280,7 +282,9 @@ so `payload` refuses it.
 service needs, named as in [java/messaging.md](java/messaging.md)
 (`OrderPlacedV1`). Unknown fields are ignored by Spring Boot's
 `JsonMapper`, so the producer can add fields without breaking the
-consumer.
+consumer. A field whose list of values the producer may extend is a
+`String`, not an enum: a value this service does not know is not an
+invalid event, unless the work cannot go on without understanding it.
 
 Jackson cuts the decimals of a number to fit an integer: `19.99` in a
 `long` field is read as `19`, without an error. Turn that off in

@@ -25,6 +25,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   built there.
 - `add-messaging-consumer` applied with nothing to consume yet writes
   `EventReaderTest` too, with a payload record of its own.
+- `generate-event-handler` and `add-messaging-consumer` read a field
+  whose list of values belongs to the publisher as text: a value the
+  project does not know is not an invalid event. In an existing project,
+  a payload record with an enum in such a field sends the event to the
+  dead letters: change the field to `String` and map it with a `switch`
+  that has a `default`.
+- `generate-event-handler` was built on `hexagonal` with Kafka, also for
+  the first listener of a project that had nothing to consume before.
 
 ### Fixed
 

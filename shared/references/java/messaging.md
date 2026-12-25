@@ -350,6 +350,9 @@ The document is the contract other teams read: keep each payload schema
 identical to its record. A field with a closed set of values lists them
 (`{ type: string, enum: [PENDING, CANCELLED] }`), and one that always
 has the same value states it with `const`, as `specversion` does above.
+In an event of another service that list is the publisher's and may
+grow: the field is a `{ type: string }` here, with the values this
+service knows in its `description`.
 The envelope's `source` is the service that produced the event: in a
 document with `send` operations only it may be narrowed to that service
 (`source: { type: string, const: /orders-service }`); in a document
