@@ -290,7 +290,13 @@ each one whose name carries the old column name, so that names keep
 telling the truth; leave out the lines for those the column does not
 have. A constraint written without a name in an earlier migration has
 the name PostgreSQL gave it: `<table>_<column>_check`,
-`<table>_<column>_key`, `<table>_pkey`. PostgreSQL 18 also names every
+`<table>_<column>_key`, `<table>_pkey`. A `check` that compares several
+columns is `<table>_check`, also when it is written next to one of them.
+When a name is taken, a number follows it, in the order they were
+created: `<table>_check1`, `<table>_check2`, `<table>_<column>_check1`.
+When unsure, read the name in a database that has the migrations:
+`select conname, pg_get_constraintdef(oid) from pg_constraint where
+conrelid = 'coupon'::regclass`. PostgreSQL 18 also names every
 `not null` (`<table>_<column>_not_null`) and keeps that name through a
 rename; leave those alone, here and when a table is renamed: nothing
 refers to them by name. The code may refer to a `unique` constraint or a

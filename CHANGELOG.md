@@ -8,6 +8,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Added
+
+- `generate-migration` says how PostgreSQL names a `check` without a name
+  that compares several columns, and how to read the name when unsure.
+
 ## [0.4.0] - 2026-12-23
 
 ### Added
