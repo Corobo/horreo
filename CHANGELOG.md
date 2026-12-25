@@ -8,19 +8,6 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
-### Fixed
-
-- `upgrade-java-spring-boot`, after an upgrade or on a project already on
-  the newest versions, offers `adopt-project` only when there is no
-  `horreo.toml`: `adopt-project` refuses a project that has one.
-- Three more judges of the automated evals voted against right replies.
-  Those of `add-github-actions/03-workflow-exists` and
-  `upgrade-java-spring-boot/03-already-current` have a new sentence, and
-  the one of `add-projections/02-missing-requirements` is now three
-  patterns. A pattern of
-  `upgrade-java-spring-boot/01-legacy-stops-before-baseline` did not
-  accept the image for JDK 8 named without the word "image".
-
 ## [0.5.0] - 2026-12-25
 
 ### Added
@@ -304,7 +291,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   not built.
 - `upgrade-java-spring-boot` says that there is nothing to upgrade on a
   current project, and says in its description that it covers single-module
-  Maven projects, not any Maven project.
+  Maven projects, not any Maven project. On a current project and after an
+  upgrade, it offers `adopt-project` only when there is no
+  `horreo.toml`: `adopt-project` refuses a project that has one.
 - `add-scheduled-jobs` says that the lock prevents two runs at once, not
   two runs: a short `cron` job that must run once per tick needs
   `lockAtLeastFor`, and how long it has to be. An existing project adds
@@ -331,6 +320,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   written from the shell, and the judges of `add-cqrs/02-mixed-service`
   and `scaffold-project/01-hexagonal-service` voted against right
   replies.
+- Three more judges of the automated evals voted against right replies.
+  Those of `add-github-actions/03-workflow-exists` and
+  `upgrade-java-spring-boot/03-already-current` have a new sentence, and
+  the one of `add-projections/02-missing-requirements` is now three
+  patterns. A pattern of
+  `upgrade-java-spring-boot/01-legacy-stops-before-baseline` did not
+  accept the image for JDK 8 named without the word "image".
 - Automated evals see a file changed from the shell, not only with the
   `Write` and `Edit` tools: thirty-five cases have new graders on the
   files that must stay as they are, on new files or on the commands that
