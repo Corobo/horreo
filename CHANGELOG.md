@@ -8,6 +8,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Added
+
+- `add-projections` on `vertical-slice` with Kafka was built for a source
+  that no feature reads in a project that already reads another one. The
+  reference says what is there already and what is added. It also gives
+  the store test of a projection fed by one event that comes once: applied
+  again with other data, the event changes nothing.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

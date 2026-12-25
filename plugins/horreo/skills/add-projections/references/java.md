@@ -677,8 +677,11 @@ projection fed by two event types of a topic that another feature
 already read, and one query. Then in a new project generated with the
 skills, whose consumer had been applied with nothing to consume: one
 projection fed by two event types of a topic that no feature read, and
-one query that returns a list. **Not built yet:** RabbitMQ, and a source
-that no feature reads in a project that already reads another one.
+one query that returns a list. Then, with `rest-api`, in a project whose
+command feature already read a topic: one projection fed by two event
+types of another topic, which no feature read, and one fed by a single
+event type of the topic already read, each with its query. **Not built
+yet:** RabbitMQ.
 
 A projection is written by one feature and read by others, so its table
 access is shared:
@@ -1016,7 +1019,9 @@ feature.
 
 - `OrderSummaryStoreTest`, in `shared.<projection>` of the test
   sources. Its listing is the store test under **Tests** in section 5,
-  with `OrderSummaryView` in the place of `OrderSummaryRow`.
+  with `OrderSummaryView` in the place of `OrderSummaryRow`. A
+  projection fed by one event that comes once has another test: *Fed by
+  one event that comes once*, below.
 - `TrackOrderSummaryProjectorTest`, in the feature's package of the
   test sources. Its listing is the projector test of section 5, with
   `TrackOrderSummaryProjector` in the place of `OrderSummaryProjector`.
@@ -1110,14 +1115,71 @@ static final ArchRule command_handlers_do_not_read_projections =
 
 It relies on the store being named `<Projection>Store`.
 
+### Fed by one event that comes once
+
+A projection fed only by, say, the placement of an order has no order of
+events to test. All its columns are facts: it has no `status`, and
+`last_event_at` guards nothing until a second event type feeds the
+projection. The statement is the one above without the lines of the
+`status`.
+
+When the event is applied again with other data, each fact keeps the
+first value that arrived, also when the other event is newer. If the
+producer can announce the same thing again and the newer data must win,
+those columns are state, not facts: agree it with the user before
+writing the statement.
+
+In the store test, this test takes the place of `appliesEventsInOrder`
+and of the one about an older event that arrives late:
+
+```java
+@Test
+void thePlacementAppliedAgainWithOtherDataChangesNothing() {
+    var orderId = UUID.randomUUID();
+    var customerId = UUID.randomUUID();
+
+    store.apply(placed(orderId, PLACED_AT, customerId, 2400L));
+    store.apply(placed(orderId, PLACED_AT, UUID.randomUUID(), 1L));
+    store.apply(placed(orderId, PLACED_AT.plus(Duration.ofMinutes(5)), UUID.randomUUID(), 2L));
+    store.apply(placed(orderId, PLACED_AT.minus(Duration.ofMinutes(5)), UUID.randomUUID(), 3L));
+
+    assertThat(store.findById(orderId))
+            .contains(new OrderSummaryView(orderId, customerId, 2400L, PLACED_AT));
+}
+
+private static OrderSummaryChange placed(UUID orderId, Instant placedAt, UUID customerId, long totalCents) {
+    return new OrderSummaryChange(orderId, placedAt, customerId, totalCents, placedAt);
+}
+```
+
+Through the broker, the test that sends the cancellation first has no
+event to send. `appliesAnEventIdOnceEvenWhenItComesBackWithOtherData`,
+listed under *A source that no feature reads yet*, takes its place, also
+when another feature already reads the source; if its integration test
+has a method with that name, name this one after the projection.
+
 ### A source that no feature reads yet
 
 The listener of the projection is then the first consumer of the topic,
 and maybe of the project: `messaging-consumer` applied with nothing to
-consume leaves out everything below. Write what is missing before the
-listener. The topic, the types and the fields come from the producer's
-contract (its AsyncAPI document, or what the user states); if you do
-not have it, ask for it and stop until you have it.
+consume leaves the pieces of this table out. Write what is missing before
+the listener:
+
+| Piece | No feature reads any source yet | A feature already reads another source |
+|---|---|---|
+| `Destinations` | Create it | Add the two constants of the new topic |
+| Dead-letter topic | Its bean | One more bean, with a method name of its own. The error handler does not change: it builds the name from the topic of each record |
+| Producer listener, test dependencies, Kafka container | Add them (the producer listener only in older projects) | They are there: change nothing |
+| Source topic in the tests | Its bean | One more bean, with a method name of its own |
+| `asyncapi.yaml` | The channel, its operation and the `envelope` schema | The channel and its operation, next to the others. Reword an `info.description` that speaks only of the first source |
+| Integration test | The class below, whole | One more class, for the new source: the class below without the test of the database and without `transaction`, if the project has that test |
+
+When a feature already reads another source, no existing test changes:
+the new listener reads only its own topic.
+
+The topic, the types and the fields come from the producer's contract
+(its AsyncAPI document, or what the user states); if you do not have it,
+ask for it and stop until you have it.
 
 With Kafka, for the topic `orders.order-events` read by
 `shipping-service`:
