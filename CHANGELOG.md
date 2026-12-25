@@ -47,6 +47,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   built there.
 - `add-messaging-consumer` applied with nothing to consume yet writes
   `EventReaderTest` too, with a payload record of its own.
+- `generate-event-handler` and `add-messaging-consumer` read a field
+  whose list of values belongs to the publisher as text: a value the
+  project does not know is not an invalid event. In an existing project,
+  a payload record with an enum in such a field sends the event to the
+  dead letters: change the field to `String` and map it with a `switch`
+  that has a `default`.
+- `generate-event-handler` on `hexagonal` with Kafka was built for the
+  first listener of a project that had nothing to consume before.
 - Every skill accepts a confirmation given in advance: when the request
   already answers a question, or says to go ahead without asking, the
   skill does not ask again and its summary says what it took as
@@ -54,6 +62,26 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- With Kafka, an event or a dead letter that cannot be sent no longer
+  leaves its key and the start of its body in the log. An existing
+  project adds the bean `kafkaProducerListener` to its
+  `MessagingConfiguration`, and `MessagingConfigurationTest`, from
+  *The contents of a message stay out of the log* in the
+  `java/messaging.md` of `add-messaging-publisher` or
+  `add-messaging-consumer`.
+- `EventReader` no longer keeps the exception of Jackson, which quotes
+  the event, as the cause of `InvalidEventException`: it reached the log
+  with RabbitMQ and the headers of the dead letters with Kafka. The
+  message now names the kind of failure, the field and the position. An
+  existing project replaces `EventReader` and `InvalidEventException`
+  with the ones of section 4 of `add-messaging-consumer`, and adds the
+  new tests of section 12 to `EventReaderTest`. `InvalidEventException`
+  stays `public` if it was, and loses the second argument wherever the
+  project creates one itself, for example in the listener of a saga.
+- `EventReader` refuses a body that is the JSON literal `null` as an
+  invalid event. It used to fail with a `NullPointerException`, which
+  with Kafka was retried before it went to the dead letters. An existing
+  project gets it with the new `EventReader`.
 - `generate-domain-event` says, on `vertical-slice`, how to publish a
   second event that is true only sometimes, that a handler publishes only
   when the model says it changed something, and where the publishing test

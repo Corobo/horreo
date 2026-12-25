@@ -29,10 +29,12 @@ Run the build and make sure it passes:
 On a new project, do every step except the source-specific ones.
 Built: applying this split with Kafka to a copy of
 `java-hexagonal-orders`, cold, and then the saga of `add-saga` as its
-first listener; and with Kafka in two new `vertical-slice` projects, one
-of them cold, with a projection of `add-projections` as the first
-listener. **Not built yet:** adding the pieces left out with
-`generate-event-handler`, and this split with RabbitMQ.
+first listener; the same split again, cold, with `generate-event-handler`
+adding the pieces left out and the first listener; and with Kafka in two
+new `vertical-slice` projects, one of them cold, with a projection of
+`add-projections` as the first listener. **Not built yet:** adding the
+pieces left out with `generate-event-handler` on another base, and this
+split with RabbitMQ.
 
 Create: the broker starter, the inbox table, `Inbox`, `EventReader`,
 `InvalidEventException`, the envelope, the retry configuration, the
@@ -51,8 +53,9 @@ first listener is the one of a projection.
 
 For RabbitMQ, add the retry settings and the `MessageRecoverer` bean
 now; they apply as soon as the first listener exists. For Kafka, add the
-error handler bean now and its dead-letter topic with the first
-listener.
+error handler bean and the producer listener of section 5 now, the
+latter with its test, and the dead-letter topic with the first
+listener. The architecture rules of the base section go in now too.
 
 ## 1. Dependencies
 
@@ -149,11 +152,15 @@ package <consumer package>;
  */
 class InvalidEventException extends RuntimeException {
 
-    InvalidEventException(String message, Throwable cause) {
-        super(message, cause);
+    InvalidEventException(String message) {
+        super(message);
     }
 }
 ```
+
+It takes no cause: a cause is logged and travels with the dead letter,
+and the message of a Jackson exception quotes the value it could not
+read.
 
 **`Inbox`**:
 
@@ -207,12 +214,15 @@ for good:
 package <consumer package>;
 
 import <envelope package>.EventEnvelope;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Reads envelopes and payloads. Anything unreadable is an {@link InvalidEventException}.
+ * Reads envelopes and payloads. Anything unreadable is an {@link InvalidEventException}, which says what failed and
+ * where, and never quotes the event.
  */
 @Component
 class EventReader {
@@ -224,35 +234,63 @@ class EventReader {
     }
 
     EventEnvelope envelope(String body) {
+        EventEnvelope envelope;
         try {
-            return json.readValue(body, EventEnvelope.class);
-        } catch (JacksonException | NullPointerException exception) {
-            throw new InvalidEventException("Not a valid event envelope", exception);
+            envelope = json.readValue(body, EventEnvelope.class);
+        } catch (JacksonException exception) {
+            throw new InvalidEventException("Not a valid event envelope: " + describe(exception));
         }
+        if (envelope == null) {
+            throw new InvalidEventException("Not a valid event envelope: null");
+        }
+        return envelope;
     }
 
     <T> T payload(EventEnvelope envelope, Class<T> type) {
         if (envelope.data().isNull()) {
-            throw new InvalidEventException("No payload for " + envelope.type(), null);
+            throw new InvalidEventException("No payload for " + envelope.type());
         }
         try {
             return json.treeToValue(envelope.data(), type);
         } catch (JacksonException exception) {
-            throw new InvalidEventException("Invalid payload for " + envelope.type(), exception);
+            throw new InvalidEventException("Invalid payload for " + envelope.type() + ": " + describe(exception));
         }
+    }
+
+    /** The exception, the field and the position; its message and the keys of a map are contents of the event. */
+    private static String describe(JacksonException exception) {
+        var description = new StringBuilder(exception.getClass().getSimpleName());
+        if (!exception.getPath().isEmpty()) {
+            description.append(" at ").append(exception.getPath().stream()
+                    .map(step -> step.getPropertyName() == null ? "[" + step.getIndex() + "]"
+                            : step.from() instanceof Map ? "[key]" : step.getPropertyName())
+                    .collect(Collectors.joining(".")));
+        }
+        var location = exception.getLocation();
+        if (location != null && location.getLineNr() > 0) {
+            description.append(", line ").append(location.getLineNr()).append(", column ").append(location.getColumnNr());
+        }
+        return description.toString();
     }
 }
 ```
 
-The `NullPointerException` comes from the envelope's own checks when a
-required attribute is missing. `"data": null` passes them, because
-Jackson reads it as a node, so `payload` refuses it.
+It gives, for example, `Invalid payload for <type>:
+InvalidFormatException at lines.[1].quantity`. Only an envelope has a
+position: a payload is read from the tree of the envelope. An envelope
+without a required attribute is a `ValueInstantiationException` without
+a field, because Jackson wraps the exception of the envelope's own
+checks. `"data": null` passes them, because Jackson reads it as a node,
+so `payload` refuses it. A body that is just `null` is no error for
+Jackson either, so `envelope` refuses it.
 
 **Payload records.** One per consumed event, with only the fields this
 service needs, named as in [java/messaging.md](java/messaging.md)
 (`OrderPlacedV1`). Unknown fields are ignored by Spring Boot's
 `JsonMapper`, so the producer can add fields without breaking the
-consumer.
+consumer. A field whose list of values the producer may extend is a
+`String`, not an enum: a value this service does not know is not an
+invalid event, unless the work cannot go on without understanding it.
 
 Jackson cuts the decimals of a number to fit an integer: `19.99` in a
 `long` field is read as `19`, without an error. Turn that off in
@@ -415,6 +453,12 @@ in `org.springframework.transaction`, `SQLException` in `java.sql`,
 package's `InvalidEventException`: make it public if the packages
 differ.
 
+The same class needs the bean `kafkaProducerListener`, with its
+`MessagingConfigurationTest`, unless the publisher left it there: the
+dead letters are sent with the template of Spring Boot, which logs what
+it cannot send. Both are in [java/messaging.md](java/messaging.md) (*The
+contents of a message stay out of the log*).
+
 What happens to a record that fails:
 
 - **The database cannot be reached.** The listener opens a transaction
@@ -460,9 +504,11 @@ A use case with a `REQUIRES_NEW` transaction needs two connections at
 once; with a pool that cannot give both, the listener waits forever.
 
 Each dead letter leaves one `ERROR` line with its topic, partition and
-offset (one more if it cannot be sent and is tried again). Do not add
-the exception or its message, which may quote the event; they travel in
-the headers of the dead letter.
+offset. While the dead letter itself cannot be sent, the record is tried
+again and every attempt leaves more of them. Do not add
+the exception or its message, which may quote the event when it is not
+an `InvalidEventException`; they travel in the headers of the dead
+letter, next to the event itself.
 
 Add to `application.yaml`:
 
@@ -557,9 +603,19 @@ Spring AMQP logs two `WARN` lines, each followed by a stack trace:
 `Retries exhausted for message` (`RejectAndDontRequeueRecoverer`) and
 `Execution of Rabbit message listener failed`
 (`ConditionalRejectingErrorHandler`). They are the record of a dead
-letter, not a defect. Add to
-`application.yaml`, under the `spring.rabbitmq` key that may already be
-there:
+letter, not a defect.
+
+The trace carries the message of every exception in the chain. An
+`InvalidEventException` quotes nothing, but an exception of the domain,
+of the database or of a library may: keep the values out of the messages
+of the project's own exceptions. The first line also prints the
+properties and headers of the message. Of its body it prints the size
+only, but a very short one (50 bytes at most) of type `text/plain` or
+`application/json` is printed whole. This was checked with those two
+classes alone, without a broker.
+
+Add to `application.yaml`, under the `spring.rabbitmq` key that may
+already be there:
 
 ```yaml
 spring:
@@ -897,6 +953,7 @@ records and its identity as a consumer belong to the module.
    import org.springframework.kafka.core.KafkaTemplate;
    import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
    import org.springframework.kafka.listener.DefaultErrorHandler;
+   import org.springframework.kafka.support.LoggingProducerListener;
    import org.springframework.transaction.CannotCreateTransactionException;
    import org.springframework.util.backoff.ExponentialBackOff;
    import org.springframework.util.backoff.FixedBackOff;
@@ -947,12 +1004,24 @@ records and its identity as a consumer belong to the module.
            return false;
        }
 
+       /** Logs the topic and the error of a record that cannot be sent, without its key and its value. */
+       @Bean
+       LoggingProducerListener<Object, Object> kafkaProducerListener() {
+           var listener = new LoggingProducerListener<Object, Object>();
+           listener.setIncludeContents(false);
+           return listener;
+       }
+
        @Bean
        NewTopic shipmentEventsDeadLetters() {
            return TopicBuilder.name(Destinations.SHIPMENT_EVENTS_DEAD_LETTERS).partitions(1).build();
        }
    }
    ```
+
+   Its `MessagingConfigurationTest` is the one of
+   [java/messaging.md](java/messaging.md) (*The contents of a message
+   stay out of the log*).
 
    The suffix in the recoverer and the constant in `Destinations` must
    give the same topic name. In `application.yaml`, `kafka` goes under
@@ -1253,6 +1322,37 @@ void rejectsANullPayload() {
 }
 ```
 
+And one more: the exception names the field and the position, and never
+quotes the event:
+
+```java
+@Test
+void saysWhatItCannotReadWithoutQuotingTheEvent() {
+    var envelope = reader.envelope("""
+            {"specversion": "1.0", "id": "1", "source": "/orders-service", "type": "t", "subject": "x",
+             "time": "2026-11-25T10:00:00Z", "data": {"orderId": "a-secret"}}
+            """);
+
+    assertThatThrownBy(() -> reader.payload(envelope, OrderPlacedV1.class)).isInstanceOf(InvalidEventException.class)
+            .hasNoCause().hasMessageNotContaining("a-secret").hasMessageContaining("orderId");
+    assertThatThrownBy(() -> reader.envelope("a-secret")).isInstanceOf(InvalidEventException.class)
+            .hasNoCause().hasMessageNotContaining("a-secret").hasMessageContaining("line 1, column 1");
+}
+```
+
+A body that is the literal `null` is refused too:
+
+```java
+@Test
+void rejectsANullBody() {
+    assertThatThrownBy(() -> reader.envelope("null")).isInstanceOf(InvalidEventException.class);
+}
+```
+
+In `saysWhatItCannotReadWithoutQuotingTheEvent`, `orderId` stands for
+any field of the payload record that is not a text (`"a-secret"` is a
+valid text).
+
 **Integration**, `<Source>EventsConsumingIntegrationTest` (one per
 source, in `vertical-slice` too) in `src/test/java/<base package path>/`,
 with the broker container added to `TestcontainersConfiguration`. It publishes messages to
@@ -1446,7 +1546,8 @@ with the fields this service ignores.
 Expected: the build passes; the integration test starts PostgreSQL and
 the broker, the event is processed once and the unreadable message ends
 in the dead-letter destination. With Kafka the output has no warnings,
-and one `ERROR` line (section 5) for each dead letter. With RabbitMQ it
+one `ERROR` line (section 5) for each dead letter and the one of
+`MessagingConfigurationTest`. With RabbitMQ it
 has the `WARN` lines of section 6, two for each dead-letter test and
 three for the test of the outage, and no other.
 

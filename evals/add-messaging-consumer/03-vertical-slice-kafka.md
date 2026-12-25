@@ -34,7 +34,8 @@ consumer group.
 - [ ] `asyncapi.yaml` describes the channel, the message and the
       dead-letter topic.
 - [ ] `./mvnw -B verify` passes with no `WARN` line and one `ERROR` line
-      for each dead letter; the integration test
+      for each dead letter, besides the one of
+      `MessagingConfigurationTest`; the integration test
       sends the same event id twice, the second time with other data, and
       only the first reserves stock.
 - [ ] An unreadable record ends in the dead-letter topic.

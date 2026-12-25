@@ -24,15 +24,17 @@ What this skill writes on each base, for an event from another service:
 Section 6 covers the other origin in a `modular-monolith`: a public
 event of another module.
 
-Built: a listener for a new source in `vertical-slice`, with Kafka and,
+Built: a listener for a new source in `hexagonal` with Kafka, cold, the
+first of a project that had nothing to consume before; in
+`vertical-slice`, with Kafka and,
 cold, with RabbitMQ (a second feature with its own queue, on a source
 the project did not read yet); in `layered` with RabbitMQ, cold, a
 second event of a source the listener already read; a listener of
 another module's public event in a hexagonal module.
 
-**Not built yet:** section 3 (`hexagonal`), whose listener is the one
-the `messaging-consumer` add-on was verified with; in `layered`, a
-listener for a new source, and anything with Kafka; in
+**Not built yet:** in `hexagonal`, a second event or a second source
+next to a listener that exists, and anything with RabbitMQ; in `layered`,
+a listener for a new source, and anything with Kafka; in
 `vertical-slice` with RabbitMQ, a second feature on a source another
 feature already reads; an event from another service consumed inside a
 module.
@@ -85,6 +87,14 @@ record OrderCancelledV1(UUID orderId) {
 }
 ```
 
+**A list of values that belongs to the publisher** (an `enum` in its
+AsyncAPI document) may grow. Read such a field as a `String`, and map
+what the reaction needs of it with a `switch` that has a `default`, not
+with `valueOf`: a value this project does not know is not an invalid
+event, unless the reaction cannot go on without understanding it. What
+the `default` gives is part of the mapping agreed with the user. If the
+field may be missing, write `case null, default`.
+
 **The time of the event** is `envelope.time()`, not a payload field and
 not the current time.
 
@@ -122,7 +132,8 @@ destination.
 
 If this is the project's first listener of all, `add-messaging-consumer`
 was applied with nothing to consume and left some pieces out. Create
-them now (**not built yet**: this path has not been run end to end):
+them now (built with Kafka on `hexagonal`; **not built yet** on another
+base or with RabbitMQ):
 
 - `Destinations`, a final class with a private constructor, in the
   package that holds `EventEnvelope`;
@@ -131,6 +142,10 @@ them now (**not built yet**: this path has not been run end to end):
   [java/messaging.md](java/messaging.md);
 - `org.awaitility:awaitility` with `test` scope (Spring Boot manages its
   version);
+- with Kafka, if no class of the project declares the bean
+  `kafkaProducerListener`, that bean and its test, from *The contents of
+  a message stay out of the log* in
+  [java/messaging.md](java/messaging.md);
 - if `MessagingConfiguration` names `CannotCreateTransactionException`
   (older projects do not: leave this out), in the consuming test, a case
   for a database that cannot be reached: a
@@ -172,9 +187,10 @@ If `MessagingConfiguration` has no `DefaultErrorHandler` bean, the
 add-on was not applied completely: stop and tell the user.
 
 The source topic belongs to the publisher, so nobody creates it in the
-tests. Declare it in `TestcontainersConfiguration`, named as the beans already
-there are named, or the listener starts against a missing topic and the
-client fills the log with warnings:
+tests. Declare it in `TestcontainersConfiguration`, or the listener
+starts against a missing topic and the client fills the log with
+warnings. If other topics are declared there, name the bean as they are
+named:
 
 ```java
 @Bean
@@ -641,7 +657,10 @@ there and [java/messaging.md](java/messaging.md):
   types of [java/messaging.md](java/messaging.md);
 - a reference to the message in the channel and in the `receive`
   operation of that channel. Each channel has its own operation: create
-  `receive<Source>Events` with `action: receive` if the channel is new.
+  `receive<Source>Events` with `action: receive` if the channel is new;
+- in a document that only described what the service publishes, the
+  `info.description` covers both directions, and the `source` of the
+  shared `envelope` schema is a plain string, without a `const`.
 
 ## 8. Tests of an event from another service
 
@@ -692,7 +711,7 @@ class OrderEventsConsumingIntegrationTest {
 
     @Test
     void sendsAnUnreadableRecordToTheDeadLetterTopic() {
-        try (var consumer = consumers.createConsumer("dead-letters-test", null)) {
+        try (var consumer = consumers.createConsumer("order-events-dead-letters-test", null)) {
             consumer.subscribe(List.of(Destinations.ORDER_EVENTS_DEAD_LETTERS));
             kafka.send(Destinations.ORDER_EVENTS, "some-key", "not an envelope");
 
@@ -722,6 +741,11 @@ Write the arrange comments and `couponIsFree` out as code.
 - **A skipped event** (see section 1) gets a test: send it, then a later
   event, wait for the later one's effect, and assert that the skipped
   event has its inbox row. That shows it was accepted, not retried.
+- **A field with a list of values of the publisher** (section 1) gets a
+  test that sends a value the contract does not list and checks that the
+  reaction happened with what the `default` gives.
+- The record key is the one the contract names, `orderId` in the
+  listing.
 - Each test class uses its own consumer group name for reading dead
   letters (`"<source>-dead-letters-test"`).
 - **"Once" is proven by an id that comes back with other data**, about
@@ -832,7 +856,8 @@ Expected: the build passes, with the consuming test and
 was not there before. Two exceptions: with RabbitMQ, the two lines of a
 new dead-letter test (section 8) and the three of a test of a database
 that cannot be reached; with Kafka, one `ERROR` line for each new dead
-letter, if `MessagingConfiguration` logs it.
+letter, if `MessagingConfiguration` logs it, and the one of
+`MessagingConfigurationTest` if this change added it.
 
 - Warnings about an unknown topic or partition in a Kafka test: the
   source topic is not declared in `TestcontainersConfiguration`
