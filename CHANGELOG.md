@@ -103,11 +103,6 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   command of a job over many things go in the feature of the job.
 - `generate-domain-event` and the messaging reference give the schema of a
   date (`LocalDate`) in an event payload.
-- `add-auth`: a request that the server refuses before the API keeps its
-  status, instead of a `401` even with a valid token.
-- `add-auth`: when the keys of the token issuer cannot be read, the answer
-  is a `503` and a `WARN`, instead of a `401` that sends the client for
-  another token. The contract declares the `503`.
 - The `Dockerfile` of `add-container-setup` installs Maven in a layer of
   its own. Images built at the same time on one machine, while that Maven
   version is not in the cache they share, could fail with exit code 127,
@@ -118,6 +113,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `COPY .mvn/ .mvn/` with the lines from `ENV MAVEN_USER_HOME` to
   `COPY pom.xml ./` of the skill's reference; a service with its own
   wrapper under a parent POM follows section 4 of that reference.
+- `add-auth`: a request that the server refuses before the API keeps its
+  status, instead of a `401` even with a valid token.
+- `add-auth`: when the keys of the token issuer cannot be read, the answer
+  is a `503` and a `WARN`, instead of a `401` that sends the client for
+  another token. The contract declares the `503`.
 
 An existing project with `auth` keeps working as it was. To adopt these:
 copy the new lines of `SecurityConfiguration` and
