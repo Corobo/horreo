@@ -97,6 +97,34 @@ trace. So does Spring's own variable,
 `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES`, which replaces the
 whole list: never set it empty, and use `AUTH_AUDIENCE` instead.
 
+**A provider other than Keycloak.** The skill sets up Keycloak. What
+follows was run against an issuer written for the test, not against a real
+provider:
+
+- `AUTH_ISSUER_URI` is the `iss` of the tokens, character by character,
+  with the final `/` if it has one. Otherwise every token is answered
+  `503`, or `401` with `jwk-set-uri` (run with the final `/` missing).
+- The roles are read from `realm_access.roles`, where Keycloak puts them.
+  With the roles in another claim the token is valid and every operation
+  with a role answers `403`: change the method `realmRoles` of section 3.
+- With `jwk-set-uri`, only tokens signed with `RS256` are accepted
+  (`ES256` was refused). List the others in
+  `spring.security.oauth2.resourceserver.jwt.jws-algorithms`, for example
+  `RS256,ES256`. With the issuer alone, `ES256` worked without it.
+- A token whose header says `"typ": "at+jwt"` is refused with a `401`. Add
+  this bean to `SecurityConfiguration`, with the import of
+  `org.springframework.security.oauth2.jwt.JwtTypeValidator`; the issuer,
+  the audience and the expiry are still checked:
+
+  ```java
+  @Bean
+  JwtTypeValidator accessTokenTypes() {
+      var types = new JwtTypeValidator(List.of("JWT", "at+jwt", "application/at+jwt"));
+      types.setAllowEmpty(true);
+      return types;
+  }
+  ```
+
 ## 3. Security configuration
 
 Two classes in `<security package>`. The configuration class is
@@ -273,9 +301,16 @@ class ProblemDetailsSecurityHandler implements AuthenticationEntryPoint, AccessD
 
 The first of the two exceptions is what the decoder raises while it has
 never read the metadata of the issuer; the second, when it cannot read
-the keys: with `jwk-set-uri`, or once they change. The next request tries
-again, so nothing has to be restarted when the issuer is back. Until
-then, each request with a bearer token writes one `WARN`.
+the keys: with `jwk-set-uri`, or when it has to read them again. The next
+request tries again, so nothing has to be restarted when the issuer is
+back. Until then, each request answered `503` writes one `WARN`.
+
+The keys are read again when a token is signed with a key the service does
+not know, so the tokens of a new key work at once, and when the ones it
+has are five minutes old (measured with a stand-in for the provider, not
+with Keycloak). Until one of the two happens, a token signed with a known
+key is still accepted, also when the provider has already removed that key
+or cannot be reached.
 
 The details never say why a token was rejected; that stays in the logs.
 Spring Security 7 adds a `resource_metadata` parameter to the
@@ -562,8 +597,10 @@ in a document whose other responses list both media types, this changes
 only the Javadoc of the generated interfaces. In an older document, whose
 other responses list only `application/problem+json`, add these as they
 are and leave the others: if every operation answers a success with a
-JSON body, the effect is the same. An operation of such a document that
-answers `204` was not tried.
+JSON body, the effect is the same. An operation that answers `204` gains
+from it: a request that accepts only `application/json` used to get a
+`406`, and now gets its `204`, or the error as a problem (run with a
+`409`).
 
 ## 7. Tests
 
