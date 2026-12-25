@@ -4,7 +4,9 @@
 
 The `java-layered-catalog` example, whose `ProductService` has gained
 `list()` (every product, by name) and `delete(UUID)` (loads the product,
-then deletes it) through `generate-use-case`. Docker running.
+then deletes it) through `generate-use-case`. The shared error responses of
+its `openapi.yaml` list only `application/problem+json`, as in an older
+project: remove their `application/json` entries. Docker running.
 
 ## Prompt
 

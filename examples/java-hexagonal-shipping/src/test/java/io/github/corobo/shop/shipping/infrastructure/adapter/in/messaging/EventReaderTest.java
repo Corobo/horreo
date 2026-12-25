@@ -35,4 +35,32 @@ class EventReaderTest {
                  "time": "2026-11-25T10:00:00Z", "data": {}}
                 """)).isInstanceOf(InvalidEventException.class);
     }
+
+    @Test
+    void rejectsANullPayload() {
+        var envelope = reader.envelope("""
+                {"specversion": "1.0", "id": "1", "source": "/orders-service", "type": "t", "subject": "x",
+                 "time": "2026-11-25T10:00:00Z", "data": null}
+                """);
+
+        assertThatThrownBy(() -> reader.payload(envelope, OrderPlacedV1.class)).isInstanceOf(InvalidEventException.class);
+    }
+
+    @Test
+    void saysWhatItCannotReadWithoutQuotingTheEvent() {
+        var envelope = reader.envelope("""
+                {"specversion": "1.0", "id": "1", "source": "/orders-service", "type": "t", "subject": "x",
+                 "time": "2026-11-25T10:00:00Z", "data": {"orderId": "a-secret"}}
+                """);
+
+        assertThatThrownBy(() -> reader.payload(envelope, OrderPlacedV1.class)).isInstanceOf(InvalidEventException.class)
+                .hasNoCause().hasMessageNotContaining("a-secret").hasMessageContaining("orderId");
+        assertThatThrownBy(() -> reader.envelope("a-secret")).isInstanceOf(InvalidEventException.class)
+                .hasNoCause().hasMessageNotContaining("a-secret").hasMessageContaining("line 1, column 1");
+    }
+
+    @Test
+    void rejectsANullBody() {
+        assertThatThrownBy(() -> reader.envelope("null")).isInstanceOf(InvalidEventException.class);
+    }
 }

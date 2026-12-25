@@ -12,7 +12,7 @@ import tools.jackson.databind.JsonNode;
  * @param specversion CloudEvents version, always {@value #SPEC_VERSION}
  * @param id unique id of the event; consumers use it to detect duplicates
  * @param source the producing service, as {@code /<service name>}
- * @param type {@code <base package>.<event-name>.v<major>}
+ * @param type the event type, as the publisher's contract names it
  * @param subject id of the aggregate the event is about
  * @param time when the change happened
  * @param datacontenttype media type of {@code data}, always {@code application/json}

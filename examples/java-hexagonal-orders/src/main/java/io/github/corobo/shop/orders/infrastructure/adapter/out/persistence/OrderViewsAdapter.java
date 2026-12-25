@@ -2,6 +2,9 @@ package io.github.corobo.shop.orders.infrastructure.adapter.out.persistence;
 
 import io.github.corobo.shop.orders.application.port.in.query.OrderView;
 import io.github.corobo.shop.orders.application.port.out.query.OrderViews;
+import io.github.corobo.shop.orders.domain.OrderStatus;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -21,6 +24,11 @@ class OrderViewsAdapter implements OrderViews {
     @Override
     public Optional<OrderView> findById(UUID orderId) {
         return orders.findById(orderId).map(OrderViewsAdapter::toView);
+    }
+
+    @Override
+    public List<UUID> findPendingPlacedUpTo(Instant placedAt) {
+        return orders.findIdsByStatusPlacedUpTo(OrderStatus.PENDING, placedAt);
     }
 
     private static OrderView toView(OrderEntity entity) {

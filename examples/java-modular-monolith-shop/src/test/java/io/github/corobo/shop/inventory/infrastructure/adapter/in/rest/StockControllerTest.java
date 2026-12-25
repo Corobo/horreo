@@ -3,10 +3,12 @@ package io.github.corobo.shop.inventory.infrastructure.adapter.in.rest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.BDDMockito.willThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import io.github.corobo.shop.inventory.application.port.in.CountStockUseCase;
 import io.github.corobo.shop.inventory.application.port.in.GetStockUseCase;
+import io.github.corobo.shop.inventory.domain.InvalidValueException;
 import io.github.corobo.shop.inventory.domain.StockItem;
 import io.github.corobo.shop.inventory.domain.StockItemNotFoundException;
 import io.github.corobo.shop.shared.security.SecurityConfiguration;
@@ -50,6 +52,16 @@ class StockControllerTest {
         assertThat(mvc.put().uri("/stock/MUG-1").with(jwt().authorities(MANAGER))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"onHand\": -1}"))
                 .hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
+    void answersACountBelowTheReservedUnitsAsAProblem() {
+        willThrow(new InvalidValueException("MUG-1 has 2 units reserved")).given(countStock).count("MUG-1", 1);
+
+        assertThat(mvc.put().uri("/stock/MUG-1").with(jwt().authorities(MANAGER))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"onHand\": 1}"))
+                .hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().extractingPath("$.detail").isEqualTo("MUG-1 has 2 units reserved");
     }
 
     @Test

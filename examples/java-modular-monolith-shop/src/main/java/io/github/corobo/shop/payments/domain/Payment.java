@@ -16,16 +16,19 @@ public final class Payment {
     private Payment(UUID orderId, long amountCents, Instant requestedAt) {
         this.orderId = Objects.requireNonNull(orderId, "orderId");
         this.requestedAt = Objects.requireNonNull(requestedAt, "requestedAt");
-        if (amountCents < 0) {
-            throw new IllegalArgumentException("amountCents must not be negative");
-        }
         this.amountCents = amountCents;
     }
 
     public static Payment request(UUID orderId, long amountCents, Instant now) {
+        if (amountCents < 0) {
+            throw new InvalidValueException("amountCents must not be negative");
+        }
         return new Payment(orderId, amountCents, now);
     }
 
+    /**
+     * Rebuilds a payment from stored state. No rule is checked again.
+     */
     public static Payment restore(UUID orderId, long amountCents, Instant requestedAt) {
         return new Payment(orderId, amountCents, requestedAt);
     }

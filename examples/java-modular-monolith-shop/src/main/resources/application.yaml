@@ -1,6 +1,9 @@
 spring:
   application:
     name: shop
+  jackson:
+    deserialization:
+      accept-float-as-int: false # 12.99 for an integer is a 400, not 12
   jpa:
     open-in-view: false
     hibernate:
@@ -14,6 +17,8 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: ${AUTH_ISSUER_URI:http://localhost:8180/realms/shop}
+          audiences:
+            - ${AUTH_AUDIENCE:shop} # the token must name this service in its aud claim
 management:
   endpoint:
     health:

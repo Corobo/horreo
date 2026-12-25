@@ -2,6 +2,8 @@ package io.github.corobo.shop.shipping;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.willThrow;
 
 import io.github.corobo.shop.shipping.application.port.in.query.FindOrderSummaryQuery;
 import io.github.corobo.shop.shipping.infrastructure.adapter.messaging.Destinations;
@@ -16,6 +18,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Publishes order events to RabbitMQ as orders-service would and checks what the service does with them.
@@ -36,17 +41,23 @@ class OrderEventsConsumingIntegrationTest {
     @Autowired
     FindOrderSummaryQuery orderSummaries;
 
+    @MockitoSpyBean
+    TransactionTemplate transaction;
+
     @Test
     void preparesOneShipmentPerOrderEvenWhenTheEventIsDeliveredTwice() {
         var orderId = UUID.randomUUID();
         var eventId = UUID.randomUUID().toString();
         send(ORDER_PLACED, orderPlaced(eventId, orderId));
-        send(ORDER_PLACED, orderPlaced(eventId, orderId));
+        // The same id with other data: only the inbox can stop it.
+        var repeatedOrderId = UUID.randomUUID();
+        send(ORDER_PLACED, orderPlaced(eventId, repeatedOrderId));
         var laterOrderId = UUID.randomUUID();
         send(ORDER_PLACED, orderPlaced(UUID.randomUUID().toString(), laterOrderId));
 
         await().atMost(Duration.ofSeconds(30)).until(() -> shipmentsOf(laterOrderId) == 1);
         assertThat(shipmentsOf(orderId)).isEqualTo(1);
+        assertThat(shipmentsOf(repeatedOrderId)).isZero();
         assertThat(jdbc.sql("select count(*) from inbox_event where event_id = :id").param("id", eventId)
                 .query(Long.class).single()).isEqualTo(1);
     }
@@ -77,6 +88,19 @@ class OrderEventsConsumingIntegrationTest {
             assertThat(dead).isNotNull();
             assertThat(new String(dead.getBody(), StandardCharsets.UTF_8)).isEqualTo("not an envelope");
         });
+    }
+
+    @Test
+    void waitsForADatabaseThatCannotBeReached() {
+        var unreachable = new CannotCreateTransactionException("No connection");
+        // One failure more than the attempts an event gets.
+        willThrow(unreachable, unreachable, unreachable, unreachable).willCallRealMethod()
+                .given(transaction).executeWithoutResult(any());
+        var orderId = UUID.randomUUID();
+
+        send(ORDER_PLACED, orderPlaced(UUID.randomUUID().toString(), orderId));
+
+        await().atMost(Duration.ofSeconds(30)).until(() -> shipmentsOf(orderId) == 1);
     }
 
     private void send(String routingKey, String body) {

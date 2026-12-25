@@ -37,8 +37,11 @@ for the query.
       the inbox rows of `reserve-stock`; a new test sends the refund
       before the payment and the payment twice, and finds `REFUNDED`
       with the amount, one row and one inbox row of
-      `track-payment-status`.
-- [ ] `./mvnw -B verify` passes with no `WARN` or `ERROR` line.
+      `track-payment-status`. The test of the outage gets four failures
+      more, because two consumer groups now read its event.
+- [ ] `./mvnw -B verify` passes with no `WARN` line and one `ERROR` line
+      for each dead letter, besides the one of
+      `MessagingConfigurationTest`.
 - [ ] A `…CommandHandler` that uses `PaymentStatusStore` makes
       `command_handlers_do_not_read_projections` fail; the projector
       does not make `every_handler_is_a_command_or_a_query` fail.

@@ -14,10 +14,10 @@ public record Money(long amountMinor, String currency) {
     public Money {
         Objects.requireNonNull(currency, "currency");
         if (amountMinor < 0) {
-            throw new IllegalArgumentException("An amount of money is not negative");
+            throw new InvalidValueException("An amount of money is not negative");
         }
         if (!CURRENCY.matcher(currency).matches()) {
-            throw new IllegalArgumentException("A currency is an ISO 4217 code of three upper-case letters");
+            throw new InvalidValueException("A currency is an ISO 4217 code of three upper-case letters");
         }
     }
 }

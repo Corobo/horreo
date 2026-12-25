@@ -33,10 +33,10 @@ public final class Checkout {
         Objects.requireNonNull(customerId, "customerId");
         Objects.requireNonNull(now, "now");
         if (lines == null || lines.isEmpty()) {
-            throw new IllegalArgumentException("A checkout needs at least one line");
+            throw new InvalidValueException("A checkout needs at least one line");
         }
         if (lines.stream().map(line -> line.unitPrice().currency()).distinct().count() > 1) {
-            throw new IllegalArgumentException("Every line of a checkout is priced in the same currency");
+            throw new InvalidValueException("Every line of a checkout is priced in the same currency");
         }
         var checkout = new Checkout();
         checkout.record(new CheckoutPlaced(id, customerId, List.copyOf(lines), now));
@@ -63,7 +63,7 @@ public final class Checkout {
      */
     public void cancel(String reason, Instant now) {
         if (reason == null || reason.isBlank()) {
-            throw new IllegalArgumentException("A cancellation needs a reason");
+            throw new InvalidValueException("A cancellation needs a reason");
         }
         if (cancelled()) {
             throw new CheckoutAlreadyCancelledException(id);

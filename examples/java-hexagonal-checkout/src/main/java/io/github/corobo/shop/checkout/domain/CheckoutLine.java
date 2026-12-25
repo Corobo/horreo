@@ -13,7 +13,7 @@ public record CheckoutLine(UUID productId, int quantity, Money unitPrice) {
         Objects.requireNonNull(productId, "productId");
         Objects.requireNonNull(unitPrice, "unitPrice");
         if (quantity < 1) {
-            throw new IllegalArgumentException("A checkout line has a quantity of at least 1");
+            throw new InvalidValueException("A checkout line has a quantity of at least 1");
         }
     }
 }

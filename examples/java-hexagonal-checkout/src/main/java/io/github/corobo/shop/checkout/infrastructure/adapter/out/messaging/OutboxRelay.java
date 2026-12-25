@@ -38,7 +38,7 @@ class OutboxRelay {
     void relay() {
         var pending = jdbc.sql("""
                 select id, type, subject, destination, payload from outbox_event
-                where published_at is null order by created_at, id limit :limit
+                where published_at is null order by position limit :limit
                 """)
                 .param("limit", batchSize)
                 .query(OutboxMessage.class)
@@ -50,7 +50,8 @@ class OutboxRelay {
                 if (exception instanceof InterruptedException) {
                     Thread.currentThread().interrupt();
                 }
-                log.warn("Could not publish outbox event {}; it will be retried", message.id(), exception);
+                log.warn("Could not publish outbox event {} ({}); it will be retried, and the later ones wait for it",
+                        message.id(), message.type(), exception);
                 return;
             }
             jdbc.sql("update outbox_event set published_at = :now where id = :id")

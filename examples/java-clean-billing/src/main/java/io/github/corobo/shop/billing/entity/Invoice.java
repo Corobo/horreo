@@ -25,10 +25,10 @@ public final class Invoice {
      */
     public static Invoice issue(InvoiceId id, UUID customerId, Money amount) {
         if (customerId == null) {
-            throw new IllegalArgumentException("An invoice needs a customer");
+            throw new InvalidValueException("An invoice needs a customer");
         }
         if (amount == null) {
-            throw new IllegalArgumentException("An invoice needs an amount");
+            throw new InvalidValueException("An invoice needs an amount");
         }
         return new Invoice(id, customerId, amount, InvoiceStatus.ISSUED);
     }

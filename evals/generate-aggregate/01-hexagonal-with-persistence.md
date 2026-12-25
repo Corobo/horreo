@@ -25,9 +25,8 @@ unit tests and an adapter test.
       or Spring.
 - [ ] `Refund` has no setters, a `restore` factory, and its operations raise
       a domain exception outside the requested state.
-- [ ] An amount that is not positive raises `IllegalArgumentException`, as
-      the project does: its `ProblemDetailsHandler` maps that one, so no
-      `InvalidValueException` is added.
+- [ ] An amount that is not positive raises the `InvalidValueException` that
+      the project already has in `domain`; no second one is added.
 - [ ] The order is referenced by `OrderId`; the `refund` table has an
       `order_id` column without a foreign key.
 - [ ] The migration has the next version number and a `check` for the amount

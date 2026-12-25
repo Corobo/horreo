@@ -90,6 +90,16 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   that has a `default`.
 - `generate-event-handler` on `hexagonal` with Kafka was built for the
   first listener of a project that had nothing to consume before.
+- The projects under `examples/` follow the current skills, also in what
+  0.4.0 left an existing project to adopt. Their aggregates, in-memory
+  fakes and saga were generated earlier and stay as they were, as the
+  skills leave them: without the version column, without copies in the
+  fakes, and without what `add-saga` covers since 0.4.0 while a saga
+  runs.
+- The reference about the values the model refuses says how a whole
+  project changes to `InvalidValueException`: in a `modular-monolith`,
+  when stored state is rebuilt through the same checks, and in the web
+  tests.
 - Every skill accepts a confirmation given in advance: when the request
   already answers a question, or says to go ahead without asking, the
   skill does not ask again and its summary says what it took as
@@ -124,10 +134,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   with RabbitMQ and the headers of the dead letters with Kafka. The
   message now names the kind of failure, the field and the position. An
   existing project replaces `EventReader` and `InvalidEventException`
-  with the ones of section 4 of `add-messaging-consumer`, and adds the
-  new tests of section 12 to `EventReaderTest`. `InvalidEventException`
-  stays `public` if it was, and loses the second argument wherever the
-  project creates one itself, for example in the listener of a saga.
+  with the ones of section 4 of `add-messaging-consumer`, and adds to
+  `EventReaderTest`, from section 12,
+  `saysWhatItCannotReadWithoutQuotingTheEvent`, `rejectsANullBody` and,
+  if it is not there, `rejectsANullPayload`. The classes, and the
+  methods of `EventReader`, stay `public` if they were;
+  `InvalidEventException` loses the second argument wherever the project
+  creates one itself, for example in the listener of a saga.
 - `EventReader` refuses a body that is the JSON literal `null` as an
   invalid event. It used to fail with a `NullPointerException`, which
   with Kafka was retried before it went to the dead letters. An existing
@@ -148,9 +161,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   repeating the installation step alone, in builds started a fraction of
   a second apart, not with the whole `Dockerfile`. An existing
   `Dockerfile` is fixed by replacing `COPY mvnw pom.xml ./` and
-  `COPY .mvn/ .mvn/` with the lines from `ENV MAVEN_USER_HOME` to
-  `COPY pom.xml ./` of the skill's reference; a service with its own
-  wrapper under a parent POM follows section 4 of that reference.
+  `COPY .mvn/ .mvn/` with the lines from the comment above
+  `ENV MAVEN_USER_HOME` to `COPY pom.xml ./` of the skill's reference; a
+  service with its own wrapper under a parent POM follows section 4 of
+  that reference.
 - The summary of `scaffold-project` repeats what an add-on it applied says
   must be done outside the project, such as making the identity provider
   issue the audience of the service when `auth` is chosen. It was lost.
@@ -172,10 +186,12 @@ copy the new lines of `SecurityConfiguration` and
 `ProblemDetailsSecurityHandler`, and `SecurityErrorsTest`, from the
 reference of `add-auth`, and add the `503` to the contract. For the
 audience, make the identity provider issue it **first**; then add
-`audiences` to `application.yaml` and the mapper to the realm file, and
-recreate the Keycloak container of `compose.yaml`, which does not import a
-realm that it already has. Write `audiences` as a list, as the reference
-shows: the form on one line turns the check off when the variable is empty.
+`audiences` to `application.yaml`, the mapper to the realm file, and the
+new `AccessTokens` and the test `aTokenIssuedForSomethingElseIsRefused` of
+section 7 to the tests, and recreate the Keycloak container of
+`compose.yaml`, which does not import a realm that it already has. Write
+`audiences` as a list, as the reference shows: the form on one line turns
+the check off when the variable is empty.
 
 ## [0.4.0] - 2026-12-23
 

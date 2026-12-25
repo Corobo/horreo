@@ -3,6 +3,7 @@ package io.github.corobo.shop.checkout.infrastructure.adapter.in.rest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
 
 import io.github.corobo.shop.checkout.application.port.in.command.CancelCheckoutCommand;
@@ -11,6 +12,7 @@ import io.github.corobo.shop.checkout.application.port.in.command.PlaceCheckoutU
 import io.github.corobo.shop.checkout.domain.CheckoutAlreadyCancelledException;
 import io.github.corobo.shop.checkout.domain.CheckoutId;
 import io.github.corobo.shop.checkout.domain.CheckoutNotFoundException;
+import io.github.corobo.shop.checkout.domain.InvalidValueException;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,7 +60,7 @@ class CheckoutControllerTest {
 
     @Test
     void answersBadRequestWhenTheCheckoutBreaksARuleOfItsValues() {
-        given(placeCheckout.place(any())).willThrow(new IllegalArgumentException(
+        given(placeCheckout.place(any())).willThrow(new InvalidValueException(
                 "Every line of a checkout is priced in the same currency"));
 
         assertThat(mvc.post().uri("/checkouts").contentType(MediaType.APPLICATION_JSON).content("""
@@ -68,6 +70,24 @@ class CheckoutControllerTest {
                         """.formatted(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID())))
                 .hasStatus(HttpStatus.BAD_REQUEST)
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
+    void refusesATextWithTheCharacterZero() {
+        assertThat(cancel(UUID.randomUUID(), "Changed my\\u0000mind"))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        then(cancelCheckout).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void anErrorOfTheServiceIsNotTheClientsFault() {
+        var id = CheckoutId.newId();
+        willThrow(new IllegalArgumentException("a wrong address")).given(cancelCheckout)
+                .cancel(new CancelCheckoutCommand(id, "Changed my mind"));
+
+        assertThat(cancel(id.value(), "Changed my mind").getUnresolvedException())
+                .hasMessageContaining("a wrong address");
     }
 
     @Test

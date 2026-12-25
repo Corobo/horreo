@@ -2,16 +2,26 @@ package io.github.corobo.shop.orders.infrastructure.adapter.in.scheduling;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class ExpirePendingOrdersJobTest {
 
     @Test
-    void startsTheUseCase() {
-        var calls = new AtomicInteger();
-        new ExpirePendingOrdersJob(calls::incrementAndGet).run();
+    void goesOnWhenOneOrderFails() {
+        var ids = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        var expired = new ArrayList<UUID>();
+        var job = new ExpirePendingOrdersJob(() -> ids, command -> {
+            if (command.orderId().value().equals(ids.get(1))) {
+                throw new IllegalStateException("This order cannot be expired");
+            }
+            expired.add(command.orderId().value());
+        });
 
-        assertThat(calls).hasValue(1);
+        job.run();
+
+        assertThat(expired).containsExactly(ids.get(0), ids.get(2));
     }
 }

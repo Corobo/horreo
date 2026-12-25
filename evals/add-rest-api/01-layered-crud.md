@@ -3,7 +3,9 @@
 ## Starting state
 
 `examples/java-layered-catalog` with `persistence` and `ProductService`,
-without `rest-api`.
+without `rest-api`. Without `InvalidValueException` either: `Product`
+raises `IllegalArgumentException` in its place, and `ProductTest` expects
+that one.
 
 ## Prompt
 

@@ -27,6 +27,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+      start_period: 3m
 
   postgres:
     image: postgres:18.7-alpine
@@ -58,6 +59,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+      start_period: 3m
 
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.166.0
