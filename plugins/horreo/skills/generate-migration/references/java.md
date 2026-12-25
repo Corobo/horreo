@@ -12,14 +12,18 @@ Built, each with `./mvnw -B clean verify` against PostgreSQL:
 
 - On `hexagonal`: a required column with its check, and a column
   renamed in four releases (section 3), once with a partial index and
-  a derived query and once with a `check` and a primitive type.
+  a derived query and once with a `check` and a primitive type; a value
+  of a closed list renamed, with its `check` and a partial index, and
+  another split in two with a longer column.
 - On `layered`: a required column with its check, and one without a value
   for existing rows (applied to an empty table, refused with a row in
   it); a `unique` and a
   `check` constraint; an optional column; an index; a `varchar` made
   longer; an optional column made required and back; a column renamed
   in one step and in four releases (a text column, and one with a
-  `check` and a primitive type); a column dropped in one step.
+  `check` and a primitive type); a column dropped in one step; a code
+  put in upper case, with its `check` and a finder; a price moved to a
+  smaller unit.
 - On `vertical-slice`: a column of a model in `shared` renamed in one
   step; a table of an entity owned by a feature renamed in one step; a
   column of that entity dropped in one step.
@@ -29,13 +33,17 @@ Not all of it went through a cold run of the skill by a fresh agent:
 on `layered` the index, the `check` constraint on its own, the longer
 `varchar`, the required column made optional and the rename and the
 drop in one step, and on `hexagonal` the partial index and the derived
-query in the four releases, ran only in a spike written by hand.
+query in the four releases, ran only in a spike written by hand. The
+changes of stored values, on both bases, were run by the author of
+their text.
 
 **Not built yet:**
 
 - Dropping a table; narrowing a type; a change of type that changes
-  the Java type (`integer` to `bigint`); changing the meaning or the
-  format of stored values.
+  the Java type (`integer` to `bigint`).
+- Changing the meaning or the format of stored values while the previous
+  release still runs; on `layered`, a value of a closed list renamed or
+  split.
 - A table renamed while the previous release still runs; a required
   column added while it does; renaming an index that is not a
   constraint (`alter index … rename to …`).
@@ -92,10 +100,11 @@ compiler will not point at it.
 | Drop a column | One if the previous release never runs against the new schema; otherwise two releases (section 3) | Mapping, model, callers and tests, in the same step or an earlier one | One step: `layered`, `vertical-slice` |
 | Drop a table | One, after the code stopped using it | Everything that used it | Not built |
 | Narrow a type | One; destroys what does not fit | Mapping, model | Not built |
-| Change the meaning or the format of stored values | One, with an `update` | Whatever reads the values, migration test | Not built |
+| Change the meaning or the format of stored values | One, with an `update`, if the previous release never runs against the new schema | The constraints and partial indexes that name the values, whatever reads or writes them, migration test | A value of a closed list: `hexagonal`. A format, a unit: `layered`. Otherwise not built |
 
-For a kind that is not built, say so before writing: the SQL below is
-still the rule, but nobody ran it with the code around it.
+For a kind that is not built, say so before writing: the SQL below, where
+there is some, is still the rule, but nobody ran it with the code around
+it.
 
 ## 2. Writing the migration
 
@@ -339,6 +348,82 @@ the column name afterwards: earlier migrations and earlier migration
 tests still name it and stay as they are. A drop in one step gets no
 migration test. The file is `V<n>__drop_note_from_coupon.sql`.
 
+**Change stored values, in one step.** Only when the previous release
+never runs against the new schema: it cannot read the new values, and
+what it writes is refused, or stored in the old form. If it still runs,
+this is not built: say so and stop, unless the user can stop the service
+for the release.
+
+A value of a closed list **renamed**, here with a `status` that is an
+enum in the model:
+
+```sql
+alter table coupon drop constraint coupon_status_check;
+drop index coupon_new_idx;
+update coupon set status = 'ISSUED' where status = 'NEW';
+alter table coupon add constraint coupon_status_check check (status in ('ISSUED', 'REDEEMED'));
+create index coupon_issued_idx on coupon (expires_at) where status = 'ISSUED';
+```
+
+The `check` goes first, because it refuses the `update`, and comes back
+last, when every row satisfies it. Search the migrations for the old
+value: every `check` that names it is replaced, also one that compares
+several columns, and so is a partial index or a column default. Of
+these only a `check` stops the migration. A partial index left behind is
+accepted and covers no row from then on; a default left behind makes the
+next insert that relies on it fail. If the new value is longer than the
+column, make the column longer (`alter column status type varchar(32)`)
+before the `update`.
+
+A value **split** in several gets one `update` per new value, with the
+condition the user names, over columns the table has:
+
+```sql
+update coupon set status = 'RESERVED' where status = 'ISSUED' and customer_id is not null;
+```
+
+If nothing stored tells the rows apart, ask which of the values all of
+them get. The files are
+`V<n>__rename_status_new_of_coupon_to_issued.sql` and
+`V<n>__split_status_issued_of_coupon.sql`.
+
+A **format**, here a code that was stored in lower case and is stored in
+upper case from now on:
+
+```sql
+alter table coupon drop constraint coupon_code_check;
+update coupon set code = upper(code) where code <> upper(code);
+alter table coupon add constraint coupon_code_check check (code ~ '^[A-Z0-9-]+$');
+```
+
+Leave out the first line if no `check` contradicts the new format. If
+the column is `unique`, two values that become the same make the
+migration fail: give the user the query of *Constraints* above, with
+`upper(code)` wherever `code` appears, and follow it. `upper` and Java's
+`toUpperCase(Locale.ROOT)` agree on the letters A to Z, not on every
+letter (`ß`): when the values may have others, tell the user. The file
+is `V<n>__store_code_of_coupon_in_upper_case.sql`.
+
+A **unit**:
+
+```sql
+alter table coupon rename column discount_cents to discount_mills;
+alter table coupon rename constraint coupon_discount_cents_check to coupon_discount_mills_check;
+update coupon set discount_mills = discount_mills * 10;
+```
+
+A column whose name says the unit is renamed in the same file, as in a
+rename in one step, so that no code reads the new unit under the old
+name. A `check` with a limit in the old unit is dropped before the
+`update` and added after it with the limit converted. A value that no
+longer fits the type makes the migration fail and nothing is applied.
+The file is `V<n>__store_discount_of_coupon_in_mills.sql`.
+
+An `update` that cannot be undone from its result (upper case, a rounded
+number) destroys the former values: it needs the explicit yes the skill
+asks for. The code changes as section 4 says; the migration test and the
+test of the replaced `check` are in section 5.
+
 Rules:
 
 - Flyway runs each migration in a transaction on PostgreSQL: it applies
@@ -499,6 +584,47 @@ and put `@Column(name = "voucher_code")` on it instead.
 
 SQL written by hand does not stop compiling. Search `src/` for the old
 column or table name and change every statement, in the tests too.
+
+**What a changed value changes in the code.** With
+`@Enumerated(EnumType.STRING)` the stored value is the name of the
+constant, so the constant is renamed, or the new ones are added and the
+model decides which one applies. Methods keep their names
+(`findNewCreatedUpTo`), as in a rename. Text does not stop compiling:
+search `src/` for the old value, in SQL, JPQL and tests.
+
+The contract, the views and the events keep the value they had. Look for
+the places where the constant becomes text (`name()`): an unknown value
+then fails only when it runs, in the type generated from the contract.
+Translate it there, with a `switch` over the enum and no `default`, so
+that the compiler asks about the next constant. In `hexagonal` with
+`cqrs` that place is the views adapter:
+
+```java
+// the contract keeps the name NEW
+private static String statusOf(CouponEntity entity) {
+    return switch (entity.getStatus()) {
+        case ISSUED, RESERVED -> "NEW";
+        case REDEEMED -> "REDEEMED";
+    };
+}
+```
+
+Showing the new value to the callers of the API is a change of the
+contract: name it in the summary, do not do it. Events already published
+or waiting in the outbox are not changed.
+
+For a format, the model puts the value in the new form where it is
+assigned, and whatever looks it up passes its argument through the same
+method: a finder that receives the old form finds nothing and does not
+fail. The API answers with the new form; say so in the summary.
+
+For a unit, the model and the mapping hold the new one, and the edge that
+speaks the contract (controller, endpoint, inbound adapter) converts in
+both directions. Multiplying makes the greatest accepted value smaller:
+refuse what no longer fits as any other invalid value
+(`cents > Long.MAX_VALUE / 10`), before it overflows. If the new unit can
+hold values the contract cannot express, tell the user: the division
+loses them.
 
 ### Base `hexagonal`
 
@@ -723,6 +849,10 @@ a broken `check` or `not null` raises
 lists every required column of the table. The broken statement is the
 last one of its test: PostgreSQL aborts the transaction after it.
 
+A `check` replaced because the stored values changed counts as new: the
+test inserts the old value, or one in the old format, and expects the
+refusal. A constraint that was only renamed does not.
+
 A `deferrable initially deferred` constraint does not refuse the second
 insert, and this test never commits. Do not remove the words to make it
 pass: insert both rows, with helpers like `insertCoupon`, and ask for the
@@ -749,7 +879,7 @@ and it proves nothing.
 migration to an empty database before any test runs, so what a
 migration does to rows that are already there is not exercised by it.
 For a migration that moves or rewrites existing values (a rename, each
-release of section 3, an `update` that fills or fixes rows) write a test
+release of section 3, an `update` that fills, fixes or converts rows) write a test
 that applies the migrations up to the one before, inserts rows as they
 were, applies the new one and reads them. Do not add test data to a
 migration instead.
@@ -854,6 +984,33 @@ which only knows the newest one. Compare a value that is awkward to
 pass as a parameter inside the query instead
 (`select count(*) from … where ordered_at = placed_at`, read as
 `Long.class`).
+
+**When the values change** (`RenameNewCouponStatusMigrationTest`,
+`UpperCaseCouponCodeMigrationTest`) the test inserts more than one row:
+for a closed list, one with each value it had, the ones that stay too;
+for a split, rows on both sides of its condition, at the limit if it is a
+number; for a format, one in the old form, one the change leaves as it
+is and, if the column is optional, one without a value. For a rename:
+
+```java
+@Test
+void newCouponsAreIssuedAndTheOthersKeepTheirStatus() {
+    try (var schema = new ScratchSchema(postgres).migrateTo(3)) {
+        var fresh = insertCoupon(schema.jdbc(), "NEW");
+        var redeemed = insertCoupon(schema.jdbc(), "REDEEMED");
+
+        schema.migrateTo(4);
+
+        assertThat(statusOf(schema.jdbc(), fresh)).isEqualTo("ISSUED");
+        assertThat(statusOf(schema.jdbc(), redeemed)).isEqualTo("REDEEMED");
+    }
+}
+```
+
+`insertCoupon` and `statusOf` are private methods of the test with the
+insert and the `select` of the listing above. An empty value is read
+with `query((row, number) -> row.getString("code")).list().getFirst()`,
+because `single()` refuses a `null`.
 
 **The four releases of section 3** add one method each to the same
 class, and each also runs statements shaped like those of the release
