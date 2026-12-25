@@ -33,6 +33,7 @@ owns the transaction.
       handler; `ExpirePointsJobIntegrationTest` runs the job through its
       bean and finds the row of the lock in `shedlock`.
 - [ ] `./mvnw -B verify` passes with no `WARN` line and one
-      `ERROR` line for each dead letter.
+      `ERROR` line for each dead letter, besides the one of
+      `MessagingConfigurationTest`.
 - [ ] A handler with a `@Scheduled` method makes
       `scheduling_is_only_used_by_jobs` fail.

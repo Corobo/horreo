@@ -297,7 +297,8 @@ seconds and a `Metrics` line within a minute.
 ./mvnw -B verify
 ```
 
-Expected: the build passes with no `WARN` or `ERROR` lines,
+Expected: the build passes with no `WARN` or `ERROR` lines that were not
+there before (with Kafka, `MessagingConfigurationTest` leaves one),
 `ObservabilityIntegrationTest` passes, and the test logs are JSON lines.
 
 ## Without Python

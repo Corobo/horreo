@@ -39,8 +39,10 @@ section is added now: the sender already uses the broker's API. With RabbitMQ th
 Keep all of step 1, test dependencies included (the broker's
 Testcontainers module, Awaitility) and the broker container in
 `TestcontainersConfiguration`: `generate-domain-event` adds the first
-event later and its integration test expects them. `MessagingConfiguration`
-waits for the first topic or exchange bean.
+event later and its integration test expects them. With Kafka create
+`MessagingConfiguration` now, with the producer listener of section 5 and
+its test as its only content; with RabbitMQ it waits for the exchange
+bean.
 
 ## 1. Dependencies
 
@@ -449,6 +451,12 @@ NewTopic orderEventsTopic() {
 Boot creates the topic at startup if it does not exist. In production
 topics are often created by the platform instead; then this bean is
 harmless.
+
+The same class needs the bean `kafkaProducerListener`, with its
+`MessagingConfigurationTest`, unless the consumer left it there: without
+it, the log shows the key and the start of the body of an event that
+cannot be sent. Both are in [java/messaging.md](java/messaging.md) (*The
+contents of a message stay out of the log*).
 
 ### RabbitMQ sender
 
@@ -1103,7 +1111,9 @@ class OrderEventsPublishingIntegrationTest {
 ```
 
 Expected: the build passes with no warnings; the integration test starts
-PostgreSQL and the broker, and the event arrives in its envelope.
+PostgreSQL and the broker, and the event arrives in its envelope. With
+Kafka the output has one `ERROR` line with a stack trace, the one of
+`MessagingConfigurationTest`.
 
 ## Without Python
 

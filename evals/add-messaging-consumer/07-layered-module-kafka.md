@@ -43,7 +43,8 @@ listener and its payload record in the module.
       record in `warehouse.shipment-events.shop.dlt` with the header of
       the group `shop.notifications`.
 - [ ] `./mvnw -B verify` passes with no `WARN` line and one
-      `ERROR` line for each dead letter;
+      `ERROR` line for each dead letter, besides the one of
+      `MessagingConfigurationTest`;
       `ModularityTest` and the `ArchitectureTest` of every module pass.
 - [ ] A service of the module that uses `KafkaTemplate` makes
       `broker_apis_are_only_used_by_messaging` fail.

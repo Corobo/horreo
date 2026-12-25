@@ -260,9 +260,9 @@ look for a name (`cqrs`, `hexagonal`, `add-persistence`,
 | [generate-use-case](generate-use-case) | 5 (01 to 03, 05 and 06; 04 is an automated case) |
 | [generate-endpoint](generate-endpoint) | 4 |
 | [generate-domain-event](generate-domain-event) | 6 |
-| [generate-event-handler](generate-event-handler) | 5 (01 to 03, 05 and 06; 04 is an automated case) |
+| [generate-event-handler](generate-event-handler) | 6 (01 to 03 and 05 to 07; 04 is an automated case) |
 | [generate-http-client](generate-http-client) | 3 (01 to 03; 04 and 05 are automated cases) |
-| [generate-migration](generate-migration) | 5 (01 to 03, 05 and 06; 04 is an automated case) |
+| [generate-migration](generate-migration) | 7 (01 to 03 and 05 to 08; 04 is an automated case) |
 | [generate-tests](generate-tests) | 3 |
 | [upgrade-java-spring-boot](upgrade-java-spring-boot) | 3, plus the [legacy project](upgrade-java-spring-boot/legacy-catalog) they start from |
 

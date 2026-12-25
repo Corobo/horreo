@@ -33,7 +33,8 @@ in its configuration key.
       bean, finds the old notification deleted and the recent one kept,
       and finds the row of the lock in `shedlock`.
 - [ ] `./mvnw -B verify` passes with no `WARN` line and one
-      `ERROR` line for each dead letter;
+      `ERROR` line for each dead letter, besides the one of
+      `MessagingConfigurationTest`;
       `ModularityTest` passes.
 - [ ] `horreo_detect.py drift` reports no stray package for the module.
 - [ ] A `@Scheduled` method in the module's service makes
