@@ -106,10 +106,12 @@ rest under **Not built yet**. The largest gaps:
   `generate-endpoint`, and lists without parameters through
   `generate-use-case` (the only list it has built there is the one of ids
   for a job); reads and removals inside a module, the total of a paged
-  list and an event for a removal through both; events from a module or
+  list and an event for a removal through both; operations with `auth`
+  outside `hexagonal` through `generate-endpoint`; events from a module or
   as a second version through `generate-domain-event`; a listener for
   a new source on `layered` through `generate-event-handler`; and through `generate-migration`, dropping
   a table, narrowing a type, renaming a table under a rolling release,
+  changing stored values while the previous release runs,
   the four-release rename on `vertical-slice` and anything inside a
   module.
 - `upgrade-java-spring-boot`: projects with Spring Security, Spring
