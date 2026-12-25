@@ -75,7 +75,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   message now names the kind of failure, the field and the position. An
   existing project replaces `EventReader` and `InvalidEventException`
   with the ones of section 4 of `add-messaging-consumer`, and adds the
-  new test of section 12 to `EventReaderTest`.
+  new tests of section 12 to `EventReaderTest`. `InvalidEventException`
+  stays `public` if it was, and loses the second argument wherever the
+  project creates one itself, for example in the listener of a saga.
+- `EventReader` refuses a body that is the JSON literal `null` as an
+  invalid event. It used to fail with a `NullPointerException`, which
+  with Kafka was retried before it went to the dead letters. An existing
+  project gets it with the new `EventReader`.
 - `generate-domain-event` says, on `vertical-slice`, how to publish a
   second event that is true only sometimes, that a handler publishes only
   when the model says it changed something, and where the publishing test

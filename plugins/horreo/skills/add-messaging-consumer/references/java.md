@@ -234,11 +234,16 @@ class EventReader {
     }
 
     EventEnvelope envelope(String body) {
+        EventEnvelope envelope;
         try {
-            return json.readValue(body, EventEnvelope.class);
+            envelope = json.readValue(body, EventEnvelope.class);
         } catch (JacksonException exception) {
             throw new InvalidEventException("Not a valid event envelope: " + describe(exception));
         }
+        if (envelope == null) {
+            throw new InvalidEventException("Not a valid event envelope: null");
+        }
+        return envelope;
     }
 
     <T> T payload(EventEnvelope envelope, Class<T> type) {
@@ -276,7 +281,8 @@ position: a payload is read from the tree of the envelope. An envelope
 without a required attribute is a `ValueInstantiationException` without
 a field, because Jackson wraps the exception of the envelope's own
 checks. `"data": null` passes them, because Jackson reads it as a node,
-so `payload` refuses it.
+so `payload` refuses it. A body that is just `null` is no error for
+Jackson either, so `envelope` refuses it.
 
 **Payload records.** One per consumed event, with only the fields this
 service needs, named as in [java/messaging.md](java/messaging.md)
@@ -498,7 +504,8 @@ A use case with a `REQUIRES_NEW` transaction needs two connections at
 once; with a pool that cannot give both, the listener waits forever.
 
 Each dead letter leaves one `ERROR` line with its topic, partition and
-offset (one more if it cannot be sent and is tried again). Do not add
+offset. While the dead letter itself cannot be sent, the record is tried
+again and every attempt leaves more of them. Do not add
 the exception or its message, which may quote the event when it is not
 an `InvalidEventException`; they travel in the headers of the dead
 letter, next to the event itself.
@@ -1333,8 +1340,18 @@ void saysWhatItCannotReadWithoutQuotingTheEvent() {
 }
 ```
 
-The field of the first one is any field of the payload record that is
-not a text (`"a-secret"` is a valid text).
+A body that is the literal `null` is refused too:
+
+```java
+@Test
+void rejectsANullBody() {
+    assertThatThrownBy(() -> reader.envelope("null")).isInstanceOf(InvalidEventException.class);
+}
+```
+
+In `saysWhatItCannotReadWithoutQuotingTheEvent`, `orderId` stands for
+any field of the payload record that is not a text (`"a-secret"` is a
+valid text).
 
 **Integration**, `<Source>EventsConsumingIntegrationTest` (one per
 source, in `vertical-slice` too) in `src/test/java/<base package path>/`,
