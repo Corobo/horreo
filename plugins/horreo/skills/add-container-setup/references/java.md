@@ -71,10 +71,10 @@ ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
   and fail with exit code 127. Repeating only the installation step, on
   a busy machine and with three builds started a fraction of a second
   apart, two of them without the line, that was seen in 2 rounds of 200,
-  never in a build with the line. Whole `Dockerfile`s started together
-  with an empty cache passed, in one round of each mix. Builds that run
-  at the same time still share the Maven repository, where no failure
-  was seen.
+  never in a build with the line. Three whole `Dockerfile`s started
+  together with an empty cache passed, in one round each with none, one
+  and two of them without the line. Builds that run at the same time
+  still share the Maven repository, where no failure was seen.
 - An existing `Dockerfile` without `MAVEN_USER_HOME` is kept, like any
   other. If the user asks about that failure, propose as a diff, for this
   project's `Dockerfile` only, the lines from the comment above `ENV` to
