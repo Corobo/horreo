@@ -214,11 +214,6 @@ those of any job.
   its window?) and does nothing if it no longer holds: the list was read
   before, in another transaction. An order deleted in between raises the
   usual not-found exception, and the next run no longer lists it.
-- Neither the job nor its test has a clock. What finds the ids and what
-  handles one of them each take a `java.time.Clock` in the constructor
-  and read it once, as any use case that needs the time
-  (`generate-use-case`, which also says where its bean goes); their own
-  tests fix it with `Clock.fixed(…)`.
 - That check does not stop two runs at once, which happen when one
   outlives `lockAtMostFor`: both find the order pending and each
   publishes its event. A `@Version` in the entity does (new aggregates
@@ -386,6 +381,11 @@ port; without it, two `…UseCase` ports, the first returning
 `List<OrderId>`. Both are registered as any use case, the first with
 `readOnly`.
 
+Neither the job nor its test has a clock. The two use cases each take a
+`java.time.Clock` in the constructor and read it once, as any use case
+that needs the time (`generate-use-case`, which also says where its bean
+goes); their own tests fix it with `Clock.fixed(…)`.
+
 **Without `cqrs`**, the finder is one more method of the repository port.
 It returns the ids and takes the time as an argument:
 
@@ -508,7 +508,7 @@ void run() {
 
 and in its test the ids are
 `List.of(OrderId.newId(), OrderId.newId(), OrderId.newId())`, compared
-with `command.orderId()`.
+with `command.orderId()`, and `expired` is a list of `OrderId`.
 
 ### Architecture rules for `hexagonal`
 
