@@ -50,6 +50,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   service, or an ID token, is refused. **In a real deployment the identity
   provider must issue the audience** (the name of the project, or the
   value of `AUTH_AUDIENCE`).
+- `generate-http-client` can send the token of the caller to the other
+  service, in a project with `auth`: only the clients that need it, only
+  while a request with a token is being served, and never in the log. Without
+  a caller nothing is sent and the call fails with a clear error. The
+  identity provider must issue the token with the audience of both
+  services. A project generated before needs no change. It was built on
+  `hexagonal` and `vertical-slice` with real tokens of Keycloak
+  ([ADR 0035](docs/adr/0035-the-token-of-the-caller-is-forwarded-by-the-client-that-needs-it.md)).
 
 ### Changed
 

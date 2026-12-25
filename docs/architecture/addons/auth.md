@@ -34,6 +34,8 @@ sequenceDiagram
   a real deployment, the identity provider has to issue it.
 - `Caller` gives the HTTP side the id of who is calling; use cases receive
   it as a plain value and decide who owns what.
+- A client of another service may send it the token of the caller
+  ([ADR 0035](../../adr/0035-the-token-of-the-caller-is-forwarded-by-the-client-that-needs-it.md)).
 - Roles come from the token's `realm_access.roles`; `@PreAuthorize` sits
   on the controller or endpoint method, never in the domain.
 - Tested at two levels: web tests with a mocked JWT, and end-to-end

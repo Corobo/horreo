@@ -39,3 +39,4 @@ consequences and the alternatives that were considered.
 | [0032](0032-calls-to-other-services-are-a-generated-adapter.md) | A call to another service is a generated adapter, made outside transactions |
 | [0033](0033-the-model-says-which-values-it-refuses.md) | The model says which values it refuses |
 | [0034](0034-who-may-call-and-who-is-calling.md) | An operation can be open, the caller is a plain argument, and a token names its service |
+| [0035](0035-the-token-of-the-caller-is-forwarded-by-the-client-that-needs-it.md) | The token of the caller is forwarded by the client that needs it, and only with a caller |

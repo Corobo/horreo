@@ -57,6 +57,10 @@ no example.
 project's words and an adapter in `<outbound adapters>.http`, the one
 place outside the inbound adapter where Spring's HTTP client may be used
 ([ADR 0032](../../adr/0032-calls-to-other-services-are-a-generated-adapter.md)).
+With `auth`, a client may send the token of the caller. It asks for it
+through an interface of its own package, and the configuration package
+reads it from Spring Security
+([ADR 0035](../../adr/0035-the-token-of-the-caller-is-forwarded-by-the-client-that-needs-it.md)).
 
 ## A framework-free core
 

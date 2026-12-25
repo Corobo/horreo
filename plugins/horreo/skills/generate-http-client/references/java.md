@@ -31,18 +31,26 @@ project's own API, in `layered`; the fake of the port, in `hexagonal`; a
 fixed key, in `vertical-slice`; a contract read from an OpenAPI document,
 in `layered`. The test of section 6 was seen to fail with the
 transaction around the call on the first three, and the architecture
-rules with a class that breaks each one.
+rules with a class that breaks each one. The token of the caller
+(section 9) was built in `hexagonal` with `persistence`, with a use case
+that existed before, and in `vertical-slice` with and without it, each
+with a real token of Keycloak that reaches the stub and, where there was
+`persistence`, with the audience check of `add-auth`. Its tests were seen
+to fail without the header, with the token read inside `call` and with
+the token in a message, and the rule of `add-auth` with Spring Security in the
+client.
 
 **Not built yet:** the `onion` naming; modules whose base is `layered` or
-`vertical-slice`; a project without `persistence`; `layered` and
-`vertical-slice` without `rest-api`; a second operation, a second system
-or a second module that calls the same one; a port only a query uses,
-with `cqrs`; a field that may be absent; moving a client to
+`vertical-slice`; `hexagonal` and `layered` without `persistence`;
+`layered` and `vertical-slice` without `rest-api`; the token of the caller
+in `layered` and in a `modular-monolith`; a second operation, a second
+system or a second module that calls the same one; a port only a query
+uses, with `cqrs`; a field that may be absent; moving a client to
 `shared.<system>`; the line of `compose.yaml`; `add-rest-api` applied
 after a client, or `add-persistence` on another base than `hexagonal`.
 
-**Not written by this skill:** forwarding the token of the caller, and
-OAuth 2.0 credentials of the service itself.
+**Not written by this skill:** OAuth 2.0 credentials of the service
+itself.
 
 ## Before you start
 
@@ -258,8 +266,10 @@ record MemberAnswer(Integer percentOff) {
 ```
 
 `requireNonNull` is what notices a field that is missing, renamed or
-null: the call ends as unavailable, and the cause in the log names the
-field. Use the wrapper types (`Integer`, `Boolean`), which can be null,
+null: the call ends as unavailable, with a cause that names the field.
+That cause reaches the log only if nobody handles the exception, or
+whoever does logs it: with `rest-api` the exception is answered with a
+503 and nothing is logged at the default levels. Use the wrapper types (`Integer`, `Boolean`), which can be null,
 and `BigDecimal` for a `number` of the contract: Jackson reads 15.7 into
 an `Integer` as 15, without an error.
 When the contract is an OpenAPI document, look at the `required` list of
@@ -309,11 +319,15 @@ constructor parameter `@Value("${clients.loyalty.api-key}") String apiKey`
 and `.defaultHeader("X-Api-Key", apiKey)` (the header of the contract) to
 the builder. Without the variable the other system refuses the call.
 
+**The token of the caller.** When the other system expects it, section 9
+says what to check first and what changes here.
+
 **Errors of the project's own API.** Only with `rest-api`, and only when
 an operation already reaches the call: add to the operation, in the
 contract, a `503` for unavailable and a `502` for refused (components
-`ServiceUnavailable` and `BadGateway`), and a method for each to the
-class that maps the exceptions, like the ones it has. Unmapped, both are
+`ServiceUnavailable` and `BadGateway`; with `auth` the first one is
+there, on every operation: keep it), and a method for each to the class
+that maps the exceptions, like the ones it has. Unmapped, both are
 a `500`. When it is the project that refuses because of the answer
 (`NotAMemberException`), that is a broken business rule: `409`. When
 there is no such operation yet, say this in the summary:
@@ -565,7 +579,9 @@ On every base:
 - **When the caller has a transaction already**, the split is lost. The
   listener of a broker does: it records the event and does the work in
   one. Do not put the call there. Let the listener store that the work
-  is pending, and a job (`add-scheduled-jobs`) make the call.
+  is pending, and a job (`add-scheduled-jobs`) make the call. Neither has
+  a caller, so a call with the token of the caller cannot be made this
+  way (section 9).
 - If the other system must be told of a change that is stored, there is
   no order without a gap: stored and not told, or told and not stored.
   If that matters, it is an event (`generate-domain-event`).
@@ -781,7 +797,281 @@ The span carries the whole address of the call, values included: keep
 personal data out of the path and the query when the contract leaves a
 choice.
 
-## 9. Build
+## 9. The token of the caller
+
+Only when the user said that the other system expects it, and only with
+`auth`. The token that came with the request goes on as it is: it is not
+exchanged, renewed or kept.
+
+**Before writing anything:**
+
+- **Everything that reaches the call is an HTTP operation that requires a
+  token.** A listener and a job have none to forward, and an operation
+  open to everybody (listed with `permitAll()` in `SecurityConfiguration`,
+  with `security: []` in the contract) answers requests that send none. If
+  one of them reaches it, say so and stop; for an open operation, offer
+  to require a token on it. Do not store the token for later: it expires,
+  and it is a credential.
+- **The other system belongs to the same organisation** and trusts the
+  same token issuer. Whoever receives the token can use it as the caller,
+  on this API too. Outside the machine, its address is `https`.
+- **The token must also name the other system in its `aud` claim.** This
+  project accepts a token that carries its own `AUTH_AUDIENCE`, and a
+  service secured the same way accepts only one that carries its own.
+  With one of the two, the token is accepted here and refused there with
+  a 401. In a real deployment the identity provider has to issue both; in
+  Keycloak, one *Audience* mapper for each service. The realm file of
+  this project has the mapper of this project only, and stays as it is:
+  the stub checks nothing. So no test here can see it: say it in the
+  summary.
+
+**Two pieces, once per project**, whatever the number of clients. The
+first says what a client needs, without Spring Security; the second is
+the only one that knows where the token is:
+
+| Base | `CallerToken` | `SecurityContextCallerToken` |
+|---|---|---|
+| `hexagonal` | `<outbound adapters>.http` | `<configuration package>` |
+| `layered` | `<base package>.client` | `<base package>.config` |
+| `vertical-slice` | `<base package>.shared.security` | `<base package>.shared.security` |
+| `modular-monolith` | `<base package>.shared.security` | `<base package>.shared.security` |
+
+The second one is where `add-auth` put `SecurityConfiguration`, so no
+architecture rule changes for the token. A Spring Security type in a
+client still breaks the build. `CallerToken` is not the `Caller` of
+`add-auth`: `Caller` gives the controller or endpoint the id of who is
+calling, and lives in the REST adapter in `hexagonal`, in `controller` in
+`layered` and in `shared.security` in the other two; `CallerToken` gives
+a client the token itself. A project may have both.
+
+```java
+/**
+ * The token of whoever made the request that is being served, for the services that expect it.
+ */
+public interface CallerToken {
+
+    /** The token, without the word Bearer. Raises {@link IllegalStateException} when there is no caller. */
+    String value();
+}
+```
+
+```java
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.stereotype.Component;
+
+/**
+ * Reads the token that Spring Security validated for the current request.
+ */
+@Component
+class SecurityContextCallerToken implements CallerToken {
+
+    @Override
+    public String value() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof Jwt token) {
+            return token.getTokenValue();
+        }
+        throw new IllegalStateException("There is no caller whose token can be forwarded: "
+                + "this call is only possible while a request with a token is being served");
+    }
+}
+```
+
+**In the client**, a `CallerToken callerToken` is one more constructor
+parameter and field, and each operation that expects the token starts by
+reading it:
+
+```java
+@Override
+public Optional<Membership> findByCustomer(UUID customerId) {
+    // Outside call: without a caller nothing is sent, and it is not the loyalty service that failed.
+    var token = callerToken.value();
+    return call(() -> client.get().uri("/members/{customerId}", customerId).accept(MediaType.APPLICATION_JSON)
+            .headers(headers -> headers.setBearerAuth(token))
+            .exchange((request, response) -> {
+                // as in section 1
+            }));
+}
+```
+
+- **Read it before `call`.** Inside, the missing caller would leave as
+  unavailable, which means that another attempt may work.
+- Not in `defaultHeader`, which is fixed when the application starts, nor
+  in a customizer of the builder, which would send the token to every
+  system the project calls.
+- The call follows no redirect (section 1), so the token never goes to
+  another address.
+- Say in the comment of the port, or of the client's method, that it
+  needs a caller.
+
+**Without a caller** the `IllegalStateException` leaves the client as it
+is, before any request. It is an error of this project and not of the
+other system or of the client of the API: do not map it, so that it is a
+`500` and its message is in the log. The caller is known only to the
+thread that serves the request: a call made from `@Async`, a parallel
+stream or a thread of its own fails the same way. Take the call out of
+there.
+
+**401 and 403** are refusals like the other 4xx, and need no exception of
+their own: the same token gets the same answer. A 401 says that the other
+system does not accept a token this API accepted (it expired in between,
+or was not issued for that system); a 403, that the caller may not do
+that there. The project's own API answers both with the `502` of
+section 1. Never with its own `401`: the token is good here, and the
+client would look for another in vain. If the contract gives the 403 a
+meaning that the use case decides on ("the caller is not a
+member"), it gets a result or an exception of its own, as section 1
+says, and leaves the list of `reportsARefusal`.
+
+**The token never reaches the log.** It goes in the header and nowhere
+else: not in a message, a record, a span or the logging context. Never
+turn on `jdk.httpclient.HttpClient.log`, which writes the headers.
+
+**Tests.** In the test of the client, `client()` passes `() -> TOKEN`,
+where `TOKEN` is an invented text (`"token-of-the-caller"`), and the
+class gets `@ExtendWith(OutputCaptureExtension.class)`, of
+`org.springframework.boot.test.system`, like `CapturedOutput`. Write the
+first two tests for each operation that sends the token:
+
+```java
+@Test
+void sendsTheTokenOfTheCaller() {
+    var received = new AtomicReference<String>();
+    loyalty.createContext("/members", exchange -> {
+        received.set(exchange.getRequestHeaders().getFirst("Authorization"));
+        exchange.sendResponseHeaders(404, -1);
+        exchange.close();
+    });
+
+    client().findByCustomer(CUSTOMER);
+
+    assertThat(received).hasValue("Bearer " + TOKEN);
+}
+
+@Test
+void sendsNothingWithoutACaller() {
+    var requests = new AtomicInteger();
+    loyalty.createContext("/", exchange -> {
+        requests.incrementAndGet();
+        exchange.sendResponseHeaders(404, -1);
+        exchange.close();
+    });
+    var client = client(() -> {
+        throw new IllegalStateException("no caller");
+    });
+
+    assertThatThrownBy(() -> client.findByCustomer(CUSTOMER)).isInstanceOf(IllegalStateException.class);
+    assertThat(requests).hasValue(0);
+}
+
+@ParameterizedTest
+@ValueSource(ints = {200, 401, 500})
+void aFailureDoesNotWriteTheToken(int status, CapturedOutput output) {
+    answer("/members", status, "<html>");
+
+    assertThatThrownBy(() -> client().findByCustomer(CUSTOMER))
+            .satisfies(failure -> assertThat(Throwables.getStackTrace(failure)).doesNotContain(TOKEN));
+
+    assertThat(output).doesNotContain(TOKEN);
+}
+```
+
+The third one covers a refusal, a failure and an answer that cannot be
+read: neither what the client logs nor what anyone would log of its
+exceptions, causes included, has the token. `Throwables` is
+`org.assertj.core.util.Throwables`.
+
+`client()` calls a second method, `client(CallerToken callerToken)`,
+which builds the client. `SecurityContextCallerToken` has a test in its
+own package, without Spring:
+
+```java
+class SecurityContextCallerTokenTest {
+
+    private final SecurityContextCallerToken callerToken = new SecurityContextCallerToken();
+
+    @AfterEach
+    void forgetTheCaller() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void givesTheTokenOfTheRequest() {
+        authenticate(new JwtAuthenticationToken(
+                Jwt.withTokenValue("token-of-the-caller").header("alg", "none").subject("someone").build()));
+
+        assertThat(callerToken.value()).isEqualTo("token-of-the-caller");
+    }
+
+    @Test
+    void failsOnAThreadThatServesNoRequest() {
+        assertThatIllegalStateException().isThrownBy(callerToken::value);
+    }
+
+    @Test
+    void failsForARequestWithoutAToken() {
+        authenticate(new AnonymousAuthenticationToken("key", "anonymousUser",
+                AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS")));
+
+        assertThatIllegalStateException().isThrownBy(callerToken::value);
+    }
+
+    private static void authenticate(Authentication authentication) {
+        SecurityContextHolder.setContext(new SecurityContextImpl(authentication));
+    }
+}
+```
+
+`JwtAuthenticationToken` is in
+`org.springframework.security.oauth2.server.resource.authentication`,
+`AnonymousAuthenticationToken` in
+`org.springframework.security.authentication`, `AuthorityUtils` in
+`org.springframework.security.core.authority` and `SecurityContextImpl`
+in `org.springframework.security.core.context`.
+
+**One end-to-end test** proves that the token that arrives is the one the
+other system gets. It goes in the `…ApiIntegrationTest` of the project,
+once an operation reaches the call. The class gets the stub and the
+`@DynamicPropertySource` of section 6, instead of a `@MockitoBean`:
+
+```java
+@Test
+void theLoyaltyServiceGetsTheTokenOfTheCaller() {
+    var received = new AtomicReference<String>();
+    loyalty.createContext("/members", exchange -> {
+        received.set(exchange.getRequestHeaders().getFirst("Authorization"));
+        var body = "{\"percentOff\": 15}".getBytes(StandardCharsets.UTF_8);
+        exchange.sendResponseHeaders(200, body.length);
+        exchange.getResponseBody().write(body);
+        exchange.close();
+    });
+
+    assertThat(mvc.post().uri("/member-coupons").header(HttpHeaders.AUTHORIZATION, user)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"code\": \"MEMBER-2\", \"expiresAt\": \"2099-01-01T00:00:00Z\"}"))
+            .hasStatus(HttpStatus.CREATED);
+
+    assertThat(received).hasValue(user);
+}
+```
+
+`user` is the real token, with its `Bearer`, that the class already gets
+from `AccessTokens`. The stub is one for the whole class and refuses a
+second `createContext` of the same path. Keep the `HttpContext` that
+`createContext` returns in a field, and in an `@AfterEach` pass it to
+`loyalty.removeContext` if it is not null, then set the field to null:
+removing a path that the test did not create fails. Every test of the
+class that reaches the call needs its answer. A second class configured
+in another way starts Keycloak again: if `ApiSecurityIntegrationTest`
+shared the context of this one, move its tests here, as a diff.
+
+The other tests that start the application and call the use case
+without a request (the ones of sections 6 and 8) have no caller. Give
+them a `@MockitoBean CallerToken`, with
+`given(callerToken.value()).willReturn("token-of-the-caller")`.
+
+## 10. Build
 
 ```bash
 ./mvnw -B verify
