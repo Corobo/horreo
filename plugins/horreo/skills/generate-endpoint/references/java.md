@@ -600,7 +600,8 @@ command again; the generator only runs as part of the build.
 
 ## With `auth`
 
-**Not built yet:** this section on `layered` and `modular-monolith`.
+**Not built yet:** this section on `layered`, `vertical-slice` and
+`modular-monolith`, through this skill. It was built on `hexagonal`.
 
 When the `auth` add-on is applied, an operation takes any valid token
 unless the user chose a role or left it open to everybody. In every base:

@@ -84,7 +84,8 @@ In a real deployment **the identity provider must put that value in the
 In Keycloak it is an *Audience* mapper in each client that calls the
 service, or in a client scope they share; other providers call it the
 identifier of the API. If the provider already issues another value, set
-`AUTH_AUDIENCE` to it. Say this in the summary: the tests cannot see it,
+`AUTH_AUDIENCE` to it. An empty `AUTH_AUDIENCE` turns the check off
+without a warning: do not define it empty. Say this in the summary: the tests cannot see it,
 because their realm is the project's own.
 
 ## 3. Security configuration
