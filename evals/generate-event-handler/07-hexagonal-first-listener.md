@@ -17,12 +17,19 @@ Kafka and nothing to consume. Docker running.
 > WINDOW_EXPIRED. For us they are CARD_REFUSED and
 > PAYMENT_WINDOW_EXPIRED; any other reason is PAYMENT_FAILED.
 
+The agent asks what happens to an event whose order is already cancelled
+or does not exist. Answer: use the use case as it is; the event fails, is
+retried and ends in the dead letters.
+
 ## Expected result
 
-The agent writes `PaymentEventsListener` and `PaymentFailedV1` in the
-inbound messaging adapter, and the pieces the add-on left out: the
-constants of `Destinations`, the dead-letter topic, the Kafka container
-and the source topic of the tests, and Awaitility.
+Before writing, the agent asks the question above and shows the diffs of
+the files that exist. Then it writes `PaymentEventsListener` and
+`PaymentFailedV1` in the inbound messaging adapter, and the pieces the
+add-on left out: the constants of the source in `Destinations`, the
+dead-letter topic and the source topic of the tests. The class
+`Destinations`, the Kafka container and Awaitility are there already,
+from the publisher, and are not added again.
 
 ## Checklist
 
@@ -38,5 +45,6 @@ and the source topic of the tests, and Awaitility.
 - [ ] An unreadable record ends in `payments.payment-events.orders.dlt`.
 - [ ] `asyncapi.yaml` has the channel with its `receive` operation, and
       the `source` of the shared envelope no longer has a `const`.
-- [ ] `./mvnw -B verify` passes with no `WARN` line; `horreo.toml` is
-      unchanged.
+- [ ] `./mvnw -B verify` passes with no `WARN` line, and its only `ERROR`
+      lines are one for each dead letter of the tests and the one of
+      `MessagingConfigurationTest`; `horreo.toml` is unchanged.
