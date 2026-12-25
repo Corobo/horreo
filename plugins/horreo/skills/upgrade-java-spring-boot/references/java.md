@@ -157,11 +157,17 @@ Start at the first step whose *From* matches the project. A Spring Boot
 2.x line. Spring Boot 1.x before 1.5 is not covered by the recipes;
 bring it to 1.5 by hand first.
 
+A Spring Boot recipe sets the parent to the newest patch of its line that
+it finds, which can be later than the one in the *Upgrade path* table.
+Before building, set the parent (or the imported
+`spring-boot-dependencies`) to the version of the table: it is the one
+this path was verified with.
+
 ### Boot 2: Spring Boot 1.5 to 2.7, on JDK 8
 
 Recipe: `org.openrewrite.java.spring.boot2.UpgradeSpringBoot_2_7`.
 
-It changes the parent to 2.7.18, adds `spring-boot-starter-validation`
+It changes the parent to 2.7, adds `spring-boot-starter-validation`
 (no longer part of the web starter), renames `server.context-path` and
 other properties, replaces `WebMvcConfigurerAdapter` with
 `WebMvcConfigurer`, rewrites `@RequestMapping(method = …)` to
@@ -216,7 +222,7 @@ Commit message: `build: move to Java 17`.
 
 Recipe: `org.openrewrite.java.spring.boot3.UpgradeSpringBoot_3_5`.
 
-It changes the parent to 3.5.16 and moves `javax.persistence`,
+It changes the parent to 3.5 and moves `javax.persistence`,
 `javax.validation`, `javax.servlet` and `javax.annotation` imports to
 `jakarta`. It also migrates Spring Security to 6 (no
 `WebSecurityConfigurerAdapter`) and renames properties of 3.x.
@@ -253,7 +259,7 @@ Commit message: `build: move to Java 25`.
 
 Recipe: `org.openrewrite.java.spring.boot4.UpgradeSpringBoot_4_0`.
 
-It changes the parent to 4.0.10 and applies the modular starters:
+It changes the parent to 4.0 and applies the modular starters:
 `spring-boot-starter-web` becomes `spring-boot-starter-webmvc`, test
 support comes from one test starter per technology
 (`spring-boot-starter-webmvc-test`, `spring-boot-starter-data-jpa-test`)
