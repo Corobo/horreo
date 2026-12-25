@@ -68,6 +68,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Changed
 
+- `generate-endpoint` on `hexagonal` without `cqrs` was built with `auth`
+  for a creation, a read of one resource, a list without parameters and
+  an action. It says how a read that returns the aggregate is mapped and
+  tested, and where the security types of its listings are.
+- An API that started without operations gets the three tests that
+  `add-rest-api` writes once in the project (the character U+0000, a value
+  the model refuses and an error of the service) with its first operation
+  that takes a text: `generate-endpoint` now writes them.
 - `add-scheduled-jobs` on `vertical-slice` with `cqrs` names the classes
   of a job that works on many independent things: one query handler and
   one command handler, in the feature of the job. Both shapes of job were
