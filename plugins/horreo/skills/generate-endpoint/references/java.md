@@ -609,7 +609,11 @@ command again; the generator only runs as part of the build.
 `modular-monolith`, through this skill. It was built on `hexagonal`.
 
 When the `auth` add-on is applied, an operation takes any valid token
-unless the user chose a role or left it open to everybody. In every base:
+unless the user chose a role or left it open to everybody. Before adding
+one that is not open, look in `SecurityConfiguration` for an open path of
+the same shape: an open `GET /coupons/{id}` also opens a new
+`GET /coupons/summary` (*Open to everybody*, below, says how to close
+it). In every base:
 
 - **Contract.** List `'401'` with the `Unauthorized` response and `'503'`
   with `ServiceUnavailable` among the operation's responses, also when no
@@ -680,7 +684,9 @@ unless the user chose a role or left it open to everybody. In every base:
   `org.springframework.security.oauth2.jwt` and
   `InvalidBearerTokenException` in
   `org.springframework.security.oauth2.server.resource`. The use case
-  receives a plain value and never sees Spring Security.
+  receives a plain value and never sees Spring Security. Keycloak's
+  subjects are UUIDs. If the provider's are not (`auth0|…`), return the
+  `String`, refuse a blank one the same way, and store it as `text`.
 
   An id the token gives is **not also a field of the request**, neither
   in the body nor in a parameter: anyone could write another one there.

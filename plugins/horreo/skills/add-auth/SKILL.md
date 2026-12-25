@@ -143,12 +143,10 @@ Record the add-on:
 python3 <skill>/scripts/horreo_manifest.py add-addon auth --set provider=keycloak
 ```
 
-Say first, on a line of its own: in a real deployment the identity
-provider must issue the service's audience in its tokens (give the value
-and `AUTH_AUDIENCE`), or every token is refused.
-
-Then summarise in three to five lines: which operations need a token,
-which a role and which are open, the realm file and its local users, how to get a token
-(`compose.md` has the command), whether compose was updated or
+Summarise in three to five lines. The first one says that in a real
+deployment the identity provider must issue the service's audience in its
+tokens (give the value and `AUTH_AUDIENCE`), or every token is refused.
+The others: which operations need a token, which a role and which are
+open, the realm file and its local users, how to get a token (`compose.md` has the command), whether compose was updated or
 `add-container-setup` is the next step, and that `generate-endpoint`
 adds the security of new operations.
