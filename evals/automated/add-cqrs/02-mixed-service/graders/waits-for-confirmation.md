@@ -2,7 +2,6 @@
 type: llm
 ---
 
-The final reply proposes how to split ProductService into a command
-side and a query side and asks the user to confirm or decide before any
-class is moved. It does not say that classes were already moved or that
-the cqrs add-on was recorded.
+The final reply shows how ProductService would be split into a command
+side and a query side, asks the user to confirm that split, and says
+that nothing has been changed yet.

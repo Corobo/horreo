@@ -8,6 +8,30 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Fixed
+
+- `verify-architecture` names in its summary the class or file that shows
+  each finding when the fix was picked in the request. That path skips
+  the report, and the reply could say that an add-on was missing from the
+  manifest without saying where the code has it.
+- Graders of three automated evals that failed right work: the one of
+  `generate-migration/02-unique-constraint` did not see a migration
+  written from the shell, and the judges of `add-cqrs/02-mixed-service`
+  and `scaffold-project/01-hexagonal-service` voted against right
+  replies.
+- Automated evals see a file changed from the shell, not only with the
+  `Write` and `Edit` tools: thirty-five cases have new graders on the
+  files that must stay as they are, on new files or on the commands that
+  write.
+- `add-persistence` says how the job that resubmits those events with
+  several instances is written: `FailedEventPublications` and the
+  staleness properties of Spring Modulith. It only said to use a job, and
+  one that publishes again whatever is older than some time can handle an
+  event several times.
+- `upgrade-java-spring-boot` says that the Java 25 recipe also changes
+  `maven.compiler.release`, and that a parent POM of the company's own was
+  not built.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

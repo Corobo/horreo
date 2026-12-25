@@ -68,10 +68,13 @@ ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
   inside the cache mount, which every image built on the machine shares.
   While that Maven version is not in the cache yet, builds that run at
   the same time install it at once, and one may run a half-copied Maven
-  and fail with exit code 127. That was seen repeating only the
-  installation step, in builds started a fraction of a second apart; the
-  whole `Dockerfile` was not run that way. Builds that run at the same
-  time still share the Maven repository, where no failure was seen.
+  and fail with exit code 127. Repeating only the installation step, on
+  a busy machine and with three builds started a fraction of a second
+  apart, two of them without the line, that was seen in 2 rounds of 200,
+  never in a build with the line. Three whole `Dockerfile`s started
+  together with an empty cache passed, in one round each with none, one
+  and two of them without the line. Builds that run at the same time
+  still share the Maven repository, where no failure was seen.
 - An existing `Dockerfile` without `MAVEN_USER_HOME` is kept, like any
   other. If the user asks about that failure, propose as a diff, for this
   project's `Dockerfile` only, the lines from the comment above `ENV` to
@@ -79,7 +82,8 @@ ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
   `COPY .mvn/ .mvn/`. For a project with its own wrapper under a parent
   POM, use the lines section 4 gives for that case. If other projects of
   the repository have a `Dockerfile` without the line, do not change
-  them: after the summary, name each file and give the lines it needs.
+  them: after the summary, name each file and give the lines it needs,
+  because two without it can still fail next to one that has it.
 - `-DskipTests`: the tests need a container runtime for Testcontainers,
   which a `docker build` does not have. The build and the CI workflow run
   them before the image is built.
