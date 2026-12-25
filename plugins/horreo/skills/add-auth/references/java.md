@@ -111,10 +111,12 @@ provider:
   (`ES256` was refused). List the others in
   `spring.security.oauth2.resourceserver.jwt.jws-algorithms`, for example
   `RS256,ES256`. With the issuer alone, `ES256` worked without it.
-- A token whose header says `"typ": "at+jwt"` is refused with a `401`. Add
-  this bean to `SecurityConfiguration`, with the import of
+- A token whose header says `"typ": "at+jwt"` is refused with a `401`.
+  Only if the provider issues that type, add this bean to
+  `SecurityConfiguration`, with the import of
   `org.springframework.security.oauth2.jwt.JwtTypeValidator`; the issuer,
-  the audience and the expiry are still checked:
+  the audience and the expiry are still checked. It was also run with a
+  Keycloak client set to issue that type:
 
   ```java
   @Bean
@@ -599,8 +601,8 @@ other responses list only `application/problem+json`, add these as they
 are and leave the others: if every operation answers a success with a
 JSON body, the effect is the same. An operation that answers `204` gains
 from it: a request that accepts only `application/json` used to get a
-`406`, and now gets its `204`, or the error as a problem (run with a
-`409`).
+`406`, and now gets its `204`, or the error as a problem (run with
+`401`, `403`, `404` and `409`).
 
 ## 7. Tests
 
