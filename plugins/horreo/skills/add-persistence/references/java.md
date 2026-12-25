@@ -561,9 +561,22 @@ project; the mappings and repositories belong to each module. See
    `delete` removes a publication once its listener has succeeded, so
    the table holds only what is pending. Republishing on restart
    delivers what a stopped instance left unfinished; module listeners
-   must therefore tolerate receiving an event twice. With several
-   instances, leave that property out and resubmit from a job instead:
-   every instance would republish the same events.
+   must therefore tolerate receiving an event twice.
+
+   With several instances, leave that property out and resubmit from a
+   job instead: an instance that starts can publish again what another
+   one is handling. No skill writes that job. Its method, with a ShedLock
+   lock of its own, calls
+   `FailedEventPublications.resubmit(ResubmissionOptions.defaults())`
+   (`org.springframework.modulith.events`). Set also `published`,
+   `processing` and `resubmitted` under
+   `spring.modulith.events.staleness`, each longer than the slowest
+   listener takes: they mark as failed what a stopped instance left, and
+   without them the job does not see it. If they are shorter, an event
+   that is still being handled is published again. An event whose
+   listener keeps failing is tried on every run. This was run with two
+   instances and one event that a killed one had left in its listener:
+   it was handled once in each of three rounds.
 
    Storing a publication and completing it were observed when this
    reference was verified, and so was republishing after a restart, with

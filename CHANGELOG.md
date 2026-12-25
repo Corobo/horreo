@@ -253,6 +253,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `add-persistence` says that republishing the events between modules
   after a restart was observed, with one instance. It said that it had
   not been exercised.
+- `add-persistence` says how the job that resubmits those events with
+  several instances is written: `FailedEventPublications` and the
+  staleness properties of Spring Modulith. It only said to use a job, and
+  one that publishes again whatever is older than some time can handle an
+  event several times.
 - `add-messaging-publisher` applied with no event yet speaks of the
   architecture rules of the base: `hexagonal` has two.
 - `add-observability` no longer says that the events between the modules
