@@ -9,10 +9,12 @@ metadata:
 # Add auth
 
 Turns the HTTP API into a stateless OAuth2 resource server: every request
-needs a valid JWT, operations can require a role, and every security
-error is an RFC 9457 problem detail. Keycloak with an imported realm
+needs a valid JWT issued for this service, operations can require a role
+or be open to everybody, and every security error is an RFC 9457 problem
+detail. Keycloak with an imported realm
 issues the tokens in the tests and in local development. Records the
-`auth` add-on in `horreo.toml`. The decisions are in horreo's ADR 0015.
+`auth` add-on in `horreo.toml`. The decisions are in horreo's ADR 0015
+and ADR 0034.
 
 `<skill>` stands for this skill's folder; `references/…` is relative to
 it. Commands run from the project root.
@@ -28,8 +30,8 @@ Do not use it when:
 - The project has no HTTP API yet. Apply `add-rest-api` first: `auth`
   requires it.
 - `auth` is already applied and the user wants a role on one more
-  operation. Add the annotation and the tests as section 5 of the
-  reference shows, or let `generate-endpoint` do it for a new operation.
+  operation, or to open one. Change it with its tests as section 5 of
+  the reference shows, or let `generate-endpoint` do it for a new operation.
 
 ## Preconditions
 
@@ -82,7 +84,7 @@ Ask in one round, offering the defaults.
 | Input | Default | Notes |
 |---|---|---|
 | Provider | `keycloak` | The only value in the catalog today |
-| Roles | none | Realm roles and the operations each one guards. List the operations found in the contracts; with no roles, every operation needs only a valid token. Roles guard HTTP operations only: if the user names a listener or a job, say that messages and schedules are not secured by this add-on |
+| Roles | none | Realm roles and the operations each one guards. List the operations found in the contracts; with no roles, every operation needs only a valid token. An operation is open to callers without a token only if the user names it: do not propose it for one that changes data. Roles guard HTTP operations only: if the user names a listener or a job, say that messages and schedules are not secured by this add-on |
 | Modules | every module with an API | Only when the base is modular |
 
 The realm, its client and its users are named from the project and the
@@ -93,12 +95,12 @@ the summary says so.
 
 Load `references/<language>.md` and follow, in order:
 
-1. Its common steps: dependencies, the issuer configuration, the security
+1. Its common steps: dependencies, the issuer and the audience, the security
    configuration with its error handler, and the realm file.
 2. The section for the manifest's base: where the security configuration
    lives, where role checks go, the architecture rule.
-3. The contract: the security scheme and the 401 and 403 responses of
-   every operation.
+3. The contract: the security scheme and the 401, 403 and 503 responses
+   of the operations.
 4. The tests: the existing web tests get a token and the security
    configuration; new tests cover 401 and 403; the end-to-end tests get
    real tokens from Keycloak in a container.
@@ -141,8 +143,12 @@ Record the add-on:
 python3 <skill>/scripts/horreo_manifest.py add-addon auth --set provider=keycloak
 ```
 
-Summarise in three to five lines: which operations need a token and
-which a role, the realm file and its local users, how to get a token
+Say first, on a line of its own: in a real deployment the identity
+provider must issue the service's audience in its tokens (give the value
+and `AUTH_AUDIENCE`), or every token is refused.
+
+Then summarise in three to five lines: which operations need a token,
+which a role and which are open, the realm file and its local users, how to get a token
 (`compose.md` has the command), whether compose was updated or
 `add-container-setup` is the next step, and that `generate-endpoint`
 adds the security of new operations.

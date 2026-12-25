@@ -158,7 +158,8 @@ public class SecurityConfiguration {
 ```
 
 - The health probes are public whether or not `observability` is applied
-  yet, so the two add-ons work in either order. Nothing else is.
+  yet, so the two add-ons work in either order. Nothing else is, unless
+  the user opens an operation (section 5).
 - CSRF protection is off because no cookie carries the identity; every
   request brings its own token.
 - `proxyTargetClass = true` is required. Controllers implement the
@@ -341,11 +342,14 @@ incomplete: keep the email, the first and last name and
 `emailVerified`. With no roles, leave `roles.realm` empty and keep only
 `user`.
 
-## 5. Role checks
+## 5. Who may call each operation
 
-For each operation that needs a role, annotate its method in the
-controller or endpoint (the class that implements the generated
-interface) with:
+An operation takes any valid token, unless it needs a role or is open.
+
+### A role
+
+Annotate the operation's method in the controller or endpoint (the class
+that implements the generated interface) with:
 
 ```java
 @Override
@@ -357,6 +361,107 @@ public ResponseEntity<StockResponse> countStock(String sku, CountStockRequest re
 The role check stays on the HTTP side: services, handlers and use cases
 never see Spring Security. Do not catch `AccessDeniedException` in an
 exception handler: it must reach the security handler of section 3.
+
+Nothing in the build notices an annotation that was forgotten: the
+operation still asks for a valid token, but takes any. The test of
+section 7 that sends a token without the role is what fails, so write it
+for every operation with a role.
+
+### Open to everybody
+
+Only when the user says that an operation needs no token. List it in
+`SecurityConfiguration`, one line per operation, with its method and the
+path of the contract, before `anyRequest()`:
+
+```java
+.requestMatchers("/actuator/health/**").permitAll()
+.requestMatchers(HttpMethod.GET, "/stock/{sku}/availability").permitAll()
+.anyRequest().authenticated())
+```
+
+`HttpMethod` is `org.springframework.http.HttpMethod`. A path parameter
+is written as in the contract. Never open a whole prefix with `/**`: the
+next operation under it would be open without anyone deciding it.
+
+A request without a token reaches the operation. One **with a token that
+is not valid is still answered 401**: Spring Security checks the token
+before it looks at whether the operation needs one. A client that calls
+an open operation sends no token, or a valid one.
+
+### Who is calling
+
+When an operation needs to know who calls it, add this class once, in the
+package the base section gives for it, and use it in the controller or
+endpoint. The interfaces generated from the contract have no parameter
+for the caller, so it is read from the security context:
+
+```java
+package <caller package>;
+
+import java.util.UUID;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
+
+/**
+ * Who is calling: the subject of the token of the current request.
+ */
+public final class Caller {
+
+    private Caller() {
+    }
+
+    /** The caller's id. Without a token, or with a subject that is not a UUID, the request is answered 401. */
+    public static UUID id() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof Jwt token && token.getSubject() != null) {
+            try {
+                return UUID.fromString(token.getSubject());
+            } catch (IllegalArgumentException exception) {
+                throw new InvalidBearerTokenException("The subject of the token is not a UUID", exception);
+            }
+        }
+        throw new InvalidBearerTokenException("The token has no subject");
+    }
+}
+```
+
+```java
+@Override
+public ResponseEntity<ReservationResponse> getReservation(UUID id) {
+    return ResponseEntity.ok(toResponse(getReservation.get(new GetReservationQuery(id, Caller.id()))));
+}
+```
+
+- The id goes on as a plain argument: a field of the command or query, or
+  a parameter of the service or handler, which never see Spring Security
+  or the token. A job or a listener passes the id it has.
+- Keycloak's subjects are UUIDs. If the provider's are not (`auth0|…`),
+  return the `String`, refuse a blank one the same way, and store it as
+  `text`.
+- The exception reaches the security handler of section 3, like
+  `AccessDeniedException`: do not catch it in an exception handler.
+- The subject of a token that a service got for itself is that service,
+  not a person.
+
+**Data that has an owner.** A role guards an operation; it does not say
+whose data the operation touches. That is a rule of the use case: the
+caller's id is part of the query or command, a list is filtered by it, and
+something that belongs to someone else is **not found**, with the same
+exception as something that does not exist. A 403 would confirm that it
+exists. The caller's id comes from the token only: never also from the
+body, the path or a parameter, where anyone can write another. An
+operation for people who may see everybody's data is another use case,
+with its role and without the owner.
+
+```java
+return reservations.findById(query.reservationId())
+        .filter(reservation -> reservation.customerId().equals(query.customerId()))
+        .orElseThrow(() -> new ReservationNotFoundException(query.reservationId()));
+```
+
+The test of the use case asks for the data with another id and expects
+the not-found exception.
 
 ## 6. Contract
 
@@ -420,6 +525,14 @@ a role (the `Problem` schema is the one `add-rest-api` wrote):
           $ref: '#/components/responses/Forbidden'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+```
+
+An operation open to everybody (section 5) says so itself, and keeps its
+`'401'` and `'503'`, which a request that does send a token can get:
+
+```yaml
+      operationId: getAvailability
+      security: []
 ```
 
 The three responses list `application/json` next to `application/problem+json`,
@@ -486,6 +599,33 @@ answered 403). For each web test class:
        assertThat(result.getResponse().getHeader("WWW-Authenticate")).startsWith("Bearer");
    }
    ```
+
+4. An operation that reads the caller gets its own subject: the one of a
+   plain `jwt()` is the word `user`, which is not a UUID and is answered
+   401. Two tests: the use case receives the id of the token, and a
+   subject of another form is not a 500:
+
+   ```java
+   @Test
+   void readsTheReservationOfTheCaller() {
+       var reservation = …;
+       given(getReservation.get(new GetReservationQuery(reservation.id(), CALLER))).willReturn(reservation);
+
+       assertThat(mvc.get().uri("/reservations/{id}", reservation.id())
+               .with(jwt().jwt(token -> token.subject(CALLER.toString()))))
+               .hasStatusOk();
+   }
+
+   @Test
+   void refusesATokenWhoseSubjectIsNotAnId() {
+       assertThat(mvc.get().uri("/reservations/{id}", UUID.randomUUID()).with(jwt()))
+               .hasStatus(HttpStatus.UNAUTHORIZED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+       then(getReservation).shouldHaveNoInteractions();
+   }
+   ```
+
+5. An open operation gets a request without a token that is answered. Its
+   other tests send none either.
 
 `then(mock).shouldHaveNoInteractions()` uses the mock of the class
 (the use case, service or handler) and `org.mockito.BDDMockito.then`.
@@ -758,6 +898,17 @@ void anOperationThatNeedsARoleRefusesATokenWithoutIt() {
 }
 ```
 
+With an open operation, one more:
+
+```java
+@Test
+void anOpenOperationNeedsNoTokenButRefusesOneThatIsNotValid() {
+    assertThat(mvc.get().uri("/stock/{sku}/availability", "MUG-1")).hasStatusOk();
+    assertThat(mvc.get().uri("/stock/{sku}/availability", "MUG-1")
+            .header(HttpHeaders.AUTHORIZATION, "Bearer not-a-token")).hasStatus(HttpStatus.UNAUTHORIZED);
+}
+```
+
 Use one real operation of the contract in each test. With no roles,
 replace the last test with one that sends `user`'s token to an
 operation and gets past security (any status but 401 and 403), so a
@@ -771,10 +922,14 @@ and the claim mapping; the web tests trust `jwt()`.
 
 ## 8. Base `layered`
 
+**Not built yet:** on this base, the audience, `SecurityErrorsTest`,
+`Caller` and an open operation. The rest of the section was built.
+
 | Piece | Package |
 |---|---|
 | `<security package>` | `<base package>.config` |
 | Role checks | Controller methods in `<base package>.controller` |
+| `<caller package>` | `<base package>.controller` |
 | Web tests | `src/test/java/<base package path>/controller/` |
 
 Append to `ArchitectureTest`, reusing its constants:
@@ -796,6 +951,7 @@ Package names depend on the manifest's `naming`; use the table in
 |---|---|
 | `<security package>` | `<configuration package>` |
 | Role checks | Controller methods in `<inbound adapters>.rest` |
+| `<caller package>` | `<inbound adapters>.rest` |
 | Web tests | The matching test package of the REST adapter |
 
 The domain and the application ring stay free of Spring Security: a use
@@ -816,6 +972,7 @@ static final ArchRule spring_security_is_only_used_by_the_rest_adapter_and_confi
 |---|---|
 | `<security package>` | `<base package>.shared.security`, with a `package-info.java` |
 | Role checks | `<Feature>Endpoint` methods |
+| `<caller package>` | `<base package>.shared.security` |
 | Web tests | The feature's test package |
 
 Append to `ArchitectureTest`, with a constant
@@ -834,7 +991,9 @@ Handlers never check roles: the endpoint does, before calling them.
 ## 11. Base `modular-monolith`
 
 **Not built yet:** a module whose base is `layered` or
-`vertical-slice`. Hexagonal modules were built with this section.
+`vertical-slice`; and, in any module, the audience, `SecurityErrorsTest`,
+`Caller` and an open operation. Hexagonal modules were built with the
+rest of this section.
 
 The project has one filter chain; each module states the roles of its
 own operations. See [java/layouts.md](java/layouts.md) and horreo's
@@ -846,6 +1005,9 @@ ADR 0010.
 2. Section 3 in `<base package>.shared.security`, with a
    `package-info.java` describing it. The shared module is open, so
    every module's tests may import `SecurityConfiguration`.
+   `SecurityErrorsTest` goes in the same package of the test sources, and
+   `Caller`, when an operation needs it, next to the configuration: it is
+   one for every module.
 3. `KeycloakTestConfiguration`, `AccessTokens` and
    `ApiSecurityIntegrationTest` in the base package of the test sources.
    Every end-to-end test gets tokens as section 7 says, where it is:
@@ -855,7 +1017,9 @@ ADR 0010.
 
 - Section 6 on the module's contract (`openapi/<module>.yaml`).
 - Section 5 on the module's controllers or endpoints, with the realm
-  roles that module needs.
+  roles that module needs. A path the module opens to everybody is listed
+  in the one `SecurityConfiguration`, under a comment with the module's
+  name.
 - Section 7's web test changes in the module's test package.
 - The architecture rule of the module's base section, appended to the
   module's `ArchitectureTest` with the module's packages. In a hexagonal
