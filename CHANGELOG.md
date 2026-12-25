@@ -8,6 +8,21 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Fixed
+
+- `add-persistence` says that each staleness property of Spring Modulith
+  covers only the events in its own state, so the three are needed, and
+  that the time counts from the last publication, a resubmission
+  included.
+- The job of `add-scheduled-jobs` that ends its run when another system is
+  down was run on `hexagonal` with `cqrs`, started by its schedule, with
+  its use case and the database. The skill now says that such a run waits
+  for at most two timeouts: a refused connection fails at once.
+- `upgrade-java-spring-boot` says that the Java 17 recipe also changes
+  `maven.compiler.release`, and adds `java.version` in a project with the
+  parent. It also says that the baseline of a Java 8 project that sets
+  that property can fail on JDK 8, a case that was not built.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

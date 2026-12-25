@@ -25,7 +25,9 @@ Spring Batch, a project that starts on Java 11, a parent POM of the
 company's own, and multi-module builds.
 Their recipes are part of the same OpenRewrite modules, but no project
 has been taken through them; read the diff of those parts with extra
-care.
+care. Nor has a Java 8 project that sets `maven.compiler.release` been
+taken through the whole path: if its compiler plugin reads the property,
+the baseline fails on JDK 8 with `invalid flag: --release`.
 
 ## 1. Inventory
 
@@ -215,8 +217,12 @@ Commit message: `build: upgrade to Spring Boot 2.7`.
 
 Recipe: `org.openrewrite.java.migrate.UpgradeToJava17`.
 
-It sets `java.version` (or `maven.compiler.source` and `target`) to 17
-and replaces APIs removed after Java 8.
+It sets `java.version` (or `maven.compiler.release`, or
+`maven.compiler.source` and `target`) to 17 and replaces APIs removed
+after Java 8. In a project with the parent that sets only
+`maven.compiler.release`, it also adds `java.version`; the step was built
+with both.
+
 Fix by hand:
 
 - JAXB and other Java EE modules removed from the JDK: add
