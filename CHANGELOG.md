@@ -8,21 +8,6 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
-### Fixed
-
-- `add-persistence` says that each staleness property of Spring Modulith
-  covers only the events in its own state, so the three are needed, and
-  that the time counts from the last publication, a resubmission
-  included.
-- The job of `add-scheduled-jobs` that ends its run when another system is
-  down was run on `hexagonal` with `cqrs`, started by its schedule, with
-  its use case and the database. The skill now says that such a run waits
-  for at most two timeouts: a refused connection fails at once.
-- `upgrade-java-spring-boot` says that the Java 17 recipe also changes
-  `maven.compiler.release`, and adds `java.version` in a project with the
-  parent. It also says that the baseline of a Java 8 project that sets
-  that property can fail on JDK 8, a case that was not built.
-
 ## [0.5.0] - 2026-12-25
 
 ### Added
@@ -71,11 +56,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   waits for the next one. A refusal, or one call alone without an answer,
   does not stop the others. The skill gives a test for "in a row": without
   it, a job that forgot that a success or a refusal starts the count again
-  passed. The job was built on `vertical-slice` with `cqrs`, and on
-  `hexagonal` with `cqrs` with its unit test and with the real client
-  against a stub, not with its use case and the database. A job that a
-  project already has does not change; it gets the same with the loop of
-  *When every one calls another system* in the skill's reference.
+  passed. While the system is down, a run waits for at most two timeouts: a
+  refused connection fails at once. The job was built on `vertical-slice`
+  with `cqrs`, and on `hexagonal` with `cqrs`, where it was also run
+  started by its schedule, with its use case, the database and the real
+  client against a stub. A job that a project already has does not change;
+  it gets the same with the loop of *When every one calls another system*
+  in the skill's reference.
 - `add-scheduled-jobs` was built on `hexagonal` without `cqrs` for a job
   over many independent things, in a project generated from scratch, and
   also with the `clean` naming. The skill now shows the finder that returns
@@ -257,11 +244,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   a restart was observed, with one instance. It said that it had not been
   exercised.
 - `add-persistence` says how the job that resubmits those events with
-  several instances is written: `FailedEventPublications` and the
-  staleness properties of Spring Modulith. It only said to use a job, and
-  one that publishes again whatever is older than some time can handle an
-  event several times. An existing project with such a job
-  changes it as step 2 of *Base `modular-monolith`* of the reference says.
+  several instances is written: `FailedEventPublications` and the staleness
+  properties of Spring Modulith. It only said to use a job, and one that
+  publishes again whatever is older than some time can handle an event
+  several times. Each property covers only the events in its own state, so
+  the three are needed, and the time counts from the last publication, a
+  resubmission included. An existing project with such a job changes it as
+  step 2 of *Base `modular-monolith`* of the reference says.
 - `add-messaging-publisher` applied with no event yet speaks of the
   architecture rules of the base: `hexagonal` has two.
 - `scaffold-project` shows its choices and stops until they are confirmed.
@@ -301,9 +290,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   changes there: the version of `spring-boot-maven-plugin`, the properties
   of the Java version and the version that the plugin added by the Java 25
   recipe lacks.
-- `upgrade-java-spring-boot` says that the Java 25 recipe also changes
-  `maven.compiler.release`, and that a parent POM of the company's own was
-  not built.
+- `upgrade-java-spring-boot` says that the Java 17 and Java 25 recipes also
+  change `maven.compiler.release`, and that the Java 17 one adds
+  `java.version` in a project with the parent. It also says that two cases
+  were not built: a parent POM of the company's own, and a Java 8 project
+  that sets that property, whose baseline can fail on JDK 8.
 - `upgrade-java-spring-boot` says that there is nothing to upgrade on a
   current project, and says in its description that it covers single-module
   Maven projects, not any Maven project. On a current project and after an
