@@ -61,6 +61,15 @@ is simply invalid (a blank code, a negative amount) raises
 [java/invalid-values.md](java/invalid-values.md) has the class, its
 package, and what to do in a project that uses `IllegalArgumentException`.
 
+**A name that is a Java keyword** (`Case`, `Package`, `Import`,
+`Default`). The classes keep the business noun (`Case`,
+`CaseRepository`), but no variable, parameter or package can be called
+`case`: it does not compile ("<identifier> expected"). Put one word of
+the business before it, the same one everywhere, and show it in the
+outline: the variable `legalCase`, the package `shared.legalcase` of
+section 4 and, when the table needs a prefix too, the table `legal_case`.
+Names that only contain the word are fine (`cases`, `caseId`).
+
 **Value objects** are records that validate in the compact constructor:
 
 ```java
@@ -142,7 +151,9 @@ aggregate through its public factory or constructor, like any caller.
 
 **Tables.** Singular, lowercase snake case, named after the root
 (`coupon`); parts are `<root>_<part>` with a foreign key to the root. If
-the name is an SQL reserved word, prefix it (`customer_order`). Columns
+the name is an SQL reserved word (`order`, `user`, `group`, `case`),
+prefix it (`customer_order`); a Java keyword that is not one (`package`,
+`import`) stays as it is. Columns
 are the snake-case form of the field names: Spring Boot maps
 `percentOff` to `percent_off` on its own, so no `@Column` is needed for
 that. The migration declares `not null` for what is required, a `check`
@@ -974,8 +985,9 @@ changes is where everything lives, exceptions included:
 | `<base package>.shared.<concept>` | Default. Several features will use it (creating it and reading it are already two) | Public class, public repository |
 | `<base package>.features.<feature>` | The user says only one feature will ever touch it | Package-private |
 
-`<concept>` is the aggregate's name in lowercase (`shared.coupon`). The
-root, its value objects, its exceptions and its repository all go in that
+`<concept>` is the aggregate's name in lowercase (`shared.coupon`), with
+a word before it if that is a Java keyword (`shared.legalcase`, *Names*
+in section 1). The root, its value objects, its exceptions and its repository all go in that
 one package. A new `shared.<concept>` package gets a `package-info.java`:
 
 ```java
