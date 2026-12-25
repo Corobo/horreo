@@ -152,7 +152,8 @@ base or with RabbitMQ):
   `@MockitoSpyBean TransactionTemplate` whose `executeWithoutResult`
   raises `CannotCreateTransactionException` once more than the attempts
   an event gets (four times by default) and then works; the event is
-  handled.
+  handled. The listing is *The test of a database that cannot be
+  reached* in section 8.
 
 `<source>` is the aggregate or stream in the destination name: the
 Kafka topic `orders.order-events` and the RabbitMQ exchange
@@ -660,7 +661,11 @@ there and [java/messaging.md](java/messaging.md):
   `receive<Source>Events` with `action: receive` if the channel is new;
 - in a document that only described what the service publishes, the
   `info.description` covers both directions, and the `source` of the
-  shared `envelope` schema is a plain string, without a `const`.
+  shared `envelope` schema is a plain string, without a `const`. If the
+  `subject` of that schema has a `description` that names this service's
+  own aggregate ("The order id."), reword it so that it is true of the
+  other service's events too ("Id of what the event is about: the order
+  id in order events.").
 
 ## 8. Tests of an event from another service
 
@@ -771,6 +776,36 @@ Write the arrange comments and `couponIsFree` out as code.
   `org.apache.kafka.clients.consumer`, `JdbcClient` in
   `org.springframework.jdbc.core.simple`, and `await` is
   `org.awaitility.Awaitility.await`.
+
+**The test of a database that cannot be reached**, in the same class. With
+the helpers of the Kafka listing (with RabbitMQ, `send` takes only the
+body):
+
+```java
+@MockitoSpyBean
+TransactionTemplate transaction;
+
+@Test
+void waitsForADatabaseThatCannotBeReached() {
+    var orderId = UUID.randomUUID();
+    // arrange: a coupon redeemed for it
+    var unreachable = new CannotCreateTransactionException("No connection");
+    // One failure more than the attempts an event gets.
+    willThrow(unreachable, unreachable, unreachable, unreachable).willCallRealMethod()
+            .given(transaction).executeWithoutResult(any());
+
+    send(orderId, orderCancelled(UUID.randomUUID().toString(), orderId));
+
+    await().atMost(Duration.ofSeconds(30)).until(() -> couponIsFree(orderId));
+}
+```
+
+`MockitoSpyBean` is in
+`org.springframework.test.context.bean.override.mockito`,
+`TransactionTemplate` in `org.springframework.transaction.support`,
+`CannotCreateTransactionException` in `org.springframework.transaction`,
+and `willThrow` and `any` are static methods of
+`org.mockito.BDDMockito` and `org.mockito.ArgumentMatchers`.
 
 For RabbitMQ:
 
