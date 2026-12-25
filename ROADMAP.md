@@ -95,18 +95,26 @@ rest under **Not built yet**. The largest gaps:
 - `generate-http-client`: OAuth 2.0 credentials of the service itself,
   the caller's token in `layered` and in a `modular-monolith`, and
   modules whose base is `layered` or `vertical-slice`.
+- `add-auth`: on `layered`, the audience check, which is on by default,
+  `SecurityErrorsTest`, the caller and open operations; in a
+  `modular-monolith`, modules whose base is `layered` or
+  `vertical-slice`, and the caller and open operations in any module. In
+  hexagonal modules the audience, the `503` and `SecurityErrorsTest` were
+  built only by adding them to a project that already had the add-on.
 - Generators: in `hexagonal` without `cqrs`, removals, lists with a
   parameter and lists in pages through `generate-use-case` and
-  `generate-endpoint`, and lists without parameters through
-  `generate-use-case` (the only list it has built there is the one of ids
-  for a job); reads and removals inside a module, the total of a paged
-  list and an event for a removal through both; events from a module or
+  `generate-endpoint`; reads and removals inside a module, the total of a paged
+  list and an event for a removal through both; operations with `auth`
+  outside `hexagonal` through `generate-endpoint`; events from a module or
   as a second version through `generate-domain-event`; a listener for
   a new source on `layered` through `generate-event-handler`; and through `generate-migration`, dropping
   a table, narrowing a type, renaming a table under a rolling release,
+  changing stored values while the previous release runs,
   the four-release rename on `vertical-slice` and anything inside a
   module.
 - `upgrade-java-spring-boot`: projects with Spring Security, Spring
-  Cloud or messaging, starting from Java 11, and multi-module builds.
+  Cloud or messaging, starting from Java 11 or from Java 8 with
+  `maven.compiler.release`, with a parent POM of the company's own, and
+  multi-module builds.
 - `adopt-project` on a modular monolith without a manifest.
 - Gradle builds.

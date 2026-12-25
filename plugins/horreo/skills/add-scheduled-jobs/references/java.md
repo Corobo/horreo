@@ -306,8 +306,8 @@ void run() {
 }
 ```
 
-- While the system is down, each run waits for two timeouts and logs two
-  `ERROR` lines.
+- While the system is down, each run waits for at most two timeouts and
+  logs two `ERROR` lines.
 - The use case that calls has no transaction around the call: it stores
   the answer in one of its own, as `generate-http-client` says.
 - The next run repeats the call that failed, which the other system may
@@ -385,11 +385,12 @@ has the test of one that fails while the others go on, as above, with
 `LoyaltyRefusedException`. The test with six ids is the only one that
 fails when the job forgets either `unavailable = false`.
 
-Built in `vertical-slice` with `cqrs`. In `hexagonal` with `cqrs`, the job
-was built with its unit test, and run with the real client against a stub
-of the other system, but not started by its schedule, nor together with
-its use case and the database. **Not built yet:** on the other bases, and
-without `cqrs`.
+Built in `vertical-slice` with `cqrs`, and in `hexagonal` with `cqrs`. In
+`hexagonal` the job was also run started by its schedule (a fixed delay,
+not `cron`), with its use case, the database and the real client against
+a stub of the other system: up, down from the start, and going down in
+the middle of a run. **Not built yet:** on the other bases, and without
+`cqrs`.
 
 ## 3. Base `hexagonal`
 

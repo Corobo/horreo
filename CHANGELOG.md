@@ -8,13 +8,22 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
 ### Added
 
 - `generate-migration` changes stored values: a value of a closed list
   renamed or split on `hexagonal`, and a format or a unit changed on
   `layered`, with the constraints and partial indexes that name the old
   values, the code that reads them and a migration test. Only when the
-  previous release does not run against the new schema.
+  previous release does not run against the new schema. It asks for two
+  more tests: one that finds a constraint, an index or a default that still
+  names a value that disappeared, because a partial index left behind broke
+  no other test; and one that looks a value up in its old form. It says
+  what a value that the contract keeps becomes after a split (several
+  constants in a filter, one in a body, which the summary names), and that
+  the `of(…)` of an enum answers `400` to a kept value that was not
+  translated.
 - `generate-migration` says how PostgreSQL names a `check` without a name
   that compares several columns, and how to read the name when unsure.
 - `generate-use-case` and `generate-endpoint` were built on
@@ -23,165 +32,154 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   say how the command record and the views are named, and that a creation
   answers `201` with its `Location` and the id, because the endpoint may
   not call the query of another feature.
+- `generate-endpoint` on `hexagonal` without `cqrs` was built with `auth`
+  for a creation, a read of one resource, a list without parameters and
+  an action. It says how a read that returns the aggregate is mapped and
+  tested, and where the security types of its listings are.
+- `generate-use-case` was built on `hexagonal` without `cqrs` for a list
+  without arguments, and says where its finder goes and what it returns.
 - `generate-domain-event` was built on `vertical-slice` for an event of a
   feature whose handler test already existed, for an operation whose
   model method takes the time, for a second event of the feature that
   owns the publisher, and for a feature entered through a job.
+- `generate-event-handler` on `hexagonal` with Kafka was built for the
+  first listener of a project that had nothing to consume before.
 - `add-projections` on `vertical-slice` with Kafka writes a projection
-  whose source no feature reads yet, also when its listener is the first
-  consumer of the project: the destinations, the dead-letter topic, the
-  test containers, the channel in `asyncapi.yaml` and the integration
-  test of the source. It also says how a query that returns a list is
-  written there.
+  whose source no feature reads yet. It was built where its listener is
+  the first consumer of the project: the destinations, the dead-letter
+  topic, the test containers, the channel in `asyncapi.yaml` and the
+  integration test of the source. It also says how a query that returns a
+  list is written there.
 - `add-scheduled-jobs` says what a job over many independent things does
   when each of them calls another system and that system is down: the
   second call in a row without a usable answer ends the run, and the rest
   waits for the next one. A refusal, or one call alone without an answer,
-  does not stop the others.
+  does not stop the others. The skill gives a test for "in a row": without
+  it, a job that forgot that a success or a refusal starts the count again
+  passed. While the system is down, a run waits for at most two timeouts: a
+  refused connection fails at once. The job was built on `vertical-slice`
+  with `cqrs`, and on `hexagonal` with `cqrs`, where it was also run
+  started by its schedule, with its use case, the database and the real
+  client against a stub. A job that a project already has does not change;
+  it gets the same with the loop of *When every one calls another system*
+  in the skill's reference.
 - `add-scheduled-jobs` was built on `hexagonal` without `cqrs` for a job
-  over many independent things, in a project generated from scratch. The
-  skill now shows the finder that returns the ids, the two use cases and
-  the tests that fix their clock, and says that the job itself has none.
-  The modelling rules say that the ids for such a job are the one thing
-  a repository returns that is not an aggregate, and `generate-use-case`
-  says where that query goes.
+  over many independent things, in a project generated from scratch, and
+  also with the `clean` naming. The skill now shows the finder that returns
+  the ids, the two use cases and the tests that fix their clock, and says
+  that the job itself has none. The modelling rules say that the ids for
+  such a job are the one thing a repository returns that is not an
+  aggregate, and `generate-use-case` says where that query goes.
+- `add-auth` checks the audience of the tokens: one issued for another
+  service, or an ID token, is refused. **In a real deployment the identity
+  provider must issue the audience** (the name of the project, or the
+  value of `AUTH_AUDIENCE`). An existing project keeps accepting the
+  tokens it accepted. To adopt the check, make the identity provider issue
+  the audience **first**; then add `audiences` to `application.yaml`, the
+  mapper to the realm file, and the new `AccessTokens` and the test
+  `aTokenIssuedForSomethingElseIsRefused` of section 7 of the skill's
+  reference to the tests, and recreate the Keycloak container of
+  `compose.yaml`, which does not import a realm that it already has. Write
+  `audiences` as a list, as the reference shows: the form on one line
+  turns the check off when the variable is empty.
 - `add-auth` and `generate-endpoint` can leave an operation open to callers
-  without a token, listed one by one in `SecurityConfiguration`. It was a
-  role or any valid token
+  without a token, listed one by one in `SecurityConfiguration`. Until now
+  every operation needed a role or any valid token. An existing project
+  first adds the line about `DispatcherType.ERROR` to its
+  `SecurityConfiguration` (see *Fixed*): without it, an unexpected error
+  in an open operation is answered `401` to a caller without a token
   ([ADR 0034](docs/adr/0034-who-may-call-and-who-is-calling.md)).
 - `add-auth` and `generate-endpoint` say how an operation knows who is
   calling: a small class, `Caller`, reads the subject of the token on the
   HTTP side, and the use case receives a plain value. Data that belongs to
-  someone else is answered `404`.
-- `add-auth` checks the audience of the tokens: one issued for another
-  service, or an ID token, is refused. **In a real deployment the identity
-  provider must issue the audience** (the name of the project, or the
-  value of `AUTH_AUDIENCE`).
+  someone else is answered `404`. An existing project needs no change.
+- `add-auth` says what changes with a provider other than Keycloak: the
+  exact issuer, the claim of the roles, the signing algorithms with
+  `jwk-set-uri`, and the bean that accepts tokens of type `at+jwt`. It was
+  run against an issuer written for the test, not a real provider; the
+  bean, also with Keycloak.
 - `generate-http-client` can send the token of the caller to the other
   service, in a project with `auth`: only the clients that need it, only
-  while a request with a token is being served, and the client never
-  writes it to the log. Without a caller nothing is sent and the call
-  fails with a clear error. The identity provider must issue the token
-  with the audience of both services. A project generated before needs no change. It was built on
-  `hexagonal` and `vertical-slice` with real tokens of Keycloak
+  while a request with a token is being served, and the client never writes
+  it to the log. An answer that sends it back and cannot be read can still
+  leave part of it in a span (see *Fixed*). Without a caller nothing is
+  sent and the call fails with a clear error. The identity provider must
+  issue the token with the audience of both services. A project generated
+  before needs no change. It was built on `hexagonal` and `vertical-slice`
+  with real tokens of Keycloak
   ([ADR 0035](docs/adr/0035-the-token-of-the-caller-is-forwarded-by-the-client-that-needs-it.md)).
-- `generate-migration` asks for two more tests when stored values change:
-  one that finds a constraint, an index or a default that still names a
-  value that disappeared, because a partial index left behind broke no
-  other test; and one that looks a value up in its old form. It says what
-  a value that the contract keeps becomes after a split (several constants
-  in a filter, one in a body, which the summary names), and that the
-  `of(…)` of an enum answers `400` to a kept value that was not
-  translated.
 - `generate-http-client` was built on `hexagonal` for a second operation of
   the same system. It says where the operation goes, and how to test that
   one that does not need the token of the caller does not send it.
 
 ### Changed
 
-- `generate-endpoint` on `hexagonal` without `cqrs` was built with `auth`
-  for a creation, a read of one resource, a list without parameters and
-  an action. It says how a read that returns the aggregate is mapped and
-  tested, and where the security types of its listings are.
-- An API that started without operations gets the three tests that
-  `add-rest-api` writes once in the project (the character U+0000, a value
-  the model refuses and an error of the service) with its first operation
-  that takes a text: `generate-endpoint` now writes them.
-- `add-scheduled-jobs` on `vertical-slice` with `cqrs` names the classes
-  of a job that works on many independent things: one query handler and
-  one command handler, in the feature of the job. Both shapes of job were
-  built there.
+- Every skill accepts a confirmation given in advance: when the request
+  already answers a question, or says to go ahead without asking, the skill
+  does not ask again and its summary says what it took as confirmed. The
+  summary of `adopt-project` also names, for each add-on it records, what
+  it was recognised by, such as a file, a class or a dependency: with a
+  request that had already confirmed the manifest, that evidence could be
+  missing from the whole conversation. For the same reason,
+  `verify-architecture` names in its summary the class or file that shows
+  each finding when the fix was picked in the request: that path skips the
+  report, and the reply could say that an add-on was missing from the
+  manifest without saying where the code has it. A change that destroys
+  data still needs a yes that names it. Projects do not change.
+- `add-scheduled-jobs` and `generate-use-case` say, on `vertical-slice`,
+  that the query and the command of a job that works on many independent
+  things go in the feature of the job. With `cqrs`, `add-scheduled-jobs`
+  names their classes: one query handler and one command handler. Both
+  shapes of job were built there with `cqrs`.
 - `add-messaging-consumer` applied with nothing to consume yet writes
-  `EventReaderTest` too, with a payload record of its own.
+  `EventReaderTest` too, with a payload record of its own. An existing
+  project without that test gets it from section 12 of the skill's
+  reference, together with the new `EventReader` (see *Fixed*).
 - `generate-event-handler` and `add-messaging-consumer` read a field
   whose list of values belongs to the publisher as text: a value the
   project does not know is not an invalid event. In an existing project,
   a payload record with an enum in such a field sends the event to the
   dead letters: change the field to `String` and map it with a `switch`
   that has a `default`.
-- `generate-event-handler` on `hexagonal` with Kafka was built for the
-  first listener of a project that had nothing to consume before.
+- `generate-event-handler` gives the test of an event that must fail
+  because something it needs is missing: it ends in the dead letters
+  without counting as handled, and the same message, sent again when what
+  was missing exists, is handled. The reference had no test for it.
+- An API that started without operations gets the three tests that
+  `add-rest-api` writes once in the project (the character U+0000, a value
+  the model refuses and an error of the service) with its first operation
+  that takes a text: `generate-endpoint` now writes them, and says what
+  each one sends and asserts.
+- The reference about the values the model refuses says how a whole
+  project changes to `InvalidValueException`: in a `modular-monolith`,
+  when stored state is rebuilt through the same checks, and in the web
+  tests.
 - The projects under `examples/` follow the current skills, also in what
   0.4.0 left an existing project to adopt. Their aggregates, in-memory
   fakes and saga were generated earlier and stay as they were, as the
   skills leave them: without the version column, without copies in the
   fakes, and without what `add-saga` covers since 0.4.0 while a saga
   runs.
-- The reference about the values the model refuses says how a whole
-  project changes to `InvalidValueException`: in a `modular-monolith`,
-  when stored state is rebuilt through the same checks, and in the web
-  tests.
-- Every skill accepts a confirmation given in advance: when the request
-  already answers a question, or says to go ahead without asking, the
-  skill does not ask again and its summary says what it took as
-  confirmed. A change that destroys data still needs a yes that names it.
-- `generate-event-handler` gives the test of an event that must fail
-  because something it needs is missing: it ends in the dead letters
-  without counting as handled, and the same message, sent again when what
-  was missing exists, is handled. The reference had no test for it.
-- `add-scheduled-jobs` gives a test for "in a row" to the job that ends
-  its run when the other system is down. Without it, a job that forgot
-  that a success or a refusal starts the count again passed. That job was
-  also built on `hexagonal` with `cqrs`, with its unit test and with the
-  real client against a stub; not with its use case and the database.
-- A job over many independent things was also built on `hexagonal` without
-  `cqrs` with the `clean` naming.
-- `generate-use-case` was built on `hexagonal` without `cqrs` for a list
-  without arguments, and says where its finder goes and what it returns.
 
 ### Fixed
 
-- `add-persistence` on a project that already has it, and `add-auth` on
-  one without `rest-api`, now name the skill to run next in the reply
-  that stops: `generate-migration` or `generate-aggregate`, and
-  `add-rest-api`. The reply could describe the step without naming it.
-- `verify-architecture` names in its summary the class or file that shows
-  each finding when the fix was picked in the request. That path skips
-  the report, and the reply could say that an add-on was missing from the
-  manifest without saying where the code has it.
-- Graders of three automated evals that failed right work: the one of
-  `generate-migration/02-unique-constraint` did not see a migration
-  written from the shell, and the judges of `add-cqrs/02-mixed-service`
-  and `scaffold-project/01-hexagonal-service` voted against right
-  replies.
-- Automated evals see a file changed from the shell, not only with the
-  `Write` and `Edit` tools: thirty-five cases have new graders on the
-  files that must stay as they are, on new files or on the commands that
-  write.
-- `upgrade-java-spring-boot` stops when the baseline build cannot be run,
-  not only when it fails: it could upgrade the project by hand, without
-  one verified step. It now changes nothing and says what the baseline
-  needs and the path in order, with the version each step reaches. A
-  Maven Wrapper the project lacked is no longer committed to the current
-  branch before the baseline: it is the first commit of the upgrade
-  branch, once the baseline passes and the plan is confirmed, and is
-  removed if the skill stops before that.
-- `upgrade-java-spring-boot` builds the baseline and every step with
-  `clean`. A step that changed only the `pom.xml`, such as the ones to
-  Java 17 and Java 25, could pass on the classes the previous JDK had
-  compiled.
-- `upgrade-java-spring-boot` sets the Spring Boot version of its table
-  after each recipe, which takes the newest patch of its line: 4.0.11
-  instead of the verified 4.0.10.
-- `upgrade-java-spring-boot` adds the Maven Wrapper with the plugin
-  version of the table instead of the newest one, and says what to remove
-  when it stops and the message of that commit.
-- `upgrade-java-spring-boot` was run on a project that imports
-  `spring-boot-dependencies` instead of using the parent, and says what
-  changes there: the version of `spring-boot-maven-plugin`, the
-  properties of the Java version and the version that the plugin added by
-  the Java 25 recipe lacks.
-- `upgrade-java-spring-boot` no longer asks for a JDK or an image when the
-  baseline ran and failed, says that there is nothing to upgrade on a
-  current project, and says in its description that it covers
-  single-module Maven projects, not any Maven project.
-- `generate-migration` no longer says that every rename takes four releases
-  while the previous one runs: that is a column; a table or a stored value
-  is not built.
-- `generate-event-handler` carries the listing and the imports of the test
-  of a database that cannot be reached, which were only in
-  `add-messaging-consumer`, and rewords the description of the envelope's
-  `subject` when the events of another service use it.
+- `add-auth`: a request that the server refuses before the API keeps its
+  status, instead of a `401` even with a valid token. An existing project
+  adds `.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()` to its
+  `SecurityConfiguration`, as the first rule of `authorizeHttpRequests`,
+  with the import of `jakarta.servlet.DispatcherType`.
+- `add-auth`: when the keys of the token issuer cannot be read, the answer
+  is a `503` and a `WARN`, instead of a `401` that sends the client for
+  another token. The contract declares the `503`. The reference says when
+  the keys of the issuer are read again, and until when a key that the
+  provider has removed is still accepted. An existing project keeps
+  answering as it did. To adopt this fix and the previous one, copy the new
+  lines of `SecurityConfiguration` and `ProblemDetailsSecurityHandler`, and
+  `SecurityErrorsTest`, from the reference of `add-auth`, and add the `503`
+  to the contract. If the project sets `jwk-set-uri`, `SecurityErrorsTest`
+  sets that property too, as the reference says. In an older contract, an
+  operation that answers `204` gains from the new responses: a request that
+  accepts only `application/json` got a `406`.
 - With Kafka, an event or a dead letter that cannot be sent no longer
   leaves its key and the start of its body in the log. An existing
   project adds the bean `kafkaProducerListener` to its
@@ -210,106 +208,135 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   when the model says it changed something, and where the publishing test
   of a job goes: the job is package-private and does not run on its own
   in the tests.
-- `generate-use-case` says, on `vertical-slice`, that the query and the
-  command of a job over many things go in the feature of the job.
 - `generate-domain-event` and the messaging reference give the schema of a
   date (`LocalDate`) in an event payload.
+- `generate-event-handler` carries the listing and the imports of the test
+  of a database that cannot be reached, which were only in
+  `add-messaging-consumer`, and rewords the description of the envelope's
+  `subject` when the events of another service use it.
+- `generate-http-client` says that, when an answer of the other system
+  cannot be read, the span of the call records an exception that can quote
+  part of that answer. The listing of that call has not changed since
+  0.4.0, so the client of an existing project is expected to do the same,
+  although none was run: with `observability`, if the answers hold
+  personal data, some of it could reach the traces.
+- `generate-migration` no longer says that every rename takes four releases
+  while the previous one runs: that is a column; a table or a stored value
+  is not built.
 - The `Dockerfile` of `add-container-setup` installs Maven in a layer of
   its own. Images built at the same time on one machine, while that Maven
   version is not in the cache they share, could fail with exit code 127,
-  because their Maven wrappers installed it at once. It was seen
-  repeating the installation step alone, in builds started a fraction of
-  a second apart, not with the whole `Dockerfile`. An existing
-  `Dockerfile` is fixed by replacing `COPY mvnw pom.xml ./` and
-  `COPY .mvn/ .mvn/` with the lines from the comment above
-  `ENV MAVEN_USER_HOME` to `COPY pom.xml ./` of the skill's reference; a
-  service with its own wrapper under a parent POM follows section 4 of
-  that reference.
-- The summary of `scaffold-project` repeats what an add-on it applied says
-  must be done outside the project, such as making the identity provider
-  issue the audience of the service when `auth` is chosen. It was lost.
+  because their Maven wrappers installed it at once. It was seen repeating
+  the installation step alone, in builds started a fraction of a second
+  apart, not with the whole `Dockerfile`: with two old ones and a new one
+  on a busy machine, an old one failed in 2 rounds of 200, and a new one in
+  none. So every `Dockerfile` whose images are built together needs the new
+  form. An existing `Dockerfile` is fixed by replacing
+  `COPY mvnw pom.xml ./` and `COPY .mvn/ .mvn/` with the lines from the
+  comment above `ENV MAVEN_USER_HOME` to `COPY pom.xml ./` of the skill's
+  reference; a service with its own wrapper under a parent POM follows
+  section 4 of that reference.
+- `add-persistence` on a project that already has it, and `add-auth` on
+  one without `rest-api`, now name the skill to run next in the reply
+  that stops: `generate-migration` or `generate-aggregate`, and
+  `add-rest-api`. The reply could describe the step without naming it.
+- `add-persistence` says that republishing the events between modules after
+  a restart was observed, with one instance. It said that it had not been
+  exercised.
+- `add-persistence` says how the job that resubmits those events with
+  several instances is written: `FailedEventPublications` and the staleness
+  properties of Spring Modulith. It only said to use a job, and one that
+  publishes again whatever is older than some time can handle an event
+  several times. Each property covers only the events in its own state, so
+  the three are needed, and the time counts from the last publication, a
+  resubmission included. An existing project with such a job changes it as
+  step 2 of *Base `modular-monolith`* of the reference says.
+- `add-messaging-publisher` applied with no event yet speaks of the
+  architecture rules of the base: `hexagonal` has two.
 - `scaffold-project` shows its choices and stops until they are confirmed.
   A request that gave only some of them, such as the name and the
   architecture, was sometimes taken as a confirmation of the defaults of
   the rest. One that says to go ahead without asking still goes ahead.
+- The summary of `scaffold-project` repeats what an add-on it applied says
+  must be done outside the project, such as making the identity provider
+  issue the audience of the service when `auth` is chosen. It was lost.
 - `scaffold-project` no longer says that the experimental add-ons were
   built only once: an example that CI builds uses both. What keeps them
   experimental is their known gaps.
-- `generate-endpoint` says what the three web tests written once in a
-  project assert. It said that `getUnresolvedException()` returns the
-  `IllegalArgumentException` of the use case: it returns the
-  `ServletException` that wraps it, and a test of the type failed. The
-  test of `InvalidValueException` now sends a body that the contract
-  accepts and checks `$.detail`: with a body the contract refuses, it
-  could pass without the mapping it is for.
+- `upgrade-java-spring-boot` stops when the baseline build cannot be run,
+  not only when it fails: it could upgrade the project by hand, without one
+  verified step. It now changes nothing and says what the baseline needs
+  and the path in order, with the version each step reaches. When the
+  baseline ran and failed, it does not ask for a JDK or an image. A Maven
+  Wrapper the project lacked is no longer committed to the current branch
+  before the baseline: it is the first commit of the upgrade branch, once
+  the baseline passes and the plan is confirmed, and is removed if the
+  skill stops before that. The skill says which files to remove and the
+  message of that commit.
+- `upgrade-java-spring-boot` builds the baseline and every step with
+  `clean`. A step that changed only the `pom.xml`, such as the ones to
+  Java 17 and Java 25, could pass on the classes the previous JDK had
+  compiled. A project upgraded with 0.4.0 all the way to Spring Boot 4.2
+  needs nothing: that step already built with `clean`. One that stopped
+  at an earlier step runs `./mvnw -B clean verify` once, on the JDK of
+  its Java version.
+- `upgrade-java-spring-boot` sets the Spring Boot version of its table
+  after each recipe, which takes the newest patch of its line: 4.0.11
+  instead of the verified 4.0.10.
+- `upgrade-java-spring-boot` adds the Maven Wrapper with the plugin
+  version of the table instead of the newest one.
+- `upgrade-java-spring-boot` was run on a project that imports
+  `spring-boot-dependencies` instead of using the parent, and says what
+  changes there: the version of `spring-boot-maven-plugin`, the properties
+  of the Java version and the version that the plugin added by the Java 25
+  recipe lacks.
+- `upgrade-java-spring-boot` says that the Java 17 and Java 25 recipes also
+  change `maven.compiler.release`, and that the Java 17 one adds
+  `java.version` in a project with the parent. It also says that two cases
+  were not built: a parent POM of the company's own, and a Java 8 project
+  that sets that property, whose baseline can fail on JDK 8.
+- `upgrade-java-spring-boot` says that there is nothing to upgrade on a
+  current project, and says in its description that it covers single-module
+  Maven projects, not any Maven project. On a current project and after an
+  upgrade, it offers `adopt-project` only when there is no
+  `horreo.toml`: `adopt-project` refuses a project that has one.
 - `add-scheduled-jobs` says that the lock prevents two runs at once, not
   two runs: a short `cron` job that must run once per tick needs
-  `lockAtLeastFor`, and how long it has to be.
+  `lockAtLeastFor`, and how long it has to be. An existing project adds
+  it to such a job if it runs on several instances; a job whose work
+  checks what is left to do needs nothing.
 - The ShedLock reference of `add-scheduled-jobs` and
-  `add-messaging-publisher` says what happens when an instance crashes
-  in the middle of a run: no instance runs the task until `lockAtMostFor`
-  has passed since the run started, so it should not be much longer than
-  the slowest run.
-- `add-persistence` says that republishing the events between modules
-  after a restart was observed, with one instance. It said that it had
-  not been exercised.
-- `add-persistence` says how the job that resubmits those events with
-  several instances is written: `FailedEventPublications` and the
-  staleness properties of Spring Modulith. It only said to use a job, and
-  one that publishes again whatever is older than some time can handle an
-  event several times.
-- `upgrade-java-spring-boot` says that the Java 25 recipe also changes
-  `maven.compiler.release`, and that a parent POM of the company's own was
-  not built.
-- `add-messaging-publisher` applied with no event yet speaks of the
-  architecture rules of the base: `hexagonal` has two.
-- `add-observability` no longer says that the events between the modules
-  of a `modular-monolith` show up as spans. They leave none, and the
-  lines the handling module logs have no `traceId`. The reference also says
-  what `spring.task.execution.propagate-context`, which no skill sets,
-  changes.
-- `generate-http-client` says that, when an answer of the other system
-  cannot be read, the span of the call records an exception that can quote
-  part of that answer.
-- The job of `add-saga` no longer runs on its own in the integration
-  tests, where it gave up on the sagas past their deadline that other
-  tests had left. An existing project gets the same with
+  `add-messaging-publisher` says what happens when an instance crashes in
+  the middle of a run: no instance runs the task until `lockAtMostFor` has
+  passed since the run started, so it should not be much longer than the
+  slowest run. It applies to the jobs an existing project already has.
+- The job of `add-saga` no longer runs on its own in the integration tests,
+  where it gave up on the sagas past their deadline that other tests had
+  left. An existing project gets the same with
   `initialDelayString = "${jobs.initial-delay:PT0S}"` in that job and
   `jobs.initial-delay: P1D` in
   `src/test/resources/config/application.yaml`.
-- The summary of `adopt-project` names, for each add-on it records, what
-  it was recognised by, such as a file, a class or a dependency. With a
-  request that had already confirmed the manifest, that evidence could be
-  missing from the whole conversation.
-- `add-auth`: a request that the server refuses before the API keeps its
-  status, instead of a `401` even with a valid token.
-- `add-auth`: when the keys of the token issuer cannot be read, the answer
-  is a `503` and a `WARN`, instead of a `401` that sends the client for
-  another token. The contract declares the `503`. In a project that sets
-  `jwk-set-uri`, the test of it sets that property too, as the reference
-  says.
-- `add-auth` says when the keys of the issuer are read again, and until
-  when a key that the provider has removed is still accepted.
-- `add-auth` says what changes with a provider other than Keycloak: the
-  exact issuer, the claim of the roles, the signing algorithms with
-  `jwk-set-uri`, and the bean that accepts tokens of type `at+jwt`. It was
-  run against an issuer written for the test, not a real provider; the
-  bean, also with Keycloak.
-- `add-auth` says what an operation that answers `204` gains from the new
-  responses in an older contract: a request that accepts only
-  `application/json` got a `406`.
-
-An existing project with `auth` keeps working as it was. To adopt these:
-copy the new lines of `SecurityConfiguration` and
-`ProblemDetailsSecurityHandler`, and `SecurityErrorsTest`, from the
-reference of `add-auth`, and add the `503` to the contract. For the
-audience, make the identity provider issue it **first**; then add
-`audiences` to `application.yaml`, the mapper to the realm file, and the
-new `AccessTokens` and the test `aTokenIssuedForSomethingElseIsRefused` of
-section 7 to the tests, and recreate the Keycloak container of
-`compose.yaml`, which does not import a realm that it already has. Write
-`audiences` as a list, as the reference shows: the form on one line turns
-the check off when the variable is empty.
+- `add-observability` no longer says that the events between the modules
+  of a `modular-monolith` show up as spans. They leave none, and the
+  lines the handling module logs have no `traceId`. The reference also
+  says what `spring.task.execution.propagate-context`, which no skill
+  sets, changes.
+- Graders of three automated evals that failed right work: the one of
+  `generate-migration/02-unique-constraint` did not see a migration
+  written from the shell, and the judges of `add-cqrs/02-mixed-service`
+  and `scaffold-project/01-hexagonal-service` voted against right
+  replies.
+- Three more judges of the automated evals voted against right replies.
+  Those of `add-github-actions/03-workflow-exists` and
+  `upgrade-java-spring-boot/03-already-current` have a new sentence, and
+  the one of `add-projections/02-missing-requirements` is now three
+  patterns. A pattern of
+  `upgrade-java-spring-boot/01-legacy-stops-before-baseline` did not
+  accept the image for JDK 8 named without the word "image".
+- Automated evals see a file changed from the shell, not only with the
+  `Write` and `Edit` tools: thirty-five cases have new graders on the
+  files that must stay as they are, on new files or on the commands that
+  write.
 
 ## [0.4.0] - 2026-12-23
 
@@ -1028,7 +1055,8 @@ First release. Java 25 and Spring Boot 4.2 only.
   that must agree, re-syncs the skill copies and lists mentions in prose
   left to review.
 
-[Unreleased]: https://github.com/Corobo/horreo/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/Corobo/horreo/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Corobo/horreo/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Corobo/horreo/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Corobo/horreo/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Corobo/horreo/releases/tag/v0.2.0

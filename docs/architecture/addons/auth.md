@@ -15,7 +15,7 @@ sequenceDiagram
     Client->>Keycloak: sign in
     Keycloak-->>Client: JWT with realm roles
     Client->>API: request with Bearer JWT
-    API->>Keycloak: fetch signing keys (once, cached)
+    API->>Keycloak: fetch signing keys (cached)
     API->>API: validate the token and its audience, map roles to ROLE_x
     alt valid token and role
         API-->>Client: 2xx

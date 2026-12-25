@@ -572,9 +572,11 @@ project; the mappings and repositories belong to each module. See
    `processing` and `resubmitted` under
    `spring.modulith.events.staleness`, each longer than the slowest
    listener takes plus what an event may wait for a thread, because the
-   time counts from the publication. They mark as failed what a stopped
-   instance left, and without them the job does not see it. Spring
-   Modulith looks for it once a minute (`check-interval`, beside them).
+   time counts from the last publication, a resubmission included. They
+   mark as failed what a stopped instance left, and without them the job
+   does not see it. Each one marks only the events in its own state, so
+   an event in the state of one left unset is never handled. Spring
+   Modulith looks for them once a minute (`check-interval`, beside them).
    If they are shorter, an event that is waiting or still being handled
    is published again. An event whose listener keeps failing is tried on
    every run. This was run with two instances: an event that a killed one
