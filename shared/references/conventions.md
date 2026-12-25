@@ -22,8 +22,9 @@ file.
 - **A confirmation can be given in advance.** When the request already
   answers a question, or says to go ahead without asking, that is the
   confirmation a skill asks for: do not ask again, and say in the summary
-  what was taken as confirmed. A change that destroys data still needs a
-  yes that names that change, given in advance or not.
+  what was taken as confirmed. It is not an answer: what has no default
+  and is not in the request is still asked. A change that destroys data
+  still needs a yes that names that change, given in advance or not.
 - **One green build is enough between skills.** When skills run one
   after another, the build that ended one is the starting build of the
   next.
