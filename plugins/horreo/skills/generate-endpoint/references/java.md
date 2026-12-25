@@ -1055,8 +1055,9 @@ class CouponControllerTest {
   three more tests, unless a web test has them already (search the test
   sources for `u0000`):
   - a text with the character U+0000 (`\\u0000` in a Java text block, with
-    both backslashes) is answered `400` as a problem, and the use case is
-    not called: `then(<use case>).shouldHaveNoInteractions()`;
+    both backslashes), in a body that the contract accepts in the rest, is
+    answered `400` as a problem, and the use case is not called:
+    `then(<use case>).shouldHaveNoInteractions()`;
   - an `InvalidValueException` of the use case is answered `400` as a
     problem, with its message in `$.detail`. Send a body that the contract
     accepts and assert that message: a body the contract refuses is a
