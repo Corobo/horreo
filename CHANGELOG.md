@@ -151,7 +151,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   Those of `add-github-actions/03-workflow-exists` and
   `upgrade-java-spring-boot/03-already-current` have a new sentence, and
   the one of `add-projections/02-missing-requirements` is now three
-  patterns.
+  patterns. A pattern of
+  `upgrade-java-spring-boot/01-legacy-stops-before-baseline` did not
+  accept the image for JDK 8 named without the word "image".
 - Automated evals see a file changed from the shell, not only with the
   `Write` and `Edit` tools: thirty-five cases have new graders on the
   files that must stay as they are, on new files or on the commands that
