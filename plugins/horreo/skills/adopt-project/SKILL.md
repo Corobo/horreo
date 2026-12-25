@@ -142,7 +142,11 @@ the test as a guarantee.
 
 Summarise in three to five lines:
 
-- the base, modules and add-ons recorded, and how each was recognised,
+- the base and modules recorded, and how each was recognised,
+- each add-on recorded with one item of its `evidence` in the report,
+  copied as it is there: the file, class or dependency by its name. The
+  user checks the detection with it, and when the request already
+  confirmed, the proposal was not shown and this is the only place,
 - the capabilities found but not recorded, each with the `add-*` skill
   that would bring it to horreo's shape,
 - whether the architecture test was added, and its result (passing

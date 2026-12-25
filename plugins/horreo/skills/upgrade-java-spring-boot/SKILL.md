@@ -1,6 +1,6 @@
 ---
 name: upgrade-java-spring-boot
-description: Upgrade an existing Java and Spring Boot application to Java 25 and Spring Boot 4, step by step. Use when the user wants to migrate, modernise or upgrade a legacy Spring Boot 1.x, 2.x or 3.x project or an old JDK (Java 8, 11, 17), move from javax to jakarta, from JUnit 4 to JUnit 5, or apply OpenRewrite recipes. Takes an inventory, plans a path of small steps (Spring Boot 2.7, Java 17, Spring Boot 3.5, Java 25, Spring Boot 4), runs the OpenRewrite recipe of each step, fixes what the recipe leaves, keeps the build and the tests green after every step and makes one commit per step. Works on any Maven project; no horreo.toml needed.
+description: Upgrade an existing Java and Spring Boot application to Java 25 and Spring Boot 4, step by step. Use when the user wants to migrate, modernise or upgrade a legacy Spring Boot 1.x, 2.x or 3.x project or an old JDK (Java 8, 11, 17), move from javax to jakarta, from JUnit 4 to JUnit 5, or apply OpenRewrite recipes. Takes an inventory, plans a path of small steps (Spring Boot 2.7, Java 17, Spring Boot 3.5, Java 25, Spring Boot 4), runs the OpenRewrite recipe of each step, fixes what the recipe leaves, keeps the build and the tests green after every step and makes one commit per step. Works on single-module Maven projects; no horreo.toml needed.
 license: Apache-2.0
 metadata:
   version: "0.1.0"
@@ -23,8 +23,9 @@ or Java 8, 11, 17 or 21.
 Do not use it when:
 
 - The project is already on the versions in
-  [references/java/versions.md](references/java/versions.md). Offer
-  `adopt-project` instead.
+  [references/java/versions.md](references/java/versions.md). Say that
+  it is already on the newest versions the upgrade reaches, so there is
+  nothing to upgrade, and offer `adopt-project` instead.
 - The project builds with Gradle. Only Maven is covered; say so and stop.
 - The user wants to change the architecture or adopt horreo's add-ons.
   The upgrade keeps the code's behaviour and structure; `adopt-project`
@@ -71,9 +72,9 @@ Load `references/<language>.md` and follow it:
    nothing in the project, by recipe or by hand, create no branch or
    commit, and do not write the changes as a patch either. Reply that the
    baseline was not built (or how it failed) and that no step was
-   applied; what the baseline needs, as "JDK <version> installed, or a
-   container runtime with the image <image>"; and the path, one line per
-   step in order, each with the version it reaches.
+   applied; if it could not be run, what it needs, as "JDK <version>
+   installed, or a container runtime with the image <image>"; and the
+   path, one line per step in order, each with the version it reaches.
 2. **Plan.** The steps from the project's versions to the target, each
    with its recipe, its JDK and the manual fixes the reference expects.
    Show the plan and get confirmation before changing anything. The one

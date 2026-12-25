@@ -11,14 +11,18 @@ through every step to Spring Boot 4.2.0 on Java 25, with the same six
 tests green after each step, three times: once while writing this
 reference, once by an agent following only this skill, and once from a
 copy without the Maven Wrapper, added with the command in section 1, and
-with every step built from clean. The fixes that project needed are the
-Boot 2 ones on Spring Data, Actuator and the tests; the other fixes
-listed are known changes of each line that it did not exercise.
+with every step built from clean. The same project importing
+`spring-boot-dependencies` instead of using the parent, with the versions
+of its Maven plugins pinned in its `pom.xml`, went through every step
+once, with the same six tests green. The fixes they needed are the Boot 2
+ones on Spring Data, Actuator and the tests; without the parent, the
+plugin of the Java 25 step was also given its version, which it builds
+without, with a warning. The other fixes listed are known changes of each
+line that they did not exercise.
 
 **Not built yet:** Spring Security, Spring Cloud, Kafka or RabbitMQ,
-Spring Batch, a project that starts on Java 11, multi-module builds, and
-a project that imports `spring-boot-dependencies` instead of using the
-parent.
+Spring Batch, a project that starts on Java 11, a parent POM of the
+company's own, and multi-module builds.
 Their recipes are part of the same OpenRewrite modules, but no project
 has been taken through them; read the diff of those parts with extra
 care.
@@ -163,7 +167,9 @@ A Spring Boot recipe sets the parent to the newest patch of its line that
 it finds, which can be later than the one in the *Upgrade path* table.
 Before building, set the parent (or the imported
 `spring-boot-dependencies`) to the version of the table: it is the one
-this path was verified with.
+this path was verified with. In a project without the parent, set
+`spring-boot-maven-plugin` to that version too, unless both read the same
+property; keep the versions of the other plugins that the recipe raises.
 
 ### Boot 2: Spring Boot 1.5 to 2.7, on JDK 8
 
@@ -209,7 +215,8 @@ Commit message: `build: upgrade to Spring Boot 2.7`.
 
 Recipe: `org.openrewrite.java.migrate.UpgradeToJava17`.
 
-It sets `java.version` to 17 and replaces APIs removed after Java 8.
+It sets `java.version` (or `maven.compiler.source` and `target`) to 17
+and replaces APIs removed after Java 8.
 Fix by hand:
 
 - JAXB and other Java EE modules removed from the JDK: add
@@ -248,12 +255,23 @@ Commit message: `build: upgrade to Spring Boot 3.5`.
 
 Recipe: `org.openrewrite.java.migrate.UpgradeToJava25`.
 
-It sets `java.version` to 25 and configures Mockito as a Java agent in
-Surefire (`maven-dependency-plugin` `properties` goal plus
+It sets `java.version` (or `maven.compiler.release`, or
+`maven.compiler.source` and `target`) to 25 and configures Mockito as a
+Java agent in Surefire
+(`maven-dependency-plugin` `properties` goal plus
 `-javaagent:${org.mockito:mockito-core:jar}`), because the JDK no longer
 lets Mockito attach itself. It does so even when no test uses Mockito;
-`spring-boot-starter-test` brings Mockito anyway, so keep it. Fix by hand: annotation processors and
-bytecode tools again, to versions that support Java 25.
+`spring-boot-starter-test` brings Mockito anyway, so keep it.
+
+Fix by hand:
+
+- In a project without the parent, the `maven-dependency-plugin` the
+  recipe adds has no version: Maven warns and takes the newest one.
+  Give it the one Spring Boot manages, `maven-dependency-plugin.version`
+  in the POM of the imported `spring-boot-dependencies`, under
+  `~/.m2/repository/org/springframework/boot/spring-boot-dependencies/`.
+- Annotation processors and bytecode tools again, to versions that
+  support Java 25.
 
 Commit message: `build: move to Java 25`.
 
@@ -287,8 +305,9 @@ Commit message: `build: upgrade to Spring Boot 4.0`.
 
 ### Boot 4.2: Spring Boot 4.0 to 4.2, on JDK 25
 
-There is no recipe yet. Change the parent version to 4.2.0 by hand and
-build with deprecation warnings shown:
+There is no recipe yet. Change the version of the parent to 4.2.0 by
+hand, or the one of the imported `spring-boot-dependencies` and of
+`spring-boot-maven-plugin`, and build with deprecation warnings shown:
 
 ```bash
 ./mvnw -B clean verify -Dmaven.compiler.showDeprecation=true

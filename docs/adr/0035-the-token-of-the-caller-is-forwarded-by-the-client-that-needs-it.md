@@ -43,9 +43,9 @@ writing it, when it can see it.
 the same answer. The project's own API answers 502 and never its own 401,
 because the token of its client is good there.
 
-**The token is only in the header.** The exceptions carry the status, as
-before. A test looks for the token in what the client logs and in the
-stack traces of what it raises.
+**The client puts the token only in the header.** The messages of its
+exceptions carry the status, as before. A test looks for the token in
+what the client logs and in the stack traces of what it raises.
 
 **Forwarding only.** No exchange, no renewal, no cache, no retry.
 
@@ -59,6 +59,12 @@ stack traces of what it raises.
 - The other service, and whoever reads its traffic, can act as the caller
   until the token expires. That is acceptable inside one organisation and
   not with a third party.
+- A system that sends the token back in an answer that cannot be read
+  can put part of it out of the header: the exception of Jackson, which is
+  the cause of the failure, can quote the answer, and with `observability`
+  the span of the call records it. The beginning of a token was seen in a
+  span that way. The reference says it; the exception still reaches the
+  span.
 - Work that is left for later cannot use it: storing the token would keep
   a credential that expires. It needs credentials of the service itself,
   which are not built.
