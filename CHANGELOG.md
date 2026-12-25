@@ -129,6 +129,15 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `upgrade-java-spring-boot` adds the Maven Wrapper with the plugin
   version of the table instead of the newest one, and says what to remove
   when it stops and the message of that commit.
+- `upgrade-java-spring-boot` was run on a project that imports
+  `spring-boot-dependencies` instead of using the parent, and says what
+  changes there: the version of `spring-boot-maven-plugin`, the
+  properties of the Java version and the version that the plugin added by
+  the Java 25 recipe lacks.
+- `upgrade-java-spring-boot` no longer asks for a JDK or an image when the
+  baseline ran and failed, says that there is nothing to upgrade on a
+  current project, and says in its description that it covers
+  single-module Maven projects, not any Maven project.
 - `generate-migration` no longer says that every rename takes four releases
   while the previous one runs: that is a column; a table or a stored value
   is not built.
