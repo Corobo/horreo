@@ -1,7 +1,7 @@
 package io.github.corobo.shop.orders.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.time.Instant;
 import java.util.List;
@@ -22,18 +22,18 @@ class OrderTest {
 
     @Test
     void needsAtLeastOneLine() {
-        assertThatIllegalArgumentException()
+        assertThatExceptionOfType(InvalidValueException.class)
                 .isThrownBy(() -> Order.place(OrderId.newId(), UUID.randomUUID(), List.of(), NOW));
     }
 
     @Test
     void hasOneLinePerSku() {
-        assertThatIllegalArgumentException().isThrownBy(() -> Order.place(OrderId.newId(), UUID.randomUUID(),
+        assertThatExceptionOfType(InvalidValueException.class).isThrownBy(() -> Order.place(OrderId.newId(), UUID.randomUUID(),
                 List.of(new OrderLine("MUG-1", 1, 1200), new OrderLine("MUG-1", 2, 1200)), NOW));
     }
 
     @Test
     void rejectsALineWithoutQuantity() {
-        assertThatIllegalArgumentException().isThrownBy(() -> new OrderLine("MUG-1", 0, 1200));
+        assertThatExceptionOfType(InvalidValueException.class).isThrownBy(() -> new OrderLine("MUG-1", 0, 1200));
     }
 }

@@ -1,6 +1,7 @@
 package io.github.corobo.shop.inventory.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,7 @@ class StockItemTest {
     void cannotBeCountedBelowWhatIsReserved() {
         var item = StockItem.restore("MUG-1", 5, 3);
 
-        assertThatIllegalArgumentException().isThrownBy(() -> item.count(2));
+        assertThatExceptionOfType(InvalidValueException.class).isThrownBy(() -> item.count(2));
         item.count(3);
         assertThat(item.available()).isZero();
     }

@@ -12,18 +12,18 @@ public final class StockItem {
     private int reserved;
 
     private StockItem(String sku, int onHand, int reserved) {
-        if (sku == null || sku.isBlank()) {
-            throw new IllegalArgumentException("sku must not be blank");
-        }
         if (onHand < 0 || reserved < 0 || reserved > onHand) {
             throw new IllegalArgumentException("stock of %s is inconsistent".formatted(sku));
         }
-        this.sku = sku;
+        this.sku = Objects.requireNonNull(sku, "sku");
         this.onHand = onHand;
         this.reserved = reserved;
     }
 
     public static StockItem empty(String sku) {
+        if (sku == null || sku.isBlank()) {
+            throw new InvalidValueException("sku must not be blank");
+        }
         return new StockItem(sku, 0, 0);
     }
 
@@ -33,7 +33,7 @@ public final class StockItem {
 
     public void count(int unitsOnHand) {
         if (unitsOnHand < reserved) {
-            throw new IllegalArgumentException(
+            throw new InvalidValueException(
                     "%s has %d units reserved; it cannot be counted as %d".formatted(sku, reserved, unitsOnHand));
         }
         this.onHand = unitsOnHand;
@@ -45,7 +45,7 @@ public final class StockItem {
 
     public void reserve(int quantity) {
         if (!canReserve(quantity)) {
-            throw new IllegalArgumentException("%s has only %d units available".formatted(sku, available()));
+            throw new InvalidValueException("%s has only %d units available".formatted(sku, available()));
         }
         this.reserved += quantity;
     }

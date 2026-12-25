@@ -1,5 +1,6 @@
 package io.github.corobo.shop.inventory.infrastructure.adapter.in.rest;
 
+import io.github.corobo.shop.inventory.domain.InvalidValueException;
 import io.github.corobo.shop.inventory.domain.StockItemNotFoundException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -17,8 +18,17 @@ class ProblemDetailsHandler {
 
     @ExceptionHandler(StockItemNotFoundException.class)
     ProblemDetail notFound(StockItemNotFoundException exception) {
-        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
-        problem.setTitle("Stock item not found");
+        return problem(HttpStatus.NOT_FOUND, "Stock item not found", exception);
+    }
+
+    @ExceptionHandler(InvalidValueException.class)
+    ProblemDetail invalidValue(InvalidValueException exception) {
+        return problem(HttpStatus.BAD_REQUEST, "Invalid request", exception);
+    }
+
+    private static ProblemDetail problem(HttpStatus status, String title, Exception exception) {
+        var problem = ProblemDetail.forStatusAndDetail(status, exception.getMessage());
+        problem.setTitle(title);
         return problem;
     }
 }

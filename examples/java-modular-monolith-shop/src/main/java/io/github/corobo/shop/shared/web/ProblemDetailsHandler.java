@@ -8,15 +8,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
- * Turns the errors no module claims into RFC 9457 problem details.
+ * Turns the malformed requests of every module into RFC 9457 problem details. The errors of a module are its own.
  */
 @RestControllerAdvice
 class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    ProblemDetail invalid(IllegalArgumentException exception) {
-        return problem(HttpStatus.BAD_REQUEST, "Invalid request", exception);
-    }
 
     @ExceptionHandler(ConstraintViolationException.class)
     ProblemDetail invalidParameter(ConstraintViolationException exception) {
