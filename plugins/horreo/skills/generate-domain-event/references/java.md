@@ -106,10 +106,11 @@ the name the user confirmed (`StockCounted`, type `….stock-counted.v1`).
 `hexagonal`, also for the domain event record.
 
 **Payload.** A record of JDK types only: `UUID`, `String`, numbers,
-`boolean`, `Instant`, `LocalDate`, lists and nested records. It carries the id of the
-aggregate, when it happened, and what a receiver cannot know otherwise.
-Enums of the model travel as their name in a `String`. Its static `from`
-factory, shown in the base section, copies from the model:
+`boolean`, `Instant`, `LocalDate`, lists and nested records. It carries
+the id of the aggregate, when it happened, and what a receiver cannot
+know otherwise. Enums of the model travel as their name in a `String`.
+Its static `from` factory, shown in the base section, copies from the
+model:
 
 ```java
 /**
@@ -1120,9 +1121,10 @@ the handler in the `@Import` and the publisher as a `@MockitoBean`. A
 handler that loads the object the test saved is verified with that
 object, as there. A test class that already exists keeps its tests and
 gains the `@MockitoBean` field and the test methods; with `cqrs`, a
-handler that returns nothing has no result to assert. A handler that builds the object itself, or saves a
-new one with an id it was given, hands over an instance the test never
-held: match it by its content instead.
+handler that returns nothing has no result to assert. A handler that
+builds the object itself, or saves a new one with an id it was given,
+hands over an instance the test never held: match it by its content
+instead.
 
 ```java
 @Test
@@ -1442,9 +1444,10 @@ in place of `<base package>`, and:
 test sources (the module's test package in a `modular-monolith`). It
 performs the operation through its use case or service (in
 `vertical-slice`, through the entry point of the feature, which for a
-job means a class of its own: section 4) and reads the broker. The listing is the `hexagonal` one; sections 3 and 4 give what
-differs on the other bases. If the test exists, add a test method, or extend the
-flow when the new event follows another one of the same aggregate.
+job means a class of its own: section 4) and reads the broker. The
+listing is the `hexagonal` one; sections 3 and 4 give what differs on the
+other bases. If the test exists, add a test method, or extend the flow
+when the new event follows another one of the same aggregate.
 
 For Kafka:
 
