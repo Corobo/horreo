@@ -1,11 +1,11 @@
 package io.github.corobo.shop.inventory.shared.messaging;
 
 /**
- * A message that is not a valid event envelope or payload. It is dead-lettered at once instead of retried.
+ * A message that is not a valid event envelope or payload. It can never be processed and ends in the dead letters.
  */
 public class InvalidEventException extends RuntimeException {
 
-    public InvalidEventException(String message, Throwable cause) {
-        super(message, cause);
+    InvalidEventException(String message) {
+        super(message);
     }
 }
