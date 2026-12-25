@@ -34,15 +34,18 @@ first listener. **Not built yet:** adding the pieces left out with
 
 Create: the broker starter, the inbox table, `Inbox`, `EventReader`,
 `InvalidEventException`, the envelope, the retry configuration, the
-Jackson setting of section 4, and an
-`asyncapi.yaml` with empty `channels` and `operations` if none exists.
+Jackson setting of section 4, an
+`asyncapi.yaml` with empty `channels` and `operations` if none exists,
+and the `EventReaderTest` of section 12, whose payload is a small record
+declared in the test.
 
 Leave out: the listener, the payload records, `Destinations` (there is
 no destination to name yet), the dead-letter destination, the broker's
 Testcontainers module, Awaitility, the broker container in
 `TestcontainersConfiguration` and the integration test. Nothing would use
 them. `generate-event-handler` adds them with the first listener and its
-test.
+test; so does `add-projections` on `vertical-slice`, when the first
+listener is the one of a projection.
 
 For RabbitMQ, add the retry settings and the `MessageRecoverer` bean
 now; they apply as soon as the first listener exists. For Kafka, add the
