@@ -68,7 +68,9 @@ class PurgeNotificationsJob {
   If a short `cron` job must run once per tick, add `lockAtLeastFor`,
   which keeps the lock for that time from the start of the run: longer
   than the timers of the instances can be apart, and shorter than the
-  period, or whole ticks are skipped.
+  period, or whole ticks are skipped. It cannot be longer than
+  `lockAtMostFor`: the application starts, but every run fails before the
+  work, with an `ERROR` in the log that says so.
 - `jobs.initial-delay` is one property for all the jobs with a fixed
   delay: the wait before their first run. By default they run as soon as
   the application starts; the tests change it (below).
