@@ -93,7 +93,9 @@ Keep the value as an element of a list. Defined but empty, which is what
 `AUTH_AUDIENCE: ${AUTH_AUDIENCE}` gives in a deployment file when the
 variable is missing, it then refuses every token. Written on the same
 line as `audiences:`, an empty value would turn the check off without a
-trace.
+trace. So does Spring's own variable,
+`SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES`, which replaces the
+whole list: never set it empty, and use `AUTH_AUDIENCE` instead.
 
 ## 3. Security configuration
 
@@ -560,7 +562,8 @@ in a document whose other responses list both media types, this changes
 only the Javadoc of the generated interfaces. In an older document, whose
 other responses list only `application/problem+json`, add these as they
 are and leave the others: if every operation answers a success with a
-JSON body, the effect is the same.
+JSON body, the effect is the same. An operation of such a document that
+answers `204` was not tried.
 
 ## 7. Tests
 
