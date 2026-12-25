@@ -59,8 +59,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   value of `AUTH_AUDIENCE`).
 - `generate-http-client` can send the token of the caller to the other
   service, in a project with `auth`: only the clients that need it, only
-  while a request with a token is being served, and never in the log. Without
-  a caller nothing is sent and the call fails with a clear error. The
+  while a request with a token is being served, and the client never
+  writes it to the log. Without a caller nothing is sent and the call fails with a clear error. The
   identity provider must issue the token with the audience of both
   services. A project generated before needs no change. It was built on
   `hexagonal` and `vertical-slice` with real tokens of Keycloak
