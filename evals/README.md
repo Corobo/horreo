@@ -260,7 +260,9 @@ asks for. In the other three the work and the reply were right.
 six) only saw the `Write` tool and the agent wrote the file from `Bash`;
 the file is now checked with `file_exists`, and its constraint on the
 calls in the trace, because the skill does not fix the file's name and a
-`regex` on a file takes no glob.
+`regex` on a file takes no glob. The first migration and the manifest are
+now also read as files, because the graders on `Write` and `Edit` do not
+see a change made from the shell.
 The judges of `waits-for-confirmation` of `add-cqrs/02-mixed-service` and
 `summary` of `scaffold-project/01-hexagonal-service` (one miss of fifteen
 each) voted three to none against a right reply. Given those two replies
