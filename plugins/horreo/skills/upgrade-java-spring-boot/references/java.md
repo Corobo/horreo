@@ -83,8 +83,12 @@ Each step names a JDK. Use a local one if it is installed (on macOS
 the package manager), with `JAVA_HOME` set for the command:
 
 ```bash
-JAVA_HOME=/path/to/jdk-17 ./mvnw -B verify
+JAVA_HOME=/path/to/jdk-17 ./mvnw -B clean verify
 ```
+
+Always build with `clean`, the baseline too: when only the `pom.xml`
+changes, Maven may not compile again, and the step would pass on the
+classes the previous JDK compiled.
 
 Otherwise build in a container with that JDK, mounting the project and
 the local Maven repository. The command runs as the current user, so the
@@ -97,11 +101,11 @@ there:
 JDK_IMAGE="eclipse-temurin:17.0.21_9-jdk-noble"
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e MAVEN_OPTS=-Duser.home=/tmp \
   -v "$PWD":/project -v "$HOME/.m2":/tmp/.m2 -w /project \
-  "$JDK_IMAGE" ./mvnw -B verify
+  "$JDK_IMAGE" ./mvnw -B clean verify
 ```
 
 The recipe commands of section 3 run the same way, with the recipe
-command in place of `./mvnw -B verify`.
+command in place of `./mvnw -B clean verify`.
 
 | Java of the step | Image |
 |---|---|
@@ -291,7 +295,7 @@ Commit message: `build: upgrade to Spring Boot 4.2`.
 
 A step is green when:
 
-- `./mvnw -B verify` passes on the step's JDK,
+- `./mvnw -B clean verify` passes on the step's JDK,
 - the Surefire summary reports at least the baseline number of tests run
   and not more skipped ones,
 - `git diff --stat` and `git status --short` show only what the recipe

@@ -83,8 +83,9 @@ Load `references/<language>.md` and follow it:
    1. Run the step's recipe.
    2. Review the diff; apply the manual fixes the reference lists for
       the step and the ones the build reports.
-   3. Build on the step's JDK. The step is green when the build passes
-      and the number of tests run is not lower than the baseline.
+   3. Build with `clean` on the step's JDK. The step is green when the
+      build passes and the number of tests run is not lower than the
+      baseline.
    4. Commit the step alone.
 4. **Last check.** Build once more with deprecation warnings shown (the
    build of the last step counts when it already did), and list the
