@@ -33,9 +33,10 @@ Not all of it went through a cold run of the skill by a fresh agent:
 on `layered` the index, the `check` constraint on its own, the longer
 `varchar`, the required column made optional and the rename and the
 drop in one step, and on `hexagonal` the partial index and the derived
-query in the four releases, ran only in a spike written by hand. The
-changes of stored values, on both bases, were run by the author of
-their text.
+query in the four releases, ran only in a spike written by hand. Of
+the changes of stored values, the renamed value on `hexagonal` went
+through a cold run; the split, the format and the unit were run by the
+author of their text.
 
 **Not built yet:**
 
@@ -56,8 +57,9 @@ their text.
   shows.
 - Renaming a column and keeping the field, with `@Column(name = …)`;
   a `varchar` turned into `text`.
-- On `hexagonal`: a rename or a drop in one step, and the kinds the
-  table of section 1 lists for `layered` only.
+- On `hexagonal`: a rename or a drop in one step, a format or a unit
+  changed, and the other kinds the table of section 1 lists for
+  `layered` only.
 - On `vertical-slice`: everything else, including the four releases;
   section 4 says it is done as on `layered`, and that was not run.
 - `modular-monolith`.
@@ -400,13 +402,16 @@ update coupon set code = upper(code) where code <> upper(code);
 alter table coupon add constraint coupon_code_check check (code ~ '^[A-Z0-9-]+$');
 ```
 
-Leave out the first line if no `check` contradicts the new format. If
+Leave out the first line if no `check` contradicts the new format. The
+last one is written also when the column had no `check`: the model
+enforces the format from now on, so the database declares it. If
 the column is `unique`, two values that become the same make the
 migration fail: give the user the query of *Constraints* above, with
 `upper(code)` wherever `code` appears, and follow it. `upper` and Java's
 `toUpperCase(Locale.ROOT)` agree on the letters A to Z, not on every
-letter (`ß`): when the values may have others, tell the user. The file
-is `V<n>__store_code_of_coupon_in_upper_case.sql`.
+letter (`ß`): when the values may have others, tell the user. In the
+same way `trim` removes spaces only, and `strip()` other white space
+(tabs, line breaks) too. The file is `V<n>__store_code_of_coupon_in_upper_case.sql`.
 
 A **unit**:
 
@@ -424,7 +429,7 @@ longer fits the type makes the migration fail and nothing is applied.
 The file is `V<n>__store_discount_of_coupon_in_mills.sql`.
 
 An `update` that cannot be undone from its result (upper case, a rounded
-number) destroys the former values: it needs the explicit yes the skill
+number, two values merged in one) destroys the former values: it needs the explicit yes the skill
 asks for. The code changes as section 4 says; the migration test and the
 test of the replaced `check` are in section 5.
 
@@ -614,6 +619,10 @@ private static String statusOf(CouponEntity entity) {
     };
 }
 ```
+
+Look for the other direction too: where a request or a filter becomes
+the constant (`valueOf(…)`), the value the contract keeps also compiles
+and fails only when it runs. Translate it there as well.
 
 Showing the new value to the callers of the API is a change of the
 contract: name it in the summary, do not do it. Events already published
