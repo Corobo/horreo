@@ -117,7 +117,7 @@ tell the user.
 
 Each scheduled method has both annotations. The lock name is unique in the
 service; `lockAtMostFor` is longer than the slowest expected run, but not
-much longer: an instance that is killed in the middle of a run leaves its
+much longer: an instance that crashes in the middle of a run leaves its
 lock behind, and no instance, not even that one restarted, runs the task
 until `lockAtMostFor` has passed since the run started.
 

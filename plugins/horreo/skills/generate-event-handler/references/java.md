@@ -753,8 +753,9 @@ Write the arrange comments and `couponIsFree` out as code.
   reaction happened with what the `default` gives.
 - The record key is the one the contract names, `orderId` in the
   listing.
-- Each test that reads dead letters uses a consumer group name of its
-  own (`"<source>-dead-letters-test"`).
+- Each test class uses its own consumer group name for reading dead
+  letters (`"<source>-dead-letters-test"`), and the test of an event that
+  must fail another one, as its listing shows.
 - **"Once" is proven by an id that comes back with other data**, about
   another thing or with another value for the same one. Two equal
   messages prove nothing when the reaction is idempotent by itself.

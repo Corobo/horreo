@@ -113,6 +113,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   that a success or a refusal starts the count again passed. That job was
   also built on `hexagonal` with `cqrs`, with its unit test and with the
   real client against a stub; not with its use case and the database.
+- A job over many independent things was also built on `hexagonal` without
+  `cqrs` with the `clean` naming.
 
 ### Fixed
 
@@ -209,7 +211,7 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   two runs: a short `cron` job that must run once per tick needs
   `lockAtLeastFor`, and how long it has to be.
 - The ShedLock reference of `add-scheduled-jobs` and
-  `add-messaging-publisher` says what happens when an instance is killed
+  `add-messaging-publisher` says what happens when an instance crashes
   in the middle of a run: no instance runs the task until `lockAtMostFor`
   has passed since the run started, so it should not be much longer than
   the slowest run.
