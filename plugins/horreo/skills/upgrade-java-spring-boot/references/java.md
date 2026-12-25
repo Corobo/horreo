@@ -16,7 +16,9 @@ Boot 2 ones on Spring Data, Actuator and the tests; the other fixes
 listed are known changes of each line that it did not exercise.
 
 **Not built yet:** Spring Security, Spring Cloud, Kafka or RabbitMQ,
-Spring Batch, a project that starts on Java 11, and multi-module builds.
+Spring Batch, a project that starts on Java 11, multi-module builds, and
+a project that imports `spring-boot-dependencies` instead of using the
+parent.
 Their recipes are part of the same OpenRewrite modules, but no project
 has been taken through them; read the diff of those parts with extra
 care.
