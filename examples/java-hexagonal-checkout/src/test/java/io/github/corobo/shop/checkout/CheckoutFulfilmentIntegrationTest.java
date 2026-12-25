@@ -72,9 +72,7 @@ class CheckoutFulfilmentIntegrationTest {
 
             // A second decline, a new message with the same meaning, is processed and changes nothing.
             var again = reply(Destinations.PAYMENT_EVENTS, "io.github.corobo.shop.payments.payment-declined.v1", id);
-            await().atMost(Duration.ofSeconds(30)).until(() -> jdbc.sql(
-                    "select count(*) from inbox_event where event_id = :id").param("id", again)
-                    .query(Long.class).single() == 1);
+            await().atMost(Duration.ofSeconds(30)).until(() -> inboxRowsOf(again) == 1);
             poll(commands, id, received);
             assertThat(received).hasSize(3);
             assertThat(storedEventTypes(id)).containsExactly("CheckoutPlaced", "CheckoutCancelled");
@@ -110,9 +108,7 @@ class CheckoutFulfilmentIntegrationTest {
             awaitCommands(commands, id, received, RESERVE_STOCK, CHARGE_PAYMENT);
             reply(Destinations.PAYMENT_EVENTS, "io.github.corobo.shop.payments.payment-charged.v1", id);
 
-            await().atMost(Duration.ofSeconds(30)).until(() -> "COMPLETED".equals(jdbc.sql(
-                    "select step from checkout_fulfilment_saga where checkout_id = :id").param("id", id.value())
-                    .query(String.class).single()));
+            await().atMost(Duration.ofSeconds(30)).until(() -> "COMPLETED".equals(stepOf(id)));
             assertThat(cancellationReason(id)).isNull();
         }
     }
@@ -122,6 +118,8 @@ class CheckoutFulfilmentIntegrationTest {
         try (var commands = consumers.createConsumer("fulfilment-test-redelivered", null)) {
             commands.subscribe(List.of(Destinations.STOCK_COMMANDS, Destinations.PAYMENT_COMMANDS));
             var id = place();
+            var other = place();
+            await().atMost(Duration.ofSeconds(30)).until(() -> "RESERVING_STOCK".equals(stepOf(other)));
             var received = new ArrayList<EventEnvelope>();
             awaitCommands(commands, id, received, RESERVE_STOCK);
 
@@ -129,18 +127,17 @@ class CheckoutFulfilmentIntegrationTest {
                     UUID.randomUUID().toString(), Instant.now(),
                     json.createObjectNode().put("checkoutId", id.value().toString()));
             send(Destinations.STOCK_EVENTS, id, reserved);
-            send(Destinations.STOCK_EVENTS, id, reserved);
-            awaitCommands(commands, id, received, RESERVE_STOCK, CHARGE_PAYMENT);
-            // A third, different event: once it has been handled, so has the redelivery before it.
-            reply(Destinations.PAYMENT_EVENTS, "io.github.corobo.shop.payments.payment-charged.v1", id);
-            await().atMost(Duration.ofSeconds(30)).until(() -> "COMPLETED".equals(jdbc.sql(
-                    "select step from checkout_fulfilment_saga where checkout_id = :id").param("id", id.value())
-                    .query(String.class).single()));
+            // The same event id about another checkout: only the inbox can stop it.
+            send(Destinations.STOCK_EVENTS, id, new EventEnvelope(reserved.specversion(), reserved.id(),
+                    reserved.source(), reserved.type(), reserved.subject(), reserved.time(), reserved.datacontenttype(),
+                    json.createObjectNode().put("checkoutId", other.value().toString())));
+            // A third event with the same key: once it has been handled, so has the redelivery before it.
+            var later = reply(Destinations.STOCK_EVENTS, "io.github.corobo.shop.inventory.stock-reserved.v1", id);
+            await().atMost(Duration.ofSeconds(30)).until(() -> inboxRowsOf(later) == 1);
 
-            poll(commands, id, received);
-            assertThat(received).extracting(EventEnvelope::type).containsExactly(RESERVE_STOCK, CHARGE_PAYMENT);
-            assertThat(jdbc.sql("select count(*) from inbox_event where event_id = :id").param("id", reserved.id())
-                    .query(Long.class).single()).isEqualTo(1);
+            awaitCommands(commands, id, received, RESERVE_STOCK, CHARGE_PAYMENT);
+            assertThat(stepOf(other)).isEqualTo("RESERVING_STOCK");
+            assertThat(inboxRowsOf(reserved.id())).isEqualTo(1);
         }
     }
 
@@ -153,6 +150,16 @@ class CheckoutFulfilmentIntegrationTest {
     private String cancellationReason(CheckoutId id) {
         return jdbc.sql("select cancellation_reason from checkout where id = :id").param("id", id.value())
                 .query(String.class).optional().orElse(null);
+    }
+
+    private String stepOf(CheckoutId id) {
+        return jdbc.sql("select step from checkout_fulfilment_saga where checkout_id = :id").param("id", id.value())
+                .query(String.class).optional().orElse(null);
+    }
+
+    private long inboxRowsOf(String eventId) {
+        return jdbc.sql("select count(*) from inbox_event where event_id = :id").param("id", eventId)
+                .query(Long.class).single();
     }
 
     private List<String> storedEventTypes(CheckoutId id) {
