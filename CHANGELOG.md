@@ -210,9 +210,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `subject` when the events of another service use it.
 - `generate-http-client` says that, when an answer of the other system
   cannot be read, the span of the call records an exception that can quote
-  part of that answer. The client of an existing project does the same:
-  with `observability`, if the answers hold personal data, some of it can
-  reach the traces.
+  part of that answer. This can happen in the client of an existing
+  project too: with `observability`, if the answers hold personal data,
+  some of it can reach the traces.
 - `generate-migration` no longer says that every rename takes four releases
   while the previous one runs: that is a column; a table or a stored value
   is not built.
@@ -287,8 +287,7 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `add-messaging-publisher` says what happens when an instance crashes in
   the middle of a run: no instance runs the task until `lockAtMostFor` has
   passed since the run started, so it should not be much longer than the
-  slowest run. An existing project shortens a `lockAtMostFor` that is much
-  longer than that.
+  slowest run. It applies to the jobs an existing project already has.
 - The job of `add-saga` no longer runs on its own in the integration tests,
   where it gave up on the sagas past their deadline that other tests had
   left. An existing project gets the same with
