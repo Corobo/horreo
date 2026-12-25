@@ -641,6 +641,13 @@ it). In every base:
 
   It keeps its `'401'` and `'503'`: a token that is sent is checked also
   there.
+  If `SecurityConfiguration` has no line about `DispatcherType.ERROR` (it
+  was generated before), first add
+  `.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()`
+  (`jakarta.servlet.DispatcherType`) as the first rule of
+  `authorizeHttpRequests`, as the security configuration of `add-auth` has
+  it: without it, an unexpected error in an open operation is answered
+  `401` to a request without a token.
   Never open a prefix with `/**`. An open `GET /coupons/{id}` also opens
   a fixed path of the same shape, such as `GET /coupons/summary`: when the
   contract has both, or gets the second one later, close the fixed one in
