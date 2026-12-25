@@ -8,6 +8,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Changed
+
+- `generate-use-case` says what is lost when a use case calls another
+  service with an effect (a charge, a booking) and the service stops
+  before storing the answer, which pieces other skills write for it and
+  which part is the user's design. Text only: the code it writes is the
+  same, and an existing project changes nothing.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added
