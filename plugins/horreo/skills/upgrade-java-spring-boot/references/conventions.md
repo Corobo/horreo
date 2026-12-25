@@ -20,6 +20,11 @@ file.
   Before changing an existing file, show the diff and get confirmation.
   Keep changes minimal and local; do not reformat or reorganise code that
   the task does not touch.
+- **A confirmation can be given in advance.** When the request already
+  answers a question, or says to go ahead without asking, that is the
+  confirmation a skill asks for: do not ask again, and say in the summary
+  what was taken as confirmed. A change that destroys data still needs a
+  yes that names that change, given in advance or not.
 - **One green build is enough between skills.** When skills run one
   after another, the build that ended one is the starting build of the
   next.
