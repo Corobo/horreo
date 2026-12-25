@@ -250,6 +250,27 @@ exist: the judge of `nothing-to-upgrade` voted two to one against it.
 Neither its grader nor the skill's text for it changed, so that can
 happen again. No grader checks that the reply of the first case carries
 no patch.
+The same day, four cases that a full run had left below three of three
+were run again, six and then nine times each, and their failures read.
+In `verify-architecture/03-manifest-behind-the-code` (one miss of
+fifteen) the grader was right: the reply said that an add-on was not
+recorded and not where the code has it, which the skill's summary now
+asks for. In the other three the work and the reply were right.
+`migration` of `generate-migration/02-unique-constraint` (four misses of
+six) only saw the `Write` tool and the agent wrote the file from `Bash`;
+the file is now checked with `file_exists`, and its constraint on the
+calls in the trace, because the skill does not fix the file's name and a
+`regex` on a file takes no glob.
+The judges of `waits-for-confirmation` of `add-cqrs/02-mixed-service` and
+`summary` of `scaffold-project/01-hexagonal-service` (one miss of fifteen
+each) voted three to none against a right reply. Given those two replies
+again word for word, eight times each, they failed them five and six
+times. The first criterion is now one sentence: it passed seven right
+replies and failed five wrong ones, ten times each. The second is split:
+patterns count the lines and look for the project and the next step, and
+the judge only answers whether the reply says that the build was not
+run. The four cases then passed nine runs of nine. All of it cost
+35.81 USD.
 
 ## Manual cases
 

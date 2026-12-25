@@ -135,6 +135,15 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   one without `rest-api`, now name the skill to run next in the reply
   that stops: `generate-migration` or `generate-aggregate`, and
   `add-rest-api`. The reply could describe the step without naming it.
+- `verify-architecture` names in its summary the class or file that shows
+  each finding when the fix was picked in the request. That path skips
+  the report, and the reply could say that an add-on was missing from the
+  manifest without saying where the code has it.
+- Graders of three automated evals that failed right work: the one of
+  `generate-migration/02-unique-constraint` did not see a migration
+  written from the shell, and the judges of `add-cqrs/02-mixed-service`
+  and `scaffold-project/01-hexagonal-service` voted against right
+  replies.
 - `upgrade-java-spring-boot` stops when the baseline build cannot be run,
   not only when it fails: it could upgrade the project by hand, without
   one verified step. It now changes nothing and says what the baseline
