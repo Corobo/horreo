@@ -265,9 +265,13 @@ new architecture rule.
 
 The add-on is project-wide: one application, one exporter.
 `<config package>` is `<base package>.shared.config` (the open shared
-module). The test goes in the base package of the test sources. Spring
-Modulith records nothing of its own here; events between modules show up
-as spans of the transactions that publish and handle them.
+module). The test goes in the base package of the test sources.
+
+An event between modules leaves no span: the trace of the request that
+publishes it has the span of the request and nothing about the event. A
+method with `@ApplicationModuleListener` runs after the commit, in
+another thread and outside that trace, so what it logs has no `traceId`.
+A span opened inside it starts a trace of its own.
 
 ## 9. Compose
 
