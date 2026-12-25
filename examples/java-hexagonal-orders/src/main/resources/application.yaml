@@ -11,6 +11,10 @@ spring:
   kafka:
     producer:
       acks: all
+  task:
+    scheduling:
+      pool:
+        size: 3 # one for each @Scheduled method
 
 orders:
   payment-window: PT30M
