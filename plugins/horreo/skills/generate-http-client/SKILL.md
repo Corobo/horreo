@@ -153,7 +153,8 @@ the client and the architecture tests.
 The manifest is not changed. Summarise in three to five lines: what the
 project can now ask and of which system, the variable that holds its
 address in each environment and the timeouts, what happens when the
-system refuses or does not answer, with the token of the caller that the
-identity provider must issue it for the other system too, the change to the architecture rule if
+system refuses or does not answer, the change to the architecture rule if
 there was one, and the next step: `generate-use-case` if nothing calls it
-yet, or `generate-endpoint` if the use case is to be reachable over HTTP.
+yet, or `generate-endpoint` if the use case is to be reachable over HTTP. If
+the client sends the token of the caller, say also that the other system
+may refuse it unless the identity provider issues it for both.
