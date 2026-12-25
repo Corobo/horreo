@@ -228,8 +228,8 @@ schedule are those of any job.
   connection pool (30 seconds by default in Hikari) before it fails.
 - The run ends well even if some failed: the `ERROR` line is what to
   alert on.
-- When each of them calls the same other system, and that system is down,
-  the run stops: *When every one calls another system*, below.
+- When each of them calls the same other system, the run stops if that
+  system is down: *When every one calls another system*, below.
 
 Its unit test leaves that `ERROR` line in the build:
 
@@ -268,58 +268,94 @@ Built in `hexagonal` with `cqrs`, in `layered` without it, and in
 **When every one calls another system**, and that system is down, going
 on makes each one fail after its own timeout, on every run. The client
 that `generate-http-client` writes tells the two failures apart:
-`<System>UnavailableException` is about the system, and ends the run;
-`<System>RefusedException` is about that one thing, and the run goes on.
-The job has one more `catch`, before the other. For a job that redeems at
-the loyalty service the points of each order:
+`<System>RefusedException` is about that one thing, and the run goes on;
+`<System>UnavailableException` is probably about the system, and the
+second one in a row ends the run. One alone does not, because it may be
+about that thing only (a `500` or an unreadable answer for it), and if it
+is the oldest it would hold back the rest on every run. The job has one
+more `catch`, before the other. For a job that redeems at the loyalty
+service the points of each order:
 
 ```java
 void run() {
+    var unavailable = false;
     for (var id : pendingRedemptions.find()) {
         try {
             redeemPoints.redeem(new RedeemPointsCommand(new OrderId(id)));
+            unavailable = false;
         } catch (LoyaltyUnavailableException exception) {
-            log.error("The loyalty service is unavailable, at order {}; the next run goes on from there", id,
-                    exception);
-            return;
+            log.error("The loyalty service gave no answer for order {}; the next run tries it again", id, exception);
+            if (unavailable) {
+                return; // the second in a row: the service is down, and the rest waits for the next run
+            }
+            unavailable = true;
         } catch (RuntimeException exception) {
             log.error("Could not redeem the points of order {}; the next run tries it again", id, exception);
+            unavailable = false;
         }
     }
 }
 ```
 
-- While the system is down, each run waits for one timeout and logs one
-  `ERROR` for it.
+- While the system is down, each run waits for two timeouts and logs two
+  `ERROR` lines.
 - The use case that calls has no transaction around the call: it stores
   the answer in one of its own, as `generate-http-client` says.
 - The next run repeats the call that failed, which the other system may
   have done: a call that changes something must be one that the contract
   lets you repeat.
-- Unavailable is also a `500` or an unreadable answer for one thing only.
-  Being the oldest, it is then first in every run and holds back the
-  rest: the same id in the line of every run is the sign.
+- Two things next to each other whose calls always end as unavailable
+  still end every run there, and hold back the ones after them: the same
+  two ids in the log of every run are the sign.
 - If the project's client raises another exception for this, use that
   one. If it raises the same one for both failures, tell the user.
 
-Its unit test, next to the one above, here with a mock of each:
+Its unit test, here with a mock of each:
 
 ```java
-@Test
-void stopsWhenTheLoyaltyServiceIsUnavailable() {
-    var ids = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
-    when(pendingRedemptions.find()).thenReturn(ids);
-    doThrow(new LoyaltyUnavailableException("The loyalty service answered 503"))
-            .when(redeemPoints).redeem(new RedeemPointsCommand(new OrderId(ids.get(1))));
+class RedeemPendingPointsJobTest {
 
-    job.run();
+    private final FindPendingRedemptionsQuery pendingRedemptions = mock(FindPendingRedemptionsQuery.class);
+    private final RedeemPointsUseCase redeemPoints = mock(RedeemPointsUseCase.class);
+    private final RedeemPendingPointsJob job = new RedeemPendingPointsJob(pendingRedemptions, redeemPoints);
 
-    verify(redeemPoints).redeem(new RedeemPointsCommand(new OrderId(ids.get(0))));
-    verify(redeemPoints, never()).redeem(new RedeemPointsCommand(new OrderId(ids.get(2))));
+    private final List<UUID> ids = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+
+    @Test
+    void stopsAtTheSecondOrderInARowWithoutAnAnswer() {
+        when(pendingRedemptions.find()).thenReturn(ids);
+        doThrow(new LoyaltyUnavailableException("The loyalty service answered 503"))
+                .when(redeemPoints).redeem(command(ids.get(0)));
+        doThrow(new LoyaltyUnavailableException("The loyalty service answered 503"))
+                .when(redeemPoints).redeem(command(ids.get(1)));
+
+        job.run();
+
+        verify(redeemPoints).redeem(command(ids.get(1)));
+        verify(redeemPoints, never()).redeem(command(ids.get(2)));
+    }
+
+    @Test
+    void goesOnWhenOnlyOneOrderInARowHasNoAnswer() {
+        when(pendingRedemptions.find()).thenReturn(ids);
+        doThrow(new LoyaltyUnavailableException("The loyalty service answered 500"))
+                .when(redeemPoints).redeem(command(ids.get(0)));
+
+        job.run();
+
+        verify(redeemPoints).redeem(command(ids.get(1)));
+        verify(redeemPoints).redeem(command(ids.get(2)));
+    }
+
+    private static RedeemPointsCommand command(UUID orderId) {
+        return new RedeemPointsCommand(new OrderId(orderId));
+    }
 }
 ```
 
-In the test of the one that fails, raise `LoyaltyRefusedException`.
+with `mock`, `when`, `doThrow`, `verify` and `never` imported statically
+from `org.mockito.Mockito`. It also has the test of one that fails while
+the others go on, as above, with `LoyaltyRefusedException`.
 
 Built in `vertical-slice` with `cqrs`. **Not built yet:** on the other
 bases, and in `vertical-slice` without `cqrs`.
