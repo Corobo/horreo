@@ -38,6 +38,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   second call in a row without a usable answer ends the run, and the rest
   waits for the next one. A refusal, or one call alone without an answer,
   does not stop the others.
+- `add-scheduled-jobs` was built on `hexagonal` without `cqrs` for a job
+  over many independent things, in a project generated from scratch. The
+  skill now shows the finder that returns the ids, the two use cases and
+  the tests that fix their clock, and says that the job itself has none.
+  The modelling rules say that the ids for such a job are the one thing
+  a repository returns that is not an aggregate, and `generate-use-case`
+  says where that query goes.
 - `add-auth` and `generate-endpoint` can leave an operation open to callers
   without a token, listed one by one in `SecurityConfiguration`. It was a
   role or any valid token

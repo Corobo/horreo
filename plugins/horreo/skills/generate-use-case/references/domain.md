@@ -119,8 +119,9 @@ constructor plays that part and no `restore` is needed.
 A repository saves and loads the whole aggregate by the root's id, plus
 the few finders the use cases need, named in domain terms
 (`findPendingPlacedUpTo`). It returns aggregates, never rows or partial
-objects. Queries that only feed a screen are not repository methods:
-with `cqrs` they are read ports that return views.
+objects; the one exception is the ids of the aggregates that a job
+handles one by one. Queries that only feed a screen are not repository
+methods: with `cqrs` they are read ports that return views.
 
 ## What to ask the user
 
