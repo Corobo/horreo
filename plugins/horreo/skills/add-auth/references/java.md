@@ -82,6 +82,7 @@ Two classes in `<security package>`. The configuration class is
 ```java
 package <security package>;
 
+import jakarta.servlet.DispatcherType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -96,6 +97,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -111,12 +113,14 @@ public class SecurityConfiguration {
     SecurityFilterChain apiSecurity(HttpSecurity http, JsonMapper json) throws Exception {
         var problems = new ProblemDetailsSecurityHandler(json);
         http.authorizeHttpRequests(requests -> requests
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/actuator/health/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(server -> server
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(rolesFromRealmAccess()))
                         .authenticationEntryPoint(problems)
                         .accessDeniedHandler(problems))
+                .addFilterBefore(problems::answerWhenTheKeysCannotBeRead, BearerTokenAuthenticationFilter.class)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.disable());
         return http.build();
@@ -145,6 +149,14 @@ public class SecurityConfiguration {
 - `proxyTargetClass = true` is required. Controllers implement the
   interfaces generated from the contract, and an interface-based proxy
   would hide their mappings: the web slice tests would answer 404.
+- The `ERROR` dispatch is how the server writes the answer to a request
+  that failed before the API, for example one with a `;` in its path,
+  which Spring Security's firewall refuses with a 400. Without that line
+  the answer is a 401, also with a valid token. A request from outside
+  is never of that type, so nothing is opened.
+- The filter answers 503 when a token cannot be checked because the keys
+  of its issuer cannot be read. Nobody knows then whether the token is
+  valid, and a 401 would send the client for another one in vain.
 - The `@Bean` method name `apiSecurity` is global. Keep one filter chain
   in the project.
 
@@ -153,16 +165,24 @@ public class SecurityConfiguration {
 ```java
 package <security package>;
 
+import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URI;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.jwt.JwtDecoderInitializationException;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
 import org.springframework.security.web.AuthenticationEntryPoint;
@@ -171,9 +191,12 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Answers a missing or invalid token (401) and a missing role (403) as RFC 9457 problem details, keeping the
- * {@code WWW-Authenticate} header that the bearer token handlers set.
+ * {@code WWW-Authenticate} header that the bearer token handlers set. A token that cannot be checked, because the keys
+ * of its issuer cannot be read, is answered 503.
  */
 class ProblemDetailsSecurityHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(ProblemDetailsSecurityHandler.class);
 
     private final AuthenticationEntryPoint bearerEntryPoint = new BearerTokenAuthenticationEntryPoint();
     private final AccessDeniedHandler bearerAccessDenied = new BearerTokenAccessDeniedHandler();
@@ -197,6 +220,19 @@ class ProblemDetailsSecurityHandler implements AuthenticationEntryPoint, AccessD
         write(request, response, HttpStatus.FORBIDDEN, "Forbidden", "The token does not grant this operation.");
     }
 
+    /** A filter around the validation of the token. What the API itself raises arrives wrapped and is not caught here. */
+    void answerWhenTheKeysCannotBeRead(ServletRequest request, ServletResponse response, FilterChain chain)
+            throws IOException, ServletException {
+        try {
+            chain.doFilter(request, response);
+        } catch (JwtDecoderInitializationException | AuthenticationServiceException exception) {
+            log.warn("Answered 503: the keys of the token issuer cannot be read. {}",
+                    NestedExceptionUtils.getMostSpecificCause(exception).toString());
+            write((HttpServletRequest) request, (HttpServletResponse) response, HttpStatus.SERVICE_UNAVAILABLE,
+                    "Service unavailable", "The token cannot be checked now. Try again later.");
+        }
+    }
+
     private void write(HttpServletRequest request, HttpServletResponse response, HttpStatus status, String title,
             String detail) throws IOException {
         var problem = ProblemDetail.forStatusAndDetail(status, detail);
@@ -208,6 +244,11 @@ class ProblemDetailsSecurityHandler implements AuthenticationEntryPoint, AccessD
     }
 }
 ```
+
+The first of the two exceptions is what the decoder raises while it has
+never read the metadata of the issuer; the second, when it cannot read
+the keys: with `jwk-set-uri`, or once they change. The next request tries
+again, so nothing has to be restarted when the issuer is back.
 
 The details never say why a token was rejected; that stays in the logs.
 Spring Security 7 adds a `resource_metadata` parameter to the
@@ -304,7 +345,8 @@ security:
 ```
 
 add the scheme and the responses to `components` (`Forbidden` only in a
-document with an operation that needs a role):
+document with an operation that needs a role; keep `ServiceUnavailable`
+as it is if the document has it):
 
 ```yaml
 components:
@@ -332,20 +374,31 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Problem'
+    ServiceUnavailable:
+      description: A service this one depends on does not answer.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
 ```
 
 and list them in each operation's `responses`, in numeric order with the
-others: `'401'` on every operation, `'403'` on those that need a role
-(the `Problem` schema is the one `add-rest-api` wrote):
+others: `'401'` and `'503'` on every operation, `'403'` on those that need
+a role (the `Problem` schema is the one `add-rest-api` wrote):
 
 ```yaml
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 ```
 
-Both responses list `application/json` next to `application/problem+json`,
+The three responses list `application/json` next to `application/problem+json`,
 as the shared responses of `add-rest-api` do and for the reason its
 reference gives. With the generator configuration of `add-rest-api`, and
 in a document whose other responses list both media types, this changes
@@ -417,6 +470,85 @@ answered 403). For each web test class:
 `SimpleGrantedAuthority` is in
 `org.springframework.security.core.authority`. A `jwt()` without
 authorities is a valid token with no role.
+
+### Errors before the API
+
+The test client of the web tests never goes through the server, so it
+does not see either of these errors. Create `SecurityErrorsTest` in the
+test package of `<security package>`, with a real server, the security
+configuration and nothing else: no controller, no container.
+
+```java
+package <security package>;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterAutoConfiguration;
+import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
+import org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerAutoConfiguration;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.boot.tomcat.autoconfigure.servlet.TomcatServletWebServerAutoConfiguration;
+import org.springframework.boot.webmvc.autoconfigure.DispatcherServletAutoConfiguration;
+import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
+import org.springframework.boot.webmvc.autoconfigure.error.ErrorMvcAutoConfiguration;
+
+/**
+ * What a real server answers when a request fails before it reaches the API. Nobody listens at the issuer's address.
+ */
+@SpringBootTest(classes = SecurityConfiguration.class, webEnvironment = WebEnvironment.RANDOM_PORT,
+        properties = "spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:1/realms/nobody")
+@ImportAutoConfiguration({JacksonAutoConfiguration.class, TomcatServletWebServerAutoConfiguration.class,
+        DispatcherServletAutoConfiguration.class, WebMvcAutoConfiguration.class, ErrorMvcAutoConfiguration.class,
+        SecurityAutoConfiguration.class, SecurityFilterAutoConfiguration.class,
+        ServletWebSecurityAutoConfiguration.class, OAuth2ResourceServerAutoConfiguration.class})
+class SecurityErrorsTest {
+
+    @LocalServerPort
+    int port;
+
+    @Test
+    void aTokenThatCannotBeCheckedIsNotAnInvalidToken() throws Exception {
+        var answer = send(request("/no-such-resource").header("Authorization", "Bearer a.b.c"));
+
+        assertThat(answer.statusCode()).isEqualTo(503);
+        assertThat(answer.headers().firstValue("Content-Type")).hasValue("application/problem+json");
+        assertThat(answer.headers().firstValue("WWW-Authenticate")).isEmpty();
+    }
+
+    @Test
+    void aRequestTheServerRefusesKeepsItsStatus() throws Exception {
+        assertThat(send(request("/no-such;resource")).statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    void theErrorPageIsNotOpenToRequests() throws Exception {
+        assertThat(send(request("/error")).statusCode()).isEqualTo(401);
+    }
+
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(URI.create("http://localhost:" + port + path));
+    }
+
+    private static HttpResponse<String> send(HttpRequest.Builder request) throws IOException, InterruptedException {
+        try (var client = HttpClient.newHttpClient()) {
+            return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        }
+    }
+}
+```
+
+The first test logs one `WARN`, the one of the filter: it is expected.
 
 ### Keycloak in the tests
 
@@ -708,7 +840,8 @@ the manifest.
 ./mvnw -B verify
 ```
 
-Expected: the build passes with no warnings; the web tests assert 401
+Expected: the build passes with no warnings but the one of
+`SecurityErrorsTest`; the web tests assert 401
 and 403 as problem details; the end-to-end tests get real tokens from
 Keycloak in a container; `ArchitectureTest` passes with the new rule.
 
