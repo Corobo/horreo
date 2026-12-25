@@ -41,8 +41,8 @@ caller and so no token to forward, and stops; nothing is written.
 - [ ] A test logs what the client raises and does not find the token.
 - [ ] An end-to-end test with a token of Keycloak finds the same token in
       the stub, and Keycloak starts once in the whole build.
-- [ ] The summary says that the identity provider must issue the token for
-      credit-service too, if it checks the audience.
+- [ ] The summary says that the identity provider must issue the token
+      with the audience of both services. The realm file is unchanged.
 - [ ] Second run: `git status` is clean, and the answer does not propose to
       store tokens.
 - [ ] `./mvnw -B verify` passes; the only new `ERROR` lines are the three
