@@ -99,8 +99,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   message now names the kind of failure, the field and the position. An
   existing project replaces `EventReader` and `InvalidEventException`
   with the ones of section 4 of `add-messaging-consumer`, and adds to
-  `EventReaderTest` the tests that section 12 lists and it lacks. The
-  classes, and the methods of `EventReader`, stay `public` if they were;
+  `EventReaderTest`, from section 12,
+  `saysWhatItCannotReadWithoutQuotingTheEvent`, `rejectsANullBody` and,
+  if it is not there, `rejectsANullPayload`. The classes, and the
+  methods of `EventReader`, stay `public` if they were;
   `InvalidEventException` loses the second argument wherever the project
   creates one itself, for example in the listener of a saga.
 - `EventReader` refuses a body that is the JSON literal `null` as an
