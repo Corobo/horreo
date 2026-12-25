@@ -106,8 +106,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   confirmed. A change that destroys data still needs a yes that names it.
 - `generate-event-handler` gives the test of an event that must fail
   because something it needs is missing: it ends in the dead letters
-  without counting as handled, and the same message is handled once what
-  was missing exists. The reference had no test for it.
+  without counting as handled, and the same message, sent again when what
+  was missing exists, is handled. The reference had no test for it.
 - `add-scheduled-jobs` gives a test for "in a row" to the job that ends
   its run when the other system is down. Without it, a job that forgot
   that a success or a refusal starts the count again passed. That job was

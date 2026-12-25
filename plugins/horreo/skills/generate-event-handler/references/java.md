@@ -755,7 +755,7 @@ Write the arrange comments and `couponIsFree` out as code.
   listing.
 - Each test class uses its own consumer group name for reading dead
   letters (`"<source>-dead-letters-test"`), and the test of an event that
-  must fail another one, as its listing shows.
+  must fail another one (`"<event>-dead-letters-test"`).
 - **"Once" is proven by an id that comes back with other data**, about
   another thing or with another value for the same one. Two equal
   messages prove nothing when the reaction is idempotent by itself.
@@ -772,9 +772,10 @@ Write the arrange comments and `couponIsFree` out as code.
   source, not per event.
 - The test of a database that cannot be reached (a `@MockitoSpyBean` of
   `TransactionTemplate`) is needed once per project. If the new listener
-  also receives the event of that test, add to it, after confirmation,
-  as many failures as it has for one listener (four by default): with
-  fewer, it can pass without proving anything.
+  also receives the event of that test, even if it ignores its type, add
+  to it, after confirmation, as many failures more as it has for one
+  listener (four by default, so eight for two listeners): with fewer, it
+  can pass without proving anything.
 - `KafkaTemplate` and `ConsumerFactory` are in
   `org.springframework.kafka.core`, `ConsumerRecord` in
   `org.apache.kafka.clients.consumer`, `JdbcClient` in
@@ -816,9 +817,9 @@ private long inboxRows(String eventId) {
 ```
 
 It proves that the event ends in the dead letters without counting as
-handled, and that the same message is handled once what was missing is
-there. It does not prove that the event was retried before: it also
-passes with an exception that is not retried.
+handled, and that the same message, sent again when what was missing is
+there, is handled. It does not prove that the event was retried before:
+it also passes with an exception that is not retried.
 
 With RabbitMQ, `send` takes only the body, and the wait for the dead
 letter is the one of `sendsAnUnreadableMessageToTheDeadLetterQueue`,
