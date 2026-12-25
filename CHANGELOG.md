@@ -38,6 +38,18 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   second call in a row without a usable answer ends the run, and the rest
   waits for the next one. A refusal, or one call alone without an answer,
   does not stop the others.
+- `add-auth` and `generate-endpoint` can leave an operation open to callers
+  without a token, listed one by one in `SecurityConfiguration`. It was a
+  role or any valid token
+  ([ADR 0034](docs/adr/0034-who-may-call-and-who-is-calling.md)).
+- `add-auth` and `generate-endpoint` say how an operation knows who is
+  calling: a small class, `Caller`, reads the subject of the token on the
+  HTTP side, and the use case receives a plain value. Data that belongs to
+  someone else is answered `404`.
+- `add-auth` checks the audience of the tokens: one issued for another
+  service, or an ID token, is refused. **In a real deployment the identity
+  provider must issue the audience** (the name of the project, or the
+  value of `AUTH_AUDIENCE`).
 
 ### Changed
 
@@ -91,6 +103,21 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   command of a job over many things go in the feature of the job.
 - `generate-domain-event` and the messaging reference give the schema of a
   date (`LocalDate`) in an event payload.
+- `add-auth`: a request that the server refuses before the API keeps its
+  status, instead of a `401` even with a valid token.
+- `add-auth`: when the keys of the token issuer cannot be read, the answer
+  is a `503` and a `WARN`, instead of a `401` that sends the client for
+  another token. The contract declares the `503`.
+
+An existing project with `auth` keeps working as it was. To adopt these:
+copy the new lines of `SecurityConfiguration` and
+`ProblemDetailsSecurityHandler`, and `SecurityErrorsTest`, from the
+reference of `add-auth`, and add the `503` to the contract. For the
+audience, make the identity provider issue it **first**; then add
+`audiences` to `application.yaml` and the mapper to the realm file, and
+recreate the Keycloak container of `compose.yaml`, which does not import a
+realm that it already has. Write `audiences` as a list, as the reference
+shows: the form on one line turns the check off when the variable is empty.
 
 ## [0.4.0] - 2026-12-23
 

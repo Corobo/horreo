@@ -38,3 +38,4 @@ consequences and the alternatives that were considered.
 | [0031](0031-a-page-is-an-array-too.md) | A page of a list is an array too |
 | [0032](0032-calls-to-other-services-are-a-generated-adapter.md) | A call to another service is a generated adapter, made outside transactions |
 | [0033](0033-the-model-says-which-values-it-refuses.md) | The model says which values it refuses |
+| [0034](0034-who-may-call-and-who-is-calling.md) | An operation can be open, the caller is a plain argument, and a token names its service |

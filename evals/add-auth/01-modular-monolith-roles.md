@@ -27,10 +27,13 @@ both levels.
       once, in `shared.security`; no module declares a filter chain.
 - [ ] Each `openapi/<module>.yaml` has `security: [bearerAuth: []]` and a
       `'401'` on every operation; only `inventory.yaml` has `'403'`.
+- [ ] `SecurityErrorsTest` is in the tests of `shared.security` and passes
+      without a container.
 - [ ] Every `@WebMvcTest` imports `SecurityConfiguration`; a request
       without a token answers 401 with `application/problem+json`.
 - [ ] `ApiSecurityIntegrationTest` gets real tokens from Keycloak in a
       container and sees 401, 403 and 200.
-- [ ] `./mvnw -B verify` passes with no warnings; a use case that
+- [ ] `./mvnw -B verify` passes with no warnings but the one of
+      `SecurityErrorsTest`; a use case that
       imports `org.springframework.security` makes the module's
       `ArchitectureTest` fail.
