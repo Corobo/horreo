@@ -602,10 +602,10 @@ The trace carries the message of every exception in the chain. An
 `InvalidEventException` quotes nothing, but an exception of the domain,
 of the database or of a library may: keep the values out of the messages
 of the project's own exceptions. The first line also prints the
-properties and headers of the message, and its body when it has at most
-50 bytes and is `text/plain`, `application/json`, `text/x-json` or
-`application/xml`; of any other body, only its size. This was checked
-with those two classes alone, without a broker.
+properties and headers of the message. Of its body it prints the size
+only, but a very short one (50 bytes at most) of type `text/plain` or
+`application/json` is printed whole. This was checked with those two
+classes alone, without a broker.
 
 Add to `application.yaml`, under the `spring.rabbitmq` key that may
 already be there:
