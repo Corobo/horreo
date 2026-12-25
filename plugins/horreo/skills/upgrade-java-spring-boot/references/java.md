@@ -15,9 +15,10 @@ with every step built from clean. The same project importing
 `spring-boot-dependencies` instead of using the parent, with the versions
 of its Maven plugins pinned in its `pom.xml`, went through every step
 once, with the same six tests green. The fixes they needed are the Boot 2
-ones on Spring Data, Actuator and the tests and, without the parent, the
-plugin version of the Java 25 step; the other fixes listed are known
-changes of each line that they did not exercise.
+ones on Spring Data, Actuator and the tests; without the parent, the
+plugin of the Java 25 step was also given its version, which it builds
+without, with a warning. The other fixes listed are known changes of each
+line that they did not exercise.
 
 **Not built yet:** Spring Security, Spring Cloud, Kafka or RabbitMQ,
 Spring Batch, a project that starts on Java 11, and multi-module builds.
