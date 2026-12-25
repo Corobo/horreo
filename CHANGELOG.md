@@ -21,6 +21,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `add-scheduled-jobs` says that a `@Version` does not protect two runs at
   once when each thing calls another system: both have called before the
   commit, and only a call that can be repeated protects.
+- `add-messaging-publisher` says what happens when a run of the relay
+  outlasts its lock because the broker is slow: some events are sent
+  twice, none is lost, and the first copies keep their order. The text
+  about ShedLock names the relay as the exception to a lock longer than
+  the slowest run. Nothing changes in the code.
 
 ## [0.5.0] - 2026-12-25
 
