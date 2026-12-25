@@ -870,7 +870,13 @@ one outside the base package imports `KeycloakTestConfiguration` and
 `AccessTokens` from it, like `TestcontainersConfiguration`.
 
 Add `ApiSecurityIntegrationTest` next to it, with the same annotations,
-fields and `@BeforeEach`, so the context and the tokens are shared:
+fields and `@BeforeEach`, so that Spring reuses the application context
+and its containers. It does so only when the two classes are configured
+the same way. If the existing test has something of its own (properties,
+a `@DynamicPropertySource`, a `@MockitoBean`, a `webEnvironment` with a
+real port), do not write a second class: put these tests in the
+existing one, with the client it already uses. A second class would start
+another application with every container again, Keycloak included.
 
 ```java
 @Test
