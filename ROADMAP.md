@@ -95,9 +95,12 @@ rest under **Not built yet**. The largest gaps:
 - `generate-http-client`: OAuth 2.0 credentials of the service itself,
   the caller's token in `layered` and in a `modular-monolith`, and
   modules whose base is `layered` or `vertical-slice`.
-- `add-auth`: the audience check, which is on by default, the caller and
-  open operations were not built on `layered` nor in any module of a
-  `modular-monolith`.
+- `add-auth`: on `layered`, the audience check, which is on by default,
+  `SecurityErrorsTest`, the caller and open operations; in a
+  `modular-monolith`, modules whose base is `layered` or
+  `vertical-slice`, and the caller and open operations in any module. In
+  hexagonal modules the audience, the `503` and `SecurityErrorsTest` were
+  built only by adding them to a project that already had the add-on.
 - Generators: in `hexagonal` without `cqrs`, removals, lists with a
   parameter and lists in pages through `generate-use-case` and
   `generate-endpoint`, and lists without parameters through
