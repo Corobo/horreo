@@ -61,9 +61,9 @@ it is the first commit of the upgrade branch, on its own, before the
 first step. Commit message: `build: add the Maven Wrapper`.
 
 If the skill stops before that commit, remove what the command added:
-`mvnw`, `mvnw.cmd` and `.mvn/wrapper/`. The `target/` folder of the
-baseline stays: it is build output, which Git lists only when the project
-does not ignore it.
+`mvnw`, `mvnw.cmd` and `.mvn/wrapper/`, and `.mvn/` too if that leaves it
+empty. The `target/` folder of the baseline stays: it is build output,
+which Git lists only when the project does not ignore it.
 
 **Baseline build.** Build on the JDK of the project's current Java
 version (section 2) and note the summary line that Surefire prints at the
