@@ -707,7 +707,7 @@ class SecurityErrorsTest {
 
     @Test
     void aTokenThatCannotBeCheckedIsNotAnInvalidToken() throws Exception {
-        var answer = send(request("/no-such-resource").header("Authorization", "Bearer a.b.c"));
+        var answer = send(request("/no-such-resource").header("Authorization", "Bearer eyJhbGciOiJSUzI1NiJ9.e30.AA"));
 
         assertThat(answer.statusCode()).isEqualTo(503);
         assertThat(answer.headers().firstValue("Content-Type")).hasValue("application/problem+json");
@@ -737,6 +737,10 @@ class SecurityErrorsTest {
 ```
 
 The first test logs one `WARN`, the one of the filter: it is expected.
+Its token is a header that says `RS256`, empty claims and a signature that
+is not one. With `jwk-set-uri` the service reads the token before the keys
+of the issuer: a text that is not a signed token, such as `a.b.c`, or one
+with another algorithm, is a `401` there and never needs the keys.
 
 ### Keycloak in the tests
 
