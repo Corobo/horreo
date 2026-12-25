@@ -33,10 +33,11 @@ Not all of it went through a cold run of the skill by a fresh agent:
 on `layered` the index, the `check` constraint on its own, the longer
 `varchar`, the required column made optional and the rename and the
 drop in one step, and on `hexagonal` the partial index and the derived
-query in the four releases, ran only in a spike written by hand. Of
-the changes of stored values, the renamed value on `hexagonal` went
-through a cold run; the split, the format and the unit were run by the
-author of their text.
+query in the four releases, ran only in a spike written by hand. The
+changes of stored values (the rename and the split on `hexagonal`,
+the format and the unit on `layered`) did go through one, on tables with
+rows; the longer column of the split was run only by the author of its
+text.
 
 **Not built yet:**
 
@@ -622,7 +623,13 @@ private static String statusOf(CouponEntity entity) {
 
 Look for the other direction too: where a request or a filter becomes
 the constant (`valueOf(…)`), the value the contract keeps also compiles
-and fails only when it runs. Translate it there as well.
+and fails only when it runs, with an error that nobody handles. The
+`of(…)` that `generate-endpoint` writes in the enum hides it: the client
+gets a `400` for a value the contract accepts. Translate it there as
+well. After a split, a kept value in a filter means several constants:
+translate it to all of them, and the query compares with `in`, not `=`. In
+a body it can become only one. If nothing stored told the rows apart,
+that is the value all of them got, and the summary says so.
 
 Showing the new value to the callers of the API is a change of the
 contract: name it in the summary, do not do it. Events already published
@@ -631,7 +638,10 @@ or waiting in the outbox are not changed.
 For a format, the model puts the value in the new form where it is
 assigned, and whatever looks it up passes its argument through the same
 method: a finder that receives the old form finds nothing and does not
-fail. The API answers with the new form; say so in the summary.
+fail. So one test stores a value and looks it up in the old form, through
+what converts the argument (the service or the API): a test of the
+repository alone does not notice. The API answers with the new form; say
+so in the summary.
 
 For a unit, the model and the mapping hold the new one, and the edge that
 speaks the contract (controller, endpoint, inbound adapter) converts in
@@ -1026,6 +1036,27 @@ void newCouponsAreIssuedAndTheOthersKeepTheirStatus() {
 insert and the `select` of the listing above. An empty value is read
 with `query((row, number) -> row.getString("code")).list().getFirst()`,
 because `single()` refuses a `null`.
+
+When a value of a closed list disappears, the same class has one more
+test: nothing in the table names it any more. No other test asked for
+here notices a partial index left behind. Leave it out when a split keeps
+the old value.
+
+```java
+@Test
+void nothingInTheTableNamesTheOldStatus() {
+    try (var schema = new ScratchSchema(postgres).migrateTo(4)) {
+        assertThat(schema.jdbc().sql("""
+                select indexdef from pg_indexes where schemaname = current_schema() and tablename = 'coupon'
+                union all
+                select pg_get_constraintdef(oid) from pg_constraint where conrelid = 'coupon'::regclass
+                union all
+                select column_default from information_schema.columns
+                where table_schema = current_schema() and table_name = 'coupon' and column_default is not null
+                """).query(String.class).list()).isNotEmpty().noneMatch(text -> text.contains("'NEW'"));
+    }
+}
+```
 
 **The four releases of section 3** add one method each to the same
 class, and each also runs statements shaped like those of the release
