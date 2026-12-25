@@ -250,11 +250,33 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-http-client` says that, when an answer of the other system
   cannot be read, the span of the call records an exception that can quote
   part of that answer.
+- The job of `add-saga` no longer runs on its own in the integration
+  tests, where it gave up on the sagas past their deadline that other
+  tests had left. An existing project gets the same with
+  `initialDelayString = "${jobs.initial-delay:PT0S}"` in that job and
+  `jobs.initial-delay: P1D` in
+  `src/test/resources/config/application.yaml`.
+- The summary of `adopt-project` names, for each add-on it records, what
+  it was recognised by, such as a file, a class or a dependency. With a
+  request that had already confirmed the manifest, that evidence could be
+  missing from the whole conversation.
 - `add-auth`: a request that the server refuses before the API keeps its
   status, instead of a `401` even with a valid token.
 - `add-auth`: when the keys of the token issuer cannot be read, the answer
   is a `503` and a `WARN`, instead of a `401` that sends the client for
-  another token. The contract declares the `503`.
+  another token. The contract declares the `503`. In a project that sets
+  `jwk-set-uri`, the test of it sets that property too, as the reference
+  says.
+- `add-auth` says when the keys of the issuer are read again, and until
+  when a key that the provider has removed is still accepted.
+- `add-auth` says what changes with a provider other than Keycloak: the
+  exact issuer, the claim of the roles, the signing algorithms with
+  `jwk-set-uri`, and the bean that accepts tokens of type `at+jwt`. It was
+  run against an issuer written for the test, not a real provider; the
+  bean, also with Keycloak.
+- `add-auth` says what an operation that answers `204` gains from the new
+  responses in an older contract: a request that accepts only
+  `application/json` got a `406`.
 
 An existing project with `auth` keeps working as it was. To adopt these:
 copy the new lines of `SecurityConfiguration` and

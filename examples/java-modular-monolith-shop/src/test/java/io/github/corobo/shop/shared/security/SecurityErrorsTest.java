@@ -38,7 +38,7 @@ class SecurityErrorsTest {
 
     @Test
     void aTokenThatCannotBeCheckedIsNotAnInvalidToken() throws Exception {
-        var answer = send(request("/no-such-resource").header("Authorization", "Bearer a.b.c"));
+        var answer = send(request("/no-such-resource").header("Authorization", "Bearer eyJhbGciOiJSUzI1NiJ9.e30.AA"));
 
         assertThat(answer.statusCode()).isEqualTo(503);
         assertThat(answer.headers().firstValue("Content-Type")).hasValue("application/problem+json");
