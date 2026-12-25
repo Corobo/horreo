@@ -35,12 +35,15 @@ constraint of a path parameter to `400` (section 2) was built on
 `hexagonal` with the `clean` naming. An operation without a response
 body answering a request that accepts only `application/json` was built
 on `hexagonal`, with `cqrs` and with the `clean` naming without it, and on
-`vertical-slice`.
+`vertical-slice`. With `cqrs` on `vertical-slice`, in a project generated
+from scratch: a creation that answers with the id, an action, a read of
+one resource and a list without parameters.
 
 **Not built yet:** a new error of an operation that exists, on the other
 bases; reads and removals on `hexagonal` without `cqrs` and inside a
 module of a `modular-monolith`, in pages or not; the total of a list in
-pages; a removal answered `204` when the resource does not exist; `cqrs` on `layered` and `vertical-slice`; the
+pages; a removal answered `204` when the resource does not exist; `cqrs` on
+`layered`, and removals and lists in pages with it on `vertical-slice`; the
 `onion` naming; modules whose base is `vertical-slice`; creating the
 first error handler of a module; an error with fields of its own on the
 other bases; mapping a broken constraint of a path
@@ -82,7 +85,7 @@ parameters.
 
 | Use case | Method and path | Success | Body of the answer |
 |---|---|---|---|
-| Creates something | `POST /coupons` | `201` with a `Location` header | The created resource |
+| Creates something | `POST /coupons` | `201` with a `Location` header | The created resource; on `vertical-slice` with `cqrs`, what the command returned (section 6) |
 | Reads one | `GET /coupons/{id}` | `200` | The resource |
 | Reads many | `GET /coupons`, what narrows the list as query parameters | `200` | An array, empty when nothing matches |
 | Replaces a value | `PUT /coupons/{id}/discount` | `200` or `204` | The resource, or nothing |
@@ -1149,6 +1152,24 @@ class RedeemCouponEndpoint implements RedeemCouponApi {
   creates the feature and its handler.
 - With `cqrs` the handler is `<Feature>CommandHandler` or
   `<Feature>QueryHandler`; the endpoint is named the same either way.
+- With `cqrs` the response holds what the command returned and nothing
+  else: reading the resource is another feature, which this endpoint may
+  not call. A command that returns nothing is answered `204`. A creation
+  returns the id, so it answers `201` with the `Location` header and a
+  schema of its own with that id, and the client reads the rest there:
+
+  ```java
+  @Override
+  public ResponseEntity<IssuedCouponResponse> issueCoupon(IssueCouponRequest issueCouponRequest) {
+      var id = handler.issue(new IssueCouponCommand(issueCouponRequest.code(), issueCouponRequest.percentOff(),
+              issueCouponRequest.expiresAt().toInstant()));
+      return ResponseEntity.created(URI.create("/coupons/" + id)).body(new IssuedCouponResponse(id));
+  }
+  ```
+
+  Never fill a response field with a value the endpoint assumes. If the
+  user wants more in the answer, the command returns a small result of
+  its own: offer `generate-use-case`.
 - Several features share a path when they are methods of the same
   resource (`GetCoupon` and `DeleteCoupon` on `/coupons/{id}`): each
   method carries the tag of its own feature.
