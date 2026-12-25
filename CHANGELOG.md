@@ -68,7 +68,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-migration` asks for two more tests when stored values change:
   one that finds a constraint, an index or a default that still names a
   value that disappeared, because a partial index left behind broke no
-  other test; and one that looks a value up in its old form.
+  other test; and one that looks a value up in its old form. It says what
+  a value that the contract keeps becomes after a split (several constants
+  in a filter, one in a body), and that the `of(…)` of an enum answers
+  `400` to a kept value that was not translated.
 - `generate-http-client` was built on `hexagonal` for a second operation of
   the same system. It says where the operation goes, and how to test that
   one that does not need the token of the caller does not send it.
@@ -214,10 +217,6 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-http-client` says that, when an answer of the other system
   cannot be read, the span of the call records an exception that can quote
   part of that answer.
-- `generate-migration` says what a value that the contract keeps becomes
-  after a split: several constants in a filter, one in a body. It also
-  says that the `of(…)` of an enum answers `400` to a kept value that was
-  not translated.
 - `add-auth`: a request that the server refuses before the API keeps its
   status, instead of a `401` even with a valid token.
 - `add-auth`: when the keys of the token issuer cannot be read, the answer
