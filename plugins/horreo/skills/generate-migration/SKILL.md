@@ -69,7 +69,7 @@ Ask in one round, offering the defaults.
 | Module | none | Only when the base is modular: the module that owns the table |
 | Existing rows | none | Only when the change adds something required, tightens a rule or removes data: what value existing rows get, or what happens to those that break the new rule. For a required column, the user may say instead that no value is right and that the table is empty |
 | Duplicates | stop and show them | Only for a `unique`: whether values that differ only in case or surrounding spaces count as the same, and what happens to rows that are already duplicated. By default give the user the query that lists them, and write nothing until they say that there are none or what to do with each. Never propose which row to keep |
-| Previous release still running? | no | Whether instances of the previous release keep serving while the new one starts (a rolling release), so that old code runs against the new schema. If they do, a rename takes four releases and a removal two; if the service is stopped first, one |
+| Previous release still running? | no | Whether instances of the previous release keep serving while the new one starts (a rolling release), so that old code runs against the new schema. If they do, renaming a column takes four releases and removing one takes two, while renaming a table or changing stored values (a status that gets another name) is not built: say so and stop, unless the service can be stopped. If it is stopped first, each takes one |
 
 Read the existing migrations and the mapping before asking: most answers
 are there.

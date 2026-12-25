@@ -38,6 +38,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   second call in a row without a usable answer ends the run, and the rest
   waits for the next one. A refusal, or one call alone without an answer,
   does not stop the others.
+- `add-scheduled-jobs` was built on `hexagonal` without `cqrs` for a job
+  over many independent things, in a project generated from scratch. The
+  skill now shows the finder that returns the ids, the two use cases and
+  the tests that fix their clock, and says that the job itself has none.
+  The modelling rules say that the ids for such a job are the one thing
+  a repository returns that is not an aggregate, and `generate-use-case`
+  says where that query goes.
 - `add-auth` and `generate-endpoint` can leave an operation open to callers
   without a token, listed one by one in `SecurityConfiguration`. It was a
   role or any valid token
@@ -86,6 +93,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- `generate-migration` no longer says that every rename takes four releases
+  while the previous one runs: that is a column; a table or a stored value
+  is not built.
+- `generate-event-handler` carries the listing and the imports of the test
+  of a database that cannot be reached, which were only in
+  `add-messaging-consumer`, and rewords the description of the envelope's
+  `subject` when the events of another service use it.
 - With Kafka, an event or a dead letter that cannot be sent no longer
   leaves its key and the start of its body in the log. An existing
   project adds the bean `kafkaProducerListener` to its
@@ -125,6 +139,16 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `COPY .mvn/ .mvn/` with the lines from `ENV MAVEN_USER_HOME` to
   `COPY pom.xml ./` of the skill's reference; a service with its own
   wrapper under a parent POM follows section 4 of that reference.
+- The summary of `scaffold-project` repeats what an add-on it applied says
+  must be done outside the project, such as making the identity provider
+  issue the audience of the service when `auth` is chosen. It was lost.
+- `scaffold-project` shows its choices and stops until they are confirmed.
+  A request that gave only some of them, such as the name and the
+  architecture, was sometimes taken as a confirmation of the defaults of
+  the rest. One that says to go ahead without asking still goes ahead.
+- `scaffold-project` no longer says that the experimental add-ons were
+  built only once: an example that CI builds uses both. What keeps them
+  experimental is their known gaps.
 - `add-auth`: a request that the server refuses before the API keeps its
   status, instead of a `401` even with a valid token.
 - `add-auth`: when the keys of the token issuer cannot be read, the answer
