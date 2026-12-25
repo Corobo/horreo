@@ -1,6 +1,7 @@
 # 0015. The API is a JWT resource server, and security is tested at two levels
 
-Status: accepted
+Status: accepted. [ADR 0034](0034-who-may-call-and-who-is-calling.md)
+extends it: an operation can be open, and the audience is checked.
 
 ## Context
 

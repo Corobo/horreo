@@ -160,9 +160,9 @@ followed by `-events`: `order-events` for `orders.events`,
 channel (`orderEvents`).
 
 A payload is a record of JDK types (strings, numbers, `Instant`,
-`UUID`, lists and nested records). Adding an optional field is a
-compatible change; removing or renaming a field, or changing its meaning,
-is a new major version with a new type.
+`LocalDate`, `UUID`, lists and nested records). Adding an optional field
+is a compatible change; removing or renaming a field, or changing its
+meaning, is a new major version with a new type.
 
 ## Broker bindings
 
@@ -186,6 +186,105 @@ The body of every message is the envelope as JSON, on both brokers.
   type: `#` only stands for whole words between dots.
 - Message properties: content type `application/cloudevents+json`,
   message id = the envelope's `id`, persistent delivery.
+
+## The contents of a message stay out of the log
+
+An event may carry personal data, and a log is read, copied and kept by
+more people than a topic is. What the generated code logs names a
+message by its topic, partition and offset, or by its event id and type,
+never by its key or its body.
+
+With Kafka, Spring Boot gives its `KafkaTemplate` a listener that logs
+the key and the first 100 characters of every record that cannot be
+sent. That template sends the events of the outbox and the dead letters,
+so replace the listener once per project, whichever messaging add-on
+comes first, in `MessagingConfiguration` (create the class if there is
+none; if the bean is there, leave it):
+
+```java
+/** Logs the topic and the error of a record that cannot be sent, without its key and its value. */
+@Bean
+LoggingProducerListener<Object, Object> kafkaProducerListener() {
+    var listener = new LoggingProducerListener<Object, Object>();
+    listener.setIncludeContents(false);
+    return listener;
+}
+```
+
+`LoggingProducerListener` is in `org.springframework.kafka.support`.
+Its test goes with it, in the same package of the test sources. It uses
+the template that Spring Boot configures, with a producer that fails, so
+it needs no broker:
+
+```java
+package <the package of MessagingConfiguration>;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.apache.kafka.clients.producer.MockProducer;
+import org.apache.kafka.common.errors.RecordTooLargeException;
+import org.apache.kafka.common.serialization.Serializer;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.annotation.Bean;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.core.ProducerFactory;
+import org.springframework.kafka.mock.MockProducerFactory;
+
+/**
+ * What the log says of a record that cannot be sent.
+ */
+@SpringBootTest(classes = {MessagingConfiguration.class, MessagingConfigurationTest.FailingProducer.class},
+        webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = "spring.kafka.admin.auto-create=false")
+@ImportAutoConfiguration(KafkaAutoConfiguration.class)
+@ExtendWith(OutputCaptureExtension.class)
+class MessagingConfigurationTest {
+
+    @Autowired
+    KafkaTemplate<String, String> kafka;
+
+    @Autowired
+    MockProducer<Object, Object> producer;
+
+    @Test
+    void logsARecordThatCannotBeSentWithoutItsContents(CapturedOutput output) {
+        var sent = kafka.send("some-topic", "the-key", "the-value");
+        producer.errorNext(new RecordTooLargeException("too large"));
+
+        assertThat(sent).isCompletedExceptionally();
+        assertThat(output).contains("Exception thrown when sending a message to topic some-topic")
+                .doesNotContain("the-key", "the-value");
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class FailingProducer {
+
+        @Bean
+        MockProducer<Object, Object> producer() {
+            Serializer<Object> nothing = (topic, data) -> new byte[0];
+            return new MockProducer<>(false, null, nothing, nothing);
+        }
+
+        @Bean
+        ProducerFactory<Object, Object> producerFactory(MockProducer<Object, Object> producer) {
+            return new MockProducerFactory<>(() -> producer);
+        }
+    }
+}
+```
+
+It leaves one `ERROR` line in the output of the build, with a stack
+trace: `Exception thrown when sending a message to topic some-topic`.
+
+What the project logs itself follows the same rule, and so do its
+exceptions: whoever logs one prints its message and those of its causes.
 
 ## AsyncAPI document
 
@@ -252,6 +351,9 @@ The document is the contract other teams read: keep each payload schema
 identical to its record. A field with a closed set of values lists them
 (`{ type: string, enum: [PENDING, CANCELLED] }`), and one that always
 has the same value states it with `const`, as `specversion` does above.
+In an event of another service that list is the publisher's and may
+grow: the field is a `{ type: string }` here, with the values this
+service knows in its `description`.
 The envelope's `source` is the service that produced the event: in a
 document with `send` operations only it may be narrowed to that service
 (`source: { type: string, const: /orders-service }`); in a document
@@ -325,7 +427,8 @@ components:
 
 Types in a payload schema, published or consumed: `UUID` is
 `{ type: string, format: uuid }`, `String` `{ type: string }`, `Instant`
-`{ type: string, format: date-time }`, `int`
+`{ type: string, format: date-time }`, `LocalDate`
+`{ type: string, format: date }`, `int`
 `{ type: integer, format: int32 }`, `long`
 `{ type: integer, format: int64 }`, `boolean` `{ type: boolean }` and a
 list `{ type: array, items: … }`. A field that may be null adds `"null"`

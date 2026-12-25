@@ -76,7 +76,7 @@ use case.
 | Request | the input of the use case | Path parameters, query parameters and body fields, with their constraints |
 | Response | the result of the use case | Status code and body. A list is an array in the order of the use case, also when the user asks for it in pages; a removal answers `204` without a body |
 | Errors | every exception the use case can raise | The status each one maps to. Removing something that does not exist is `404`, as the reference explains; say so in the proposal |
-| Role | none | Only with `auth`: the realm role the operation needs, if any; every operation needs a valid token |
+| Role | none | Only with `auth`: the realm role the operation needs, or nobody: an operation open to callers without a token, only if the user says so. By default, any valid token |
 
 Stop if the contract already has an operation with that method and path,
 or with that operation id: say where it is. The exception is an exposed

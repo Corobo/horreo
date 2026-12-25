@@ -48,7 +48,8 @@ not change.
       the existing tests are unchanged, except that the test of the
       outage gets four failures more.
 - [ ] `./mvnw -B verify` passes with no `WARN` line and one
-      `ERROR` line for each dead letter;
+      `ERROR` line for each dead letter, besides the one of
+      `MessagingConfigurationTest`;
       `ModularityTest` and the `ArchitectureTest` of every module pass.
 - [ ] A `…CommandHandler` of the module that uses the store makes
       `command_handlers_do_not_read_projections` fail.

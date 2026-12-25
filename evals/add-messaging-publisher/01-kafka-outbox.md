@@ -30,6 +30,8 @@ called by the command handlers, and the AsyncAPI document.
       the publishing test.
 - [ ] The `WARN` of the relay names the id and the type of the event that
       cannot be sent, and says that the later ones wait.
+- [ ] `MessagingConfigurationTest` fails if the bean
+      `kafkaProducerListener` is removed.
 - [ ] `src/main/resources/asyncapi.yaml` is AsyncAPI 3.1.0 and lists both
       messages.
 - [ ] No class outside the messaging adapters and the configuration

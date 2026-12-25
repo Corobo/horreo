@@ -34,6 +34,8 @@ be reached, or whose disk is full, is retried without a limit.
 - [ ] An unreadable record reaches the dead-letter topic without retries.
 - [ ] Each dead letter logs one `ERROR` line with topic, partition and
       offset, and nothing of the event.
+- [ ] `MessagingConfigurationTest` fails if the bean
+      `kafkaProducerListener` is removed.
 - [ ] A test raises `CannotCreateTransactionException` more times than
       the retries, and the event is handled afterwards.
 - [ ] Only `CannotCreateTransactionException` and the SQLSTATE `53100`

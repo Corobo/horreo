@@ -10,12 +10,46 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Added
 
+- `generate-migration` changes stored values: a value of a closed list
+  renamed or split on `hexagonal`, and a format or a unit changed on
+  `layered`, with the constraints and partial indexes that name the old
+  values, the code that reads them and a migration test. Only when the
+  previous release does not run against the new schema.
+- `generate-migration` says how PostgreSQL names a `check` without a name
+  that compares several columns, and how to read the name when unsure.
+- `generate-use-case` and `generate-endpoint` were built on
+  `vertical-slice` with `cqrs`: a command that creates, one that changes,
+  a query of one thing and a list, each with its endpoint. The skills now
+  say how the command record and the views are named, and that a creation
+  answers `201` with its `Location` and the id, because the endpoint may
+  not call the query of another feature.
+- `generate-domain-event` was built on `vertical-slice` for an event of a
+  feature whose handler test already existed, for an operation whose
+  model method takes the time, for a second event of the feature that
+  owns the publisher, and for a feature entered through a job.
 - `add-projections` on `vertical-slice` with Kafka writes a projection
   whose source no feature reads yet, also when its listener is the first
   consumer of the project: the destinations, the dead-letter topic, the
   test containers, the channel in `asyncapi.yaml` and the integration
   test of the source. It also says how a query that returns a list is
   written there.
+- `add-scheduled-jobs` says what a job over many independent things does
+  when each of them calls another system and that system is down: the
+  second call in a row without a usable answer ends the run, and the rest
+  waits for the next one. A refusal, or one call alone without an answer,
+  does not stop the others.
+- `add-auth` and `generate-endpoint` can leave an operation open to callers
+  without a token, listed one by one in `SecurityConfiguration`. It was a
+  role or any valid token
+  ([ADR 0034](docs/adr/0034-who-may-call-and-who-is-calling.md)).
+- `add-auth` and `generate-endpoint` say how an operation knows who is
+  calling: a small class, `Caller`, reads the subject of the token on the
+  HTTP side, and the use case receives a plain value. Data that belongs to
+  someone else is answered `404`.
+- `add-auth` checks the audience of the tokens: one issued for another
+  service, or an ID token, is refused. **In a real deployment the identity
+  provider must issue the audience** (the name of the project, or the
+  value of `AUTH_AUDIENCE`).
 
 ### Changed
 
@@ -25,6 +59,65 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   built there.
 - `add-messaging-consumer` applied with nothing to consume yet writes
   `EventReaderTest` too, with a payload record of its own.
+- `generate-event-handler` and `add-messaging-consumer` read a field
+  whose list of values belongs to the publisher as text: a value the
+  project does not know is not an invalid event. In an existing project,
+  a payload record with an enum in such a field sends the event to the
+  dead letters: change the field to `String` and map it with a `switch`
+  that has a `default`.
+- `generate-event-handler` on `hexagonal` with Kafka was built for the
+  first listener of a project that had nothing to consume before.
+- Every skill accepts a confirmation given in advance: when the request
+  already answers a question, or says to go ahead without asking, the
+  skill does not ask again and its summary says what it took as
+  confirmed. A change that destroys data still needs a yes that names it.
+
+### Fixed
+
+- With Kafka, an event or a dead letter that cannot be sent no longer
+  leaves its key and the start of its body in the log. An existing
+  project adds the bean `kafkaProducerListener` to its
+  `MessagingConfiguration`, and `MessagingConfigurationTest`, from
+  *The contents of a message stay out of the log* in the
+  `java/messaging.md` of `add-messaging-publisher` or
+  `add-messaging-consumer`.
+- `EventReader` no longer keeps the exception of Jackson, which quotes
+  the event, as the cause of `InvalidEventException`: it reached the log
+  with RabbitMQ and the headers of the dead letters with Kafka. The
+  message now names the kind of failure, the field and the position. An
+  existing project replaces `EventReader` and `InvalidEventException`
+  with the ones of section 4 of `add-messaging-consumer`, and adds the
+  new tests of section 12 to `EventReaderTest`. `InvalidEventException`
+  stays `public` if it was, and loses the second argument wherever the
+  project creates one itself, for example in the listener of a saga.
+- `EventReader` refuses a body that is the JSON literal `null` as an
+  invalid event. It used to fail with a `NullPointerException`, which
+  with Kafka was retried before it went to the dead letters. An existing
+  project gets it with the new `EventReader`.
+- `generate-domain-event` says, on `vertical-slice`, how to publish a
+  second event that is true only sometimes, that a handler publishes only
+  when the model says it changed something, and where the publishing test
+  of a job goes: the job is package-private and does not run on its own
+  in the tests.
+- `generate-use-case` says, on `vertical-slice`, that the query and the
+  command of a job over many things go in the feature of the job.
+- `generate-domain-event` and the messaging reference give the schema of a
+  date (`LocalDate`) in an event payload.
+- `add-auth`: a request that the server refuses before the API keeps its
+  status, instead of a `401` even with a valid token.
+- `add-auth`: when the keys of the token issuer cannot be read, the answer
+  is a `503` and a `WARN`, instead of a `401` that sends the client for
+  another token. The contract declares the `503`.
+
+An existing project with `auth` keeps working as it was. To adopt these:
+copy the new lines of `SecurityConfiguration` and
+`ProblemDetailsSecurityHandler`, and `SecurityErrorsTest`, from the
+reference of `add-auth`, and add the `503` to the contract. For the
+audience, make the identity provider issue it **first**; then add
+`audiences` to `application.yaml` and the mapper to the realm file, and
+recreate the Keycloak container of `compose.yaml`, which does not import a
+realm that it already has. Write `audiences` as a list, as the reference
+shows: the form on one line turns the check off when the variable is empty.
 
 ### Fixed
 
