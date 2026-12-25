@@ -15,12 +15,19 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   reference says what is there already and what is added. It also gives
   the store test of a projection fed by one event that comes once: applied
   again with other data, the event changes nothing.
+- `generate-domain-event` on `vertical-slice` writes the publisher in
+  `shared.<concept>` from the first event when the request already has
+  events of one model class from several features. The final state is the
+  one of the move, so an existing project changes nothing.
 
 ### Changed
 
 - `add-projections` says what to write instead of a projection when a
   command must decide with the data of another service: a model of this
   service, changed by a reaction to the event.
+- `generate-domain-event` says that the events of two aggregates have no
+  order between them, and that the contract document says so when a
+  receiver could expect one.
 
 ## [0.5.0] - 2026-12-25
 

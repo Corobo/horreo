@@ -18,7 +18,7 @@ services:
 |---|---|---|---|
 | `hexagonal` | A domain event record, recorded by the aggregate | The use case, through an outbound port | An adapter in `<outbound adapters>.messaging` |
 | `layered` | No separate type: the model class does not change | The service, calling a publisher component | `<Aggregate>Events` in `messaging.outbox` |
-| `vertical-slice` | No separate type: the model class changes only to answer a question (section 4) | The handler, calling a publisher component | `<Aggregate>Events` in the feature, or in `shared.<concept>` from the second feature that publishes |
+| `vertical-slice` | No separate type: the model class changes only to answer a question (section 4) | The handler, calling a publisher component | `<Aggregate>Events` in the feature, or in `shared.<concept>` when two features publish (section 4) |
 | `modular-monolith` | As the module's base says | As the module's base says | As the module's base says, with the shared outbox |
 
 Section 5 covers the other audience of a `modular-monolith`: events for
@@ -36,7 +36,10 @@ with `cqrs` generated from scratch: the first event of the service, for a
 feature whose handler test existed before it and whose model method takes
 the time; a second event from that feature, published only sometimes
 together with the first; and an event from a second feature, entered
-through a job, which moves the publisher to `shared`.
+through a job, which moves the publisher to `shared`. And, also with
+`cqrs`, one request with two events of one model class from two features
+with an endpoint (a creation and a change), the first of the service:
+the publisher is written in `shared` from the first.
 
 Built with RabbitMQ: in `layered`, the first event of the service (a
 change), which creates the exchange, cold; in `vertical-slice`, a
@@ -100,6 +103,17 @@ is `StockItemEvents`, the topic `inventory.stock-item-events`, the
 constant `STOCK_ITEM_EVENTS`, the bean method `stockItemEventsTopic`
 and the test `StockItemEventsPublishingIntegrationTest`. The event keeps
 the name the user confirmed (`StockCounted`, type `….stock-counted.v1`).
+
+**Order between events.** With Kafka, a receiver can only count on the
+order of the events of one id, which share the topic and the key. Two
+aggregates of the service have two topics, and their events have no
+order between them, even when one operation always follows the other: a
+receiver may read the event of the second operation first. Two coupons
+share the topic but not the key, and have none either. With RabbitMQ
+there is one exchange, but a receiver may read it through several
+queues: do not promise that order there. When a receiver could expect
+it, the contract document says that there is none, in the `description`
+of the channel.
 
 **Does the event exist already?** Look for the payload record
 (`CouponRedeemedV1`) and for the type string in `asyncapi.yaml`; in
@@ -1008,14 +1022,16 @@ this section says where they go and what differs.
 | Piece | Package |
 |---|---|
 | `<Aggregate>Events` and its payload records, while one feature publishes events of that model class | `<base package>.features.<feature>`, package-private |
-| The same, from the second feature that publishes events of that model class | `<base package>.shared.<concept>`, next to the model class |
+| The same, from the second feature that publishes events of that model class, or from the first event when the request already has events of several features | `<base package>.shared.<concept>`, next to the model class |
 | `MessagingConfiguration` (create it as in section 3 if neither add-on left one) | `<base package>.shared.messaging` |
 | `ClockConfiguration` | `<base package>.shared.config` |
 
 ### The publisher in the feature
 
 The first event of a model class starts in the feature whose handler
-produces it. Everything is package-private, the methods included:
+produces it, unless the request already has events of that class from
+several features (*Several features from the start*, below). Everything
+is package-private, the methods included:
 
 ```java
 package <base package>.features.redeemcoupon;
@@ -1111,6 +1127,18 @@ in `shared`, and show the move as a diff.
   (`reserved(StockItem item, int quantity, UUID orderId, Instant now)`).
 - Type strings, the destination and the contract document do not change
   for the events already published.
+
+**Several features from the start.** When the request already has events
+of one model class that different features publish, there is nothing to
+move: write the publisher in `shared.<concept>` with the first event. The
+final state is the one of the move. The component is the listing of
+section 3, with the class and its event methods `public` and the
+constructor package-private; it and the payload records, package-private
+too, go next to the model class, and the handlers and handler tests
+import it from there. Reword the `package-info.java` of that package if
+it lists what the package holds. The events are still written one at a
+time: the first one creates the publisher with its own method, and the
+next one adds its record and its method.
 
 A second event from the feature that already owns the publisher moves
 nothing: the record and the method are added in the feature, and the
