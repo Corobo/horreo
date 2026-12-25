@@ -8,30 +8,6 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
-### Fixed
-
-- `verify-architecture` names in its summary the class or file that shows
-  each finding when the fix was picked in the request. That path skips
-  the report, and the reply could say that an add-on was missing from the
-  manifest without saying where the code has it.
-- Graders of three automated evals that failed right work: the one of
-  `generate-migration/02-unique-constraint` did not see a migration
-  written from the shell, and the judges of `add-cqrs/02-mixed-service`
-  and `scaffold-project/01-hexagonal-service` voted against right
-  replies.
-- Automated evals see a file changed from the shell, not only with the
-  `Write` and `Edit` tools: thirty-five cases have new graders on the
-  files that must stay as they are, on new files or on the commands that
-  write.
-- `add-persistence` says how the job that resubmits those events with
-  several instances is written: `FailedEventPublications` and the
-  staleness properties of Spring Modulith. It only said to use a job, and
-  one that publishes again whatever is older than some time can handle an
-  event several times.
-- `upgrade-java-spring-boot` says that the Java 25 recipe also changes
-  `maven.compiler.release`, and that a parent POM of the company's own was
-  not built.
-
 ## [0.5.0] - 2026-12-25
 
 ### Added
@@ -142,8 +118,12 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   summary of `adopt-project` also names, for each add-on it records, what
   it was recognised by, such as a file, a class or a dependency: with a
   request that had already confirmed the manifest, that evidence could be
-  missing from the whole conversation. A change that destroys data still
-  needs a yes that names it. Projects do not change.
+  missing from the whole conversation. For the same reason,
+  `verify-architecture` names in its summary the class or file that shows
+  each finding when the fix was picked in the request: that path skips the
+  report, and the reply could say that an add-on was missing from the
+  manifest without saying where the code has it. A change that destroys
+  data still needs a yes that names it. Projects do not change.
 - `add-scheduled-jobs` and `generate-use-case` say, on `vertical-slice`,
   that the query and the command of a job that works on many independent
   things go in the feature of the job. With `cqrs`, `add-scheduled-jobs`
@@ -260,6 +240,12 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `add-persistence` says that republishing the events between modules after
   a restart was observed, with one instance. It said that it had not been
   exercised.
+- `add-persistence` says how the job that resubmits those events with
+  several instances is written: `FailedEventPublications` and the
+  staleness properties of Spring Modulith. It only said to use a job, and
+  one that publishes again whatever is older than some time can handle an
+  event several times. An existing project with such a job
+  changes it as step 2 of *Base `modular-monolith`* of the reference says.
 - `add-messaging-publisher` applied with no event yet speaks of the
   architecture rules of the base: `hexagonal` has two.
 - `scaffold-project` shows its choices and stops until they are confirmed.
@@ -299,6 +285,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   changes there: the version of `spring-boot-maven-plugin`, the properties
   of the Java version and the version that the plugin added by the Java 25
   recipe lacks.
+- `upgrade-java-spring-boot` says that the Java 25 recipe also changes
+  `maven.compiler.release`, and that a parent POM of the company's own was
+  not built.
 - `upgrade-java-spring-boot` says that there is nothing to upgrade on a
   current project, and says in its description that it covers single-module
   Maven projects, not any Maven project.
@@ -323,6 +312,15 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   lines the handling module logs have no `traceId`. The reference also
   says what `spring.task.execution.propagate-context`, which no skill
   sets, changes.
+- Graders of three automated evals that failed right work: the one of
+  `generate-migration/02-unique-constraint` did not see a migration
+  written from the shell, and the judges of `add-cqrs/02-mixed-service`
+  and `scaffold-project/01-hexagonal-service` voted against right
+  replies.
+- Automated evals see a file changed from the shell, not only with the
+  `Write` and `Edit` tools: thirty-five cases have new graders on the
+  files that must stay as they are, on new files or on the commands that
+  write.
 
 ## [0.4.0] - 2026-12-23
 
