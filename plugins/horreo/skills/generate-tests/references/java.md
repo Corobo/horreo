@@ -379,7 +379,12 @@ class CouponControllerTest {
 `shared.security`). An operation with `@PreAuthorize` gets
 `jwt().authorities(new SimpleGrantedAuthority("ROLE_<role>"))`, and one
 more test with a plain `jwt()` answered `403`. Cover also one request
-without a token answered `401`. A test that fails with `403` on a `POST`
+without a token answered `401`. An operation that reads who is calling
+(`Caller.id()`) needs a UUID as the subject,
+`jwt().jwt(token -> token.subject(CALLER.toString()))`, and answers `401`
+to a plain `jwt()`. An operation open to everybody (`permitAll` in
+`SecurityConfiguration`, `security: []` in the contract) is called without
+a token and has no `401` test here. A test that fails with `403` on a `POST`
 without a role check lacks the `@Import`: the default security of the
 slice is checking CSRF.
 

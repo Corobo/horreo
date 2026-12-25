@@ -1158,6 +1158,10 @@ With Kafka, for the topic `orders.order-events` read by
   }
   ```
 
+- **The producer listener**, the bean `kafkaProducerListener` of the same
+  class with its test, from *The contents of a message stay out of the
+  log* in [java/messaging.md](java/messaging.md). Only older projects
+  lack it.
 - **The test dependencies**: `testcontainers-kafka`, with its container
   in `TestcontainersConfiguration`, as *Containers for the tests* in
   [java/messaging.md](java/messaging.md) shows, and
@@ -1294,7 +1298,8 @@ With Kafka, for the topic `orders.order-events` read by
   and `await` in `org.awaitility.Awaitility`.
 
 The build then has one more `ERROR` line, `Dead letter: …`, which the
-dead-letter test causes.
+dead-letter test causes, and another one if the test of the producer
+listener was added here.
 
 ## 7. Base `modular-monolith`
 

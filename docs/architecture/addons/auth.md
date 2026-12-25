@@ -1,10 +1,11 @@
 # Add-on `auth`
 
-The HTTP API becomes an OAuth2 resource server: every request carries a
-JWT issued by the identity provider, the service validates it on its
+The HTTP API becomes an OAuth2 resource server: a request carries a
+JWT issued by the identity provider for this service, the service validates it on its
 own, and each operation checks the roles it needs. Keycloak, with a
 realm imported from the project, is the provider for local development
-and tests ([ADR 0015](../../adr/0015-jwt-resource-server-and-how-security-is-tested.md)).
+and tests ([ADR 0015](../../adr/0015-jwt-resource-server-and-how-security-is-tested.md),
+[ADR 0034](../../adr/0034-who-may-call-and-who-is-calling.md)).
 
 ```mermaid
 sequenceDiagram
@@ -15,17 +16,24 @@ sequenceDiagram
     Keycloak-->>Client: JWT with realm roles
     Client->>API: request with Bearer JWT
     API->>Keycloak: fetch signing keys (once, cached)
-    API->>API: validate the token, map roles to ROLE_x
+    API->>API: validate the token and its audience, map roles to ROLE_x
     alt valid token and role
         API-->>Client: 2xx
     else no or invalid token
         API-->>Client: 401 problem detail
     else missing role
         API-->>Client: 403 problem detail
+    else the keys cannot be read
+        API-->>Client: 503 problem detail
     end
 ```
 
-- Stateless, no sessions. `/actuator/health/**` is always public.
+- Stateless, no sessions. `/actuator/health/**` is always public, and an
+  operation can be opened to everybody, one by one.
+- The token must name the service in its `aud` claim (`AUTH_AUDIENCE`): in
+  a real deployment, the identity provider has to issue it.
+- `Caller` gives the HTTP side the id of who is calling; use cases receive
+  it as a plain value and decide who owns what.
 - Roles come from the token's `realm_access.roles`; `@PreAuthorize` sits
   on the controller or endpoint method, never in the domain.
 - Tested at two levels: web tests with a mocked JWT, and end-to-end
