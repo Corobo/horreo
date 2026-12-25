@@ -73,8 +73,9 @@ The detector and the diagram know it.
 - Nothing compares the fields read with the other service's contract in
   the build. A missing field ends as unavailable, with its name in the
   cause.
-- Forwarding the caller's token, and OAuth 2.0 credentials of the service
-  itself, are not built.
+- Forwarding the caller's token came later
+  ([0035](0035-the-token-of-the-caller-is-forwarded-by-the-client-that-needs-it.md)).
+  OAuth 2.0 credentials of the service itself are not built.
 
 ## Alternatives considered
 
