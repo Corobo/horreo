@@ -8,6 +8,32 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Added
+
+- `generate-migration` replaces a `unique` by one that holds only for some
+  rows (a partial unique index) and a `check` by another, on `hexagonal`,
+  with a migration test that shows the old rule and the new one. It says
+  what else relied on the old `unique`: a statement written by hand with
+  `on conflict (<column>)` compiles and fails every time it runs until it
+  repeats the condition of the index, and the check before saving refuses
+  what the database now accepts. Only when the previous release does not
+  run against the new schema. A project that already made such a change
+  should search its `on conflict` statements.
+- `generate-migration` says that a `unique` accepts the same row twice when
+  one of its columns is null, and writes `unique nulls not distinct` when
+  that is not wanted. An existing constraint does not change.
+
+### Fixed
+
+- `generate-aggregate` says how to name an aggregate whose name is a Java
+  keyword (`Case`, `Package`): the class keeps it, and the variable and
+  the package of `vertical-slice` get a word before it (`legalCase`,
+  `shared.legalcase`). Following the skill to the letter gave code that
+  did not compile.
+- `scaffold-project` refuses a Java keyword in the base package or as the
+  name of a module and proposes another word. The manifest accepts one, a
+  `case-service` got one by default, and the project did not compile.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added
