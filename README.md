@@ -253,7 +253,7 @@ More in [examples/README.md](examples/README.md).
   changes code ends with `./mvnw verify` and the architecture tests;
   every reference says what was actually built and what was not.
 
-All 20 decisions are in [docs/adr/](docs/adr).
+All 35 decisions are in [docs/adr/](docs/adr).
 
 ## Roadmap
 
