@@ -126,8 +126,10 @@ Errors, each as a problem detail:
 | Another service the use case calls does not answer (`…UnavailableException`) | `503` | `ServiceUnavailable` |
 | Another service refuses the call (`…RefusedException`) | `502` | `BadGateway` |
 
-The last two exist only when the use case calls another service through a
+The last two come from a use case that calls another service through a
 client written by `generate-http-client`. Unmapped, both are a `500`.
+With `auth`, every operation also lists the `503`, which the security
+configuration answers (*With `auth`*).
 
 Never map `DataIntegrityViolationException`: it covers every broken
 constraint, also those that are errors of the service. If the use case
