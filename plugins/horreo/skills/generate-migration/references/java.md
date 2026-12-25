@@ -376,14 +376,18 @@ column, make the column longer (`alter column status type varchar(32)`)
 before the `update`.
 
 A value **split** in several gets one `update` per new value, with the
-condition the user names, over columns the table has:
+condition the user names, over columns the table has, between the same
+two lines for the `check`:
 
 ```sql
+alter table coupon drop constraint coupon_status_check;
 update coupon set status = 'RESERVED' where status = 'ISSUED' and customer_id is not null;
+alter table coupon add constraint coupon_status_check check (status in ('ISSUED', 'RESERVED', 'REDEEMED'));
 ```
 
-If nothing stored tells the rows apart, ask which of the values all of
-them get. The files are
+A partial index that names a value that stays is left alone if its
+queries still look for that value only. If nothing stored tells the rows
+apart, ask which of the values all of them get. The files are
 `V<n>__rename_status_new_of_coupon_to_issued.sql` and
 `V<n>__split_status_issued_of_coupon.sql`.
 
