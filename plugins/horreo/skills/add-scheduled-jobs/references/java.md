@@ -61,8 +61,14 @@ class PurgeNotificationsJob {
 - `lockAtMostFor` is longer than the slowest expected run. For a job
   that calls another service, that is at least the timeout of the call
   multiplied by the calls of one run, plus the time of its own queries,
-  so limit how many calls a run makes. Add
-  `lockAtLeastFor` only if runs on several instances must be spaced out.
+  so limit how many calls a run makes.
+- The lock prevents two runs at once, not two runs: it is free again when
+  a run ends, and another instance whose timer fires a moment later runs
+  the job too. That is harmless when the work checks what is left to do.
+  If a short `cron` job must run once per tick, add `lockAtLeastFor`,
+  which keeps the lock for that time from the start of the run: longer
+  than the timers of the instances can be apart, and shorter than the
+  period, or whole ticks are skipped.
 - `jobs.initial-delay` is one property for all the jobs with a fixed
   delay: the wait before their first run. By default they run as soon as
   the application starts; the tests change it (below).
