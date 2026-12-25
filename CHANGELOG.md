@@ -10,6 +10,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Added
 
+- `generate-migration` changes stored values: a value of a closed list
+  renamed or split on `hexagonal`, and a format or a unit changed on
+  `layered`, with the constraints and partial indexes that name the old
+  values, the code that reads them and a migration test. Only when the
+  previous release does not run against the new schema.
+- `generate-migration` says how PostgreSQL names a `check` without a name
+  that compares several columns, and how to read the name when unsure.
 - `generate-use-case` and `generate-endpoint` were built on
   `vertical-slice` with `cqrs`: a command that creates, one that changes,
   a query of one thing and a list, each with its endpoint. The skills now
