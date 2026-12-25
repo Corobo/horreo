@@ -45,8 +45,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   in the tests.
 - `generate-use-case` says, on `vertical-slice`, that the query and the
   command of a job over many things go in the feature of the job.
-- `generate-domain-event` gives the schema of a date (`LocalDate`) in an
-  event payload.
+- `generate-domain-event` and the messaging reference give the schema of a
+  date (`LocalDate`) in an event payload.
 
 ## [0.4.0] - 2026-12-23
 
