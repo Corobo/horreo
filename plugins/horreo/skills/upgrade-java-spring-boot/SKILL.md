@@ -1,6 +1,6 @@
 ---
 name: upgrade-java-spring-boot
-description: Upgrade an existing Java and Spring Boot application to Java 25 and Spring Boot 4, step by step. Use when the user wants to migrate, modernise or upgrade a legacy Spring Boot 1.x, 2.x or 3.x project or an old JDK (Java 8, 11, 17), move from javax to jakarta, from JUnit 4 to JUnit 5, or apply OpenRewrite recipes. Takes an inventory, plans a path of small steps (Spring Boot 2.7, Java 17, Spring Boot 3.5, Java 25, Spring Boot 4), runs the OpenRewrite recipe of each step, fixes what the recipe leaves, keeps the build and the tests green after every step and makes one commit per step. Works on any Maven project; no horreo.toml needed.
+description: Upgrade an existing Java and Spring Boot application to Java 25 and Spring Boot 4, step by step. Use when the user wants to migrate, modernise or upgrade a legacy Spring Boot 1.x, 2.x or 3.x project or an old JDK (Java 8, 11, 17), move from javax to jakarta, from JUnit 4 to JUnit 5, or apply OpenRewrite recipes. Takes an inventory, plans a path of small steps (Spring Boot 2.7, Java 17, Spring Boot 3.5, Java 25, Spring Boot 4), runs the OpenRewrite recipe of each step, fixes what the recipe leaves, keeps the build and the tests green after every step and makes one commit per step. Works on any single-module Maven project; no horreo.toml needed.
 license: Apache-2.0
 metadata:
   version: "0.1.0"
