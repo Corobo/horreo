@@ -176,8 +176,9 @@ says:
 
 - first, in one line each and counted in the five, whatever the *Finish*
   of an add-on applied here says must be done or provided outside the
-  project, such as in the identity provider or in another service, with
-  the values it gives,
+  project for the service to work, such as in the identity provider or in
+  another service, with the values it gives; if the lines run out, join
+  the points below and keep these,
 - the base, naming, modules and add-ons applied, and any add-on that was
   skipped,
 - where the code lives (the main packages) and, for a child of a parent
