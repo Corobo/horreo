@@ -107,6 +107,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- `add-persistence` on a project that already has it, and `add-auth` on
+  one without `rest-api`, now name the skill to run next in the reply
+  that stops: `generate-migration` or `generate-aggregate`, and
+  `add-rest-api`. The reply could describe the step without naming it.
 - `upgrade-java-spring-boot` stops when the baseline build cannot be run,
   not only when it fails: it could upgrade the project by hand, without
   one verified step. It now changes nothing and says what the baseline

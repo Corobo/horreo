@@ -60,7 +60,8 @@ Do not use it when:
    capability; if there are any, apply only the per-module part of the
    reference to them and skip the `add-addon` command in *Finish*. Stop
    only when no module is left.
-5. Stop if `rest-api` is missing, and offer `add-rest-api`:
+5. Stop if `rest-api` is missing. The reply says that `auth` requires it
+   and names `add-rest-api` as the skill to run first:
 
    ```bash
    python3 <skill>/scripts/horreo_manifest.py has-addon rest-api
