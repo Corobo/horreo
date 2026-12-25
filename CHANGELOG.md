@@ -107,6 +107,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   already answers a question, or says to go ahead without asking, the
   skill does not ask again and its summary says what it took as
   confirmed. A change that destroys data still needs a yes that names it.
+- `generate-use-case` was built on `hexagonal` without `cqrs` for a list
+  without arguments, and says where its finder goes and what it returns.
 
 ### Fixed
 

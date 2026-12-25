@@ -41,17 +41,18 @@ with `cqrs`; a list in pages with optional filters, in `hexagonal` with
 project generated from scratch: a command that creates, one that
 changes, a query that returns one thing, one that returns a list
 without arguments, and the query for the ids and the command for one id
-of a job; the same two for a job, in `hexagonal` without `cqrs`.
+of a job; the same two for a job, and a list without arguments, in
+`hexagonal` without `cqrs`.
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered`, and on `vertical-slice`
 for every other kind of use case (removals, lists in pages, a command
 that returns a result of its own, one that refuses a duplicate or
 creates unless the thing exists);
-removals, and queries that return a list, in `hexagonal` without `cqrs`
-(except the ids for a job) and inside a module of a `modular-monolith`,
-in pages or not; a list that
-is not paged without arguments in `hexagonal`, and with an argument in
+removals, a list with an argument and a list in pages, in `hexagonal`
+without `cqrs`; removals, and queries that return a list, inside a module
+of a `modular-monolith`, in pages or not; a list that is not paged
+without arguments in `hexagonal` with `cqrs`, and with an argument in
 `layered` and `vertical-slice`; a query that returns one
 thing inside a module of a `modular-monolith`, and in `layered` through
 this skill (the listing is the `get` of the layered example, which was
@@ -1242,8 +1243,8 @@ public List<CouponView> findByPercentOff(int percentOff) {
 
 A query without arguments (`ListCoupons`, `List<CouponView> list()`)
 calls a finder without a condition, `findAllByOrderByCodeAsc()`. That
-variant was not built on this base; the list built here takes an
-argument.
+variant was not built with `cqrs`, where the list built takes an
+argument; it was built without `cqrs`, as said below.
 
 The class passes the call on, as `GetCouponService` does:
 
@@ -1353,6 +1354,15 @@ public interface GetCouponUseCase {
 ```
 
 Its test uses the same fakes as a command.
+
+A list without arguments (`ListCouponsUseCase`, `List<Coupon> list()`)
+returns the aggregates too, from a finder of the repository port that
+says the order (`List<Coupon> findAllByCode()`). The adapter implements it
+with `findAllByOrderByCodeAsc()` of the Spring Data repository and maps
+each entity to the aggregate, as `findById` does; the fake sorts and
+returns copies. The use case has a test of the order and one of the empty
+list, and the persistence test checks the order again, against the
+database.
 
 The query for the ids of a job returns `List<CouponId>` from a finder of
 the repository port; `add-scheduled-jobs` shows it.
