@@ -5,9 +5,6 @@ import io.github.corobo.shop.orders.domain.CustomerId;
 import io.github.corobo.shop.orders.domain.Order;
 import io.github.corobo.shop.orders.domain.OrderId;
 import io.github.corobo.shop.orders.domain.OrderLine;
-import io.github.corobo.shop.orders.domain.OrderStatus;
-import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 
@@ -40,13 +37,6 @@ class OrderPersistenceAdapter implements OrderRepository {
     @Override
     public Optional<Order> findById(OrderId id) {
         return orders.findById(id.value()).map(OrderPersistenceAdapter::toDomain);
-    }
-
-    @Override
-    public List<Order> findPendingPlacedUpTo(Instant placedAt) {
-        return orders.findByStatusAndPlacedAtLessThanEqual(OrderStatus.PENDING, placedAt).stream()
-                .map(OrderPersistenceAdapter::toDomain)
-                .toList();
     }
 
     private static Order toDomain(OrderEntity entity) {

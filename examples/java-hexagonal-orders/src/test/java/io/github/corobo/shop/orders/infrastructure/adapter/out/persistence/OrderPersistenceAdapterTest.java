@@ -65,17 +65,18 @@ class OrderPersistenceAdapterTest {
     }
 
     @Test
-    void findsOnlyPendingOrdersPlacedUpToAnInstant() {
+    void findsTheIdsOfThePendingOrdersPlacedUpToAnInstantOldestFirst() {
         var old = newOrder(NOW.minus(Duration.ofHours(1)));
+        var older = newOrder(NOW.minus(Duration.ofHours(2)));
         var recent = newOrder(NOW);
         var cancelled = newOrder(NOW.minus(Duration.ofHours(1)));
         cancelled.cancel(CancellationReason.CUSTOMER_REQUEST, NOW);
-        List.of(old, recent, cancelled).forEach(orders::save);
+        List.of(old, older, recent, cancelled).forEach(orders::save);
         entityManager.flush();
         entityManager.clear();
 
-        assertThat(orders.findPendingPlacedUpTo(NOW.minus(Duration.ofMinutes(30))))
-                .extracting(Order::id).containsExactly(old.id());
+        assertThat(views.findPendingPlacedUpTo(NOW.minus(Duration.ofMinutes(30))))
+                .containsExactly(older.id().value(), old.id().value());
     }
 
     @Test

@@ -3,10 +3,7 @@ package io.github.corobo.shop.orders.application;
 import io.github.corobo.shop.orders.application.port.out.OrderRepository;
 import io.github.corobo.shop.orders.domain.Order;
 import io.github.corobo.shop.orders.domain.OrderId;
-import io.github.corobo.shop.orders.domain.OrderStatus;
-import java.time.Instant;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -25,12 +22,5 @@ public class InMemoryOrderRepository implements OrderRepository {
     @Override
     public Optional<Order> findById(OrderId id) {
         return Optional.ofNullable(orders.get(id));
-    }
-
-    @Override
-    public List<Order> findPendingPlacedUpTo(Instant placedAt) {
-        return orders.values().stream()
-                .filter(order -> order.status() == OrderStatus.PENDING && !order.placedAt().isAfter(placedAt))
-                .toList();
     }
 }
