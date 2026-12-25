@@ -36,10 +36,12 @@ with `cqrs` generated from scratch: the first event of the service, for a
 feature whose handler test existed before it and whose model method takes
 the time; a second event from that feature, published only sometimes
 together with the first; and an event from a second feature, entered
-through a job, which moves the publisher to `shared`. And, also with
-`cqrs`, one request with two events of one model class from two features
-with an endpoint (a creation and a change), the first of the service:
-the publisher is written in `shared` from the first.
+through a job, which moves the publisher to `shared`. And in another
+`vertical-slice` project with `cqrs`, made from the shared code of
+`java-vertical-slice-inventory` with the publisher's pieces added by
+hand: one request with two events of one model class, the first of the
+service, from two features with an endpoint (a creation and a change),
+with the publisher in `shared` from the first event.
 
 Built with RabbitMQ: in `layered`, the first event of the service (a
 change), which creates the exchange, cold; in `vertical-slice`, a
@@ -55,8 +57,9 @@ so the test was created); an operation whose model method takes the time
 (in the example only the publisher got it). On `layered` and
 `vertical-slice`: a project without `rest-api`. On `vertical-slice`:
 stopping because the project has no `messaging-publisher`, and, with
-RabbitMQ, a second event from the feature that owns the publisher and a
-feature entered through a job. Creating
+RabbitMQ, a second event from the feature that owns the publisher, a
+feature entered through a job and the publisher written in `shared` from
+the first event. Creating
 `MessagingConfiguration` and the first event on a contract document
 without channels ran on `layered`, and with Kafka on `vertical-slice`;
 a `send` channel next to a `receive` one ran on `vertical-slice` only.
