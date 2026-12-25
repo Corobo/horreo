@@ -23,12 +23,10 @@ import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
 import org.springframework.boot.webmvc.autoconfigure.error.ErrorMvcAutoConfiguration;
 
 /**
- * What a real server answers when a request fails before it reaches the API. Nobody listens at the address
- * of the issuer or of its keys.
+ * What a real server answers when a request fails before it reaches the API. Nobody listens at the issuer's address.
  */
-@SpringBootTest(classes = SecurityConfiguration.class, webEnvironment = WebEnvironment.RANDOM_PORT, properties = {
-        "spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:1/realms/nobody",
-        "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost:1/keys"})
+@SpringBootTest(classes = SecurityConfiguration.class, webEnvironment = WebEnvironment.RANDOM_PORT,
+        properties = "spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:1/realms/nobody")
 @ImportAutoConfiguration({JacksonAutoConfiguration.class, TomcatServletWebServerAutoConfiguration.class,
         DispatcherServletAutoConfiguration.class, WebMvcAutoConfiguration.class, ErrorMvcAutoConfiguration.class,
         SecurityAutoConfiguration.class, SecurityFilterAutoConfiguration.class,

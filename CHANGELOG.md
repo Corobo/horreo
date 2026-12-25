@@ -216,9 +216,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   status, instead of a `401` even with a valid token.
 - `add-auth`: when the keys of the token issuer cannot be read, the answer
   is a `503` and a `WARN`, instead of a `401` that sends the client for
-  another token. The contract declares the `503`. The test of it sets its
-  own `jwk-set-uri`, so it also holds in a project that has one, whether
-  or not that address answers.
+  another token. The contract declares the `503`. In a project that sets
+  `jwk-set-uri`, the test of it sets that property too, as the reference
+  says.
 - `add-auth` says when the keys of the issuer are read again, and until
   when a key that the provider has removed is still accepted.
 - `add-auth` says what changes with a provider other than Keycloak: the
