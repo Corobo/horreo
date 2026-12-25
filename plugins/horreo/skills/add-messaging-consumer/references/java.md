@@ -292,7 +292,7 @@ consumer. A field whose list of values the producer may extend is a
 `String`, not an enum: a value this service does not know is not an
 invalid event, unless the work cannot go on without understanding it. A
 field that the contract does not require, because older events do not
-carry it, is a wrapper type with an agreed meaning for its absence: see
+carry it, or that may be `null`, is a wrapper type with an agreed meaning for its absence: see
 *A field that older events do not carry* in
 [java/messaging.md](java/messaging.md).
 
@@ -386,7 +386,7 @@ what it stores: write it as the command of `generate-use-case` that
 creates unless the thing exists, one row for each fact instead of a change
 to a total. Its test sends the same fact in two events with different ids,
 waits until the second has its inbox row and counts one effect. Built in
-`hexagonal` with `cqrs`.
+`hexagonal` with `cqrs` and Kafka.
 
 A use case that calls another system cannot have the inbox row, the call
 and its answer in one transaction, and this transaction would hold a

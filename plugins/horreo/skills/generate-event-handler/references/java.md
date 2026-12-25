@@ -34,7 +34,8 @@ the project did not read yet); in `layered` with RabbitMQ, cold, a
 second event of a source the listener already read; a listener of
 another module's public event in a hexagonal module.
 
-**Not built yet:** in `hexagonal`, anything with RabbitMQ; in `layered`,
+**Not built yet:** in `hexagonal`, a second event or a second source
+without `cqrs`, and anything with RabbitMQ; in `layered`,
 a listener for a new source, and anything with Kafka; in
 `vertical-slice` with RabbitMQ, a second feature on a source another
 feature already reads; an event from another service consumed inside a
@@ -89,8 +90,8 @@ record OrderCancelledV1(UUID orderId) {
 ```
 
 **A field that is not `required` in the contract**, because older events
-do not carry it, is a wrapper type (`Integer`, not `int`), and what its
-absence means is agreed with the user. The record, the mapping and the
+do not carry it, **or that may be `null`**, is a wrapper type (`Integer`,
+not `int`), and what its absence means is agreed with the user. The record, the mapping and the
 test are in *A field that older events do not carry* in
 [java/messaging.md](java/messaging.md).
 
@@ -123,7 +124,7 @@ it stores has the key of the fact: the id of the order, never the id of
 the event. Write it as the command of `generate-use-case` that creates
 unless the thing exists, and turn an amount to add or subtract into such
 a thing: a row for each fact (the refund of the order), not a change to a
-total. Built in `hexagonal` with `cqrs`. Its test is in section 8.
+total. Built in `hexagonal` with `cqrs` and Kafka. Its test is in section 8.
 
 **Order is not guaranteed across aggregates** and a redelivery may come
 late. If the reaction depends on something that may be missing, or may
@@ -476,8 +477,8 @@ starts with the events that arrive from now on.
 | `<Source>EventsListener`, its payload records, `<Source>EventsConsumingIntegrationTest` | New |
 
 `CONSUMER` and the group id are written as the first listener writes
-them. If its `CONSUMER` is `lesson-events`, without `-listener`, the
-second one is `rental-events`; if its group is
+them. If its `CONSUMER` is `order-events`, without `-listener`, the
+second one is `payment-events`; if its group is
 `"${spring.application.name}." + CONSUMER`, so is the second one's. With
 the plain `"${spring.application.name}"` of the listing, both listeners
 share the group, each reading its own topic. Never rename the first
@@ -820,8 +821,8 @@ Write the arrange comments and `couponIsFree` out as code.
   unreadable message never reaches the use case.
 - **A second event of a source** gets, in the class that exists, its
   "once" test and those of this list that apply to it. **A second
-  source** gets a class of its own, with the test of the unreadable
-  record.
+  source** gets a class of its own, with its "once" test and the test of
+  the unreadable record.
 - **A reaction that creates, adds or subtracts** (section 1) gets the test
   of the same fact in two events, below.
 - **A refusal that is stored and published** (section 1) gets a test:
@@ -848,8 +849,8 @@ Write the arrange comments and `couponIsFree` out as code.
   the topic of the tests has one. If the project declares its test topics
   with more, send the three with one record key, that of the first,
   whatever each is about: the listener does not read the key. With a key
-  for each, the later event can overtake the other two, and the test then
-  fails although nothing is wrong. With one listener
+  for each, the later event can overtake the other two, and the test can
+  then fail although nothing is wrong. With one listener
   per feature or per module there is one inbox row per consumer; add
   `and consumer = '<CONSUMER>'` to the count.
 - The sample message is the **publisher's full payload**, with the
