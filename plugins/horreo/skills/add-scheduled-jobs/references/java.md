@@ -200,8 +200,9 @@ class ExpirePendingOrdersJob {
 with `List<UUID> find()` in the query and
 `void expire(ExpireOrderCommand command)` in the use case, as in
 `hexagonal` with `cqrs`; the section of each base says what they are
-there. The names, the default in `application.yaml` and the calendar
-schedule are those of any job.
+there, and section 3 has the job of `hexagonal` without `cqrs`. The
+names, the default in `application.yaml` and the calendar schedule are
+those of any job.
 
 - One use case is still right for one statement over many rows (delete
   the old ones) and for changes that are only valid together. When an
@@ -213,6 +214,11 @@ schedule are those of any job.
   its window?) and does nothing if it no longer holds: the list was read
   before, in another transaction. An order deleted in between raises the
   usual not-found exception, and the next run no longer lists it.
+- Neither the job nor its test has a clock. What finds the ids and what
+  handles one of them each take a `java.time.Clock` in the constructor
+  and read it once, as any use case that needs the time
+  (`generate-use-case`, which also says where its bean goes); their own
+  tests fix it with `Clock.fixed(…)`.
 - That check does not stop two runs at once, which happen when one
   outlives `lockAtMostFor`: both find the order pending and each
   publishes its event. A `@Version` in the entity does (new aggregates
@@ -380,6 +386,130 @@ port that returns `List<UUID>`, read through the read port, and a command
 port; without it, two `…UseCase` ports, the first returning
 `List<OrderId>`. Both are registered as any use case, the first with
 `readOnly`.
+
+**Without `cqrs`**, the finder is one more method of the repository port.
+It returns the ids and takes the time as an argument:
+
+```java
+// in OrderRepository
+/**
+ * The ids of the pending orders placed at or before the given moment, the oldest first.
+ */
+List<OrderId> findIdsPendingPlacedUpTo(Instant placedAt);
+
+// in OrderJpaRepository
+@Query("select o.id from OrderEntity o where o.status = :status and o.placedAt <= :placedAt order by o.placedAt, o.id")
+List<UUID> findIdsByStatusPlacedUpTo(OrderStatus status, Instant placedAt);
+
+// in OrderPersistenceAdapter
+@Override
+public List<OrderId> findIdsPendingPlacedUpTo(Instant placedAt) {
+    return orders.findIdsByStatusPlacedUpTo(OrderStatus.PENDING, placedAt).stream().map(OrderId::new).toList();
+}
+```
+
+`Query` is `org.springframework.data.jpa.repository.Query`. The fake of
+the port filters its map by the same condition, sorts it by the same date
+and returns the ids. The persistence test stores one order at the limit,
+an older one, one not due yet and one past the limit that is no longer
+pending, and asserts the ids in their order.
+
+The two use cases take the clock, and here also the length of the window:
+
+```java
+public class FindExpiredOrdersService implements FindExpiredOrdersUseCase {
+
+    private final OrderRepository orders;
+    private final Clock clock;
+    private final Duration paymentWindow;
+
+    // a constructor with the three
+
+    @Override
+    public List<OrderId> find() {
+        return orders.findIdsPendingPlacedUpTo(clock.instant().minus(paymentWindow));
+    }
+}
+```
+
+```java
+// in ExpireOrderService, with the same three fields
+@Override
+public void expire(ExpireOrderCommand command) {
+    var order = orders.findById(command.orderId())
+            .orElseThrow(() -> new OrderNotFoundException(command.orderId()));
+    var now = clock.instant();
+    if (order.paymentWindowExpired(paymentWindow, now)) {
+        order.cancel(CancellationReason.PAYMENT_WINDOW_EXPIRED, now);
+        orders.save(order);
+    }
+}
+```
+
+The condition is a method of the aggregate that answers `true` or
+`false`, with its own unit test, and it is the one of the finder, also at
+the exact limit. The use case only asks it: an exception here would be an
+`ERROR` line for an order that needs nothing. An aggregate that records
+events publishes them after the `save`, as in any other use case.
+
+The tests of both are those of any use case, with the fake of the
+repository and a fixed clock:
+
+```java
+class ExpireOrderServiceTest {
+
+    private static final Duration WINDOW = Duration.ofMinutes(30);
+
+    private final InMemoryOrderRepository orders = new InMemoryOrderRepository();
+    private final Clock clock = Clock.fixed(Instant.parse("2026-01-10T10:00:00Z"), ZoneOffset.UTC);
+    private final ExpireOrderService service = new ExpireOrderService(orders, clock, WINDOW);
+
+    @Test
+    void cancelsAnOrderPastItsPaymentWindow() {
+        var order = placedAt(clock.instant().minus(WINDOW));
+
+        service.expire(new ExpireOrderCommand(order.id()));
+
+        assertThat(orders.findById(order.id())).get().extracting(Order::status).isEqualTo(OrderStatus.CANCELLED);
+    }
+
+    @Test
+    void doesNothingWhenTheOrderIsStillInItsPaymentWindow() {
+        var order = placedAt(clock.instant().minus(WINDOW).plusSeconds(1));
+
+        service.expire(new ExpireOrderCommand(order.id()));
+
+        assertThat(orders.findById(order.id())).get().extracting(Order::status).isEqualTo(OrderStatus.PENDING);
+    }
+
+    // one for an order that does not exist, and placedAt(…), which stores an order placed at that moment
+}
+```
+
+`FindExpiredOrdersServiceTest` stores two orders past the window and one
+still in it, and asserts the two ids, the oldest first.
+
+In the job of section 2 the ids are already of the domain, so its two
+ports and its loop are:
+
+```java
+private final FindExpiredOrdersUseCase expiredOrders;
+private final ExpireOrderUseCase expireOrder;
+
+void run() {
+    for (var id : expiredOrders.find()) {
+        try {
+            expireOrder.expire(new ExpireOrderCommand(id));
+        } catch (RuntimeException exception) {
+            log.error("Could not expire order {}; the next run tries it again", id.value(), exception);
+        }
+    }
+}
+```
+
+and in its test the ids are
+`List.of(OrderId.newId(), OrderId.newId(), OrderId.newId())`, compared
+with `command.orderId()`.
 
 ### Architecture rules for `hexagonal`
 
