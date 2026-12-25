@@ -600,31 +600,103 @@ command again; the generator only runs as part of the build.
 
 ## With `auth`
 
-**Not built yet:** this section follows the tests of the `auth` add-on;
-no endpoint has been generated through it.
+**Not built yet:** this section on `layered` and `modular-monolith`.
 
-When the `auth` add-on is applied, every operation is secured; in every
-base:
+When the `auth` add-on is applied, an operation takes any valid token
+unless the user chose a role or left it open to everybody. In every base:
 
-- **Contract.** List `'401'` with the `Unauthorized` response among the
-  operation's responses. If it needs a role, also `'403'` with
-  `Forbidden`, and add that response to `components` if the document
-  does not have it yet (the `auth` reference has the listing). The
-  global `security` requirement already covers the new operation.
-- **Implementation.** An operation that needs a role carries
-  `@PreAuthorize("hasRole('<role>')")` on its method, next to
-  `@Override`. If the role is new, add it, with a user that has it, to
-  the realm file in `src/test/resources/keycloak/`.
+- **Contract.** List `'401'` with the `Unauthorized` response and `'503'`
+  with `ServiceUnavailable` among the operation's responses, also when no
+  other service is called: the security configuration answers both, and
+  the build already has their tests. If it needs a
+  role, also `'403'` with `Forbidden`. Add to `components` the ones the
+  document does not have yet, written like its other shared responses,
+  with these descriptions: "The request has no valid bearer token.",
+  "The token does not grant this operation." and "A service this one
+  depends on does not answer.". The global `security` requirement already
+  covers the new operation. In a project whose `SecurityConfiguration` has
+  no filter that answers `503` (it was generated before), leave that one
+  out.
+- **A role.** The method carries
+  `@PreAuthorize("hasRole('<role>')")`, next to `@Override`. If the role
+  is new, add it, with a user that has it, to the realm file in
+  `src/test/resources/keycloak/`.
+- **Open to everybody.** The operation has `security: []` in the
+  contract, and one line of its own in `SecurityConfiguration`, before
+  `anyRequest()`:
+
+  ```java
+  .requestMatchers(HttpMethod.GET, "/coupons/{id}/terms").permitAll()
+  ```
+
+  It keeps its `'401'` and `'503'`: a token that is sent is checked also
+  there.
+  Never open a prefix with `/**`.
+- **The caller.** When the use case takes the id of who calls it, pass
+  `Caller.id()` and nothing else. It is a small class on the HTTP side
+  that reads the subject of the token: next to the controllers, or in
+  `shared.security` on `vertical-slice` and `modular-monolith`. If the
+  project has none, write it:
+
+  ```java
+  /**
+   * Who is calling: the subject of the token of the current request.
+   */
+  public final class Caller {
+
+      private Caller() {
+      }
+
+      /** The caller's id. Without a token, or with a subject that is not a UUID, the request is answered 401. */
+      public static UUID id() {
+          var authentication = SecurityContextHolder.getContext().getAuthentication();
+          if (authentication != null && authentication.getPrincipal() instanceof Jwt token
+                  && token.getSubject() != null) {
+              try {
+                  return UUID.fromString(token.getSubject());
+              } catch (IllegalArgumentException exception) {
+                  throw new InvalidBearerTokenException("The subject of the token is not a UUID", exception);
+              }
+          }
+          throw new InvalidBearerTokenException("The token has no subject");
+      }
+  }
+  ```
+
+  `SecurityContextHolder` is in
+  `org.springframework.security.core.context`, `Jwt` in
+  `org.springframework.security.oauth2.jwt` and
+  `InvalidBearerTokenException` in
+  `org.springframework.security.oauth2.server.resource`. The use case
+  receives a plain value and never sees Spring Security.
+
+  An id the token gives is **not also a field of the request**, neither
+  in the body nor in a parameter: anyone could write another one there.
+  Leave it out also when the table of section 1 would put the owner's id
+  in the body. What belongs to someone else is answered `404`, like what
+  does not exist. If the use case does not take the caller's id yet, it
+  is a change of the use case: offer `generate-use-case`.
 - **Web test.** The class imports `SecurityConfiguration`
-  (`@Import(SecurityConfiguration.class)`) and every request carries
-  `.with(jwt())`, or `.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_<role>")))`
-  for an operation with a role. Add a request without a role answered
-  `403` when the operation has one. `jwt()` is in
+  (`@Import(SecurityConfiguration.class)`), and its requests carry:
+
+  | Operation | Request | One more test |
+  |---|---|---|
+  | Any valid token | `.with(jwt())` | Without a token, `401`; one per class is enough |
+  | A role | `.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_<role>")))` | A plain `jwt()`, `403`, and the use case is not called. One per operation: it is the only thing that notices a missing annotation |
+  | Reads the caller | `.with(jwt().jwt(token -> token.subject(CALLER.toString())))`, with a `UUID` constant | A plain `jwt()`, whose subject is not a UUID, `401` |
+  | Open | None | None: the success path is already the test |
+
+  `jwt()` is in
   `org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors`.
 - **End-to-end test.** Requests send a real token,
   `.header(HttpHeaders.AUTHORIZATION, user)`, from the tokens the test
   class already gets with `AccessTokens`; a new class imports
-  `KeycloakTestConfiguration` as the existing ones do.
+  `KeycloakTestConfiguration` as the existing ones do. For data with an
+  owner, a second user of the realm reads it and gets `404`. The first
+  operation with a role, and each open one, also get a test in
+  `ApiSecurityIntegrationTest`: a real token without the role is answered
+  `403`; an open operation answers a request without a token, and answers
+  `401` to `Bearer not-a-token`.
 
 ## 4. Base `hexagonal`
 
