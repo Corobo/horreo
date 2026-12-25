@@ -258,7 +258,7 @@ look for a name (`cqrs`, `hexagonal`, `add-persistence`,
 | [add-github-actions](add-github-actions) | 4 |
 | [generate-aggregate](generate-aggregate) | 4 |
 | [generate-use-case](generate-use-case) | 5 (01 to 03, 05 and 06; 04 is an automated case) |
-| [generate-endpoint](generate-endpoint) | 4 |
+| [generate-endpoint](generate-endpoint) | 6 |
 | [generate-domain-event](generate-domain-event) | 6 |
 | [generate-event-handler](generate-event-handler) | 6 (01 to 03 and 05 to 07; 04 is an automated case) |
 | [generate-http-client](generate-http-client) | 3 (01 to 03; 04 and 05 are automated cases) |
