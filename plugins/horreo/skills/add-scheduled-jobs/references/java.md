@@ -255,11 +255,13 @@ class ExpirePendingOrdersJobTest {
 With a mock of a service or handler,
 `when(orders.expiredIds()).thenReturn(ids)`,
 `doThrow(new IllegalStateException()).when(orders).expire(ids.get(1))`
-and a `verify` for each of the others.
+and a `verify` for each of the others. With `cqrs` the query and the
+command are in two classes, so there is a mock of each.
 
-Built in `hexagonal` with `cqrs`, in `layered` and in `vertical-slice`.
-**Not built yet:** in `hexagonal` without `cqrs`, in the other two with
-it, and in a module of a `modular-monolith`.
+Built in `hexagonal` with `cqrs`, in `layered` without it, and in
+`vertical-slice` with it and without it. **Not built yet:** in
+`hexagonal` without `cqrs`, in `layered` with it, and in a module of a
+`modular-monolith`.
 
 ## 3. Base `hexagonal`
 
@@ -344,9 +346,20 @@ A job is a feature: `<Feature>Job` holds the scheduled method and calls
 
 For many independent things the handler has two `@Transactional` methods,
 the one that returns the ids (`readOnly = true`) and the one that takes an
-id. With `cqrs` they are the `<Feature>QueryHandler` and the
-`<Feature>CommandHandler` of the job's own feature: features do not depend
-on each other.
+id. With `cqrs` they are in two handlers of the job's own feature, both
+named after it. For the job of section 2, all in
+`features.expirependingorders`:
+
+| Class | Method |
+|---|---|
+| `ExpirePendingOrdersJob` | `run()`, which calls the other two |
+| `ExpirePendingOrdersQueryHandler` | `List<UUID> find()`, with `@Transactional(readOnly = true)` |
+| `ExpirePendingOrdersCommandHandler` | `void expire(UUID id)`, with `@Transactional` |
+
+Do not make two features of them, although each is a use case: handlers
+are package-private and features do not depend on each other, so the job
+could not call them. Each handler has its own test against the container
+database.
 
 ### Architecture rules for `vertical-slice`
 

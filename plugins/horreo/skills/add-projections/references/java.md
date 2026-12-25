@@ -674,8 +674,11 @@ static final ArchRule projections_do_not_depend_on_command_services =
 Built with Kafka: cold, on a copy of `java-vertical-slice-inventory`
 whose handlers had been renamed by hand as `add-cqrs` says, one
 projection fed by two event types of a topic that another feature
-already read, and one query. **Not built yet:** RabbitMQ, and a
-projection fed by a source that no feature reads yet.
+already read, and one query. Then in a new project generated with the
+skills, whose consumer had been applied with nothing to consume: one
+projection fed by two event types of a topic that no feature read, and
+one query that returns a list. **Not built yet:** RabbitMQ, and a source
+that no feature reads in a project that already reads another one.
 
 A projection is written by one feature and read by others, so its table
 access is shared:
@@ -960,7 +963,9 @@ class TrackOrderSummaryListener {
 
 `Destinations`, `EventReader` and `Inbox` are the ones of
 `shared.messaging`. The topic, its dead-letter topic and its test topic
-exist already when another feature reads the source. In
+exist already when another feature reads the source; when none does,
+write them first, as *A source that no feature reads yet* says at the
+end of this section. In
 `asyncapi.yaml`, add the message of each new event type to the channel
 and to its `receive` operation, add to the schema of an event another
 feature already read the fields this feature reads (one event has one
@@ -997,6 +1002,12 @@ class FindOrderSummaryQueryHandler {
     }
 }
 ```
+
+A query that returns several rows is one more method of the store: its
+`select` ends in an `order by` whose last column is the key, and
+`.list()` takes the place of `.optional()`. The store test covers it,
+with a row that matches and one that does not. Keep `findById` also when
+no query uses it: the tests read the projection through it.
 
 No endpoint is written: `generate-endpoint` adds one to the query
 feature.
@@ -1098,6 +1109,192 @@ static final ArchRule command_handlers_do_not_read_projections =
 ```
 
 It relies on the store being named `<Projection>Store`.
+
+### A source that no feature reads yet
+
+The listener of the projection is then the first consumer of the topic,
+and maybe of the project: `messaging-consumer` applied with nothing to
+consume leaves out everything below. Write what is missing before the
+listener. The topic, the types and the fields come from the producer's
+contract (its AsyncAPI document, or what the user states); if you do
+not have it, ask for it and stop until you have it.
+
+With Kafka, for the topic `orders.order-events` read by
+`shipping-service`:
+
+- **`Destinations`**, in `shared.messaging`. The constants are named
+  after the topic without the producer's prefix, and the dead-letter
+  topic is `<source topic>.<service>.dlt`, the name that the error
+  handler of `MessagingConfiguration` builds (`<service>` is
+  `project.name` without a `-service` suffix):
+
+  ```java
+  package <base package>.shared.messaging;
+
+  /**
+   * Names of the topics this service reads from and of those where it leaves what it cannot process.
+   */
+  public final class Destinations {
+
+      /** Kafka topic of order events, owned by orders-service. */
+      public static final String ORDER_EVENTS = "orders.order-events";
+
+      /** Where this service leaves the order events it cannot process. */
+      public static final String ORDER_EVENTS_DEAD_LETTERS = "orders.order-events.shipping.dlt";
+
+      private Destinations() {
+      }
+  }
+  ```
+
+- **The dead-letter topic**, a bean of `MessagingConfiguration`. If that
+  class has no `DefaultErrorHandler` bean, `messaging-consumer` was not
+  applied completely: stop and tell the user.
+
+  ```java
+  @Bean
+  NewTopic orderEventsDeadLetters() {
+      return TopicBuilder.name(Destinations.ORDER_EVENTS_DEAD_LETTERS).partitions(1).build();
+  }
+  ```
+
+- **The test dependencies**: `testcontainers-kafka`, with its container
+  in `TestcontainersConfiguration`, as *Containers for the tests* in
+  [java/messaging.md](java/messaging.md) shows, and
+  `org.awaitility:awaitility` with `test` scope, whose version Spring
+  Boot manages.
+- **The source topic in the tests**, in `TestcontainersConfiguration`.
+  It belongs to the producer, so nobody else creates it there:
+
+  ```java
+  @Bean
+  NewTopic orderEventsTopic() {
+      return TopicBuilder.name(Destinations.ORDER_EVENTS).partitions(1).build();
+  }
+  ```
+
+  `NewTopic` is `org.apache.kafka.clients.admin.NewTopic` and
+  `TopicBuilder` is `org.springframework.kafka.config.TopicBuilder`.
+- **The channel** in `asyncapi.yaml`, `orderEvents`, with the topic as
+  its `address` and a description that names the consumer group
+  (`shipping-service.track-order-summary`) and the dead-letter topic; its
+  operation `receiveOrderEvents`, with `action: receive`; and the
+  `envelope` schema of [java/messaging.md](java/messaging.md) if the
+  document does not have it.
+- **The integration test of the source**,
+  `OrderEventsConsumingIntegrationTest`, in the base package of the test
+  sources. The test through the broker under **Tests** above goes in it,
+  with its `inboxRows` and a `CONSUMER` that is
+  `"track-order-summary"`. It also has the tests that every source needs:
+
+  ```java
+  @SpringBootTest
+  @Import(TestcontainersConfiguration.class)
+  class OrderEventsConsumingIntegrationTest {
+
+      private static final String CONSUMER = "track-order-summary";
+      private static final String ORDER_PLACED = "io.github.corobo.shop.orders.order-placed.v1";
+      private static final String ORDER_CANCELLED = "io.github.corobo.shop.orders.order-cancelled.v1";
+
+      @Autowired
+      KafkaTemplate<String, String> kafka;
+
+      @Autowired
+      ConsumerFactory<String, String> consumers;
+
+      @Autowired
+      OrderSummaryStore orderSummaries;
+
+      @Autowired
+      JdbcClient jdbc;
+
+      @MockitoSpyBean
+      TransactionTemplate transaction;
+
+      @Test
+      void appliesAnEventIdOnceEvenWhenItComesBackWithOtherData() {
+          var orderId = UUID.randomUUID();
+          var repeatedOrderId = UUID.randomUUID();
+          var eventId = UUID.randomUUID().toString();
+          send(orderId, orderPlaced(eventId, orderId));
+          // The same id with other data: only the inbox can stop it.
+          send(orderId, orderPlaced(eventId, repeatedOrderId));
+          var laterOrderId = UUID.randomUUID();
+          send(laterOrderId, orderPlaced(UUID.randomUUID().toString(), laterOrderId));
+
+          await().atMost(Duration.ofSeconds(30)).until(() -> orderSummaries.findById(laterOrderId).isPresent());
+          assertThat(orderSummaries.findById(orderId)).isPresent();
+          assertThat(orderSummaries.findById(repeatedOrderId)).isEmpty();
+          assertThat(inboxRows(eventId, CONSUMER)).isEqualTo(1);
+      }
+
+      @Test
+      void sendsAnUnreadableRecordToTheDeadLetterTopic() {
+          try (var consumer = consumers.createConsumer("order-events-dead-letters-test", null)) {
+              consumer.subscribe(List.of(Destinations.ORDER_EVENTS_DEAD_LETTERS));
+              kafka.send(Destinations.ORDER_EVENTS, "some-key", "not an envelope");
+
+              await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+                  var dead = consumer.poll(Duration.ofMillis(500));
+                  assertThat(dead).extracting(ConsumerRecord::value).contains("not an envelope");
+              });
+          }
+      }
+
+      @Test
+      void waitsForADatabaseThatCannotBeReached() {
+          var unreachable = new CannotCreateTransactionException("No connection");
+          // One failure more than the attempts an event gets.
+          willThrow(unreachable, unreachable, unreachable, unreachable).willCallRealMethod()
+                  .given(transaction).executeWithoutResult(any());
+          var orderId = UUID.randomUUID();
+
+          send(orderId, orderPlaced(UUID.randomUUID().toString(), orderId));
+
+          await().atMost(Duration.ofSeconds(30)).until(() -> orderSummaries.findById(orderId).isPresent());
+      }
+
+      private void send(UUID orderId, String body) {
+          kafka.send(Destinations.ORDER_EVENTS, orderId.toString(), body);
+      }
+
+      private static String orderPlaced(String eventId, UUID orderId) {
+          return """
+                  {"specversion": "1.0", "id": "%s", "source": "/orders-service", "type": "%s",
+                   "subject": "%s", "time": "2026-11-25T10:00:00Z", "datacontenttype": "application/json",
+                   "data": {"orderId": "%s", "customerId": "%s", "totalCents": 2400, "currency": "EUR"}}
+                  """.formatted(eventId, ORDER_PLACED, orderId, orderId, UUID.randomUUID());
+      }
+
+      private static String orderCancelled(String eventId, UUID orderId) {
+          return """
+                  {"specversion": "1.0", "id": "%s", "source": "/orders-service", "type": "%s",
+                   "subject": "%s", "time": "2026-11-25T10:05:00Z", "datacontenttype": "application/json",
+                   "data": {"orderId": "%s", "reason": "CUSTOMER_REQUEST"}}
+                  """.formatted(eventId, ORDER_CANCELLED, orderId, orderId);
+      }
+  }
+  ```
+
+  The sample messages are the producer's full payload, with the fields
+  this feature ignores. The dead-letter test is needed once per source,
+  and the one of the database once per project: leave it out, with
+  `transaction`, if another class has it, or if
+  `MessagingConfiguration` does not name
+  `CannotCreateTransactionException` (older projects).
+
+  `KafkaTemplate` and `ConsumerFactory` are in
+  `org.springframework.kafka.core`, `ConsumerRecord` in
+  `org.apache.kafka.clients.consumer`, `TransactionTemplate` in
+  `org.springframework.transaction.support`,
+  `CannotCreateTransactionException` in
+  `org.springframework.transaction`, `MockitoSpyBean` in
+  `org.springframework.test.context.bean.override.mockito`, `willThrow`
+  in `org.mockito.BDDMockito`, `any` in `org.mockito.ArgumentMatchers`
+  and `await` in `org.awaitility.Awaitility`.
+
+The build then has one more `ERROR` line, `Dead letter: …`, which the
+dead-letter test causes.
 
 ## 7. Base `modular-monolith`
 
