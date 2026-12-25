@@ -48,3 +48,11 @@ model when it is applied. If the user asks for the change, do it all at
 once: add the class, raise it wherever the model raised
 `IllegalArgumentException` for a value, and map it instead in the
 handler. A place left behind would be a `500`.
+
+- In a `modular-monolith`, add the class to each module, map it in the
+  module's own handler and take `IllegalArgumentException` out of the one
+  in `shared.web`.
+- If the method that rebuilds stored state shares the checks of the
+  creation, move them to the creation, or raise another exception there.
+- A web test that answers `400` with a mock that raises
+  `IllegalArgumentException` raises the new class instead.
