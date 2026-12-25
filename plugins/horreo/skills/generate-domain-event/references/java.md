@@ -100,7 +100,7 @@ the name the user confirmed (`StockCounted`, type `….stock-counted.v1`).
 `hexagonal`, also for the domain event record.
 
 **Payload.** A record of JDK types only: `UUID`, `String`, numbers,
-`boolean`, `Instant`, lists and nested records. It carries the id of the
+`boolean`, `Instant`, `LocalDate`, lists and nested records. It carries the id of the
 aggregate, when it happened, and what a receiver cannot know otherwise.
 Enums of the model travel as their name in a `String`. Its static `from`
 factory, shown in the base section, copies from the model:
@@ -203,6 +203,7 @@ types are:
 | `String` | `{ type: string }` |
 | `String` holding an enum's name | `{ type: string, enum: [<every constant of the enum>] }` |
 | `Instant` | `{ type: string, format: date-time }` |
+| `LocalDate` | `{ type: string, format: date }` |
 | `int` | `{ type: integer, format: int32 }` |
 | `long` | `{ type: integer, format: int64 }` |
 | `boolean` | `{ type: boolean }` |
@@ -1092,15 +1093,21 @@ in `shared`, and show the move as a diff.
 - Type strings, the destination and the contract document do not change
   for the events already published.
 
-A second event from the feature that already owns the publisher only
-adds the record and the method, in the feature.
+A second event from the feature that already owns the publisher moves
+nothing: the record and the method are added in the feature, and the
+handler calls the method after the one of the first event. When the
+second event is true only sometimes, the model answers the question
+(`if (coupon.isLastOfItsBatch())`) and the handler does not calculate
+it; a model class without that method gets it, with its unit test.
 
 ### The handler test
 
 In the feature's test package, as the service test of section 3, with
 the handler in the `@Import` and the publisher as a `@MockitoBean`. A
 handler that loads the object the test saved is verified with that
-object, as there. A handler that builds the object itself, or saves a
+object, as there. A test class that already exists keeps its tests and
+gains the `@MockitoBean` field and the test methods; with `cqrs`, a
+handler that returns nothing has no result to assert. A handler that builds the object itself, or saves a
 new one with an id it was given, hands over an instance the test never
 held: match it by its content instead.
 
@@ -1123,6 +1130,10 @@ then(events).should().counted(assertArg(item -> assertThat(item.getSku()).isEqua
 `assertArg` and `eq` are static methods of
 `org.mockito.ArgumentMatchers`; when one argument is a matcher, all of
 them must be.
+
+When one operation may publish two events, the test where only the first
+one is true ends with `then(events).shouldHaveNoMoreInteractions()`, and
+another test verifies both.
 
 ### The publishing test
 
@@ -1199,8 +1210,8 @@ class CouponEventsPublishingIntegrationTest {
   other test.
   Set the state up first through another feature or the repository.
 - When the set-up itself publishes an event of the same model object
-  (the stock was counted through its endpoint before it is reserved),
-  assert the whole sequence in order:
+  (the stock was counted through its endpoint before it is reserved), or
+  the operation publishes two, assert the whole sequence in order:
   `containsExactly("….stock-counted.v1", "….stock-reserved.v1")`, and
   read the new event with `received.getLast()`.
 - A second event is a second test method with its own consumer group
