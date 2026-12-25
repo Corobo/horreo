@@ -1724,7 +1724,7 @@ job could not call them.
 |---|---|
 | Handler | `<Feature>Handler`; with `cqrs`, `<Feature>CommandHandler` or `<Feature>QueryHandler` |
 | Input | Plain values, or a record of the feature when they are several; with `cqrs`, that record is `<Feature>Command` |
-| Result | A record named after what it holds (`RedeemedCoupon`); with `cqrs`, a query returns a `…View` record |
+| Result | A record named after what it holds (`RedeemedCoupon`); with `cqrs`, a query returns a `…View` record (the ids query of a job returns `List<UUID>`) |
 
 A command returns nothing, or the id of what it created, unless its
 caller needs more (*What a command returns*, section 1). In this listing
