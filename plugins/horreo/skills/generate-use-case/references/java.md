@@ -22,8 +22,8 @@ Built: commands that create and change on every base, with
 `hexagonal` with `cqrs`, in `layered` and in `vertical-slice` (a
 removal that a rule of the model refuses, on `vertical-slice` only; the
 list takes an argument in `hexagonal` and none in the other two);
-queries that return one thing in `hexagonal` with `cqrs` and in
-`vertical-slice`; commands in `hexagonal` with the `clean` naming,
+queries that return one thing in `hexagonal`, with `cqrs` and without
+it, and in `vertical-slice`; commands in `hexagonal` with the `clean` naming,
 without `cqrs`; hexagonal and layered modules of a `modular-monolith`,
 without `cqrs`; a command that creates unless the thing exists, in
 `hexagonal` (the base with `cqrs`, and a module of a `modular-monolith`
@@ -41,7 +41,7 @@ with `cqrs`; a list in pages with optional filters, in `hexagonal` with
 project generated from scratch: a command that creates, one that
 changes, a query that returns one thing, one that returns a list
 without arguments, and the query for the ids and the command for one id
-of a job.
+of a job; the same two for a job, in `hexagonal` without `cqrs`.
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered`, and on `vertical-slice`
@@ -49,11 +49,13 @@ for every other kind of use case (removals, lists in pages, a command
 that returns a result of its own, one that refuses a duplicate or
 creates unless the thing exists);
 removals, and queries that return a list, in `hexagonal` without `cqrs`
-and inside a module of a `modular-monolith`, in pages or not; a list that
+(except the ids for a job) and inside a module of a `modular-monolith`,
+in pages or not; a list that
 is not paged without arguments in `hexagonal`, and with an argument in
 `layered` and `vertical-slice`; a query that returns one
-thing in `layered` through this skill (the listing is the `get` of the
-layered example, which was written by hand); a removal that records a
+thing inside a module of a `modular-monolith`, and in `layered` through
+this skill (the listing is the `get` of the layered example, which was
+written by hand); a removal that records a
 domain event; the total of a list in pages; the `onion` naming; modules whose base is `vertical-slice`; a
 command that creates unless the thing exists, or one that refuses a
 natural key that exists, for an event-sourced aggregate, and either of
@@ -1351,6 +1353,9 @@ public interface GetCouponUseCase {
 ```
 
 Its test uses the same fakes as a command.
+
+The query for the ids of a job returns `List<CouponId>` from a finder of
+the repository port; `add-scheduled-jobs` shows it.
 
 ### Wiring
 
