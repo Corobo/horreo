@@ -95,6 +95,9 @@ rest under **Not built yet**. The largest gaps:
 - `generate-http-client`: OAuth 2.0 credentials of the service itself,
   the caller's token in `layered` and in a `modular-monolith`, and
   modules whose base is `layered` or `vertical-slice`.
+- `add-auth`: the audience check, which is on by default, the caller and
+  open operations were not built on `layered` nor in any module of a
+  `modular-monolith`.
 - Generators: reads and removals in `hexagonal` without `cqrs` and
   inside a module, the total of a paged list and an event for a removal through
   `generate-use-case` and `generate-endpoint`; events from a module or
