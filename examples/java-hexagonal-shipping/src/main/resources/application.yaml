@@ -1,6 +1,9 @@
 spring:
   application:
     name: shipping-service
+  jackson:
+    deserialization:
+      accept-float-as-int: false # 12.99 for an integer is refused, not read as 12
   jpa:
     open-in-view: false
     hibernate:
@@ -11,6 +14,6 @@ spring:
         default-requeue-rejected: false
         retry:
           enabled: true
-          max-retries: 2
+          max-retries: 2 # at least 1: with 0, a message goes round without a pause while the disk is full
           initial-interval: 1s
           multiplier: 2

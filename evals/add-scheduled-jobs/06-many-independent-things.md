@@ -2,9 +2,9 @@
 
 ## Starting state
 
-`examples/java-hexagonal-orders` before `scheduled-jobs`, with the
-`ExpirePendingOrdersUseCase` port, whose use case cancels every expired
-order in one transaction. Docker running.
+The one of [01](01-expire-orders.md): `examples/java-hexagonal-orders`
+before `scheduled-jobs`, with an `ExpirePendingOrdersUseCase` port whose
+use case cancels every expired order in one transaction. Docker running.
 
 ## Prompt
 

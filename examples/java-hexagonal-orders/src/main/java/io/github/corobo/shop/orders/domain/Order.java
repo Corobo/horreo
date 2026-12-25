@@ -31,7 +31,7 @@ public final class Order {
      */
     public static Order place(OrderId id, CustomerId customerId, List<OrderLine> lines, Instant now) {
         if (lines == null || lines.isEmpty()) {
-            throw new IllegalArgumentException("An order needs at least one line");
+            throw new InvalidValueException("An order needs at least one line");
         }
         var order = new Order(id, customerId, lines, now, OrderStatus.PENDING);
         order.events.add(new OrderPlaced(id, customerId, order.lines, order.totalCents(), now));

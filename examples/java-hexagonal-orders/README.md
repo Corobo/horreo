@@ -28,7 +28,8 @@ What happens when an order is placed:
    `orders.order-events` with the order id as key.
 
 Orders still pending after the payment window are cancelled by
-`ExpirePendingOrdersJob`, which publishes `OrderCancelled` the same way.
+`ExpirePendingOrdersJob`, each in its own transaction, and `OrderCancelled`
+is published the same way.
 
 ## Build and test
 

@@ -1,5 +1,6 @@
 package io.github.corobo.shop.orders.infrastructure.adapter.in.rest;
 
+import io.github.corobo.shop.orders.domain.InvalidValueException;
 import io.github.corobo.shop.orders.domain.OrderNotFoundException;
 import io.github.corobo.shop.orders.domain.OutOfStockException;
 import org.springframework.core.Ordered;
@@ -24,6 +25,11 @@ class ProblemDetailsHandler {
     @ExceptionHandler(OutOfStockException.class)
     ProblemDetail outOfStock(OutOfStockException exception) {
         return problem(HttpStatus.CONFLICT, "Out of stock", exception);
+    }
+
+    @ExceptionHandler(InvalidValueException.class)
+    ProblemDetail invalidValue(InvalidValueException exception) {
+        return problem(HttpStatus.BAD_REQUEST, "Invalid request", exception);
     }
 
     private static ProblemDetail problem(HttpStatus status, String title, Exception exception) {

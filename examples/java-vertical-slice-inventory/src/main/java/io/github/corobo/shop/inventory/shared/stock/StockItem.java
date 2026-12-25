@@ -1,5 +1,6 @@
 package io.github.corobo.shop.inventory.shared.stock;
 
+import io.github.corobo.shop.inventory.shared.validation.InvalidValueException;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -24,14 +25,14 @@ public class StockItem {
 
     public StockItem(String sku) {
         if (sku == null || sku.isBlank()) {
-            throw new IllegalArgumentException("sku must not be blank");
+            throw new InvalidValueException("sku must not be blank");
         }
         this.sku = sku;
     }
 
     public void count(int unitsOnHand) {
         if (unitsOnHand < reserved) {
-            throw new IllegalArgumentException(
+            throw new InvalidValueException(
                     "%s has %d units reserved; it cannot be counted as %d".formatted(sku, reserved, unitsOnHand));
         }
         this.onHand = unitsOnHand;
@@ -43,7 +44,7 @@ public class StockItem {
 
     public void reserve(int quantity) {
         if (!canReserve(quantity)) {
-            throw new IllegalArgumentException("%s has only %d units available".formatted(sku, getAvailable()));
+            throw new InvalidValueException("%s has only %d units available".formatted(sku, getAvailable()));
         }
         this.reserved += quantity;
     }

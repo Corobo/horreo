@@ -10,13 +10,13 @@ public record OrderLine(String sku, int quantity, long unitPriceCents) {
     public OrderLine {
         Objects.requireNonNull(sku, "sku");
         if (sku.isBlank()) {
-            throw new IllegalArgumentException("An order line needs a SKU");
+            throw new InvalidValueException("An order line needs a SKU");
         }
         if (quantity < 1) {
-            throw new IllegalArgumentException("An order line needs a quantity of at least 1");
+            throw new InvalidValueException("An order line needs a quantity of at least 1");
         }
         if (unitPriceCents < 0) {
-            throw new IllegalArgumentException("A unit price cannot be negative");
+            throw new InvalidValueException("A unit price cannot be negative");
         }
     }
 

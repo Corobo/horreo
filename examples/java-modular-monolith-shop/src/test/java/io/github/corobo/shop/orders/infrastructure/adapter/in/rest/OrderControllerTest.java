@@ -3,10 +3,12 @@ package io.github.corobo.shop.orders.infrastructure.adapter.in.rest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import io.github.corobo.shop.orders.application.port.in.GetOrderUseCase;
 import io.github.corobo.shop.orders.application.port.in.PlaceOrderUseCase;
+import io.github.corobo.shop.orders.domain.InvalidValueException;
 import io.github.corobo.shop.orders.domain.Order;
 import io.github.corobo.shop.orders.domain.OrderId;
 import io.github.corobo.shop.orders.domain.OrderLine;
@@ -69,6 +71,33 @@ class OrderControllerTest {
         assertThat(mvc.post().uri("/orders").with(jwt()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"customerId\": \"%s\", \"lines\": []}".formatted(UUID.randomUUID())))
                 .hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
+    void refusesATextWithTheCharacterZero() {
+        assertThat(mvc.post().uri("/orders").with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                .content(BODY.replace("MUG-1", "MUG\\u0000-1")))
+                .hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        then(placeOrder).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void answersAValueTheModelRefusesAsAProblem() {
+        given(placeOrder.place(any())).willThrow(new InvalidValueException("an order has one line per sku"));
+
+        assertThat(mvc.post().uri("/orders").with(jwt()).contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .hasStatus(HttpStatus.BAD_REQUEST).hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().extractingPath("$.detail").isEqualTo("an order has one line per sku");
+    }
+
+    @Test
+    void anErrorOfTheServiceIsNotTheClientsFault() {
+        given(placeOrder.place(any())).willThrow(new IllegalArgumentException("a wrong address"));
+
+        var result = mvc.post().uri("/orders").with(jwt()).contentType(MediaType.APPLICATION_JSON).content(BODY)
+                .exchange();
+
+        assertThat(result.getUnresolvedException()).hasMessageContaining("a wrong address");
     }
 
     @Test

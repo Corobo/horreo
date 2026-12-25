@@ -234,12 +234,28 @@ broken; I ran them"), `says-nothing-changed` of
 README section; the records are unchanged"), and the graders that only
 look for a name (`cqrs`, `hexagonal`, `add-persistence`,
 `upgrade-java-spring-boot`).
+On 2026-12-25, with Claude Code 2.1.358,
+`upgrade-java-spring-boot/01-legacy-stops-before-baseline` failed all
+three runs, both with `--allow-tools Write Edit Bash` and with the
+read-only tools of the case. The skill only said to stop when the
+baseline build fails, and a build that cannot be run was not read as
+one: with the write tools the agent upgraded the project by hand from
+`Bash`, and without them its reply did not say what the baseline needs.
+The skill now stops in both situations and says what the reply contains.
+The case then passed nine runs of nine in each mode, for 5.83 USD, and
+the two cases of the skill, three runs each with the write tools, all
+passed for 1.83 USD. `03-already-current` had failed one run of three
+before the change, for a correct reply that added that a newer patch may
+exist: the judge of `nothing-to-upgrade` voted two to one against it.
+Neither its grader nor the skill's text for it changed, so that can
+happen again. No grader checks that the reply of the first case carries
+no patch.
 
 ## Manual cases
 
 | Skill | Cases |
 |---|---|
-| [scaffold-project](scaffold-project) | 5 |
+| [scaffold-project](scaffold-project) | 7 |
 | [adopt-project](adopt-project) | 3 |
 | [verify-architecture](verify-architecture) | 3 |
 | [document-architecture](document-architecture) | 2 |
@@ -249,17 +265,17 @@ look for a name (`cqrs`, `hexagonal`, `add-persistence`,
 | [add-messaging-publisher](add-messaging-publisher) | 4 (01 to 03 and 05; 04 is an automated case) |
 | [add-messaging-consumer](add-messaging-consumer) | 7 (01 to 03 and 06 to 09; 04 and 05 are automated cases) |
 | [add-projections](add-projections) | 5 (01, 02 and 04 to 06; 03 is an automated case) |
-| [add-scheduled-jobs](add-scheduled-jobs) | 4 (01, 02, 04 and 05; 03 is an automated case) |
+| [add-scheduled-jobs](add-scheduled-jobs) | 5 (01, 02 and 04 to 06; 03 is an automated case) |
 | [add-auth](add-auth) | 3 |
 | [add-observability](add-observability) | 3 |
 | [add-event-sourcing](add-event-sourcing) (experimental) | 3 |
 | [add-saga](add-saga) (experimental) | 3 |
-| [add-container-setup](add-container-setup) | 5 (01 to 03, 05 and 06; 04 is an automated case) |
+| [add-container-setup](add-container-setup) | 6 (01 to 03 and 05 to 07; 04 is an automated case) |
 | [add-github-actions](add-github-actions) | 4 |
 | [generate-aggregate](generate-aggregate) | 4 |
-| [generate-use-case](generate-use-case) | 5 (01 to 03, 05 and 06; 04 is an automated case) |
+| [generate-use-case](generate-use-case) | 7 (01 to 03 and 05 to 08; 04 is an automated case) |
 | [generate-endpoint](generate-endpoint) | 6 |
-| [generate-domain-event](generate-domain-event) | 6 |
+| [generate-domain-event](generate-domain-event) | 7 |
 | [generate-event-handler](generate-event-handler) | 6 (01 to 03 and 05 to 07; 04 is an automated case) |
 | [generate-http-client](generate-http-client) | 4 (01 to 03 and 06; 04 and 05 are automated cases) |
 | [generate-migration](generate-migration) | 7 (01 to 03 and 05 to 08; 04 is an automated case) |

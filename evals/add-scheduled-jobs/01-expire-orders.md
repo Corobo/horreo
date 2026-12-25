@@ -2,8 +2,18 @@
 
 ## Starting state
 
-`examples/java-hexagonal-orders` before `scheduled-jobs`, with an
-`ExpirePendingOrdersUseCase` port and the publisher (so ShedLock exists).
+`examples/java-hexagonal-orders` before `scheduled-jobs`, with the
+publisher (so ShedLock exists) and an `ExpirePendingOrdersUseCase` port
+whose use case cancels every expired order in one transaction. The
+example has the job already, so make this state from it:
+
+- remove `ExpirePendingOrdersJob`, its test, its key in
+  `application.yaml`, `src/test/resources/config/` and the add-on in
+  `horreo.toml`, and set `spring.task.scheduling.pool.size` to 2;
+- replace `FindExpiredOrdersQuery`, `ExpireOrderUseCase`, their classes,
+  finder and tests by `ExpirePendingOrdersUseCase`, its class, its finder
+  in `OrderRepository` and its tests, as the example had them in the tag
+  `v0.4.0`.
 
 ## Prompt
 

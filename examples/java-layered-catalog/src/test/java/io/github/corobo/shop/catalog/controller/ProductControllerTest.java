@@ -1,9 +1,13 @@
 package io.github.corobo.shop.catalog.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 
 import io.github.corobo.shop.catalog.exception.ProductNotFoundException;
+import io.github.corobo.shop.catalog.model.InvalidValueException;
 import io.github.corobo.shop.catalog.model.Product;
 import io.github.corobo.shop.catalog.service.ProductService;
 import java.util.UUID;
@@ -46,6 +50,39 @@ class ProductControllerTest {
                                 """))
                 .hasStatus(HttpStatus.BAD_REQUEST)
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
+    void refusesATextWithTheCharacterZero() {
+        assertThat(mvc.post().uri("/products").contentType(MediaType.APPLICATION_JSON).content("""
+                {"name": "Mu\\u0000g", "priceCents": 1200}
+                """))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        then(products).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void answersAValueTheModelRefusesAsAProblem() {
+        given(products.create(any(), anyLong()))
+                .willThrow(new InvalidValueException("A product name has 1 to 120 characters"));
+
+        assertThat(mvc.post().uri("/products").contentType(MediaType.APPLICATION_JSON).content("""
+                {"name": " ", "priceCents": 1200}
+                """))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
+    void anErrorOfTheServiceIsNotTheClientsFault() {
+        given(products.create(any(), anyLong())).willThrow(new IllegalArgumentException("a wrong address"));
+
+        var result = mvc.post().uri("/products").contentType(MediaType.APPLICATION_JSON).content("""
+                {"name": "Mug", "priceCents": 1200}
+                """).exchange();
+
+        assertThat(result.getUnresolvedException()).hasMessageContaining("a wrong address");
     }
 
     @Test

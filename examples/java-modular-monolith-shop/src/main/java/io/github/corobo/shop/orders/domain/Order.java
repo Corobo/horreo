@@ -20,18 +20,21 @@ public final class Order {
         this.customerId = Objects.requireNonNull(customerId, "customerId");
         this.lines = List.copyOf(lines);
         this.placedAt = Objects.requireNonNull(placedAt, "placedAt");
-        if (this.lines.isEmpty()) {
-            throw new IllegalArgumentException("an order needs at least one line");
-        }
-        if (this.lines.stream().map(OrderLine::sku).distinct().count() != this.lines.size()) {
-            throw new IllegalArgumentException("an order has one line per sku");
-        }
     }
 
     public static Order place(OrderId id, UUID customerId, List<OrderLine> lines, Instant now) {
+        if (lines.isEmpty()) {
+            throw new InvalidValueException("an order needs at least one line");
+        }
+        if (lines.stream().map(OrderLine::sku).distinct().count() != lines.size()) {
+            throw new InvalidValueException("an order has one line per sku");
+        }
         return new Order(id, customerId, lines, now);
     }
 
+    /**
+     * Rebuilds an order from stored state. No rule is checked again.
+     */
     public static Order restore(OrderId id, UUID customerId, List<OrderLine> lines, Instant placedAt) {
         return new Order(id, customerId, lines, placedAt);
     }

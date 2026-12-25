@@ -1,7 +1,7 @@
 package io.github.corobo.shop.orders.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
@@ -29,7 +29,8 @@ class OrderTest {
 
     @Test
     void anOrderNeedsAtLeastOneLine() {
-        assertThatIllegalArgumentException().isThrownBy(() -> Order.place(OrderId.newId(), CUSTOMER, List.of(), NOW));
+        assertThatExceptionOfType(InvalidValueException.class)
+                .isThrownBy(() -> Order.place(OrderId.newId(), CUSTOMER, List.of(), NOW));
     }
 
     @Test

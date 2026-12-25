@@ -14,7 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /**
- * Proves the security of the API with real tokens from Keycloak: issuer, signature and the mapping of realm roles.
+ * Proves the security of the API with real tokens from Keycloak: issuer, signature, audience and the mapping of realm roles.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -42,6 +42,12 @@ class ApiSecurityIntegrationTest {
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
         assertThat(mvc.get().uri("/stock/{sku}", "MUG-1").header(HttpHeaders.AUTHORIZATION, "Bearer not-a-token"))
                 .hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void aTokenIssuedForSomethingElseIsRefused() {
+        assertThat(mvc.get().uri("/stock/{sku}", "MUG-1").header(HttpHeaders.AUTHORIZATION, tokens.idToken("user")))
+                .hasStatus(HttpStatus.UNAUTHORIZED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
     }
 
     @Test

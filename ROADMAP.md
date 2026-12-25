@@ -98,9 +98,12 @@ rest under **Not built yet**. The largest gaps:
 - `add-auth`: the audience check, which is on by default, the caller and
   open operations were not built on `layered` nor in any module of a
   `modular-monolith`.
-- Generators: reads and removals in `hexagonal` without `cqrs` and
-  inside a module, the total of a paged list and an event for a removal through
-  `generate-use-case` and `generate-endpoint`; events from a module or
+- Generators: in `hexagonal` without `cqrs`, removals, lists with a
+  parameter and lists in pages through `generate-use-case` and
+  `generate-endpoint`, and lists without parameters through
+  `generate-use-case` (the only list it has built there is the one of ids
+  for a job); reads and removals inside a module, the total of a paged
+  list and an event for a removal through both; events from a module or
   as a second version through `generate-domain-event`; a listener for
   a new source on `layered` through `generate-event-handler`; and through `generate-migration`, dropping
   a table, narrowing a type, renaming a table under a rolling release,

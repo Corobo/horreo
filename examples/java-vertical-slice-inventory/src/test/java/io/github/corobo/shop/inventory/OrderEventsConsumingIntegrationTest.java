@@ -2,6 +2,8 @@ package io.github.corobo.shop.inventory;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.willThrow;
 
 import io.github.corobo.shop.inventory.shared.messaging.Destinations;
 import java.time.Duration;
@@ -15,6 +17,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Publishes order events to Kafka as orders-service would and checks what the service does with them.
@@ -34,6 +39,9 @@ class OrderEventsConsumingIntegrationTest {
     @Autowired
     JdbcClient jdbc;
 
+    @MockitoSpyBean
+    TransactionTemplate transaction;
+
     @Test
     void reservesTheStockOfAnOrderOnceEvenWhenTheEventIsDeliveredTwice() {
         var sku = "MUG-" + UUID.randomUUID();
@@ -41,16 +49,19 @@ class OrderEventsConsumingIntegrationTest {
         var orderId = UUID.randomUUID();
         var eventId = UUID.randomUUID().toString();
         send(orderId, orderPlaced(eventId, orderId, sku, 2));
-        send(orderId, orderPlaced(eventId, orderId, sku, 2));
+        // The same id with other data: only the inbox can stop it.
+        var repeatedOrderId = UUID.randomUUID();
+        send(orderId, orderPlaced(eventId, repeatedOrderId, sku, 1));
         var tooLargeOrderId = UUID.randomUUID();
         send(tooLargeOrderId, orderPlaced(UUID.randomUUID().toString(), tooLargeOrderId, sku, 4));
 
         await().atMost(Duration.ofSeconds(30)).until(() -> "REJECTED".equals(outcomeOf(tooLargeOrderId)));
         assertThat(outcomeOf(orderId)).isEqualTo("RESERVED");
+        assertThat(outcomeOf(repeatedOrderId)).isNull();
         assertThat(jdbc.sql("select reserved from stock_item where sku = :sku").param("sku", sku)
                 .query(Integer.class).single()).isEqualTo(2);
-        assertThat(jdbc.sql("select count(*) from inbox_event where event_id = :id").param("id", eventId)
-                .query(Long.class).single()).isEqualTo(1);
+        assertThat(jdbc.sql("select count(*) from inbox_event where event_id = :id and consumer = 'reserve-stock'")
+                .param("id", eventId).query(Long.class).single()).isEqualTo(1);
     }
 
     @Test
@@ -64,6 +75,19 @@ class OrderEventsConsumingIntegrationTest {
                 assertThat(dead).extracting(ConsumerRecord::value).contains("not an envelope");
             });
         }
+    }
+
+    @Test
+    void waitsForADatabaseThatCannotBeReached() {
+        var unreachable = new CannotCreateTransactionException("No connection");
+        // One failure more than the attempts an event gets.
+        willThrow(unreachable, unreachable, unreachable, unreachable).willCallRealMethod()
+                .given(transaction).executeWithoutResult(any());
+        var orderId = UUID.randomUUID();
+
+        send(orderId, orderPlaced(UUID.randomUUID().toString(), orderId, "MUG-" + UUID.randomUUID(), 1));
+
+        await().atMost(Duration.ofSeconds(30)).until(() -> "REJECTED".equals(outcomeOf(orderId)));
     }
 
     private void send(UUID orderId, String body) {

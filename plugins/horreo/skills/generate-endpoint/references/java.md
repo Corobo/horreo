@@ -37,11 +37,15 @@ body answering a request that accepts only `application/json` was built
 on `hexagonal`, with `cqrs` and with the `clean` naming without it, and on
 `vertical-slice`. With `cqrs` on `vertical-slice`, in a project generated
 from scratch: a creation that answers with the id, an action, a read of
-one resource and a list without parameters.
+one resource and a list without parameters. On `hexagonal` without
+`cqrs`, with `auth` and the default naming: a creation that answers with
+what the read returns, a read of one resource, a list without parameters
+and an action.
 
 **Not built yet:** a new error of an operation that exists, on the other
-bases; reads and removals on `hexagonal` without `cqrs` and inside a
-module of a `modular-monolith`, in pages or not; the total of a list in
+bases; on `hexagonal` without `cqrs`, removals, a list with a parameter
+and a list in pages; reads and removals inside a module of a
+`modular-monolith`, in pages or not; the total of a list in
 pages; a removal answered `204` when the resource does not exist; `cqrs` on
 `layered`, and removals and lists in pages with it on `vertical-slice`; the
 `onion` naming; modules whose base is `vertical-slice`; creating the
@@ -630,7 +634,8 @@ it). In every base:
 - **A role.** The method carries
   `@PreAuthorize("hasRole('<role>')")`, next to `@Override`. If the role
   is new, add it, with a user that has it, to the realm file in
-  `src/test/resources/keycloak/`.
+  `src/test/resources/keycloak/`. `PreAuthorize` is in
+  `org.springframework.security.access.prepost`.
 - **Open to everybody.** The operation has `security: []` in the
   contract, and one line of its own in `SecurityConfiguration`, before
   `anyRequest()`:
@@ -639,7 +644,8 @@ it). In every base:
   .requestMatchers(HttpMethod.GET, "/coupons/{id}/terms").permitAll()
   ```
 
-  It keeps its `'401'` and `'503'`: a token that is sent is checked also
+  `HttpMethod` is in `org.springframework.http`. The operation keeps its
+  `'401'` and `'503'`: a token that is sent is checked also
   there.
   If `SecurityConfiguration` has no line about `DispatcherType.ERROR` (it
   was generated before), first add
@@ -714,7 +720,8 @@ it). In every base:
   | Open | None | None: the success path is already the test |
 
   `jwt()` is in
-  `org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors`.
+  `org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors`
+  and `SimpleGrantedAuthority` in `org.springframework.security.core.authority`.
 - **End-to-end test.** Requests send a real token,
   `.header(HttpHeaders.AUTHORIZATION, user)`, from the tokens the test
   class already gets with `AccessTokens`; a new class imports
@@ -790,6 +797,14 @@ class CouponController implements CouponsApi {
   it. If neither has what the user wants in the response, offer
   `generate-use-case` for the read. Never fill a response field with a
   value the controller assumes (a status written as a constant).
+- Without `cqrs` a use case that reads one thing usually returns the
+  aggregate and raises the not-found exception itself. The controller
+  then maps the aggregate to the response and raises nothing:
+  `ResponseEntity.ok(toResponse(getCoupon.get(new CouponId(id))))`, with
+  a `toResponse(Coupon coupon)`. Its web test stubs
+  `given(getCoupon.get(id)).willReturn(coupon)` and
+  `.willThrow(new CouponNotFoundException(id))`, without an `Optional`;
+  there `id` is a `CouponId`. A list maps each aggregate the same way.
 - For a nested path (`/orders/{id}/returns`) the tag and the controller
   are those of the resource being created (`ReturnRequests`,
   `ReturnRequestController`), and the `Location` is the nested address
@@ -1043,6 +1058,20 @@ class CouponControllerTest {
           .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
   ```
 
+- The first operation of the project that takes a body with a text gets
+  three more tests, unless a web test has them already (search the test
+  sources for `u0000`):
+  - a text with the character U+0000 (`\\u0000` in a Java text block, with
+    both backslashes) is answered `400` as a problem, and the use case is
+    not called;
+  - an `InvalidValueException` of the use case is answered `400` as a
+    problem;
+  - an `IllegalArgumentException` of the use case is what
+    `getUnresolvedException()` of the exchanged result returns, because no
+    handler takes it.
+
+  In a project generated before `RequestText` or `InvalidValueException`
+  existed, leave out those that do not apply.
 - A void method that must fail is stubbed with
   `willThrow(…).given(mock).method(…)`; one that returns with
   `given(mock.method(…)).willThrow(…)`.

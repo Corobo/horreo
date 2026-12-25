@@ -3,8 +3,10 @@ package io.github.corobo.shop.billing.adapter.in.rest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
 
+import io.github.corobo.shop.billing.entity.InvalidValueException;
 import io.github.corobo.shop.billing.entity.InvoiceAlreadyPaidException;
 import io.github.corobo.shop.billing.entity.InvoiceId;
 import io.github.corobo.shop.billing.entity.InvoiceNotFoundException;
@@ -61,6 +63,40 @@ class InvoiceControllerTest {
                         """.formatted(UUID.randomUUID())))
                 .hasStatus(HttpStatus.BAD_REQUEST)
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
+    void refusesATextWithTheCharacterZero() {
+        assertThat(mvc.post().uri("/invoices").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"customerId": "%s", "amount": 1250, "currency": "EU\\u0000R"}
+                        """.formatted(UUID.randomUUID())))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().extractingPath("$.detail").isEqualTo("Failed to read request");
+        then(issueInvoice).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void answersAValueTheModelRefusesAsAProblem() {
+        given(issueInvoice.issue(any())).willThrow(new InvalidValueException("an invoice needs an amount"));
+
+        assertThat(mvc.post().uri("/invoices").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"customerId": "%s", "amount": 1250, "currency": "EUR"}
+                        """.formatted(UUID.randomUUID())))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().extractingPath("$.detail").isEqualTo("an invoice needs an amount");
+    }
+
+    @Test
+    void anErrorOfTheServiceIsNotTheClientsFault() {
+        given(issueInvoice.issue(any())).willThrow(new IllegalArgumentException("a wrong address"));
+
+        var result = mvc.post().uri("/invoices").contentType(MediaType.APPLICATION_JSON).content("""
+                {"customerId": "%s", "amount": 1250, "currency": "EUR"}
+                """.formatted(UUID.randomUUID())).exchange();
+
+        assertThat(result.getUnresolvedException()).hasMessageContaining("a wrong address");
     }
 
     @Test

@@ -29,7 +29,8 @@ What happens with an order event from orders-service:
 3. The order summary is updated with one upsert that never moves its
    status back, so events may arrive out of order.
 4. A message that still fails after the retries goes to
-   `shipping.order-events.dlq`.
+   `shipping.order-events.dlq`, unless the database cannot be reached:
+   then it waits until it is back.
 
 ## Build and test
 

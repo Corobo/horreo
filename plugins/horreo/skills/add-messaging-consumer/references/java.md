@@ -611,8 +611,10 @@ of the database or of a library may: keep the values out of the messages
 of the project's own exceptions. The first line also prints the
 properties and headers of the message. Of its body it prints the size
 only, but a very short one (50 bytes at most) of type `text/plain` or
-`application/json` is printed whole. This was checked with those two
-classes alone, without a broker.
+`application/json` is printed whole. With RabbitMQ, an unreadable event
+of the envelope's content type left its size and the
+`InvalidEventException`, without a cause under it. The very short body
+was checked with those two classes alone, without a broker.
 
 Add to `application.yaml`, under the `spring.rabbitmq` key that may
 already be there:

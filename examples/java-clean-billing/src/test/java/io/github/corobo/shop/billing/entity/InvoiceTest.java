@@ -1,7 +1,7 @@
 package io.github.corobo.shop.billing.entity;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.UUID;
@@ -23,12 +23,14 @@ class InvoiceTest {
 
     @Test
     void anInvoiceNeedsACustomer() {
-        assertThatIllegalArgumentException().isThrownBy(() -> Invoice.issue(InvoiceId.newId(), null, AMOUNT));
+        assertThatExceptionOfType(InvalidValueException.class)
+                .isThrownBy(() -> Invoice.issue(InvoiceId.newId(), null, AMOUNT));
     }
 
     @Test
     void anInvoiceNeedsAnAmount() {
-        assertThatIllegalArgumentException().isThrownBy(() -> Invoice.issue(InvoiceId.newId(), CUSTOMER, null));
+        assertThatExceptionOfType(InvalidValueException.class)
+                .isThrownBy(() -> Invoice.issue(InvoiceId.newId(), CUSTOMER, null));
     }
 
     @Test

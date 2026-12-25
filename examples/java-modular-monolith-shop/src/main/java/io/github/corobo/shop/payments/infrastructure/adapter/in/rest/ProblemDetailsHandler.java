@@ -1,5 +1,6 @@
 package io.github.corobo.shop.payments.infrastructure.adapter.in.rest;
 
+import io.github.corobo.shop.payments.domain.InvalidValueException;
 import io.github.corobo.shop.payments.domain.PaymentNotFoundException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -17,8 +18,17 @@ class ProblemDetailsHandler {
 
     @ExceptionHandler(PaymentNotFoundException.class)
     ProblemDetail notFound(PaymentNotFoundException exception) {
-        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
-        problem.setTitle("Payment not found");
+        return problem(HttpStatus.NOT_FOUND, "Payment not found", exception);
+    }
+
+    @ExceptionHandler(InvalidValueException.class)
+    ProblemDetail invalidValue(InvalidValueException exception) {
+        return problem(HttpStatus.BAD_REQUEST, "Invalid request", exception);
+    }
+
+    private static ProblemDetail problem(HttpStatus status, String title, Exception exception) {
+        var problem = ProblemDetail.forStatusAndDetail(status, exception.getMessage());
+        problem.setTitle(title);
         return problem;
     }
 }

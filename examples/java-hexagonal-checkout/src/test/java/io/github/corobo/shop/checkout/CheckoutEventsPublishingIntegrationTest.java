@@ -14,7 +14,9 @@ import io.github.corobo.shop.checkout.infrastructure.adapter.messaging.EventEnve
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Properties;
 import java.util.UUID;
+import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +25,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.kafka.core.ConsumerFactory;
 import tools.jackson.databind.json.JsonMapper;
 
-@SpringBootTest(properties = "spring.kafka.consumer.auto-offset-reset=earliest")
+@SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class CheckoutEventsPublishingIntegrationTest {
 
@@ -42,7 +44,7 @@ class CheckoutEventsPublishingIntegrationTest {
     @Test
     void publishesCheckoutPlacedThenCheckoutCancelledInTheEnvelope() {
         var product = UUID.randomUUID();
-        try (var consumer = consumers.createConsumer("checkout-events-test", null)) {
+        try (var consumer = consumers.createConsumer("checkout-events-test", null, null, fromTheStart())) {
             consumer.subscribe(List.of(Destinations.CHECKOUT_EVENTS));
             var id = placeCheckout.place(new PlaceCheckoutCommand(UUID.randomUUID(),
                     List.of(new CheckoutLine(product, 2, new Money(1200, "EUR")))));
@@ -69,5 +71,11 @@ class CheckoutEventsPublishingIntegrationTest {
             assertThat(placed.data().get("lines").get(0).get("unitPriceMinor").asLong()).isEqualTo(1200);
             assertThat(received.get(1).data().get("reason").asString()).isEqualTo("Changed my mind");
         }
+    }
+
+    private static Properties fromTheStart() {
+        var properties = new Properties();
+        properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+        return properties;
     }
 }

@@ -8,6 +8,65 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Added
+
+- `add-scheduled-jobs` was built on `hexagonal` without `cqrs` for a job
+  over many independent things, in a project generated from scratch. The
+  skill now shows the finder that returns the ids, the two use cases and
+  the tests that fix their clock, and says that the job itself has none.
+  The modelling rules say that the ids for such a job are the one thing
+  a repository returns that is not an aggregate, and `generate-use-case`
+  says where that query goes.
+
+### Changed
+
+- `generate-endpoint` on `hexagonal` without `cqrs` was built with `auth`
+  for a creation, a read of one resource, a list without parameters and
+  an action. It says how a read that returns the aggregate is mapped and
+  tested, and where the security types of its listings are.
+- An API that started without operations gets the three tests that
+  `add-rest-api` writes once in the project (the character U+0000, a value
+  the model refuses and an error of the service) with its first operation
+  that takes a text: `generate-endpoint` now writes them.
+- The projects under `examples/` follow the current skills, also in what
+  0.4.0 left an existing project to adopt. Their aggregates, in-memory
+  fakes and saga were generated earlier and stay as they were, as the
+  skills leave them: without the version column, without copies in the
+  fakes, and without what `add-saga` covers since 0.4.0 while a saga
+  runs.
+- The reference about the values the model refuses says how a whole
+  project changes to `InvalidValueException`: in a `modular-monolith`,
+  when stored state is rebuilt through the same checks, and in the web
+  tests.
+
+### Fixed
+
+- `upgrade-java-spring-boot` stops when the baseline build cannot be run,
+  not only when it fails: it could upgrade the project by hand, without
+  one verified step. It now changes nothing and says what the baseline
+  needs and the path in order, with the version each step reaches. A
+  Maven Wrapper the project lacked is no longer committed to the current
+  branch before the baseline: it is the first commit of the upgrade
+  branch, once the baseline passes and the plan is confirmed, and is
+  removed if the skill stops before that.
+- `generate-migration` no longer says that every rename takes four releases
+  while the previous one runs: that is a column; a table or a stored value
+  is not built.
+- `generate-event-handler` carries the listing and the imports of the test
+  of a database that cannot be reached, which were only in
+  `add-messaging-consumer`, and rewords the description of the envelope's
+  `subject` when the events of another service use it.
+- The summary of `scaffold-project` repeats what an add-on it applied says
+  must be done outside the project, such as making the identity provider
+  issue the audience of the service when `auth` is chosen. It was lost.
+- `scaffold-project` shows its choices and stops until they are confirmed.
+  A request that gave only some of them, such as the name and the
+  architecture, was sometimes taken as a confirmation of the defaults of
+  the rest. One that says to go ahead without asking still goes ahead.
+- `scaffold-project` no longer says that the experimental add-ons were
+  built only once: an example that CI builds uses both. What keeps them
+  experimental is their known gaps.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

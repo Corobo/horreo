@@ -2,6 +2,8 @@ package io.github.corobo.shop.checkout.infrastructure.adapter.in.rest;
 
 import io.github.corobo.shop.checkout.domain.CheckoutAlreadyCancelledException;
 import io.github.corobo.shop.checkout.domain.CheckoutNotFoundException;
+import io.github.corobo.shop.checkout.domain.InvalidValueException;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -10,7 +12,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
- * Turns every error of the HTTP API into an RFC 9457 problem detail.
+ * Turns the errors the HTTP API expects into RFC 9457 problem details. Any other one is left to Spring.
  */
 @RestControllerAdvice
 class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
@@ -27,11 +29,19 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
     ProblemDetail concurrentChange(OptimisticLockingFailureException exception) {
-        return problem(HttpStatus.CONFLICT, "Changed by another request", exception);
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                "Another request changed it at the same moment; read it again before you retry");
+        problem.setTitle("Changed at the same moment");
+        return problem;
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    ProblemDetail invalid(IllegalArgumentException exception) {
+    @ExceptionHandler(InvalidValueException.class)
+    ProblemDetail invalidValue(InvalidValueException exception) {
+        return problem(HttpStatus.BAD_REQUEST, "Invalid request", exception);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    ProblemDetail invalidParameter(ConstraintViolationException exception) {
         return problem(HttpStatus.BAD_REQUEST, "Invalid request", exception);
     }
 

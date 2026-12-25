@@ -37,6 +37,8 @@ paths:
       responses:
         '204':
           description: The invoice was paid.
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':

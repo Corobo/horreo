@@ -32,14 +32,14 @@ public class Product {
 
     public void rename(String newName) {
         if (newName == null || newName.isBlank() || newName.length() > 120) {
-            throw new IllegalArgumentException("A product name has 1 to 120 characters");
+            throw new InvalidValueException("A product name has 1 to 120 characters");
         }
         this.name = newName.strip();
     }
 
     public void changePrice(long newPriceCents) {
         if (newPriceCents < 0) {
-            throw new IllegalArgumentException("A price cannot be negative");
+            throw new InvalidValueException("A price cannot be negative");
         }
         this.priceCents = newPriceCents;
     }

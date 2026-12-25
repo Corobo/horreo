@@ -31,7 +31,9 @@ block, as that step says.
 The generator accepts it and generates nothing, without warnings. There
 is no controller, no web test and no end-to-end test yet:
 `generate-endpoint` adds the first operation with its controller, its web
-test and, with `persistence`, the end-to-end test.
+test and, with `persistence`, the end-to-end test. The three tests that
+section 5 writes once in the project come with the first operation that
+takes a body with a text, also through `generate-endpoint`.
 
 ## 1. Dependencies
 

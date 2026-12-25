@@ -14,7 +14,9 @@ import io.github.corobo.shop.orders.infrastructure.adapter.messaging.EventEnvelo
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Properties;
 import java.util.UUID;
+import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Changes orders through the inbound ports and reads the resulting events from Kafka: outbox, relay and envelope.
  */
-@SpringBootTest(properties = "spring.kafka.consumer.auto-offset-reset=earliest")
+@SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class OrderEventsPublishingIntegrationTest {
 
@@ -44,7 +46,7 @@ class OrderEventsPublishingIntegrationTest {
 
     @Test
     void publishesTheEventsOfAnOrderInOrderAndInTheEnvelope() {
-        try (var consumer = consumers.createConsumer("publishing-test", null)) {
+        try (var consumer = consumers.createConsumer("publishing-test", null, null, fromTheStart())) {
             consumer.subscribe(List.of(Destinations.ORDER_EVENTS));
             var id = placeOrder.place(new PlaceOrderCommand(new CustomerId(UUID.randomUUID()),
                     List.of(new OrderLine("MUG-1", 2, 1200))));
@@ -67,5 +69,11 @@ class OrderEventsPublishingIntegrationTest {
             assertThat(placed.subject()).isEqualTo(id.value().toString());
             assertThat(placed.data().get("totalCents").asLong()).isEqualTo(2400);
         }
+    }
+
+    private static Properties fromTheStart() {
+        var properties = new Properties();
+        properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+        return properties;
     }
 }

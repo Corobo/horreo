@@ -55,9 +55,11 @@ Each table belongs to one module and carries its name as a prefix
 
 ## Security
 
-Every request needs a JWT issued by Keycloak; recording a stock count
-also needs the `inventory-manager` role. Missing or invalid tokens are
-answered 401 and missing roles 403, both as problem details. The health
+Every request needs a JWT issued by Keycloak for this service, with
+`shop` in its `aud` claim (`AUTH_AUDIENCE`); recording a stock count also
+needs the `inventory-manager` role. Missing or invalid tokens are answered
+401, missing roles 403, and a token that cannot be checked because the
+keys of Keycloak cannot be read 503, all as problem details. The health
 probes are public.
 
 The realm in `src/test/resources/keycloak/` is for local use only: the

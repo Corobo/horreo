@@ -66,14 +66,22 @@ recommend an option when the user is unsure; do not just list the choices.
 | Add-ons | the preset's, or none | The user may add to or remove from the preset |
 | Add-on options | catalog defaults | Ask for options that have no default, such as the broker |
 
-Before writing anything, show the choices back as a short summary and get
-confirmation.
+**Before writing anything, show the choices back as a short summary, ask
+for confirmation and end the turn there.** A request that gives some
+inputs, such as the name, the group and the architecture, confirms only
+those: the defaults of the others are proposals until the user accepts
+them. Go on in the same turn only if the request says to go ahead
+without asking or confirms the choices in advance. That nobody may be
+there to answer is not a confirmation: the summary and the question are
+then the whole result, with no file or folder created, from the shell
+either.
 
 Only offer bases and add-ons whose `status` in the catalog is not
 `planned`. If the user asks for a planned one, say it is not available yet
 and offer the closest alternative. Say which ones are `experimental` when
-offering them: they have been built once, not in a continuously built
-example.
+offering them: one example of the horreo repository uses them and is
+built continuously, but known gaps remain, listed in the reference of
+each one's skill.
 
 ## Steps
 
@@ -173,6 +181,11 @@ add-on recorded itself. Summarise in three to five short lines, one
 sentence each, as [references/conventions.md](references/conventions.md)
 says:
 
+- first, in one line each and counted in the five, whatever the *Finish*
+  of an add-on applied here says must be done or provided outside the
+  project for the service to work, such as in the identity provider or in
+  another service, with the values it gives; if the lines run out, join
+  the points below and keep these,
 - the base, naming, modules and add-ons applied, and any add-on that was
   skipped,
 - where the code lives (the main packages) and, for a child of a parent

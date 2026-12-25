@@ -1,7 +1,7 @@
 package io.github.corobo.shop.billing.entity;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import org.junit.jupiter.api.Test;
 
@@ -9,8 +9,8 @@ class MoneyTest {
 
     @Test
     void anAmountIsAboveZero() {
-        assertThatIllegalArgumentException().isThrownBy(() -> new Money(0, "EUR"));
-        assertThatIllegalArgumentException().isThrownBy(() -> new Money(-1, "EUR"));
+        assertThatExceptionOfType(InvalidValueException.class).isThrownBy(() -> new Money(0, "EUR"));
+        assertThatExceptionOfType(InvalidValueException.class).isThrownBy(() -> new Money(-1, "EUR"));
     }
 
     @Test
@@ -20,9 +20,9 @@ class MoneyTest {
 
     @Test
     void aCurrencyIsAnIsoCode() {
-        assertThatIllegalArgumentException().isThrownBy(() -> new Money(100, "euro"));
-        assertThatIllegalArgumentException().isThrownBy(() -> new Money(100, "eur"));
-        assertThatIllegalArgumentException().isThrownBy(() -> new Money(100, null));
+        assertThatExceptionOfType(InvalidValueException.class).isThrownBy(() -> new Money(100, "euro"));
+        assertThatExceptionOfType(InvalidValueException.class).isThrownBy(() -> new Money(100, "eur"));
+        assertThatExceptionOfType(InvalidValueException.class).isThrownBy(() -> new Money(100, null));
     }
 
     @Test
