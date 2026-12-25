@@ -557,7 +557,10 @@ The three responses list `application/json` next to `application/problem+json`,
 as the shared responses of `add-rest-api` do and for the reason its
 reference gives. With the generator configuration of `add-rest-api`, and
 in a document whose other responses list both media types, this changes
-only the Javadoc of the generated interfaces.
+only the Javadoc of the generated interfaces. In an older document, whose
+other responses list only `application/problem+json`, add these as they
+are and leave the others: if every operation answers a success with a
+JSON body, the effect is the same.
 
 ## 7. Tests
 
@@ -1015,9 +1018,11 @@ Handlers never check roles: the endpoint does, before calling them.
 ## 11. Base `modular-monolith`
 
 **Not built yet:** a module whose base is `layered` or
-`vertical-slice`; and, in any module, the audience, `SecurityErrorsTest`,
-`Caller` and an open operation. Hexagonal modules were built with the
-rest of this section.
+`vertical-slice`; and, in any module, `Caller` and an open operation.
+Hexagonal modules were built with the rest of this section. The
+audience, the `503` and `SecurityErrorsTest` were built there by adding
+them to a project that already had the add-on, not from its first
+application.
 
 The project has one filter chain; each module states the roles of its
 own operations. See [java/layouts.md](java/layouts.md) and horreo's
