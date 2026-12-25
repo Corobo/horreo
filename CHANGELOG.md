@@ -122,13 +122,15 @@ shows: the form on one line turns the check off when the variable is empty.
 ### Fixed
 
 - The `Dockerfile` of `add-container-setup` installs Maven in a layer of
-  its own. Images built at the same time with an empty cache
-  (`docker compose up --build` in a repository with several services)
-  could fail with exit code 127, because their Maven wrappers
-  installed it at once in the cache they share. An existing `Dockerfile`
-  is fixed by replacing `COPY mvnw pom.xml ./` and `COPY .mvn/ .mvn/`
-  with the lines from `ENV MAVEN_USER_HOME` to `COPY pom.xml ./` of the
-  skill's reference.
+  its own. Images built at the same time on one machine, while that Maven
+  version is not in the cache they share, could fail with exit code 127,
+  because their Maven wrappers installed it at once. It was seen
+  repeating the installation step alone, in builds started a fraction of
+  a second apart, not with the whole `Dockerfile`. An existing
+  `Dockerfile` is fixed by replacing `COPY mvnw pom.xml ./` and
+  `COPY .mvn/ .mvn/` with the lines from `ENV MAVEN_USER_HOME` to
+  `COPY pom.xml ./` of the skill's reference; a service with its own
+  wrapper under a parent POM follows section 4 of that reference.
 
 ## [0.4.0] - 2026-12-23
 
