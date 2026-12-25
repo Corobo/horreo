@@ -10,6 +10,7 @@ import io.github.corobo.shop.shipping.application.usecase.command.PrepareShipmen
 import io.github.corobo.shop.shipping.application.usecase.projection.OrderSummaryProjector;
 import io.github.corobo.shop.shipping.application.usecase.query.FindOrderSummaryService;
 import java.time.Clock;
+import java.time.Duration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -22,7 +23,7 @@ class UseCaseConfiguration {
 
     @Bean
     Clock clock() {
-        return Clock.systemUTC();
+        return Clock.tick(Clock.systemUTC(), Duration.ofNanos(1_000));
     }
 
     @Bean
