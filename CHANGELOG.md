@@ -112,7 +112,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - An API that started without operations gets the three tests that
   `add-rest-api` writes once in the project (the character U+0000, a value
   the model refuses and an error of the service) with its first operation
-  that takes a text: `generate-endpoint` now writes them.
+  that takes a text: `generate-endpoint` now writes them, and says what
+  each one sends and asserts.
 - The reference about the values the model refuses says how a whole
   project changes to `InvalidValueException`: in a `modular-monolith`,
   when stored state is rebuilt through the same checks, and in the web
@@ -207,27 +208,25 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   Maven Wrapper the project lacked is no longer committed to the current
   branch before the baseline: it is the first commit of the upgrade
   branch, once the baseline passes and the plan is confirmed, and is
-  removed if the skill stops before that.
+  removed if the skill stops before that. The skill says which files to
+  remove and the message of that commit.
 - `upgrade-java-spring-boot` builds the baseline and every step with
   `clean`. A step that changed only the `pom.xml`, such as the ones to
   Java 17 and Java 25, could pass on the classes the previous JDK had
-  compiled.
+  compiled. A project upgraded with 0.4.0 all the way to Spring Boot 4.2
+  needs nothing: that step already built with `clean`. One that stopped
+  at an earlier step runs `./mvnw -B clean verify` once, on the JDK of
+  its Java version.
 - `upgrade-java-spring-boot` sets the Spring Boot version of its table
   after each recipe, which takes the newest patch of its line: 4.0.11
   instead of the verified 4.0.10.
 - `upgrade-java-spring-boot` adds the Maven Wrapper with the plugin
-  version of the table instead of the newest one, and says what to remove
-  when it stops and the message of that commit.
-- `generate-endpoint` says what the three web tests written once in a
-  project assert. It said that `getUnresolvedException()` returns the
-  `IllegalArgumentException` of the use case: it returns the
-  `ServletException` that wraps it, and a test of the type failed. The
-  test of `InvalidValueException` now sends a body that the contract
-  accepts and checks `$.detail`: with a body the contract refuses, it
-  could pass without the mapping it is for.
+  version of the table instead of the newest one.
 - `add-scheduled-jobs` says that the lock prevents two runs at once, not
   two runs: a short `cron` job that must run once per tick needs
-  `lockAtLeastFor`, and how long it has to be.
+  `lockAtLeastFor`, and how long it has to be. An existing project adds
+  it to such a job if it runs on several instances; a job whose work
+  checks what is left to do needs nothing.
 - `add-observability` no longer says that the events between the modules
   of a `modular-monolith` show up as spans. They leave none, and the
   lines the handling module logs have no `traceId`.
