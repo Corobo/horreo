@@ -201,7 +201,8 @@ A field that always comes but may be `null` is read and mapped in the same
 way. Its schema keeps it in `required`, with `"null"` in its type.
 
 The consuming test sends one more event, a sample message without the
-field, through the broker, and asserts what the agreed meaning gives.
+field (with `null` in it, if the field always comes), through the broker,
+and asserts what the agreed meaning gives.
 With `send` as that test has it, and helpers that read what the reaction
 stored (built in `hexagonal` with `cqrs` and Kafka):
 
