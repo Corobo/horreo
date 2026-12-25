@@ -72,9 +72,9 @@ Load `references/<language>.md` and follow it:
    nothing in the project, by recipe or by hand, create no branch or
    commit, and do not write the changes as a patch either. Reply that the
    baseline was not built (or how it failed) and that no step was
-   applied; what the baseline needs, as "JDK <version> installed, or a
-   container runtime with the image <image>"; and the path, one line per
-   step in order, each with the version it reaches.
+   applied; if it could not be run, what it needs, as "JDK <version>
+   installed, or a container runtime with the image <image>"; and the
+   path, one line per step in order, each with the version it reaches.
 2. **Plan.** The steps from the project's versions to the target, each
    with its recipe, its JDK and the manual fixes the reference expects.
    Show the plan and get confirmation before changing anything. The one
