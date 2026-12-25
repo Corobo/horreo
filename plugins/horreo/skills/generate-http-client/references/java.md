@@ -113,7 +113,9 @@ public class LoyaltyUnavailableException extends RuntimeException {
 `LoyaltyRefusedException` is the same with only the first constructor:
 "Raised when the loyalty service refused a request. Asking again gives
 the same answer." The messages carry the status and nothing of the
-answer, which may hold personal data.
+answer, which may hold personal data. The cause of an answer that cannot
+be read is the exception of Jackson, and its message can quote part of
+that answer: whoever logs the cause logs that part too.
 
 **The dependency.** Add to `pom.xml`, unless it is there:
 
@@ -795,7 +797,9 @@ void sendsTheTraceToTheLoyaltyService() {
 
 The span carries the whole address of the call, values included: keep
 personal data out of the path and the query when the contract leaves a
-choice.
+choice. When an answer cannot be read, the span also records the
+exception of Jackson, whose message can quote part of that answer: if the
+answers hold personal data, some of it can reach the traces that way.
 
 ## 9. The token of the caller
 
@@ -924,9 +928,14 @@ meaning that the use case decides on ("the caller is not a
 member"), it gets a result or an exception of its own, as section 1
 says, and leaves the list of `reportsARefusal`.
 
-**The token never reaches the log.** It goes in the header and nowhere
-else: not in a message, a record, a span or the logging context. Never
-turn on `jdk.httpclient.HttpClient.log`, which writes the headers.
+**The client never writes the token to the log.** Put it in the header
+and nowhere else: not in a message, a record, a span or the logging
+context. Never turn on `jdk.httpclient.HttpClient.log`, which writes the
+headers. What the other system sends back is out of the client's hands:
+if it answers with the token in something that cannot be read, the
+exception of Jackson can quote part of it. With `observability`, the
+beginning of a token sent back as the whole body was seen in the span of
+the call (section 8).
 
 **Tests.** In the test of the client, `client()` passes `() -> TOKEN`,
 where `TOKEN` is an invented text (`"token-of-the-caller"`), and the
@@ -979,8 +988,8 @@ void aFailureDoesNotWriteTheToken(int status, CapturedOutput output) {
 
 The third one covers a refusal, a failure and an answer that cannot be
 read: neither what the client logs nor what anyone would log of its
-exceptions, causes included, has the token. `Throwables` is
-`org.assertj.core.util.Throwables`.
+exceptions, causes included, has the token. It does not cover an answer
+that sends the token back. `Throwables` is `org.assertj.core.util.Throwables`.
 
 `client()` calls a second method, `client(CallerToken callerToken)`,
 which builds the client. `SecurityContextCallerToken` has a test in its

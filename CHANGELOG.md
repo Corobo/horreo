@@ -207,6 +207,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `add-auth`: when the keys of the token issuer cannot be read, the answer
   is a `503` and a `WARN`, instead of a `401` that sends the client for
   another token. The contract declares the `503`.
+- `generate-http-client` says that, when an answer of the other system
+  cannot be read, the span of the call records an exception that can quote
+  part of that answer.
 
 An existing project with `auth` keeps working as it was. To adopt these:
 copy the new lines of `SecurityConfiguration` and
