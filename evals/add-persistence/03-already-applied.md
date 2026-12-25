@@ -16,4 +16,4 @@ applied and suggests `generate-migration` or `generate-aggregate`.
 ## Checklist
 
 - [ ] No file changed (`git status` is clean).
-- [ ] The answer names the manifest check that stopped it.
+- [ ] The answer says that `horreo.toml` already lists `persistence`.
