@@ -380,10 +380,10 @@ class RedeemPendingPointsJobTest {
 ```
 
 with `mock`, `when`, `doThrow`, `verify` and `never` imported statically
-from `org.mockito.Mockito`. It also has the test of one that fails while
-the others go on, as above, with `LoyaltyRefusedException`. The test with
-six ids is the only one that fails when the job forgets either
-`unavailable = false`.
+from `org.mockito.Mockito`, and `Stream` from `java.util.stream`. It also
+has the test of one that fails while the others go on, as above, with
+`LoyaltyRefusedException`. The test with six ids is the only one that
+fails when the job forgets either `unavailable = false`.
 
 Built in `vertical-slice` with `cqrs`. In `hexagonal` with `cqrs`, the job
 was built with its unit test, and run with the real client against a stub
