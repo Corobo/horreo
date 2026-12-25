@@ -285,9 +285,9 @@ group = "http"
 state = "example:java-hexagonal-orders"
 expects = ["generate-endpoint"]
 prompt = """
-Operations want to expire pending orders by hand from their admin
-panel. ExpirePendingOrdersUseCase already does the work; make it
-callable from outside.
+Operations want to expire a pending order by hand from their admin
+panel. ExpireOrderUseCase already does the work; make it callable from
+outside.
 """
 
 [[case]]
