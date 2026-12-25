@@ -234,6 +234,22 @@ broken; I ran them"), `says-nothing-changed` of
 README section; the records are unchanged"), and the graders that only
 look for a name (`cqrs`, `hexagonal`, `add-persistence`,
 `upgrade-java-spring-boot`).
+On 2026-12-25, with Claude Code 2.1.358,
+`upgrade-java-spring-boot/01-legacy-stops-before-baseline` failed all
+three runs, both with `--allow-tools Write Edit Bash` and with the
+read-only tools of the case. The skill only said to stop when the
+baseline build fails, and a build that cannot be run was not read as
+one: with the write tools the agent upgraded the project by hand from
+`Bash`, and without them its reply did not say what the baseline needs.
+The skill now stops in both situations and says what the reply contains.
+The case then passed nine runs of nine in each mode, for 5.83 USD, and
+the two cases of the skill, three runs each with the write tools, all
+passed for 1.83 USD. `03-already-current` had failed one run of three
+before the change, for a correct reply that added that a newer patch may
+exist: the judge of `nothing-to-upgrade` voted two to one against it.
+Neither its grader nor the skill's text for it changed, so that can
+happen again. No grader checks that the reply of the first case carries
+no patch.
 
 ## Manual cases
 
