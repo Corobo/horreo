@@ -39,8 +39,9 @@ child rows, in `hexagonal` with `cqrs` (with a domain event) and
 with `cqrs`; a list in pages with optional filters, in `hexagonal` with
 `cqrs`, `layered` and `vertical-slice`; `cqrs` on `vertical-slice`, in a
 project generated from scratch: a command that creates, one that
-changes, a query that returns one thing and one that returns a list
-without arguments.
+changes, a query that returns one thing, one that returns a list
+without arguments, and the query for the ids and the command for one id
+of a job.
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered`, and on `vertical-slice`
