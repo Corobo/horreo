@@ -113,7 +113,7 @@ rest under **Not built yet**. The largest gaps:
   the four-release rename on `vertical-slice` and anything inside a
   module.
 - `upgrade-java-spring-boot`: projects with Spring Security, Spring
-  Cloud or messaging, starting from Java 11, and multi-module
-  builds.
+  Cloud or messaging, starting from Java 11, with a parent POM of the
+  company's own, and multi-module builds.
 - `adopt-project` on a modular monolith without a manifest.
 - Gradle builds.
