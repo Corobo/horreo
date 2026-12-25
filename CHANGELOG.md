@@ -8,6 +8,29 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Added
+
+- `generate-use-case` and `generate-endpoint` were built on
+  `vertical-slice` with `cqrs`: a command that creates, one that changes,
+  a query of one thing and a list, each with its endpoint. The skills now
+  say how the command record and the views are named, and that a creation
+  answers `201` with its `Location` and the id, because the endpoint may
+  not call the query of another feature.
+- `generate-domain-event` was built on `vertical-slice` for an event of a
+  feature whose handler test already existed, for an operation whose
+  model method takes the time, for a second event of the feature that
+  owns the publisher, and for a feature entered through a job.
+
+### Fixed
+
+- `generate-domain-event` says, on `vertical-slice`, how to publish a
+  second event that is true only sometimes, that a handler publishes only
+  when the model says it changed something, and where the publishing test
+  of a job goes: the job is package-private and does not run on its own
+  in the tests.
+- The schema of a date (`LocalDate`) in an event payload was missing in
+  the messaging reference and in `generate-domain-event`.
+
 ## [0.4.0] - 2026-12-23
 
 ### Added

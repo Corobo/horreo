@@ -37,10 +37,16 @@ in `hexagonal` with `cqrs`, `layered` (also for a rename) and
 child rows, in `hexagonal` with `cqrs` (with a domain event) and
 `layered`; a command that returns a result of its own, in `hexagonal`
 with `cqrs`; a list in pages with optional filters, in `hexagonal` with
-`cqrs`, `layered` and `vertical-slice`.
+`cqrs`, `layered` and `vertical-slice`; `cqrs` on `vertical-slice`, in a
+project generated from scratch: a command that creates, one that
+changes, a query that returns one thing and one that returns a list
+without arguments.
 
 **Not built yet:** a use case left unregistered because its port has no
-adapter (no `persistence`); `cqrs` on `layered` and `vertical-slice`;
+adapter (no `persistence`); `cqrs` on `layered`, and on `vertical-slice`
+for every other kind of use case (removals, lists in pages, a command
+that returns a result of its own, one that refuses a duplicate or
+creates unless the thing exists);
 removals, and queries that return a list, in `hexagonal` without `cqrs`
 and inside a module of a `modular-monolith`, in pages or not; a list that
 is not paged without arguments in `hexagonal`, and with an argument in

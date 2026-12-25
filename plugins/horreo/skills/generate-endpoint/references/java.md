@@ -35,12 +35,15 @@ constraint of a path parameter to `400` (section 2) was built on
 `hexagonal` with the `clean` naming. An operation without a response
 body answering a request that accepts only `application/json` was built
 on `hexagonal`, with `cqrs` and with the `clean` naming without it, and on
-`vertical-slice`.
+`vertical-slice`. With `cqrs` on `vertical-slice`, in a project generated
+from scratch: a creation that answers with the id, an action, a read of
+one resource and a list without parameters.
 
 **Not built yet:** a new error of an operation that exists, on the other
 bases; reads and removals on `hexagonal` without `cqrs` and inside a
 module of a `modular-monolith`, in pages or not; the total of a list in
-pages; a removal answered `204` when the resource does not exist; `cqrs` on `layered` and `vertical-slice`; the
+pages; a removal answered `204` when the resource does not exist; `cqrs` on
+`layered`, and removals and lists in pages with it on `vertical-slice`; the
 `onion` naming; modules whose base is `vertical-slice`; creating the
 first error handler of a module; an error with fields of its own on the
 other bases; mapping a broken constraint of a path

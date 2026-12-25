@@ -31,7 +31,12 @@ and then an event of another one; the first and the second event of a model clas
 `vertical-slice`, the first event of a model class from a feature with
 an endpoint, and a second event from a second feature, entered through
 a listener, which moves the publisher to `shared`; a public module
-event from a hexagonal module.
+event from a hexagonal module. Also in `vertical-slice`, in a project
+with `cqrs` generated from scratch: the first event of the service, for a
+feature whose handler test existed before it and whose model method takes
+the time; a second event from that feature, published only sometimes
+together with the first; and an event from a second feature, entered
+through a job, which moves the publisher to `shared`.
 
 Built with RabbitMQ: in `layered`, the first event of the service (a
 change), which creates the exchange, cold; in `vertical-slice`, a
@@ -41,15 +46,16 @@ service from a feature with an endpoint, in a spike.
 
 **Not built yet:** RabbitMQ on `hexagonal` and inside a module; with
 RabbitMQ on `layered`, a second event; an integration event published
-from a module; a second version of a published event. On `layered` and
-`vertical-slice`: a service or handler test that existed before the
-first event (the examples had none, so the tests were created); a
-project without `rest-api`; an operation whose model method takes the
-time (in both examples only the publisher got it). On `vertical-slice`:
-a second event from the feature that already owns the publisher, a
-feature entered through a job, and stopping because the project has no
-`messaging-publisher`. Creating `MessagingConfiguration` and the first
-event on a contract document without channels ran on `layered` only;
+from a module; a second version of a published event. On `layered`: a
+service test that existed before the first event (the example had none,
+so the test was created); an operation whose model method takes the time
+(in the example only the publisher got it). On `layered` and
+`vertical-slice`: a project without `rest-api`. On `vertical-slice`:
+stopping because the project has no `messaging-publisher`, and, with
+RabbitMQ, a second event from the feature that owns the publisher and a
+feature entered through a job. Creating
+`MessagingConfiguration` and the first event on a contract document
+without channels ran on `layered`, and with Kafka on `vertical-slice`;
 a `send` channel next to a `receive` one ran on `vertical-slice` only.
 
 ## Before you start
