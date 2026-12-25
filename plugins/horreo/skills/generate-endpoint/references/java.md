@@ -1056,12 +1056,17 @@ class CouponControllerTest {
   sources for `u0000`):
   - a text with the character U+0000 (`\\u0000` in a Java text block, with
     both backslashes) is answered `400` as a problem, and the use case is
-    not called;
+    not called: `then(<use case>).shouldHaveNoInteractions()`;
   - an `InvalidValueException` of the use case is answered `400` as a
-    problem;
-  - an `IllegalArgumentException` of the use case is what
-    `getUnresolvedException()` of the exchanged result returns, because no
-    handler takes it.
+    problem, with its message in `$.detail`. Send a body that the contract
+    accepts and assert that message: a body the contract refuses is a
+    `400` too, without reaching the use case;
+  - an `IllegalArgumentException` of the use case is taken by no handler.
+    Send a body that the contract accepts, end the request with
+    `.exchange()` and assert on its result:
+    `assertThat(result.getUnresolvedException()).hasMessageContaining("<its message>")`.
+    Do not assert its type: it is the `ServletException` that wraps the
+    original.
 
   In a project generated before `RequestText` or `InvalidValueException`
   existed, leave out those that do not apply.
