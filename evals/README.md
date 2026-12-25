@@ -249,17 +249,17 @@ look for a name (`cqrs`, `hexagonal`, `add-persistence`,
 | [add-messaging-publisher](add-messaging-publisher) | 4 (01 to 03 and 05; 04 is an automated case) |
 | [add-messaging-consumer](add-messaging-consumer) | 7 (01 to 03 and 06 to 09; 04 and 05 are automated cases) |
 | [add-projections](add-projections) | 5 (01, 02 and 04 to 06; 03 is an automated case) |
-| [add-scheduled-jobs](add-scheduled-jobs) | 4 (01, 02, 04 and 05; 03 is an automated case) |
+| [add-scheduled-jobs](add-scheduled-jobs) | 5 (01, 02 and 04 to 06; 03 is an automated case) |
 | [add-auth](add-auth) | 3 |
 | [add-observability](add-observability) | 3 |
 | [add-event-sourcing](add-event-sourcing) (experimental) | 3 |
 | [add-saga](add-saga) (experimental) | 3 |
-| [add-container-setup](add-container-setup) | 5 (01 to 03, 05 and 06; 04 is an automated case) |
+| [add-container-setup](add-container-setup) | 6 (01 to 03 and 05 to 07; 04 is an automated case) |
 | [add-github-actions](add-github-actions) | 4 |
 | [generate-aggregate](generate-aggregate) | 4 |
-| [generate-use-case](generate-use-case) | 5 (01 to 03, 05 and 06; 04 is an automated case) |
+| [generate-use-case](generate-use-case) | 7 (01 to 03 and 05 to 08; 04 is an automated case) |
 | [generate-endpoint](generate-endpoint) | 6 |
-| [generate-domain-event](generate-domain-event) | 6 |
+| [generate-domain-event](generate-domain-event) | 7 |
 | [generate-event-handler](generate-event-handler) | 6 (01 to 03 and 05 to 07; 04 is an automated case) |
 | [generate-http-client](generate-http-client) | 4 (01 to 03 and 06; 04 and 05 are automated cases) |
 | [generate-migration](generate-migration) | 7 (01 to 03 and 05 to 08; 04 is an automated case) |
