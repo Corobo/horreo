@@ -29,6 +29,8 @@ there is no web starter, and an integration test.
       answers.
 - [ ] An event with `"data": null` is an `InvalidEventException`, and
       `EventReaderTest` covers it.
+- [ ] `InvalidEventException` has no cause and its message does not quote
+      the event; `EventReaderTest` covers it.
 - [ ] An unreadable message ends in `shipping.order-events.dlq`.
 - [ ] The listener depends on the inbound port, not on the use case class.
 - [ ] While the database cannot be reached a message goes back to the

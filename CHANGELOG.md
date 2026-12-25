@@ -35,6 +35,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   *The contents of a message stay out of the log* in the
   `java/messaging.md` of `add-messaging-publisher` or
   `add-messaging-consumer`.
+- `EventReader` no longer keeps the exception of Jackson, which quotes
+  the event, as the cause of `InvalidEventException`: it reached the log
+  with RabbitMQ and the headers of the dead letters with Kafka. The
+  message now names the kind of failure, the field and the position. An
+  existing project replaces `EventReader` and `InvalidEventException`
+  with the ones of section 4 of `add-messaging-consumer`, and adds the
+  new test of section 12 to `EventReaderTest`.
 
 ## [0.4.0] - 2026-12-23
 

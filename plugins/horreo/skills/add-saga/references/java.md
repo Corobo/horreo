@@ -137,7 +137,8 @@ project has none, stop and say that `add-messaging-consumer` describes it.
 
 - `spring.kafka.consumer.auto-offset-reset: earliest` and
   `messaging.consumer.retries: 2` in `application.yaml`.
-- `InvalidEventException` is public, for `MessagingConfiguration`.
+- `InvalidEventException` is public, for `MessagingConfiguration`. In a
+  project where its constructor still takes a cause, pass `null`.
 - For the tests: `testcontainers-kafka` and `awaitility` (test scope)
   in `pom.xml`, and the Kafka container in `TestcontainersConfiguration`,
   as [java/messaging.md](java/messaging.md) shows.
@@ -926,7 +927,7 @@ class OrderFulfilmentListener {
     private OrderId orderId(EventEnvelope envelope) {
         var reference = reader.payload(envelope, OrderReferenceV1.class);
         if (reference.orderId() == null) {
-            throw new InvalidEventException("No order id in " + envelope.type(), null);
+            throw new InvalidEventException("No order id in " + envelope.type());
         }
         return new OrderId(reference.orderId());
     }
