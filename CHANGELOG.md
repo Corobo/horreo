@@ -26,6 +26,17 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `add-messaging-consumer` applied with nothing to consume yet writes
   `EventReaderTest` too, with a payload record of its own.
 
+### Fixed
+
+- The `Dockerfile` of `add-container-setup` installs Maven in a layer of
+  its own. Images built at the same time with an empty cache
+  (`docker compose up --build` in a repository with several services)
+  could fail with exit code 127, because their Maven wrappers
+  installed it at once in the cache they share. An existing `Dockerfile`
+  is fixed by replacing `COPY mvnw pom.xml ./` and `COPY .mvn/ .mvn/`
+  with the lines from `ENV MAVEN_USER_HOME` to `COPY pom.xml ./` of the
+  skill's reference.
+
 ## [0.4.0] - 2026-12-23
 
 ### Added

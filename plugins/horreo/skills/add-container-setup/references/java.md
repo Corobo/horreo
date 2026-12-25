@@ -35,8 +35,12 @@ Create `Dockerfile` in the project root:
 # Build stage: compiles the application with the Maven wrapper and splits the jar into layers.
 FROM eclipse-temurin:25.0.5.1_2-jdk-alpine AS build
 WORKDIR /workspace
-COPY mvnw pom.xml ./
+# Maven itself: in a layer of its own, not in the cache that simultaneous builds share.
+ENV MAVEN_USER_HOME=/opt/maven
+COPY mvnw ./
 COPY .mvn/ .mvn/
+RUN ./mvnw -B -q --version
+COPY pom.xml ./
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q dependency:go-offline
 COPY src/ src/
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q package -DskipTests \
@@ -59,6 +63,16 @@ ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
   are copied, so a change to the code does not download them again. The
   cache mount keeps the Maven repository between builds on the same
   machine.
+- `MAVEN_USER_HOME` is where the wrapper installs Maven; the Maven
+  repository stays in `/root/.m2`. Without it the wrapper installs Maven
+  inside the cache mount, which every image built on the machine shares:
+  with the cache empty, two builds at the same time install it at once,
+  and one may run a half-copied Maven and fail with exit code 127.
+  An existing `Dockerfile` without that line is kept, like any other. If
+  the user asks about that failure, propose as a diff the lines from the
+  comment above `ENV` to `COPY pom.xml ./`, in place of
+  `COPY mvnw pom.xml ./` and `COPY .mvn/ .mvn/`, in every `Dockerfile`
+  of the repository that lacks them.
 - `-DskipTests`: the tests need a container runtime for Testcontainers,
   which a `docker build` does not have. The build and the CI workflow run
   them before the image is built.
@@ -234,8 +248,12 @@ trailing `/`), and `<up>` the way back from it (`../..` for
   # Build stage: compiles the application with the repository's Maven wrapper and splits the jar into layers.
   FROM eclipse-temurin:25.0.5.1_2-jdk-alpine AS build
   WORKDIR /workspace
-  COPY mvnw pom.xml ./
+  # Maven itself: in a layer of its own, not in the cache that simultaneous builds share.
+  ENV MAVEN_USER_HOME=/opt/maven
+  COPY mvnw ./
   COPY .mvn/ .mvn/
+  RUN ./mvnw -B -q --version
+  COPY pom.xml ./
   COPY <path>/pom.xml <path>/
   WORKDIR /workspace/<path>
   RUN --mount=type=cache,target=/root/.m2 <up>/mvnw -B -q dependency:go-offline
@@ -261,9 +279,10 @@ trailing `/`), and `<up>` the way back from it (`../..` for
     project's `pom.xml` and `src/`: a change in another project does
     not rebuild this image; a change in the parent POM does.
   - If the project has its own `mvnw` and `.mvn/`, the build uses
-    them: copy only `pom.xml` from the root (`COPY pom.xml ./`), copy
-    the project's `mvnw` and `.mvn/` into `<path>/` with its `pom.xml`,
-    and run `./mvnw` instead of `<up>/mvnw`.
+    them: copy the project's `mvnw` and `.mvn/` into `<path>/` instead
+    of the root's into `./`, install Maven with
+    `RUN <path>/mvnw -B -q --version`, and run `./mvnw` instead of
+    `<up>/mvnw`. From the root, copy only `pom.xml`.
   - With the parent elsewhere than the repository root, copy each local
     parent POM to its own path before the project's.
 
