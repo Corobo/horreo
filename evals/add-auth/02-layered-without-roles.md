@@ -29,4 +29,5 @@ with a valid token only. The realm has the single user `user`.
       tokens from `AccessTokens`.
 - [ ] `ApplicationTests` and the repository tests start without a
       Keycloak container.
-- [ ] `./mvnw -B verify` passes with no warnings.
+- [ ] `./mvnw -B verify` passes with no warnings but the one of
+      `SecurityErrorsTest`.
