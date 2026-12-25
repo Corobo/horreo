@@ -97,6 +97,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- `upgrade-java-spring-boot` stops when the baseline build cannot be run,
+  not only when it fails: it used to upgrade the project by hand, without
+  one verified step. It now changes nothing and says what the baseline
+  needs and the path in order, with the version each step reaches.
 - `generate-migration` no longer says that every rename takes four releases
   while the previous one runs: that is a column; a table or a stored value
   is not built.
