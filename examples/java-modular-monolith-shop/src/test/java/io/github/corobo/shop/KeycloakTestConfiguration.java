@@ -1,5 +1,6 @@
 package io.github.corobo.shop;
 
+import java.time.Duration;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -24,7 +25,7 @@ public class KeycloakTestConfiguration {
                 .withCopyFileToContainer(MountableFile.forClasspathResource("keycloak/" + REALM + "-realm.json"),
                         "/opt/keycloak/data/import/" + REALM + "-realm.json")
                 .withExposedPorts(8080)
-                .waitingFor(Wait.forHttp("/realms/" + REALM));
+                .waitingFor(Wait.forHttp("/realms/" + REALM).withStartupTimeout(Duration.ofMinutes(5)));
     }
 
     @Bean
