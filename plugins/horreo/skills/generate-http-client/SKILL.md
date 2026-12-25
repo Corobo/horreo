@@ -81,12 +81,17 @@ of them, ask for the path to the document and stop until you have it.
 | What the project needs of it | none | In the project's words. Only those fields are read |
 | Which refusals mean something | 404 on a read: "there is none" | A status the use case must tell from the others, for example a 409 |
 | Timeouts | 2 s to connect, 5 s for the whole answer | Less if a person is waiting and the system is quick |
-| Credentials | none | None, or a fixed key in a header, read from the environment |
+| Credentials | none | None, a fixed key in a header, read from the environment, or the token of the caller |
 | Module | none | Only when the base is modular |
 
 With `auth` applied, also ask whether the other service expects the
-token of the caller. If it does, say that forwarding it is not built,
-and stop unless the user wants the call without it.
+token of the caller. If it does, find out what reaches the call. The
+token exists only while an HTTP operation that requires one is being
+answered: if a listener, a job or an operation open to everybody reaches
+the call, say so and stop. Without `auth` there is no token to forward:
+if the other service expects it, name `add-auth` and stop, unless the
+user wants the call without it. OAuth 2.0 credentials of the service
+itself are not built.
 
 Stop if the project already calls that operation: say where. If it calls
 another operation of the same system, add to the class that exists.
@@ -129,6 +134,10 @@ section for the manifest's base, in this order:
   reference says when a caller may repeat a call.
 - Never write a credential in a file, a test or a message of an
   exception, and never put the other system's answer in a message.
+- Forward the token of the caller only when the user said that this
+  system expects it, and never to a system of somebody else: whoever
+  holds the token can use it as the caller. Never store it, and never
+  send the call without it when there is no caller.
 - Do not call the real system to try the client. The tests use the stub.
 
 ## Verification
@@ -144,6 +153,7 @@ the client and the architecture tests.
 The manifest is not changed. Summarise in three to five lines: what the
 project can now ask and of which system, the variable that holds its
 address in each environment and the timeouts, what happens when the
-system refuses or does not answer, the change to the architecture rule if
+system refuses or does not answer, with the token of the caller that the
+identity provider must issue it for the other system too, the change to the architecture rule if
 there was one, and the next step: `generate-use-case` if nothing calls it
 yet, or `generate-endpoint` if the use case is to be reachable over HTTP.

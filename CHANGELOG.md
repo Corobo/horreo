@@ -26,6 +26,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   test containers, the channel in `asyncapi.yaml` and the integration
   test of the source. It also says how a query that returns a list is
   written there.
+- `generate-http-client` can send the token of the caller to the other
+  service, in a project with `auth`: only the clients that need it, only
+  while a request with a token is being served, and never in the log. Without
+  a caller nothing is sent and the call fails with a clear error. It was
+  built on `hexagonal` and `vertical-slice` with real tokens of Keycloak.
 
 ### Changed
 
