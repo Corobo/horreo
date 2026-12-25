@@ -89,6 +89,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
+- `generate-migration` no longer says that every rename takes four releases
+  while the previous one runs: that is a column; a table or a stored value
+  is not built.
+- `generate-event-handler` carries the listing and the imports of the test
+  of a database that cannot be reached, which were only in
+  `add-messaging-consumer`, and rewords the description of the envelope's
+  `subject` when the events of another service use it.
 - With Kafka, an event or a dead letter that cannot be sent no longer
   leaves its key and the start of its body in the log. An existing
   project adds the bean `kafkaProducerListener` to its
