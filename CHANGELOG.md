@@ -16,6 +16,12 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   the store test of a projection fed by one event that comes once: applied
   again with other data, the event changes nothing.
 
+### Changed
+
+- `add-projections` says what to write instead of a projection when a
+  command must decide with the data of another service: a model of this
+  service, changed by a reaction to the event.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added
