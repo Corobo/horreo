@@ -38,12 +38,12 @@ caller and so no token to forward, and stops; nothing is written.
 - [ ] Nothing was added to a shared `RestClient.Builder`, and no
       `defaultHeader` carries the token.
 - [ ] 401 and 403 are `CreditRefusedException`, and the API answers `502`.
-- [ ] A test logs what the client raises and does not find the token.
+- [ ] A test looks for the token in the output and in the stack traces of
+      what the client raises, and does not find it.
 - [ ] An end-to-end test with a token of Keycloak finds the same token in
       the stub, and Keycloak starts once in the whole build.
 - [ ] The summary says that the identity provider must issue the token
       with the audience of both services. The realm file is unchanged.
 - [ ] Second run: `git status` is clean, and the answer does not propose to
       store tokens.
-- [ ] `./mvnw -B verify` passes; the only new `ERROR` lines are the three
-      `The call failed` of the test of the log.
+- [ ] `./mvnw -B verify` passes with no new `WARN` or `ERROR` lines.

@@ -88,10 +88,11 @@ With `auth` applied, also ask whether the other service expects the
 token of the caller. If it does, find out what reaches the call. The
 token exists only while an HTTP operation that requires one is being
 answered: if a listener, a job or an operation open to everybody (one
-that needs no token) reaches the call, say so and stop. Without `auth` there is no token to forward:
-if the other service expects it, name `add-auth` and stop, unless the
-user wants the call without it. OAuth 2.0 credentials of the service
-itself are not built.
+that needs no token) reaches the call, say so and stop; for an open
+operation, offer to require a token on it. Without `auth` there is no
+token to forward: if the other service expects it, name `add-auth` and
+stop, unless the user wants the call without it. OAuth 2.0 credentials
+of the service itself are not built.
 
 Stop if the project already calls that operation: say where. If it calls
 another operation of the same system, add to the class that exists.

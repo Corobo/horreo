@@ -33,10 +33,11 @@ in `layered`. The test of section 6 was seen to fail with the
 transaction around the call on the first three, and the architecture
 rules with a class that breaks each one. The token of the caller
 (section 9) was built in `hexagonal` with `persistence`, with a use case
-that existed before, and in `vertical-slice` without it, each with a real
-token of Keycloak that reaches the stub. Its tests were seen to fail
-without the header, with the token read inside `call` and with the token
-in a message, and the rule of `add-auth` with Spring Security in the
+that existed before, and in `vertical-slice` with and without it, each
+with a real token of Keycloak that reaches the stub and, where there was
+`persistence`, with the audience check of `add-auth`. Its tests were seen
+to fail without the header, with the token read inside `call` and with
+the token in a message, and the rule of `add-auth` with Spring Security in the
 client.
 
 **Not built yet:** the `onion` naming; modules whose base is `layered` or
@@ -265,8 +266,10 @@ record MemberAnswer(Integer percentOff) {
 ```
 
 `requireNonNull` is what notices a field that is missing, renamed or
-null: the call ends as unavailable, and the cause in the log names the
-field. Use the wrapper types (`Integer`, `Boolean`), which can be null,
+null: the call ends as unavailable, with a cause that names the field.
+That cause reaches the log only if nobody handles the exception, or
+whoever does logs it: with `rest-api` the exception is answered with a
+503 and nothing is logged at the default levels. Use the wrapper types (`Integer`, `Boolean`), which can be null,
 and `BigDecimal` for a `number` of the contract: Jackson reads 15.7 into
 an `Integer` as 15, without an error.
 When the contract is an OpenAPI document, look at the `required` list of
@@ -806,8 +809,9 @@ exchanged, renewed or kept.
   token.** A listener and a job have none to forward, and an operation
   open to everybody (listed with `permitAll()` in `SecurityConfiguration`,
   with `security: []` in the contract) answers requests that send none. If
-  one of them reaches it, say so and stop. Do not store the token for
-  later: it expires, and it is a credential.
+  one of them reaches it, say so and stop; for an open operation, offer
+  to require a token on it. Do not store the token for later: it expires,
+  and it is a credential.
 - **The other system belongs to the same organisation** and trusts the
   same token issuer. Whoever receives the token can use it as the caller,
   on this API too. Outside the machine, its address is `https`.
@@ -916,8 +920,8 @@ or was not issued for that system); a 403, that the caller may not do
 that there. The project's own API answers both with the `502` of
 section 1. Never with its own `401`: the token is good here, and the
 client would look for another in vain. If the contract gives the 403 a
-meaning that the use case decides on ("the caller has no limit
-assigned"), it gets a result or an exception of its own, as section 1
+meaning that the use case decides on ("the caller is not a
+member"), it gets a result or an exception of its own, as section 1
 says, and leaves the list of `reportsARefusal`.
 
 **The token never reaches the log.** It goes in the header and nowhere
@@ -967,15 +971,16 @@ void aFailureDoesNotWriteTheToken(int status, CapturedOutput output) {
     answer("/members", status, "<html>");
 
     assertThatThrownBy(() -> client().findByCustomer(CUSTOMER))
-            .satisfies(failure -> LoggerFactory.getLogger(getClass()).error("The call failed", failure));
+            .satisfies(failure -> assertThat(Throwables.getStackTrace(failure)).doesNotContain(TOKEN));
 
-    assertThat(output).contains("The call failed").doesNotContain(TOKEN);
+    assertThat(output).doesNotContain(TOKEN);
 }
 ```
 
 The third one covers a refusal, a failure and an answer that cannot be
-read, and leaves three `The call failed` lines, with their stack traces,
-in the output of the build: they are expected.
+read: neither what the client logs nor what anyone would log of its
+exceptions, causes included, has the token. `Throwables` is
+`org.assertj.core.util.Throwables`.
 
 `client()` calls a second method, `client(CallerToken callerToken)`,
 which builds the client. `SecurityContextCallerToken` has a test in its
@@ -1057,9 +1062,9 @@ second `createContext` of the same path. Keep the `HttpContext` that
 `createContext` returns in a field, and in an `@AfterEach` pass it to
 `loyalty.removeContext` if it is not null, then set the field to null:
 removing a path that the test did not create fails. Every test of the
-class that reaches the call needs its answer. A second class configured in another way starts
-Keycloak again: if `ApiSecurityIntegrationTest` shared the context of
-this one, move its tests here, as a diff.
+class that reaches the call needs its answer. A second class configured
+in another way starts Keycloak again: if `ApiSecurityIntegrationTest`
+shared the context of this one, move its tests here, as a diff.
 
 The other tests that start the application and call the use case
 without a request (the ones of sections 6 and 8) have no caller. Give
@@ -1072,8 +1077,7 @@ them a `@MockitoBean CallerToken`, with
 ./mvnw -B verify
 ```
 
-Expected: the build passes with no new `WARN` lines (and, with section 9,
-the three `ERROR` lines it announces), and the tests of
+Expected: the build passes with no new `WARN` lines, and the tests of
 the client, `ApplicationTests` and `ArchitectureTest` pass. If
 `ApplicationTests` fails because there is no `RestClient.Builder` bean,
 the starter of section 1 is missing.

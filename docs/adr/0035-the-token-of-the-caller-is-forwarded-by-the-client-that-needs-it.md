@@ -44,7 +44,8 @@ the same answer. The project's own API answers 502 and never its own 401,
 because the token of its client is good there.
 
 **The token is only in the header.** The exceptions carry the status, as
-before. A test logs what the client raises and looks for the token.
+before. A test looks for the token in what the client logs and in the
+stack traces of what it raises.
 
 **Forwarding only.** No exchange, no renewal, no cache, no retry.
 
