@@ -349,11 +349,13 @@ so a row is marked as published only after the broker acknowledged it. If
 the process stops in between, the row is sent again: that is the
 at-least-once guarantee, and why consumers keep an inbox.
 
-A run can outlast its lock when the broker is slow: 100 messages that
-take more than 0.6 seconds each. Another instance then sends the same
-rows too. Nothing is lost and the first copies arrive in order, but a
-repeat may arrive after a newer event of its aggregate: the inbox
-discards it. Seen with two instances and a slow Kafka.
+A run can outlast its lock when the broker is slow (100 messages that
+take more than 0.6 seconds each) or, by a moment, when it does not answer
+(the first send of a Kafka producer waits for 60 seconds). Another
+instance then sends the same rows too. Nothing is lost and the first
+copies arrive in order, but a repeat may arrive after a newer event of
+its aggregate: a consumer with an inbox discards it. Seen with two
+instances and a slow Kafka.
 
 Stopping at the first failure has a cost: an event the broker never
 accepts, such as one larger than the limit (1 MB by default in Kafka, in
