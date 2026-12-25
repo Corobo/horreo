@@ -18,6 +18,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   PostgreSQL stopped in the middle of a run. A job that a project already
   has does not change; it gets the same with the new `catch` of the
   skill's reference and its test.
+- `add-scheduled-jobs` says that a `@Version` does not protect two runs at
+  once when each thing calls another system: both have called before the
+  commit, and only a call that can be repeated protects.
 
 ## [0.5.0] - 2026-12-25
 
