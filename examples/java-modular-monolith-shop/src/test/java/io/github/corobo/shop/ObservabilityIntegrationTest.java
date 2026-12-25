@@ -3,6 +3,7 @@ package io.github.corobo.shop;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import io.opentelemetry.api.trace.SpanKind;
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
@@ -43,6 +44,7 @@ class ObservabilityIntegrationTest {
         mvc.get().uri("/stock/{sku}", "MUG-1").exchange();
 
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(spans.getFinishedSpanItems())
+                .filteredOn(span -> span.getKind() == SpanKind.SERVER)
                 .singleElement().satisfies(span -> assertThat(span.getName()).startsWith("http get")));
     }
 
