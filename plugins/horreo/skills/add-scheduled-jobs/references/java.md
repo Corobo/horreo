@@ -446,10 +446,11 @@ public void expire(ExpireOrderCommand command) {
 ```
 
 The condition is a method of the aggregate that answers `true` or
-`false`, with its own unit test, and it is the one of the finder, also at
-the exact limit. The use case only asks it: an exception here would be an
-`ERROR` line for an order that needs nothing. An aggregate that records
-events publishes them after the `save`, as in any other use case.
+`false`, with its own unit test, and it is the one of the finder, status
+included, also at the exact limit. The use case only asks it: an
+exception here would be an `ERROR` line for an order that needs nothing.
+An aggregate that records events publishes them after the `save`, as in
+any other use case.
 
 The tests of both are those of any use case, with the fake of the
 repository and a fixed clock:
