@@ -381,7 +381,12 @@ path of the contract, before `anyRequest()`:
 
 `HttpMethod` is `org.springframework.http.HttpMethod`. A path parameter
 is written as in the contract. Never open a whole prefix with `/**`: the
-next operation under it would be open without anyone deciding it.
+next operation under it would be open without anyone deciding it. A path
+that ends in a parameter has the same effect on a fixed one of the same
+shape: `GET /stock/{sku}` also opens `GET /stock/summary`. If the contract
+has both, close the fixed one in the line before
+(`.requestMatchers(HttpMethod.GET, "/stock/summary").authenticated()`) and
+test it without a token.
 
 A request without a token reaches the operation. One **with a token that
 is not valid is still answered 401**: Spring Security checks the token

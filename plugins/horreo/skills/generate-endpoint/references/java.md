@@ -631,7 +631,12 @@ unless the user chose a role or left it open to everybody. In every base:
 
   It keeps its `'401'` and `'503'`: a token that is sent is checked also
   there.
-  Never open a prefix with `/**`.
+  Never open a prefix with `/**`. An open `GET /coupons/{id}` also opens
+  a fixed path of the same shape, such as `GET /coupons/summary`: when the
+  contract has both, or gets the second one later, close the fixed one in
+  the line before
+  (`.requestMatchers(HttpMethod.GET, "/coupons/summary").authenticated()`)
+  and test it without a token.
 - **The caller.** When the use case takes the id of who calls it, pass
   `Caller.id()` and nothing else. It is a small class on the HTTP side
   that reads the subject of the token: next to the controllers, or in
