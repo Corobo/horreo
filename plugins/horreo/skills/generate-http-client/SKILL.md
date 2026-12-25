@@ -87,8 +87,8 @@ of them, ask for the path to the document and stop until you have it.
 With `auth` applied, also ask whether the other service expects the
 token of the caller. If it does, find out what reaches the call. The
 token exists only while an HTTP operation that requires one is being
-answered: if a listener, a job or an operation open to everybody reaches
-the call, say so and stop. Without `auth` there is no token to forward:
+answered: if a listener, a job or an operation open to everybody (one
+that needs no token) reaches the call, say so and stop. Without `auth` there is no token to forward:
 if the other service expects it, name `add-auth` and stop, unless the
 user wants the call without it. OAuth 2.0 credentials of the service
 itself are not built.
@@ -156,5 +156,6 @@ address in each environment and the timeouts, what happens when the
 system refuses or does not answer, the change to the architecture rule if
 there was one, and the next step: `generate-use-case` if nothing calls it
 yet, or `generate-endpoint` if the use case is to be reachable over HTTP. If
-the client sends the token of the caller, say also that the other system
-may refuse it unless the identity provider issues it for both.
+the client sends the token of the caller, say also that the identity
+provider must issue it with the audience of both services, or the other
+one refuses it.

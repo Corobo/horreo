@@ -322,8 +322,9 @@ says what to check first and what changes here.
 **Errors of the project's own API.** Only with `rest-api`, and only when
 an operation already reaches the call: add to the operation, in the
 contract, a `503` for unavailable and a `502` for refused (components
-`ServiceUnavailable` and `BadGateway`), and a method for each to the
-class that maps the exceptions, like the ones it has. Unmapped, both are
+`ServiceUnavailable` and `BadGateway`; with `auth` the first one is
+there, on every operation: keep it), and a method for each to the class
+that maps the exceptions, like the ones it has. Unmapped, both are
 a `500`. When it is the project that refuses because of the answer
 (`NotAMemberException`), that is a broken business rule: `409`. When
 there is no such operation yet, say this in the summary:
@@ -802,16 +803,23 @@ exchanged, renewed or kept.
 **Before writing anything:**
 
 - **Everything that reaches the call is an HTTP operation that requires a
-  token.** A listener, a job and an operation open to everybody have no
-  token to forward. If one of them reaches it, say so and stop. Do not
-  store the token for later: it expires, and it is a credential.
+  token.** A listener and a job have none to forward, and an operation
+  open to everybody (listed with `permitAll()` in `SecurityConfiguration`,
+  with `security: []` in the contract) answers requests that send none. If
+  one of them reaches it, say so and stop. Do not store the token for
+  later: it expires, and it is a credential.
 - **The other system belongs to the same organisation** and trusts the
   same token issuer. Whoever receives the token can use it as the caller,
   on this API too. Outside the machine, its address is `https`.
-- **The other system may check the audience** (`aud`) of the token, as a
-  service should. The identity provider then has to issue tokens that
-  name both services, or every call is refused with a 401. No test here
-  can see it: say it in the summary.
+- **The token must also name the other system in its `aud` claim.** This
+  project accepts a token that carries its own `AUTH_AUDIENCE`, and a
+  service secured the same way accepts only one that carries its own.
+  With one of the two, the token is accepted here and refused there with
+  a 401. In a real deployment the identity provider has to issue both; in
+  Keycloak, one *Audience* mapper for each service. The realm file of
+  this project has the mapper of this project only, and stays as it is:
+  the stub checks nothing. So no test here can see it: say it in the
+  summary.
 
 **Two pieces, once per project**, whatever the number of clients. The
 first says what a client needs, without Spring Security; the second is
@@ -826,7 +834,11 @@ the only one that knows where the token is:
 
 The second one is where `add-auth` put `SecurityConfiguration`, so no
 architecture rule changes for the token. A Spring Security type in a
-client still breaks the build.
+client still breaks the build. `CallerToken` is not the `Caller` of
+`add-auth`: `Caller` gives the controller or endpoint the id of who is
+calling, and lives in the REST adapter in `hexagonal`, in `controller` in
+`layered` and in `shared.security` in the other two; `CallerToken` gives
+a client the token itself. A project may have both.
 
 ```java
 /**
@@ -1041,9 +1053,11 @@ void theLoyaltyServiceGetsTheTokenOfTheCaller() {
 
 `user` is the real token, with its `Bearer`, that the class already gets
 from `AccessTokens`. The stub is one for the whole class and refuses a
-second `createContext` of the same path: remove it after each test
-(`loyalty.removeContext("/members")` in an `@AfterEach`), and give an
-answer to every test of the class that reaches the call. A second class configured in another way starts
+second `createContext` of the same path. Keep the `HttpContext` that
+`createContext` returns in a field, and in an `@AfterEach` pass it to
+`loyalty.removeContext` if it is not null, then set the field to null:
+removing a path that the test did not create fails. Every test of the
+class that reaches the call needs its answer. A second class configured in another way starts
 Keycloak again: if `ApiSecurityIntegrationTest` shared the context of
 this one, move its tests here, as a diff.
 

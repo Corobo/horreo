@@ -50,9 +50,11 @@ before. A test logs what the client raises and looks for the token.
 
 ## Consequences
 
-- The other service must accept the token: the same issuer and, if it
-  checks the audience, a token issued for both. The build cannot see it,
-  so the reference and the summary say it.
+- The other service must accept the token: the same issuer, and its own
+  name in the audience next to the one of this service, because each one
+  checks its own
+  ([ADR 0034](0034-who-may-call-and-who-is-calling.md)). The build cannot
+  see it, so the reference and the summary say it.
 - The other service, and whoever reads its traffic, can act as the caller
   until the token expires. That is acceptable inside one organisation and
   not with a third party.
