@@ -401,7 +401,9 @@ A request without a token reaches the operation. One **with a token that
 is not valid is still answered 401**: Spring Security checks the token
 before it looks at whether the operation needs one. A client that calls
 an open operation sends no token, or a valid one. Only the method listed
-is open: a `HEAD` on the same path is a 401.
+is open: a `HEAD` on the same path is a 401. An operation that calls
+another service with the token of the caller cannot be open: a request
+without a token has none to forward, and fails with a 500.
 
 ### Who is calling
 
