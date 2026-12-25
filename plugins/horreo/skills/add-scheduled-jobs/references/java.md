@@ -232,7 +232,7 @@ those of any job.
   have it; `generate-migration` adds it to one that does not): the second
   one fails and is logged, an `ERROR` line although nothing is wrong.
   When each order calls another system (below), a version comes too
-  late: it acts at the commit, and both runs have called by then. There
+  late: it acts at the commit, after each run has made its call. There
   only a call that can be repeated protects.
 - The loop is in the job. In a method of the same service as the
   operation, the call would skip the proxy and its transaction.

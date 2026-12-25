@@ -19,8 +19,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   has does not change; it gets the same with the new `catch` of the
   skill's reference and its test.
 - `add-scheduled-jobs` says that a `@Version` does not protect two runs at
-  once when each thing calls another system: both have called before the
-  commit, and only a call that can be repeated protects.
+  once when each thing calls another system: it acts at the commit, after
+  the call, and only a call that can be repeated protects.
 - `add-messaging-publisher` says what happens when a run of the relay
   outlasts its lock because the broker is slow: some events are sent
   twice, none is lost, and the first copies keep their order. The text
