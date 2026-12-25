@@ -629,7 +629,9 @@ gets a `400` for a value the contract accepts. Translate it there as
 well. After a split, a kept value in a filter means several constants:
 translate it to all of them, and the query compares with `in`, not `=`. In
 a body it can become only one. If nothing stored told the rows apart,
-that is the value all of them got, and the summary says so.
+that is the value all of them got, and the summary says so. After a split
+with a condition, turn it into one of the new constants without asking,
+and name in the summary the constant it becomes.
 
 Showing the new value to the callers of the API is a change of the
 contract: name it in the summary, do not do it. Events already published

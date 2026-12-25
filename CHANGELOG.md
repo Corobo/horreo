@@ -70,8 +70,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   value that disappeared, because a partial index left behind broke no
   other test; and one that looks a value up in its old form. It says what
   a value that the contract keeps becomes after a split (several constants
-  in a filter, one in a body), and that the `of(…)` of an enum answers
-  `400` to a kept value that was not translated.
+  in a filter, one in a body, which the summary names), and that the
+  `of(…)` of an enum answers `400` to a kept value that was not
+  translated.
 - `generate-http-client` was built on `hexagonal` for a second operation of
   the same system. It says where the operation goes, and how to test that
   one that does not need the token of the caller does not send it.
