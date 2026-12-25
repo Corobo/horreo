@@ -86,10 +86,6 @@ the package manager), with `JAVA_HOME` set for the command:
 JAVA_HOME=/path/to/jdk-17 ./mvnw -B clean verify
 ```
 
-Always build with `clean`, the baseline too: when only the `pom.xml`
-changes, Maven may not compile again, and the step would pass on the
-classes the previous JDK compiled.
-
 Otherwise build in a container with that JDK, mounting the project and
 the local Maven repository. The command runs as the current user, so the
 files Maven writes stay owned by them. That user has no home directory in
@@ -106,6 +102,10 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e MAVEN_OPTS=-Duser.hom
 
 The recipe commands of section 3 run the same way, with the recipe
 command in place of `./mvnw -B clean verify`.
+
+Always build with `clean`, the baseline too: when only the `pom.xml`
+changes, Maven may not compile again, and the step would pass on the
+classes the previous JDK compiled.
 
 | Java of the step | Image |
 |---|---|
