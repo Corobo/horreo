@@ -150,6 +150,11 @@ only if they are missing:
 
   `NewTopic` is `org.apache.kafka.clients.admin.NewTopic` and
   `TopicBuilder` is `org.springframework.kafka.config.TopicBuilder`.
+- With Kafka, in a project without the bean `kafkaProducerListener` (an
+  older one), that bean in the same class and its test, from *The
+  contents of a message stay out of the log* in
+  [java/messaging.md](java/messaging.md). The test leaves one `ERROR`
+  line in the build.
 - With RabbitMQ, the service's exchange is shared by all its events, so
   this is done once, for the first event of the service. If
   `Destinations` has no constant for the exchange the service publishes
@@ -575,7 +580,8 @@ public class CouponEvents {
 
 The first event also needs the destination of section 1. If
 `<base package>.config` has no `MessagingConfiguration` yet, create it
-for the topic bean:
+for the topic bean, and with Kafka add to it the bean
+`kafkaProducerListener`, with its test, as section 1 says:
 
 ```java
 package <base package>.config;

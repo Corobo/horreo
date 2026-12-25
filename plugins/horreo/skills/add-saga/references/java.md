@@ -139,6 +139,10 @@ project has none, stop and say that `add-messaging-consumer` describes it.
   `messaging.consumer.retries: 2` in `application.yaml`.
 - `InvalidEventException` is public, for `MessagingConfiguration`. In a
   project where its constructor still takes a cause, pass `null`.
+- The bean `kafkaProducerListener` of `MessagingConfiguration` and its
+  test, from *The contents of a message stay out of the log* in
+  [java/messaging.md](java/messaging.md). The test leaves one `ERROR`
+  line in the build.
 - For the tests: `testcontainers-kafka` and `awaitility` (test scope)
   in `pom.xml`, and the Kafka container in `TestcontainersConfiguration`,
   as [java/messaging.md](java/messaging.md) shows.
