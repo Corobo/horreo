@@ -29,7 +29,9 @@ Run the build and make sure it passes:
 On a new project, do every step except the source-specific ones.
 Built: applying this split with Kafka to a copy of
 `java-hexagonal-orders`, cold, and then the saga of `add-saga` as its
-first listener. **Not built yet:** adding the pieces left out with
+first listener; and with Kafka in two new `vertical-slice` projects, one
+of them cold, with a projection of `add-projections` as the first
+listener. **Not built yet:** adding the pieces left out with
 `generate-event-handler`, and this split with RabbitMQ.
 
 Create: the broker starter, the inbox table, `Inbox`, `EventReader`,
@@ -44,8 +46,8 @@ no destination to name yet), the dead-letter destination, the broker's
 Testcontainers module, Awaitility, the broker container in
 `TestcontainersConfiguration` and the integration test. Nothing would use
 them. `generate-event-handler` adds them with the first listener and its
-test; so does `add-projections` on `vertical-slice`, when the first
-listener is the one of a projection.
+test; so does `add-projections` on `vertical-slice` with Kafka, when the
+first listener is the one of a projection.
 
 For RabbitMQ, add the retry settings and the `MessageRecoverer` bean
 now; they apply as soon as the first listener exists. For Kafka, add the
