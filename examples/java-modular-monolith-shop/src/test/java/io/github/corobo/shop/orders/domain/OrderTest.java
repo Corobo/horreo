@@ -28,7 +28,8 @@ class OrderTest {
 
     @Test
     void hasOneLinePerSku() {
-        assertThatExceptionOfType(InvalidValueException.class).isThrownBy(() -> Order.place(OrderId.newId(), UUID.randomUUID(),
+        assertThatExceptionOfType(InvalidValueException.class)
+                .isThrownBy(() -> Order.place(OrderId.newId(), UUID.randomUUID(),
                 List.of(new OrderLine("MUG-1", 1, 1200), new OrderLine("MUG-1", 2, 1200)), NOW));
     }
 
