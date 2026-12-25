@@ -42,7 +42,10 @@ Do not use it when:
    python3 <skill>/scripts/horreo_manifest.py validate
    ```
 
-4. Stop if the add-on is already applied, and say so:
+4. Stop if the add-on is already applied. The reply says that
+   `horreo.toml` already lists `persistence` and names the skills to run
+   next: `generate-migration` to change a table, `generate-aggregate` to
+   store something new:
 
    ```bash
    python3 <skill>/scripts/horreo_manifest.py has-addon persistence
