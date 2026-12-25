@@ -29,7 +29,10 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
     ProblemDetail concurrentChange(OptimisticLockingFailureException exception) {
-        return problem(HttpStatus.CONFLICT, "Changed by another request", exception);
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                "Another request changed it at the same moment; read it again before you retry");
+        problem.setTitle("Changed at the same moment");
+        return problem;
     }
 
     @ExceptionHandler(InvalidValueException.class)
