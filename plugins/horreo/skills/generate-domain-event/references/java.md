@@ -18,7 +18,7 @@ services:
 |---|---|---|---|
 | `hexagonal` | A domain event record, recorded by the aggregate | The use case, through an outbound port | An adapter in `<outbound adapters>.messaging` |
 | `layered` | No separate type: the model class does not change | The service, calling a publisher component | `<Aggregate>Events` in `messaging.outbox` |
-| `vertical-slice` | No separate type: the model class does not change | The handler, calling a publisher component | `<Aggregate>Events` in the feature, or in `shared.<concept>` from the second feature that publishes |
+| `vertical-slice` | No separate type: the model class changes only to answer a question (section 4) | The handler, calling a publisher component | `<Aggregate>Events` in the feature, or in `shared.<concept>` from the second feature that publishes |
 | `modular-monolith` | As the module's base says | As the module's base says | As the module's base says, with the shared outbox |
 
 Section 5 covers the other audience of a `modular-monolith`: events for
@@ -250,7 +250,9 @@ handler takes in its constructor (see
 - In `layered` and `vertical-slice` the model class does not change for
   an event. If its method already takes the time, read the clock once
   and pass the same instant to the model and to the publisher; if it
-  does not, pass `clock.instant()` to the publisher only.
+  does not, pass `clock.instant()` to the publisher only. The exception
+  is a question only the model can answer: whether it changed anything,
+  or whether a second event is true (section 4).
 
 Do not add a field or a column for the time unless the user wants it
 stored.
@@ -1077,9 +1079,11 @@ several objects of the model class calls the publisher once for each,
 after saving them; a private method of the handler may gain parameters
 for that. When the operation may change nothing and not fail (a job's
 handler checks its condition again), the model method returns whether it
-changed something, and the handler calls the publisher only then. If the
-project declares no `Clock` bean, add the `ClockConfiguration` of section
-3 in `<base package>.shared.config` (its comment says "handlers").
+changed something, and the handler calls the publisher only then; a
+model method that does not say it yet is changed to, with its unit test,
+and shown as a diff. If the project declares no `Clock` bean, add the
+`ClockConfiguration` of section 3 in `<base package>.shared.config` (its
+comment says "handlers").
 
 ### The second feature: moving the publisher to `shared`
 
@@ -1106,7 +1110,8 @@ nothing: the record and the method are added in the feature, and the
 handler calls the method after the one of the first event. When the
 second event is true only sometimes, the model answers the question
 (`if (coupon.takesEverythingOff())`) and the handler does not calculate
-it.
+it; a model that does not say it yet is changed to, with its unit test,
+and shown as a diff.
 
 ### The handler test
 
