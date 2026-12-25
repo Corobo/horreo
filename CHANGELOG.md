@@ -35,6 +35,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   built there.
 - `add-messaging-consumer` applied with nothing to consume yet writes
   `EventReaderTest` too, with a payload record of its own.
+- Every skill accepts a confirmation given in advance: when the request
+  already answers a question, or says to go ahead without asking, the
+  skill does not ask again and its summary says what it took as
+  confirmed. A change that destroys data still needs a yes that names it.
 
 ### Fixed
 
