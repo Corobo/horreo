@@ -568,7 +568,8 @@ project; the mappings and repositories belong to each module. See
    Storing a publication and completing it were observed when this
    reference was verified, and so was republishing after a restart, with
    one instance: an event whose listener was cut off and one whose
-   listener had not started were both handled right after the start.
+   listener had not started were both delivered again while the
+   application started, and handled.
 
 3. For hexagonal modules, `UseCaseTransactions` from
    [java/use-case-wiring.md](java/use-case-wiring.md), created once in
