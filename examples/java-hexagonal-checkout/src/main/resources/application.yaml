@@ -13,6 +13,10 @@ spring:
       acks: all
     consumer:
       auto-offset-reset: earliest
+  task:
+    scheduling:
+      pool:
+        size: 2 # one for each @Scheduled method
 
 outbox:
   relay:
