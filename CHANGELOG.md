@@ -27,6 +27,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   feature whose handler test already existed, for an operation whose
   model method takes the time, for a second event of the feature that
   owns the publisher, and for a feature entered through a job.
+- `generate-event-handler` on `hexagonal` with Kafka was built for the
+  first listener of a project that had nothing to consume before.
 - `add-projections` on `vertical-slice` with Kafka writes a projection
   whose source no feature reads yet, also when its listener is the first
   consumer of the project: the destinations, the dead-letter topic, the
@@ -37,19 +39,28 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   when each of them calls another system and that system is down: the
   second call in a row without a usable answer ends the run, and the rest
   waits for the next one. A refusal, or one call alone without an answer,
-  does not stop the others.
+  does not stop the others. A job that a project already has does not
+  change; it gets the same with the loop of *When every one calls another
+  system* in the skill's reference.
+- `add-auth` checks the audience of the tokens: one issued for another
+  service, or an ID token, is refused. **In a real deployment the identity
+  provider must issue the audience** (the name of the project, or the
+  value of `AUTH_AUDIENCE`). An existing project keeps accepting the
+  tokens it accepted. To adopt the check, make the identity provider issue
+  the audience **first**; then add `audiences` to `application.yaml` and
+  the mapper to the realm file, and recreate the Keycloak container of
+  `compose.yaml`, which does not import a realm that it already has. Write
+  `audiences` as a list, as the reference shows: the form on one line
+  turns the check off when the variable is empty.
 - `add-auth` and `generate-endpoint` can leave an operation open to callers
-  without a token, listed one by one in `SecurityConfiguration`. It was a
-  role or any valid token
+  without a token, listed one by one in `SecurityConfiguration`. Until now
+  every operation needed a role or any valid token. An existing project
+  needs no change
   ([ADR 0034](docs/adr/0034-who-may-call-and-who-is-calling.md)).
 - `add-auth` and `generate-endpoint` say how an operation knows who is
   calling: a small class, `Caller`, reads the subject of the token on the
   HTTP side, and the use case receives a plain value. Data that belongs to
-  someone else is answered `404`.
-- `add-auth` checks the audience of the tokens: one issued for another
-  service, or an ID token, is refused. **In a real deployment the identity
-  provider must issue the audience** (the name of the project, or the
-  value of `AUTH_AUDIENCE`).
+  someone else is answered `404`. An existing project needs no change.
 - `generate-http-client` can send the token of the caller to the other
   service, in a project with `auth`: only the clients that need it, only
   while a request with a token is being served, and never in the log. Without
@@ -61,27 +72,38 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Changed
 
-- `add-scheduled-jobs` on `vertical-slice` with `cqrs` names the classes
-  of a job that works on many independent things: one query handler and
-  one command handler, in the feature of the job. Both shapes of job were
-  built there.
+- Every skill accepts a confirmation given in advance: when the request
+  already answers a question, or says to go ahead without asking, the
+  skill does not ask again and its summary says what it took as
+  confirmed. A change that destroys data still needs a yes that names it.
+  Projects do not change.
+- `add-scheduled-jobs` and `generate-use-case` say, on `vertical-slice`,
+  that the query and the command of a job that works on many independent
+  things go in the feature of the job. With `cqrs`, `add-scheduled-jobs`
+  names their classes: one query handler and one command handler. Both
+  shapes of job were built there with `cqrs`.
 - `add-messaging-consumer` applied with nothing to consume yet writes
-  `EventReaderTest` too, with a payload record of its own.
+  `EventReaderTest` too, with a payload record of its own. An existing
+  project without that test gets it from section 12 of the skill's
+  reference, together with the new `EventReader` (see *Fixed*).
 - `generate-event-handler` and `add-messaging-consumer` read a field
   whose list of values belongs to the publisher as text: a value the
   project does not know is not an invalid event. In an existing project,
   a payload record with an enum in such a field sends the event to the
   dead letters: change the field to `String` and map it with a `switch`
   that has a `default`.
-- `generate-event-handler` on `hexagonal` with Kafka was built for the
-  first listener of a project that had nothing to consume before.
-- Every skill accepts a confirmation given in advance: when the request
-  already answers a question, or says to go ahead without asking, the
-  skill does not ask again and its summary says what it took as
-  confirmed. A change that destroys data still needs a yes that names it.
 
 ### Fixed
 
+- `add-auth`: a request that the server refuses before the API keeps its
+  status, instead of a `401` even with a valid token.
+- `add-auth`: when the keys of the token issuer cannot be read, the answer
+  is a `503` and a `WARN`, instead of a `401` that sends the client for
+  another token. The contract declares the `503`. An existing project
+  keeps answering as it did. To adopt this fix and the previous one, copy
+  the new lines of `SecurityConfiguration` and
+  `ProblemDetailsSecurityHandler`, and `SecurityErrorsTest`, from the
+  reference of `add-auth`, and add the `503` to the contract.
 - With Kafka, an event or a dead letter that cannot be sent no longer
   leaves its key and the start of its body in the log. An existing
   project adds the bean `kafkaProducerListener` to its
@@ -107,8 +129,6 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   when the model says it changed something, and where the publishing test
   of a job goes: the job is package-private and does not run on its own
   in the tests.
-- `generate-use-case` says, on `vertical-slice`, that the query and the
-  command of a job over many things go in the feature of the job.
 - `generate-domain-event` and the messaging reference give the schema of a
   date (`LocalDate`) in an event payload.
 - The `Dockerfile` of `add-container-setup` installs Maven in a layer of
@@ -121,21 +141,6 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `COPY .mvn/ .mvn/` with the lines from `ENV MAVEN_USER_HOME` to
   `COPY pom.xml ./` of the skill's reference; a service with its own
   wrapper under a parent POM follows section 4 of that reference.
-- `add-auth`: a request that the server refuses before the API keeps its
-  status, instead of a `401` even with a valid token.
-- `add-auth`: when the keys of the token issuer cannot be read, the answer
-  is a `503` and a `WARN`, instead of a `401` that sends the client for
-  another token. The contract declares the `503`.
-
-An existing project with `auth` keeps working as it was. To adopt these:
-copy the new lines of `SecurityConfiguration` and
-`ProblemDetailsSecurityHandler`, and `SecurityErrorsTest`, from the
-reference of `add-auth`, and add the `503` to the contract. For the
-audience, make the identity provider issue it **first**; then add
-`audiences` to `application.yaml` and the mapper to the realm file, and
-recreate the Keycloak container of `compose.yaml`, which does not import a
-realm that it already has. Write `audiences` as a list, as the reference
-shows: the form on one line turns the check off when the variable is empty.
 
 ## [0.4.0] - 2026-12-23
 
