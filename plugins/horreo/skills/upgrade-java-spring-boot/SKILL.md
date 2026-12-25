@@ -23,8 +23,9 @@ or Java 8, 11, 17 or 21.
 Do not use it when:
 
 - The project is already on the versions in
-  [references/java/versions.md](references/java/versions.md). Offer
-  `adopt-project` instead.
+  [references/java/versions.md](references/java/versions.md). Say that
+  it is already on the newest versions the upgrade reaches, so there is
+  nothing to upgrade, and offer `adopt-project` instead.
 - The project builds with Gradle. Only Maven is covered; say so and stop.
 - The user wants to change the architecture or adopt horreo's add-ons.
   The upgrade keeps the code's behaviour and structure; `adopt-project`
