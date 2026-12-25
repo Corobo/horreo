@@ -1,6 +1,7 @@
 package io.github.corobo.shop.checkout.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -25,14 +26,14 @@ class CheckoutTest {
 
     @Test
     void aCheckoutNeedsAtLeastOneLine() {
-        assertThatIllegalArgumentException().isThrownBy(() -> Checkout.place(CheckoutId.newId(), CUSTOMER, List.of(), NOW));
+        assertThatExceptionOfType(InvalidValueException.class).isThrownBy(() -> Checkout.place(CheckoutId.newId(), CUSTOMER, List.of(), NOW));
     }
 
     @Test
     void everyLineOfACheckoutIsPricedInTheSameCurrency() {
         var inDollars = new CheckoutLine(UUID.randomUUID(), 1, new Money(500, "USD"));
 
-        assertThatIllegalArgumentException()
+        assertThatExceptionOfType(InvalidValueException.class)
                 .isThrownBy(() -> Checkout.place(CheckoutId.newId(), CUSTOMER, List.of(MUG, inDollars), NOW));
     }
 
@@ -50,7 +51,7 @@ class CheckoutTest {
     void aCancellationNeedsAReason() {
         var checkout = Checkout.place(CheckoutId.newId(), CUSTOMER, List.of(MUG), NOW);
 
-        assertThatIllegalArgumentException().isThrownBy(() -> checkout.cancel(" ", NOW));
+        assertThatExceptionOfType(InvalidValueException.class).isThrownBy(() -> checkout.cancel(" ", NOW));
     }
 
     @Test
