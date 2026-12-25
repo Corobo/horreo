@@ -271,6 +271,7 @@ An event between modules leaves no span: the trace of the request that
 publishes it has the span of the request and nothing about the event. A
 method with `@ApplicationModuleListener` runs after the commit, in
 another thread and outside that trace, so what it logs has no `traceId`.
+A span opened inside it starts a trace of its own.
 
 ## 9. Compose
 
