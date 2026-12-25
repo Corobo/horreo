@@ -57,7 +57,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `add-auth` and `generate-endpoint` can leave an operation open to callers
   without a token, listed one by one in `SecurityConfiguration`. Until now
   every operation needed a role or any valid token. An existing project
-  needs no change
+  first adds the line about `DispatcherType.ERROR` to its
+  `SecurityConfiguration` (see *Fixed*): without it, an unexpected error
+  in an open operation is answered `401` to a caller without a token
   ([ADR 0034](docs/adr/0034-who-may-call-and-who-is-calling.md)).
 - `add-auth` and `generate-endpoint` say how an operation knows who is
   calling: a small class, `Caller`, reads the subject of the token on the
@@ -98,7 +100,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 ### Fixed
 
 - `add-auth`: a request that the server refuses before the API keeps its
-  status, instead of a `401` even with a valid token.
+  status, instead of a `401` even with a valid token. An existing project
+  adds `.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()` to its
+  `SecurityConfiguration`, as the first rule of `authorizeHttpRequests`,
+  with the import of `jakarta.servlet.DispatcherType`.
 - `add-auth`: when the keys of the token issuer cannot be read, the answer
   is a `503` and a `WARN`, instead of a `401` that sends the client for
   another token. The contract declares the `503`. An existing project
