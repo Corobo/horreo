@@ -63,7 +63,8 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: ${AUTH_ISSUER_URI:http://localhost:8180/realms/<project>}
-          audiences: ${AUTH_AUDIENCE:<project>} # the token must name this service in its aud claim
+          audiences:
+            - ${AUTH_AUDIENCE:<project>} # the token must name this service in its aud claim
 ```
 
 The default issuer is the Keycloak of compose. The decoder reads the issuer's
@@ -77,16 +78,22 @@ still checked against the `iss` claim.
 `audiences`, Spring Security checks the signature, the dates and the
 issuer, so the API would accept a token issued for another service of the
 same provider, or an ID token, which is meant for the client that signed
-the user in. With several values, one in common is enough.
+the user in. The variable holds one value. A service that accepts several
+has one line for each, and a token needs only one of them.
 
 In a real deployment **the identity provider must put that value in the
 `aud` claim of the access tokens, or every token is refused with a 401**.
 In Keycloak it is an *Audience* mapper in each client that calls the
 service, or in a client scope they share; other providers call it the
 identifier of the API. If the provider already issues another value, set
-`AUTH_AUDIENCE` to it. An empty `AUTH_AUDIENCE` turns the check off
-without a warning: do not define it empty. Say this in the summary: the tests cannot see it,
+`AUTH_AUDIENCE` to it. Say this in the summary: the tests cannot see it,
 because their realm is the project's own.
+
+Keep the value as an element of a list. Defined but empty, which is what
+`AUTH_AUDIENCE: ${AUTH_AUDIENCE}` gives in a deployment file when the
+variable is missing, it then refuses every token. Written on the same
+line as `audiences:`, an empty value would turn the check off without a
+trace.
 
 ## 3. Security configuration
 
