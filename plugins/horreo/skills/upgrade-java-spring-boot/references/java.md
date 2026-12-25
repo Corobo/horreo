@@ -8,15 +8,15 @@ says how to run them and what they leave to fix.
 **Built:** the whole path on a Spring Boot 1.5.22 project on Java 8 with
 the web, JPA (H2), validation and Actuator starters and JUnit 4 tests,
 through every step to Spring Boot 4.2.0 on Java 25, with the same six
-tests green after each step, twice: once while writing this reference
-and once by an agent following only this skill. The fixes that project
-needed are the Boot 2 ones on Spring Data, Actuator and the tests; the
-other fixes listed are known changes of each line that it did not
-exercise.
+tests green after each step, three times: once while writing this
+reference, once by an agent following only this skill, and once from a
+copy without the Maven Wrapper, added with the command in section 1, and
+with every step built from clean. The fixes that project needed are the
+Boot 2 ones on Spring Data, Actuator and the tests; the other fixes
+listed are known changes of each line that it did not exercise.
 
 **Not built yet:** Spring Security, Spring Cloud, Kafka or RabbitMQ,
-Spring Batch, a project that starts on Java 11, multi-module builds, and
-adding the Maven Wrapper with the command in section 1.
+Spring Batch, a project that starts on Java 11, and multi-module builds.
 Their recipes are part of the same OpenRewrite modules, but no project
 has been taken through them; read the diff of those parts with extra
 care.
@@ -46,18 +46,24 @@ grep -rl "import org.junit.Test;" src/test | wc -l
 
 The project needs the Maven Wrapper (`mvnw`) so that every step builds
 with the same Maven on any JDK. If it has none and the baseline can be
-run here, add it before the baseline, with Maven installed locally, and
-do not commit it yet. Once the baseline passes and the plan is
-confirmed, it is the first commit of the upgrade branch, on its own,
-before the first step. If the skill stops before that, remove the files
-it added:
+run here, add it before the baseline, with Maven installed locally:
 
 ```bash
-mvn -N wrapper:wrapper -Dtype=only-script -Dmaven=3.10.3
+mvn -N org.apache.maven.plugins:maven-wrapper-plugin:3.3.4:wrapper \
+  -Dtype=only-script -Dmaven=3.10.3
 ```
 
 Maven 3.10.3 runs on Java 8 and later, so the same wrapper serves every
 step. If Maven is not installed either, ask the user to add the wrapper.
+
+Do not commit it yet. Once the baseline passes and the plan is confirmed,
+it is the first commit of the upgrade branch, on its own, before the
+first step. Commit message: `build: add the Maven Wrapper`.
+
+If the skill stops before that commit, remove what the command added:
+`mvnw`, `mvnw.cmd` and `.mvn/wrapper/`. The `target/` folder of the
+baseline stays: it is build output, which Git lists only when the project
+does not ignore it.
 
 **Baseline build.** Build on the JDK of the project's current Java
 version (section 2) and note the summary line that Surefire prints at the

@@ -76,7 +76,9 @@ Load `references/<language>.md` and follow it:
    step in order, each with the version it reaches.
 2. **Plan.** The steps from the project's versions to the target, each
    with its recipe, its JDK and the manual fixes the reference expects.
-   Show the plan and get confirmation before changing anything.
+   Show the plan and get confirmation before changing anything. The one
+   exception is a Maven Wrapper added to run the baseline: it stays
+   uncommitted until then and is removed if the skill stops.
 3. **Each step, in order:**
    1. Run the step's recipe.
    2. Review the diff; apply the manual fixes the reference lists for

@@ -71,6 +71,18 @@ class BumpVersionTest(TempDirTestCase):
         self.assertEqual(self.read("examples/demo/.mvn/wrapper/maven-wrapper.properties"), url.format("3.10.3"))
         self.assertEqual(leftovers, [])
 
+    def test_rewrites_the_wrapper_settings_and_the_command_that_adds_it(self):
+        properties = "wrapperVersion={}\n"
+        command = "mvn -N org.apache.maven.plugins:maven-wrapper-plugin:{}:wrapper\n"
+        write(self.tmp / "examples/demo/.mvn/wrapper/maven-wrapper.properties", properties.format("3.3.4"))
+        write(self.tmp / "plugins/horreo/skills/upgrade/references/java.md", command.format("3.3.4"))
+        versions = self.tmp / "shared/references/java/versions.md"
+        versions.write_text(versions.read_text(encoding="utf-8") + "| Maven Wrapper | 3.3.4 | |\n", encoding="utf-8")
+        _, leftovers = bump_version.bump(self.tmp, "Maven Wrapper", "3.4.0", dry_run=False)
+        self.assertEqual(self.read("examples/demo/.mvn/wrapper/maven-wrapper.properties"), properties.format("3.4.0"))
+        self.assertEqual(self.read("plugins/horreo/skills/upgrade/references/java.md"), command.format("3.4.0"))
+        self.assertEqual(leftovers, [])
+
     def test_dry_run_writes_nothing(self):
         before = self.read("examples/demo/pom.xml")
         changed, _ = bump_version.bump(self.tmp, "Spring Boot", "4.2.1", dry_run=True)
