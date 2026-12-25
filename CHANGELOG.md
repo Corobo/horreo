@@ -8,6 +8,17 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Changed
+
+- `add-scheduled-jobs`: a job over many independent things ends its run
+  when the database cannot be reached (`CannotCreateTransactionException`),
+  instead of waiting for the connection pool once for each one left. A
+  failure of one thing is still logged and skipped. Built on `hexagonal`
+  with and without `cqrs` and on `vertical-slice` without it, and run with
+  PostgreSQL stopped in the middle of a run. A job that a project already
+  has does not change; it gets the same with the new `catch` of the
+  skill's reference and its test.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

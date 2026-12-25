@@ -173,6 +173,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 /**
  * Cancels the orders whose payment window has expired, each in its own transaction.
@@ -197,6 +198,9 @@ class ExpirePendingOrdersJob {
         for (var id : expiredOrders.find()) {
             try {
                 expireOrder.expire(new ExpireOrderCommand(new OrderId(id)));
+            } catch (CannotCreateTransactionException exception) {
+                log.error("Could not reach the database to expire order {}; the run ends here", id, exception);
+                return;
             } catch (RuntimeException exception) {
                 log.error("Could not expire order {}; the next run tries it again", id, exception);
             }
@@ -232,15 +236,24 @@ those of any job.
 - `lockAtMostFor` covers the whole run, now one transaction for each id.
   If the list can be long, give the query a limit. What keeps failing
   comes first in every run, so the limit must be well above what may fail
-  at once: if failures fill it, nothing else is done. If the database goes
-  down in the middle of a run, each id left waits for the timeout of the
-  connection pool (30 seconds by default in Hikari) before it fails.
+  at once: if failures fill it, nothing else is done.
 - The run ends well even if some failed: the `ERROR` line is what to
   alert on.
+- If the database goes down in the middle of a run, the run ends at the
+  first order whose transaction cannot start
+  (`CannotCreateTransactionException`), after one timeout of the
+  connection pool (30 seconds by default in Hikari). That exception is
+  never about one order. The order in progress at that moment fails with
+  another one, and is logged and skipped as any other. If the database
+  stops answering but keeps its connections open, a statement already
+  sent waits until it answers.
+- Releasing the lock needs the database too. If it is still down after
+  one more timeout, Spring logs that error as well, and no instance runs
+  the job until `lockAtMostFor` has passed since the run started.
 - When each of them calls the same other system, the run stops if that
   system is down: *When every one calls another system*, below.
 
-Its unit test leaves that `ERROR` line in the build:
+Its unit test leaves two `ERROR` lines in the build:
 
 ```java
 class ExpirePendingOrdersJobTest {
@@ -260,19 +273,41 @@ class ExpirePendingOrdersJobTest {
 
         assertThat(expired).containsExactly(ids.get(0), ids.get(2));
     }
+
+    @Test
+    void stopsWhenTheDatabaseCannotBeReached() {
+        var ids = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        var tried = new ArrayList<UUID>();
+        var job = new ExpirePendingOrdersJob(() -> ids, command -> {
+            tried.add(command.orderId().value());
+            if (command.orderId().value().equals(ids.get(1))) {
+                throw new CannotCreateTransactionException("Could not open JPA EntityManager for transaction");
+            }
+        });
+
+        job.run();
+
+        assertThat(tried).containsExactly(ids.get(0), ids.get(1));
+    }
 }
 ```
 
 With a mock of a service or handler,
 `when(orders.expiredIds()).thenReturn(ids)`,
 `doThrow(new IllegalStateException()).when(orders).expire(ids.get(1))`
-and a `verify` for each of the others. With `cqrs` the query and the
-command are in two classes, so there is a mock of each.
+and a `verify` for each of the others; in the second test, throw
+`new CannotCreateTransactionException("…")` and end with
+`verify(orders, never()).expire(ids.get(2))`. With `cqrs` the query and
+the command are in two classes, so there is a mock of each.
 
 Built in `hexagonal` with `cqrs` and without it (without it, also with
 the `clean` naming), in `layered` without it, and in `vertical-slice`
 with it and without it. **Not built yet:** in `layered` with `cqrs`, and
-in a module of a `modular-monolith`.
+in a module of a `modular-monolith`. The end of the run without the
+database was built in `hexagonal` with `cqrs` and without it (there with
+the `clean` naming), and in `vertical-slice` without it; each was also
+run with PostgreSQL stopped in the middle of a run. **Not built yet:**
+that end in `vertical-slice` with `cqrs`, and in `layered`.
 
 **When every one calls another system**, and that system is down, going
 on makes each one fail after its own timeout, on every run. The client
@@ -282,7 +317,7 @@ that `generate-http-client` writes tells the two failures apart:
 second one in a row ends the run. One alone does not, because it may be
 about that thing only (a `500` or an unreadable answer for it), and if it
 is the oldest it would hold back the rest on every run. The job has one
-more `catch`, before the other. For a job that redeems at the loyalty
+more `catch`, before the others. For a job that redeems at the loyalty
 service the points of each order:
 
 ```java
@@ -298,6 +333,9 @@ void run() {
                 return; // the second in a row: the service is down, and the rest waits for the next run
             }
             unavailable = true;
+        } catch (CannotCreateTransactionException exception) {
+            log.error("Could not reach the database to redeem the points of order {}; the run ends here", id, exception);
+            return;
         } catch (RuntimeException exception) {
             log.error("Could not redeem the points of order {}; the next run tries it again", id, exception);
             unavailable = false;
@@ -311,8 +349,8 @@ void run() {
 - The use case that calls has no transaction around the call: it stores
   the answer in one of its own, as `generate-http-client` says.
 - The next run repeats the call that failed, which the other system may
-  have done: a call that changes something must be one that the contract
-  lets you repeat.
+  have done, and the one whose answer could not be stored: a call that
+  changes something must be one that the contract lets you repeat.
 - Two things next to each other whose calls always end as unavailable
   still end every run there, and hold back the ones after them: the same
   two ids in the log of every run are the sign.
@@ -381,16 +419,18 @@ class RedeemPendingPointsJobTest {
 
 with `mock`, `when`, `doThrow`, `verify` and `never` imported statically
 from `org.mockito.Mockito`, and `Stream` from `java.util.stream`. It also
-has the test of one that fails while the others go on, as above, with
-`LoyaltyRefusedException`. The test with six ids is the only one that
-fails when the job forgets either `unavailable = false`.
+has the two tests above: one that fails while the others go on, with
+`LoyaltyRefusedException`, and the database that cannot be reached. The
+test with six ids is the only one that fails when the job forgets either
+`unavailable = false`.
 
 Built in `vertical-slice` with `cqrs`, and in `hexagonal` with `cqrs`. In
 `hexagonal` the job was also run started by its schedule (a fixed delay,
 not `cron`), with its use case, the database and the real client against
 a stub of the other system: up, down from the start, and going down in
-the middle of a run. **Not built yet:** on the other bases, and without
-`cqrs`.
+the middle of a run. Its `catch` for the database was built, and run with
+PostgreSQL stopped, only in `hexagonal`. **Not built yet:** on the other
+bases, and without `cqrs`.
 
 ## 3. Base `hexagonal`
 
@@ -532,6 +572,9 @@ void run() {
     for (var id : expiredOrders.find()) {
         try {
             expireOrder.expire(new ExpireOrderCommand(id));
+        } catch (CannotCreateTransactionException exception) {
+            log.error("Could not reach the database to expire order {}; the run ends here", id.value(), exception);
+            return;
         } catch (RuntimeException exception) {
             log.error("Could not expire order {}; the next run tries it again", id.value(), exception);
         }
@@ -539,9 +582,10 @@ void run() {
 }
 ```
 
-and in its test the ids are
+and in its tests the ids are
 `List.of(OrderId.newId(), OrderId.newId(), OrderId.newId())`, compared
-with `command.orderId()`, and `expired` is a list of `OrderId`.
+with `command.orderId()`, and `expired` and `tried` are lists of
+`OrderId`.
 
 ### Architecture rules for `hexagonal`
 
