@@ -65,6 +65,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   services. A project generated before needs no change. It was built on
   `hexagonal` and `vertical-slice` with real tokens of Keycloak
   ([ADR 0035](docs/adr/0035-the-token-of-the-caller-is-forwarded-by-the-client-that-needs-it.md)).
+- `generate-http-client` was built on `hexagonal` for a second operation of
+  the same system. It says where the operation goes, and how to test that
+  one that does not need the token of the caller does not send it.
 
 ### Changed
 

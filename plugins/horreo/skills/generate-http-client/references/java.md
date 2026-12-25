@@ -38,15 +38,16 @@ with a real token of Keycloak that reaches the stub and, where there was
 `persistence`, with the audience check of `add-auth`. Its tests were seen
 to fail without the header, with the token read inside `call` and with
 the token in a message, and the rule of `add-auth` with Spring Security in the
-client.
+client. A second operation of the same system, which does not send the
+token, was built in `hexagonal` next to one that does.
 
 **Not built yet:** the `onion` naming; modules whose base is `layered` or
 `vertical-slice`; `hexagonal` and `layered` without `persistence`;
 `layered` and `vertical-slice` without `rest-api`; the token of the caller
-in `layered` and in a `modular-monolith`; a second operation, a second
-system or a second module that calls the same one; a port only a query
-uses, with `cqrs`; a field that may be absent; moving a client to
-`shared.<system>`; the line of `compose.yaml`; `add-rest-api` applied
+in `layered` and in a `modular-monolith`; a second operation on the other
+bases, or one that sends the token too; a second system, or a second
+module that calls the same one; a port only a query uses, with `cqrs`;
+a field that may be absent; moving a client to `shared.<system>`; the line of `compose.yaml`; `add-rest-api` applied
 after a client, or `add-persistence` on another base than `hexagonal`.
 
 **Not written by this skill:** OAuth 2.0 credentials of the service
@@ -63,8 +64,10 @@ output contain `WARN`, to compare at the end:
 
 Then look for a client the project already has (`RestClient`,
 `RestTemplate`, `@HttpExchange`). A second operation of the same system
-is a method added to its class. If the project calls other systems in
-another way, tell the user and let them choose which way to follow. If
+is a method added to its class and, in `hexagonal`, to its port and to
+the fake of the port, with an answer record and tests of its own. If the
+project calls other systems in another way, tell the user and let them
+choose which way to follow. If
 `layered` already has a `client` package with something else in it
 (customers, for example), or `vertical-slice` has other classes whose
 name ends in `Client`, ask for another name for these.
@@ -990,6 +993,15 @@ The third one covers a refusal, a failure and an answer that cannot be
 read: neither what the client logs nor what anyone would log of its
 exceptions, causes included, has the token. It does not cover an answer
 that sends the token back. `Throwables` is `org.assertj.core.util.Throwables`.
+
+An operation of the same client that does not need the token does not
+read it, and has a test of that instead of these: the stub keeps the
+`Authorization` of the request, as in the first one, and the test expects
+`null` (`assertThat(received).hasValue(null)`). Start the
+`AtomicReference` with a text (`"nothing arrived"`), so that a request
+that never arrives fails the test. Another test calls the operation with
+the `CallerToken` that raises, and expects its answer. Both were seen to
+fail when the operation sent the token.
 
 `client()` calls a second method, `client(CallerToken callerToken)`,
 which builds the client. `SecurityContextCallerToken` has a test in its
