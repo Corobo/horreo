@@ -1244,7 +1244,8 @@ class OverdueFulfilmentsJob {
         this.giveUpOnFulfilment = giveUpOnFulfilment;
     }
 
-    @Scheduled(fixedDelayString = "${jobs.overdue-fulfilments.fixed-delay:PT1M}")
+    @Scheduled(fixedDelayString = "${jobs.overdue-fulfilments.fixed-delay:PT1M}",
+            initialDelayString = "${jobs.initial-delay:PT0S}")
     @SchedulerLock(name = "overdue-fulfilments", lockAtMostFor = "PT5M")
     void run() {
         for (var id : overdueFulfilments.find()) {
@@ -1275,6 +1276,17 @@ jobs:
   overdue-fulfilments:
     fixed-delay: PT1M
 ```
+
+- `jobs.initial-delay` keeps the job from running on its own in the
+  integration tests, where it would give up on any saga past its
+  deadline, also one that another test left. `add-scheduled-jobs` sets it
+  in `src/test/resources/config/application.yaml`; if it is not there,
+  add it:
+
+  ```yaml
+  jobs:
+    initial-delay: P1D
+  ```
 
 - A deadline is noticed up to one run of the job later. A reply that
   arrives in between is still in time.

@@ -38,15 +38,16 @@ with a real token of Keycloak that reaches the stub and, where there was
 `persistence`, with the audience check of `add-auth`. Its tests were seen
 to fail without the header, with the token read inside `call` and with
 the token in a message, and the rule of `add-auth` with Spring Security in the
-client.
+client. A second operation of the same system, which does not send the
+token, was built in `hexagonal` next to one that does.
 
 **Not built yet:** the `onion` naming; modules whose base is `layered` or
 `vertical-slice`; `hexagonal` and `layered` without `persistence`;
 `layered` and `vertical-slice` without `rest-api`; the token of the caller
-in `layered` and in a `modular-monolith`; a second operation, a second
-system or a second module that calls the same one; a port only a query
-uses, with `cqrs`; a field that may be absent; moving a client to
-`shared.<system>`; the line of `compose.yaml`; `add-rest-api` applied
+in `layered` and in a `modular-monolith`; a second operation on the other
+bases, or one that sends the token too; a second system, or a second
+module that calls the same one; a port only a query uses, with `cqrs`;
+a field that may be absent; moving a client to `shared.<system>`; the line of `compose.yaml`; `add-rest-api` applied
 after a client, or `add-persistence` on another base than `hexagonal`.
 
 **Not written by this skill:** OAuth 2.0 credentials of the service
@@ -63,8 +64,10 @@ output contain `WARN`, to compare at the end:
 
 Then look for a client the project already has (`RestClient`,
 `RestTemplate`, `@HttpExchange`). A second operation of the same system
-is a method added to its class. If the project calls other systems in
-another way, tell the user and let them choose which way to follow. If
+is a method added to its class and, in `hexagonal`, to its port and to
+the fake of the port, with an answer record and tests of its own. If the
+project calls other systems in another way, tell the user and let them
+choose which way to follow. If
 `layered` already has a `client` package with something else in it
 (customers, for example), or `vertical-slice` has other classes whose
 name ends in `Client`, ask for another name for these.
@@ -113,7 +116,9 @@ public class LoyaltyUnavailableException extends RuntimeException {
 `LoyaltyRefusedException` is the same with only the first constructor:
 "Raised when the loyalty service refused a request. Asking again gives
 the same answer." The messages carry the status and nothing of the
-answer, which may hold personal data.
+answer, which may hold personal data. The cause of an answer that cannot
+be read is the exception of Jackson, and its message can quote part of
+that answer: whoever logs the cause logs that part too.
 
 **The dependency.** Add to `pom.xml`, unless it is there:
 
@@ -795,7 +800,9 @@ void sendsTheTraceToTheLoyaltyService() {
 
 The span carries the whole address of the call, values included: keep
 personal data out of the path and the query when the contract leaves a
-choice.
+choice. When an answer cannot be read, the span also records the
+exception of Jackson, whose message can quote part of that answer: if the
+answers hold personal data, some of it can reach the traces that way.
 
 ## 9. The token of the caller
 
@@ -924,9 +931,14 @@ meaning that the use case decides on ("the caller is not a
 member"), it gets a result or an exception of its own, as section 1
 says, and leaves the list of `reportsARefusal`.
 
-**The token never reaches the log.** It goes in the header and nowhere
-else: not in a message, a record, a span or the logging context. Never
-turn on `jdk.httpclient.HttpClient.log`, which writes the headers.
+**The client never writes the token to the log.** Put it in the header
+and nowhere else: not in a message, a record, a span or the logging
+context. Never turn on `jdk.httpclient.HttpClient.log`, which writes the
+headers. What the other system sends back is out of the client's hands:
+if it answers with the token in something that cannot be read, the
+exception of Jackson can quote part of it. With `observability`, the
+beginning of a token sent back as the whole body was seen in the span of
+the call (section 8).
 
 **Tests.** In the test of the client, `client()` passes `() -> TOKEN`,
 where `TOKEN` is an invented text (`"token-of-the-caller"`), and the
@@ -979,8 +991,17 @@ void aFailureDoesNotWriteTheToken(int status, CapturedOutput output) {
 
 The third one covers a refusal, a failure and an answer that cannot be
 read: neither what the client logs nor what anyone would log of its
-exceptions, causes included, has the token. `Throwables` is
-`org.assertj.core.util.Throwables`.
+exceptions, causes included, has the token. It does not cover an answer
+that sends the token back. `Throwables` is `org.assertj.core.util.Throwables`.
+
+An operation of the same client that does not need the token does not
+read it, and has two other tests instead of the first two. In one, the
+stub keeps the `Authorization` of the request, as in the first, and the
+test expects `null` (`assertThat(received).hasValue(null)`). Start the
+`AtomicReference` with a text (`"nothing arrived"`), so that a request
+that never arrives fails the test. The other calls the operation with the
+`CallerToken` that raises, and expects its answer. Both were seen to fail
+when the operation sent the token.
 
 `client()` calls a second method, `client(CallerToken callerToken)`,
 which builds the client. `SecurityContextCallerToken` has a test in its
