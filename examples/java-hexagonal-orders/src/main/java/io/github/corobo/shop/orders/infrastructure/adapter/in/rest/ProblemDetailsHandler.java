@@ -1,7 +1,9 @@
 package io.github.corobo.shop.orders.infrastructure.adapter.in.rest;
 
+import io.github.corobo.shop.orders.domain.InvalidValueException;
 import io.github.corobo.shop.orders.domain.OrderAlreadyCancelledException;
 import io.github.corobo.shop.orders.domain.OrderNotFoundException;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -9,7 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
- * Turns every error of the HTTP API into an RFC 9457 problem detail.
+ * Turns the errors the HTTP API expects into RFC 9457 problem details. Any other one is left to Spring.
  */
 @RestControllerAdvice
 class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
@@ -24,8 +26,13 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.CONFLICT, "Order already cancelled", exception);
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    ProblemDetail invalid(IllegalArgumentException exception) {
+    @ExceptionHandler(InvalidValueException.class)
+    ProblemDetail invalidValue(InvalidValueException exception) {
+        return problem(HttpStatus.BAD_REQUEST, "Invalid request", exception);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    ProblemDetail invalidParameter(ConstraintViolationException exception) {
         return problem(HttpStatus.BAD_REQUEST, "Invalid request", exception);
     }
 

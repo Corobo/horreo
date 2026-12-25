@@ -3,6 +3,7 @@ package io.github.corobo.shop.orders.infrastructure.adapter.in.rest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
 
 import io.github.corobo.shop.orders.application.port.in.command.CancelOrderCommand;
@@ -10,6 +11,7 @@ import io.github.corobo.shop.orders.application.port.in.command.CancelOrderUseCa
 import io.github.corobo.shop.orders.application.port.in.command.PlaceOrderUseCase;
 import io.github.corobo.shop.orders.application.port.in.query.GetOrderQuery;
 import io.github.corobo.shop.orders.application.port.in.query.OrderView;
+import io.github.corobo.shop.orders.domain.InvalidValueException;
 import io.github.corobo.shop.orders.domain.OrderAlreadyCancelledException;
 import io.github.corobo.shop.orders.domain.OrderId;
 import io.github.corobo.shop.orders.domain.OrderNotFoundException;
@@ -61,6 +63,38 @@ class OrderControllerTest {
                         """.formatted(UUID.randomUUID())))
                 .hasStatus(HttpStatus.BAD_REQUEST)
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
+    void refusesATextWithTheCharacterZero() {
+        assertThat(mvc.post().uri("/orders").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"customerId": "%s", "lines": [{"sku": "MUG\\u0000-1", "quantity": 2, "unitPriceCents": 1200}]}
+                        """.formatted(UUID.randomUUID())))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        then(placeOrder).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void answersAValueTheModelRefusesAsAProblem() {
+        given(placeOrder.place(any())).willThrow(new InvalidValueException("An order needs at least one line"));
+
+        assertThat(mvc.post().uri("/orders").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"customerId": "%s", "lines": [{"sku": "MUG-1", "quantity": 2, "unitPriceCents": 1200}]}
+                        """.formatted(UUID.randomUUID())))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
+    void anErrorOfTheServiceIsNotTheClientsFault() {
+        given(placeOrder.place(any())).willThrow(new IllegalArgumentException("a wrong address"));
+
+        var result = mvc.post().uri("/orders").contentType(MediaType.APPLICATION_JSON).content("""
+                {"customerId": "%s", "lines": [{"sku": "MUG-1", "quantity": 2, "unitPriceCents": 1200}]}
+                """.formatted(UUID.randomUUID())).exchange();
+
+        assertThat(result.getUnresolvedException()).hasMessageContaining("a wrong address");
     }
 
     @Test
