@@ -995,13 +995,13 @@ exceptions, causes included, has the token. It does not cover an answer
 that sends the token back. `Throwables` is `org.assertj.core.util.Throwables`.
 
 An operation of the same client that does not need the token does not
-read it, and has a test of that instead of these: the stub keeps the
-`Authorization` of the request, as in the first one, and the test expects
-`null` (`assertThat(received).hasValue(null)`). Start the
+read it, and has two other tests instead of the first two. In one, the
+stub keeps the `Authorization` of the request, as in the first, and the
+test expects `null` (`assertThat(received).hasValue(null)`). Start the
 `AtomicReference` with a text (`"nothing arrived"`), so that a request
-that never arrives fails the test. Another test calls the operation with
-the `CallerToken` that raises, and expects its answer. Both were seen to
-fail when the operation sent the token.
+that never arrives fails the test. The other calls the operation with the
+`CallerToken` that raises, and expects its answer. Both were seen to fail
+when the operation sent the token.
 
 `client()` calls a second method, `client(CallerToken callerToken)`,
 which builds the client. `SecurityContextCallerToken` has a test in its

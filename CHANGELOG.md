@@ -211,11 +211,6 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `add-observability` no longer says that the events between the modules
   of a `modular-monolith` show up as spans. They leave none, and the
   lines the handling module logs have no `traceId`.
-- `add-auth`: a request that the server refuses before the API keeps its
-  status, instead of a `401` even with a valid token.
-- `add-auth`: when the keys of the token issuer cannot be read, the answer
-  is a `503` and a `WARN`, instead of a `401` that sends the client for
-  another token. The contract declares the `503`.
 - `generate-http-client` says that, when an answer of the other system
   cannot be read, the span of the call records an exception that can quote
   part of that answer.
@@ -223,6 +218,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   after a split: several constants in a filter, one in a body. It also
   says that the `of(…)` of an enum answers `400` to a kept value that was
   not translated.
+- `add-auth`: a request that the server refuses before the API keeps its
+  status, instead of a `401` even with a valid token.
+- `add-auth`: when the keys of the token issuer cannot be read, the answer
+  is a `503` and a `WARN`, instead of a `401` that sends the client for
+  another token. The contract declares the `503`.
 
 An existing project with `auth` keeps working as it was. To adopt these:
 copy the new lines of `SecurityConfiguration` and

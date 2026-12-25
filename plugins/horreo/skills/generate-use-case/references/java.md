@@ -1356,8 +1356,8 @@ public interface GetCouponUseCase {
 Its test uses the same fakes as a command.
 
 A list without arguments (`ListCouponsUseCase`, `List<Coupon> list()`)
-returns the aggregates too, from a finder of the repository port that
-says the order (`List<Coupon> findAllByCode()`). The adapter implements it
+returns the aggregates too, from a finder without arguments of the
+repository port, whose comment says the order. The adapter implements it
 with `findAllByOrderByCodeAsc()` of the Spring Data repository and maps
 each entity to the aggregate, as `findById` does; the fake sorts and
 returns copies. The use case has a test of the order and one of the empty
