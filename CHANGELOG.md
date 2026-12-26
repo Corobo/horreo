@@ -66,6 +66,23 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   before storing the answer, which pieces other skills write for it and
   which part is the user's design. Text only: the code it writes is the
   same, and an existing project changes nothing.
+- `add-scheduled-jobs`: a job over many independent things ends its run
+  when the database cannot be reached (`CannotCreateTransactionException`),
+  instead of waiting for the connection pool once for each one left. A
+  failure of one thing is still logged and skipped. Built on `hexagonal`
+  with and without `cqrs` and on `vertical-slice` without it, and run with
+  PostgreSQL stopped in the middle of a run. A job that a project already
+  has does not change; it gets the same with the new `catch` of the
+  skill's reference and its test.
+- `add-scheduled-jobs` says that a `@Version` does not protect two runs at
+  once when each thing calls another system: it acts at the commit, after
+  the call, and only a call that can be repeated protects.
+- `add-messaging-publisher` says what happens when a run of the relay
+  outlasts its lock because the broker is slow or does not answer: some
+  events are sent again, none is lost, and the first copies keep their
+  order, but a repeat may arrive after a newer event of its aggregate.
+  The text about ShedLock names the relay as the exception to a lock
+  longer than the slowest run. Nothing changes in the code.
 
 ### Fixed
 
