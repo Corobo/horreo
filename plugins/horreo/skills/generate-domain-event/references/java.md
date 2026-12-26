@@ -353,6 +353,26 @@ holds:
    }
    ```
 
+   If the field may be null in the new events, none of the tests above
+   notices a schema that does not allow it. One more does, here for a
+   `note` of `OrderCancelled`:
+
+   ```java
+   @Test
+   void aNoteNobodyWroteIsSentAsNullAndTheContractSaysSo() throws IOException {
+       var event = new OrderCancelled(OrderId.newId(), new CustomerId(UUID.randomUUID()),
+               CancellationReason.PAYMENT_WINDOW_EXPIRED, null, Instant.now());
+
+       var payload = json.valueToTree(OrderCancelledV1.from(event));
+
+       assertThat(payload.get("note").isNull()).isTrue();
+       assertThat(schema().get("properties")).asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+               .extractingByKey("note", InstanceOfAssertFactories.map(String.class, Object.class))
+               .extractingByKey("type", InstanceOfAssertFactories.list(String.class))
+               .containsExactly("string", "null");
+   }
+   ```
+
 A receiver takes the field as *A field that older events do not carry* in
 [java/messaging.md](java/messaging.md) says. Tell the user, in the
 summary, that a receiver that refuses fields it does not know has to
