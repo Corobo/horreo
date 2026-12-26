@@ -23,6 +23,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Changed
 
+- The tests of `add-projections` that read a projection fed by the broker
+  (`layered`, `vertical-slice`) or by another module compare the whole
+  view: a listener or a query service that took one fact for another
+  passed them. An existing project keeps its tests as they are; it may
+  add the assertion.
 - `add-projections` says what to write instead of a projection when a
   command must decide with the data of another service: a model of this
   service, changed by a reaction to the event.

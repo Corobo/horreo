@@ -621,21 +621,19 @@ event).
   @Test
   void keepsTheOrderSummaryCancelledWhenTheCancellationArrivesFirstAndThePlacementTwice() {
       var orderId = UUID.randomUUID();
+      var customerId = UUID.randomUUID();
       var placedEventId = UUID.randomUUID().toString();
       send(orderId, orderCancelled(UUID.randomUUID().toString(), orderId));
-      send(orderId, orderPlaced(placedEventId, orderId));
-      send(orderId, orderPlaced(placedEventId, orderId));
+      send(orderId, orderPlaced(placedEventId, orderId, customerId));
+      send(orderId, orderPlaced(placedEventId, orderId, customerId));
       var laterOrderId = UUID.randomUUID();
-      send(laterOrderId, orderPlaced(UUID.randomUUID().toString(), laterOrderId));
+      send(laterOrderId, orderPlaced(UUID.randomUUID().toString(), laterOrderId, UUID.randomUUID()));
 
       await().atMost(Duration.ofSeconds(30)).until(() -> orderSummaries.find(laterOrderId).isPresent());
       assertThat(orderSummaries.find(laterOrderId)).get()
               .satisfies(summary -> assertThat(summary.status()).isEqualTo("PENDING"));
-      assertThat(orderSummaries.find(orderId)).get().satisfies(summary -> {
-          assertThat(summary.status()).isEqualTo("CANCELLED");
-          assertThat(summary.totalCents()).isEqualTo(2400L);
-          assertThat(summary.placedAt()).isEqualTo(Instant.parse("2026-11-25T10:00:00Z"));
-      });
+      assertThat(orderSummaries.find(orderId)).contains(new OrderSummaryView(orderId, customerId, 2400L,
+              Instant.parse("2026-11-25T10:00:00Z"), "CANCELLED"));
       assertThat(jdbc.sql("select count(*) from inbox_event where event_id = :id and consumer = :consumer")
               .param("id", placedEventId).param("consumer", CONSUMER).query(Long.class).single()).isEqualTo(1);
       assertThat(jdbc.sql("select count(*) from order_summary where order_id = :id").param("id", orderId)
@@ -643,12 +641,17 @@ event).
   }
   ```
 
+  The test compares the whole view: no other test follows the facts from
+  the payload to the table and back through the query service.
   `orderPlaced` and `orderCancelled` build the envelopes as the existing
   helpers of that test do, with the `time` of the cancellation
   (`2026-11-25T10:05:00Z`) after the `time` of the placement
-  (`2026-11-25T10:00:00Z`); `CONSUMER` is the constant of the listener,
-  copied into the test. Events of one order are sent with the same
-  record key or routing, so they arrive in the order they were sent.
+  (`2026-11-25T10:00:00Z`). `orderPlaced` takes the customer id as its
+  third parameter; if the project has that helper without it, add an
+  overload, so that the existing tests do not change. `CONSUMER` is the
+  constant of the listener, copied into the test. Events of one order
+  are sent with the same record key or routing, so they arrive in the
+  order they were sent.
 
 ### Architecture rules for `layered`
 
@@ -1057,21 +1060,19 @@ feature.
   @Test
   void keepsTheOrderSummaryCancelledWhenTheCancellationArrivesFirstAndThePlacementTwice() {
       var orderId = UUID.randomUUID();
+      var customerId = UUID.randomUUID();
       var placedEventId = UUID.randomUUID().toString();
       send(orderId, orderCancelled(UUID.randomUUID().toString(), orderId));
-      send(orderId, orderPlaced(placedEventId, orderId));
-      send(orderId, orderPlaced(placedEventId, orderId));
+      send(orderId, orderPlaced(placedEventId, orderId, customerId));
+      send(orderId, orderPlaced(placedEventId, orderId, customerId));
       var laterOrderId = UUID.randomUUID();
-      send(laterOrderId, orderPlaced(UUID.randomUUID().toString(), laterOrderId));
+      send(laterOrderId, orderPlaced(UUID.randomUUID().toString(), laterOrderId, UUID.randomUUID()));
 
       await().atMost(Duration.ofSeconds(30)).until(() -> orderSummaries.findById(laterOrderId).isPresent());
       assertThat(orderSummaries.findById(laterOrderId)).get()
               .satisfies(summary -> assertThat(summary.status()).isEqualTo("PENDING"));
-      assertThat(orderSummaries.findById(orderId)).get().satisfies(summary -> {
-          assertThat(summary.status()).isEqualTo("CANCELLED");
-          assertThat(summary.totalCents()).isEqualTo(2400L);
-          assertThat(summary.placedAt()).isEqualTo(Instant.parse("2026-11-25T10:00:00Z"));
-      });
+      assertThat(orderSummaries.findById(orderId)).contains(new OrderSummaryView(orderId, customerId, 2400L,
+              Instant.parse("2026-11-25T10:00:00Z"), "CANCELLED"));
       assertThat(inboxRows(placedEventId, "track-order-summary")).isEqualTo(1);
       assertThat(jdbc.sql("select count(*) from order_summary where order_id = :id").param("id", orderId)
               .query(Long.class).single()).isEqualTo(1);
@@ -1083,9 +1084,11 @@ feature.
   }
   ```
 
-  The helpers that build the envelopes follow the ones the test already
-  has; the `time` of the event sent first is later than the `time` of
-  the one sent after it.
+  The test compares the whole view: no other test follows the facts from
+  the payload to the table. The helpers that build the envelopes follow
+  the ones the test already has, with an overload if `orderPlaced` lacks
+  the customer id; the `time` of the event sent first is later than the
+  `time` of the one sent after it.
 
 **An existing test changes.** The new feature is one more consumer of
 the source, and its listener records in the inbox every event of the
@@ -1164,9 +1167,8 @@ with that name, name this one after the projection. Leave out of that
 listing what belongs to the cancellation.
 
 No other test follows the facts from the payload to the table, so this
-one compares the whole view, in the place of `isPresent()` for the first
-order. `orderPlaced` takes the customer id as one more parameter, so that
-the test knows it:
+one sends a customer id it knows and compares the whole view, in the
+place of `isPresent()` for the first order:
 
 ```java
 send(orderId, orderPlaced(eventId, orderId, customerId));
@@ -1301,11 +1303,11 @@ With Kafka, for the topic `orders.order-events` read by
           var orderId = UUID.randomUUID();
           var repeatedOrderId = UUID.randomUUID();
           var eventId = UUID.randomUUID().toString();
-          send(orderId, orderPlaced(eventId, orderId));
+          send(orderId, orderPlaced(eventId, orderId, UUID.randomUUID()));
           // The same id with other data: only the inbox can stop it.
-          send(orderId, orderPlaced(eventId, repeatedOrderId));
+          send(orderId, orderPlaced(eventId, repeatedOrderId, UUID.randomUUID()));
           var laterOrderId = UUID.randomUUID();
-          send(laterOrderId, orderPlaced(UUID.randomUUID().toString(), laterOrderId));
+          send(laterOrderId, orderPlaced(UUID.randomUUID().toString(), laterOrderId, UUID.randomUUID()));
 
           await().atMost(Duration.ofSeconds(30)).until(() -> orderSummaries.findById(laterOrderId).isPresent());
           assertThat(orderSummaries.findById(orderId)).isPresent();
@@ -1334,7 +1336,7 @@ With Kafka, for the topic `orders.order-events` read by
                   .given(transaction).executeWithoutResult(any());
           var orderId = UUID.randomUUID();
 
-          send(orderId, orderPlaced(UUID.randomUUID().toString(), orderId));
+          send(orderId, orderPlaced(UUID.randomUUID().toString(), orderId, UUID.randomUUID()));
 
           await().atMost(Duration.ofSeconds(30)).until(() -> orderSummaries.findById(orderId).isPresent());
       }
@@ -1343,12 +1345,12 @@ With Kafka, for the topic `orders.order-events` read by
           kafka.send(Destinations.ORDER_EVENTS, orderId.toString(), body);
       }
 
-      private static String orderPlaced(String eventId, UUID orderId) {
+      private static String orderPlaced(String eventId, UUID orderId, UUID customerId) {
           return """
                   {"specversion": "1.0", "id": "%s", "source": "/orders-service", "type": "%s",
                    "subject": "%s", "time": "2026-11-25T10:00:00Z", "datacontenttype": "application/json",
                    "data": {"orderId": "%s", "customerId": "%s", "totalCents": 2400, "currency": "EUR"}}
-                  """.formatted(eventId, ORDER_PLACED, orderId, orderId, UUID.randomUUID());
+                  """.formatted(eventId, ORDER_PLACED, orderId, orderId, customerId);
       }
 
       private static String orderCancelled(String eventId, UUID orderId) {
@@ -1550,10 +1552,8 @@ class OrderEventsProjectionIntegrationTest {
 
         await().atMost(Duration.ofSeconds(30)).until(() -> orderSummaries.find(laterOrderId).isPresent()
                 && pendingPublications(orderId) == 0);
-        assertThat(orderSummaries.find(orderId)).get().satisfies(summary -> {
-            assertThat(summary.status()).isEqualTo("PENDING");
-            assertThat(summary.totalCents()).isEqualTo(2400L);
-        });
+        assertThat(orderSummaries.find(orderId))
+                .contains(new OrderSummaryView(orderId, customerId, 2400L, PLACED_AT, "PENDING"));
         assertThat(jdbc.sql("select count(*) from shipping_order_summary where order_id = :id")
                 .param("id", orderId).query(Long.class).single()).isEqualTo(1);
     }
