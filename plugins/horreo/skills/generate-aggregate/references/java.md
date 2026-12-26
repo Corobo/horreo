@@ -69,9 +69,10 @@ package, and what to do in a project that uses `IllegalArgumentException`.
 `Default`). The classes keep the business noun (`Case`,
 `CaseRepository`), but no variable, parameter or package can be called
 `case`: it does not compile. Put one word of the business before it, the
-same one everywhere, and show it in the outline: the variable `legalCase`, the package `shared.legalcase` of
-section 4 and, when the table needs a prefix too, the table `legal_case`.
-Names that only contain the word are fine (`cases`, `caseId`).
+same one everywhere, and show it in the outline: the variable
+`legalCase`, the package `shared.legalcase` of section 4 and, when the
+table needs a prefix too, the table `legal_case`. Names that only
+contain the word are fine (`cases`, `caseId`).
 
 **Value objects** are records that validate in the compact constructor:
 

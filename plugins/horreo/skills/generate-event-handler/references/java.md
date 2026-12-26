@@ -53,8 +53,9 @@ output contain `WARN`, to compare at the end:
 Then read any listener that already exists and the use case the event
 will trigger and, for an event from another service, `Destinations`,
 `MessagingConfiguration`, `Inbox`, `EventReader`,
-`src/main/resources/asyncapi.yaml` and `TestcontainersConfiguration`. A second listener, or a second event in
-a listener, follows the first one's shape exactly.
+`src/main/resources/asyncapi.yaml` and `TestcontainersConfiguration`. A
+second listener, or a second event in a listener, follows the first
+one's shape exactly.
 
 ## 1. Conventions for every base
 
@@ -91,9 +92,9 @@ record OrderCancelledV1(UUID orderId) {
 
 **A field that is not `required` in the contract**, because older events
 do not carry it, **or that may be `null`**, is a wrapper type (`Integer`,
-not `int`), and what its absence means is agreed with the user. The record, the mapping and the
-test are in *A field that older events do not carry* in
-[java/messaging.md](java/messaging.md).
+not `int`), and what its absence means is agreed with the user. The
+record, the mapping and the test are in *A field that older events do
+not carry* in [java/messaging.md](java/messaging.md).
 
 **A list of values that belongs to the publisher** (an `enum` in its
 AsyncAPI document) may grow. Read such a field as a `String`, and map
@@ -110,10 +111,9 @@ not the current time.
 calls the use case in the same transaction. A redelivery finds the inbox
 row and is skipped; a failure rolls the row back with the work, so the
 retry is processed. The use case must not do anything outside that
-transaction. A call to another system does
-not go there: store that the work is pending and let a job of
-`add-scheduled-jobs` make it, with a key taken from the event, because a
-crash after the call repeats it.
+transaction. A call to another system does not go there: store that the
+work is pending and let a job of `add-scheduled-jobs` make it, with a
+key taken from the event, because a crash after the call repeats it.
 
 **The inbox stops an event id, not a fact.** When the publisher announces
 the same thing in another event, with another id (it repeated the
@@ -501,10 +501,11 @@ case ORDER_CANCELLED -> {
 It calls one service method per event and never a repository. The
 service method's `@Transactional` joins the listener's transaction.
 With RabbitMQ the listener method is the `@RabbitListener` one shown at
-the end of section 3, which is the same on this base. A second event of a source the listener already reads is the
-type constant, the payload record and the `case`; the queue's binding
-covers it if it was made with the publisher's prefix and `#`, and
-otherwise needs a second `Binding` bean for the new type.
+the end of section 3, which is the same on this base. A second event of
+a source the listener already reads is the type constant, the payload
+record and the `case`; the queue's binding covers it if it was made with
+the publisher's prefix and `#`, and otherwise needs a second `Binding`
+bean for the new type.
 
 ## 5. Base `vertical-slice`
 

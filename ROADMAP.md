@@ -107,11 +107,11 @@ rest under **Not built yet**. The largest gaps:
   built only by adding them to a project that already had the add-on.
 - Generators: in `hexagonal` without `cqrs`, removals, lists with a
   parameter and lists in pages through `generate-use-case` and
-  `generate-endpoint`; reads and removals inside a module, the total of a paged
-  list and an event for a removal through both; operations with `auth`
-  through `generate-endpoint` on `layered`, on `vertical-slice` without
-  `cqrs` and in a `modular-monolith`; events from a module or
-  as a second version through `generate-domain-event`; one more field in a
+  `generate-endpoint`; reads and removals inside a module, the total of
+  a paged list and an event for a removal through both; operations with
+  `auth` through `generate-endpoint` on `layered`, on `vertical-slice`
+  without `cqrs` and in a `modular-monolith`; events from a module or as
+  a second version through `generate-domain-event`; one more field in a
   published event or in the answer of an operation, on the bases other than
   `hexagonal`, on it without `cqrs`, and inside a module; a field of an
   answer that only the view of `cqrs` lacks, which no skill adds to the view

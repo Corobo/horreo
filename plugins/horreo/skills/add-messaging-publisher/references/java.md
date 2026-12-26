@@ -1283,8 +1283,8 @@ class OrderEventsPublishingIntegrationTest {
 ```
 
 Expected: the build passes; the integration test starts PostgreSQL and
-the broker, and the event arrives in its envelope. With RabbitMQ
-the output has no warnings. With Kafka its only warnings are the two
+the broker, and the event arrives in its envelope. With RabbitMQ the
+output has no warnings. With Kafka its only warnings are the two
 `WARN` lines of `KafkaMessageSenderTest`, and it has one `ERROR` line
 with a stack trace, the one of `MessagingConfigurationTest`.
 

@@ -292,8 +292,8 @@ consumer. A field whose list of values the producer may extend is a
 `String`, not an enum: a value this service does not know is not an
 invalid event, unless the work cannot go on without understanding it. A
 field that the contract does not require, because older events do not
-carry it, or that may be `null`, is a wrapper type with an agreed meaning for its absence: see
-*A field that older events do not carry* in
+carry it, or that may be `null`, is a wrapper type with an agreed
+meaning for its absence: see *A field that older events do not carry* in
 [java/messaging.md](java/messaging.md).
 
 Jackson cuts the decimals of a number to fit an integer: `19.99` in a

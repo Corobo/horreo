@@ -10,8 +10,8 @@ metadata:
 
 Makes the project react to one event: the entry point that receives it,
 processing of each event id once, on top of at-least-once delivery, the
-call to the use case that does the work, and the tests. The manifest is read, never
-changed.
+call to the use case that does the work, and the tests. The manifest is
+read, never changed.
 
 `<skill>` stands for this skill's folder; `references/…` and `assets/…`
 are relative to it. Commands run from the project root.
