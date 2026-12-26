@@ -8,6 +8,37 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Added
+
+- `generate-event-handler` on `hexagonal` with Kafka says how to add a
+  second event to a listener that exists, and a listener for a second
+  source next to it: what is shared, what is new and how the consumer and
+  its group are named. Both were built, with `cqrs`; without it they are
+  marked as not built yet.
+- `generate-event-handler` and `add-messaging-consumer` say how to read a
+  field that older events do not carry, or that may be `null`: a wrapper type, a meaning for its
+  absence agreed with the user, and a test that sends the event without
+  it. An existing project does not change; one that reads such a field in
+  a primitive sends the older events to its dead letters.
+- Both skills say what to do with a refusal that no retry can change: a
+  result that is stored and published when the publisher needs to know,
+  the dead letters when only a person can act.
+
+### Changed
+
+- `generate-event-handler` and `add-messaging-consumer` now say that the
+  inbox is not enough for "exactly once": it stops an event id,
+  not the same fact announced by another event. A reaction that creates,
+  adds or subtracts stores its effect under the key of the fact, with a
+  test that sends the fact in two events. An existing project does not
+  change: check the reactions of that kind.
+- The test of "once" says what to do when the test topics of the project
+  have more than one partition: one record key for its three events. An
+  existing project does not change.
+- In `asyncapi.yaml`, the payload schema of a consumed event requires only
+  the fields that the publisher's contract requires, except one that older
+  events do not carry. An existing project does not change.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

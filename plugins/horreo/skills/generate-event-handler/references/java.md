@@ -25,7 +25,9 @@ Section 6 covers the other origin in a `modular-monolith`: a public
 event of another module.
 
 Built: a listener for a new source in `hexagonal` with Kafka, cold, the
-first of a project that had nothing to consume before; in
+first of a project that had nothing to consume before, and, in a project
+with `cqrs`, a second event of its source and a listener for a second
+source next to it; in
 `vertical-slice`, with Kafka and,
 cold, with RabbitMQ (a second feature with its own queue, on a source
 the project did not read yet); in `layered` with RabbitMQ, cold, a
@@ -33,7 +35,7 @@ second event of a source the listener already read; a listener of
 another module's public event in a hexagonal module.
 
 **Not built yet:** in `hexagonal`, a second event or a second source
-next to a listener that exists, and anything with RabbitMQ; in `layered`,
+without `cqrs`, and anything with RabbitMQ; in `layered`,
 a listener for a new source, and anything with Kafka; in
 `vertical-slice` with RabbitMQ, a second feature on a source another
 feature already reads; an event from another service consumed inside a
@@ -87,6 +89,12 @@ record OrderCancelledV1(UUID orderId) {
 }
 ```
 
+**A field that is not `required` in the contract**, because older events
+do not carry it, **or that may be `null`**, is a wrapper type (`Integer`,
+not `int`), and what its absence means is agreed with the user. The record, the mapping and the
+test are in *A field that older events do not carry* in
+[java/messaging.md](java/messaging.md).
+
 **A list of values that belongs to the publisher** (an `enum` in its
 AsyncAPI document) may grow. Read such a field as a `String`, and map
 what the reaction needs of it with a `switch` that has a `default`, not
@@ -101,11 +109,22 @@ not the current time.
 **Exactly once.** The listener records the event in the inbox and calls
 the use case in the same transaction. A redelivery finds the inbox row
 and is skipped; a failure rolls the row back with the work, so the retry
-is processed. The use case needs nothing special for this, but it must
-not do anything outside that transaction. A call to another system does
+is processed. The use case must not do anything outside that
+transaction. A call to another system does
 not go there: store that the work is pending and let a job of
 `add-scheduled-jobs` make it, with a key taken from the event, because a
 crash after the call repeats it.
+
+**The inbox stops an event id, not a fact.** When the publisher announces
+the same thing in another event, with another id (it repeated the
+operation, or it publishes two versions side by side and the listener
+handles both), the reaction runs again. One that sets a state is
+harmless. One that creates, adds or subtracts does it twice, unless what
+it stores has the key of the fact: the id of the order, never the id of
+the event. Write it as the command of `generate-use-case` that creates
+unless the thing exists, and turn an amount to add or subtract into such
+a thing: a row for each fact (the refund of the order), not a change to a
+total. Built in `hexagonal` with `cqrs` and Kafka. Its test is in section 8.
 
 **Order is not guaranteed across aggregates** and a redelivery may come
 late. If the reaction depends on something that may be missing, or may
@@ -113,6 +132,21 @@ already be in the target state, ask the user what should happen: fail
 and be retried into the dead letters, or be skipped. To be retried it
 must not fail with `IllegalArgumentException`, which is for values that
 can never pass.
+
+**A refusal that no retry can change** (the cancellation of an order that
+was already delivered) depends on who must know:
+
+- **The publisher.** The refusal is a result, not a failure: the use case
+  stores it and publishes it, as *Two results of one operation* in
+  `generate-domain-event` says, and raises nothing. It needs the
+  `messaging-publisher` add-on. Built in `hexagonal` with `cqrs` and
+  Kafka.
+- **Only a person, who has to act.** The use case raises its exception and
+  the dead letters are the right place. With Kafka, an
+  `IllegalArgumentException` goes there at once; any other exception of
+  the domain is retried first, although no retry can help, and the
+  listener waits meanwhile (3 s with the default retries). With RabbitMQ
+  both are retried.
 
 **Skipping is decided by the use case, not by the listener.** When the
 existing use case raises an exception for a case the event should skip
@@ -325,9 +359,13 @@ Package names depend on the manifest's `naming`; use the table in
 [java/layouts.md](java/layouts.md). The listener, the payload records,
 `Inbox` and `EventReader` are in `<inbound adapters>.messaging`.
 
-**One listener per source.** If `<Source>EventsListener` exists, add:
-the type constant, the payload record, the inbound port as a constructor
-parameter and field, and one `case`. Otherwise create it:
+**One listener per source.** Which of these is it?
+
+- **The project's first listener:** the listing below.
+- **A second event of a source it already reads:** *Next to a listener
+  that exists*, after the listing. Section 2 adds nothing.
+- **A second source:** section 2, the listing below, and *Next to a
+  listener that exists*.
 
 ```java
 package <inbound adapters>.messaging;
@@ -413,6 +451,39 @@ where `Message` is `org.springframework.amqp.core.Message` and
 - With the `projections` add-on, an event that also feeds a read model
   calls the projector's port in the same `case`, as the project's
   existing projection does.
+
+### Next to a listener that exists
+
+Built with Kafka, in a project with `cqrs`.
+
+**A second event of the same source** goes in the listener that exists.
+Add to it the type constant, the inbound port as the last constructor
+parameter with its field, and one `case`, and create the payload record
+next to it. The topic, the consumer group, `CONSUMER` and the dead
+letters are the ones it has. The listener has been giving an inbox row
+to the events of this type too, while it ignored them: those are not
+handled, not even if they are sent again. Tell the user that the reaction
+starts with the events that arrive from now on.
+
+**A second source** is a listener of its own, next to the first:
+
+| What | For the second source |
+|---|---|
+| `Inbox` and its table, `EventReader`, `InvalidEventException`, the error handler, `kafkaProducerListener`, `application.yaml` | Shared, unchanged |
+| `Destinations` | Two more constants: the topic and its dead letters |
+| `MessagingConfiguration` | One more `NewTopic` bean, for the dead letters |
+| `TestcontainersConfiguration` | One more `NewTopic` bean, for the topic |
+| `asyncapi.yaml` | One more channel, with its `receive` operation |
+| `<Source>EventsListener`, its payload records, `<Source>EventsConsumingIntegrationTest` | New |
+
+`CONSUMER` and the group id are written as the first listener writes
+them. If its `CONSUMER` is `order-events`, without `-listener`, the
+second one is `payment-events`; if its group is
+`"${spring.application.name}." + CONSUMER`, so is the second one's. With
+the plain `"${spring.application.name}"` of the listing, both listeners
+share the group, each reading its own topic. Never rename the first
+one's to make them match. The second source is read from the oldest event
+its topic still keeps (`auto-offset-reset: earliest`): tell the user.
 
 ## 4. Base `layered`
 
@@ -748,6 +819,18 @@ Write the arrange comments and `couponIsFree` out as code.
   event has its inbox row. That shows it was accepted, not retried.
 - **An event that must fail** (see section 1) gets a test too, below: the
   unreadable message never reaches the use case.
+- **A second event of a source** gets, in the class that exists, its
+  "once" test and those of this list that apply to it. **A second
+  source** gets a class of its own, with its "once" test and the test of
+  the unreadable record.
+- **A reaction that creates, adds or subtracts** (section 1) gets the test
+  of the same fact in two events, below.
+- **A refusal that is stored and published** (section 1) gets a test:
+  send the event, wait for what the use case stored, and assert that the
+  event has its inbox row and that `outbox_event` has one row with the
+  type of the refusal for that subject.
+- **A field that older events do not carry** (section 1) gets the test of
+  [java/messaging.md](java/messaging.md).
 - **A field with a list of values of the publisher** (section 1) gets a
   test that sends a value the contract does not list and checks that the
   reaction happened with what the `default` gives.
@@ -763,8 +846,12 @@ Write the arrange comments and `couponIsFree` out as code.
   its effect: by then the second message has certainly been seen. Only
   then assert the first effect, that the second message had none, and
   the single inbox row. With Kafka the three must reach one partition:
-  the topic of the tests has one. With one listener per feature or per module
-  there is one inbox row per consumer; add
+  the topic of the tests has one. If the project declares its test topics
+  with more, send the three with one record key, that of the first,
+  whatever each is about: the listener does not read the key. With a key
+  for each, the later event can overtake the other two, and the test can
+  then fail although nothing is wrong. With one listener
+  per feature or per module there is one inbox row per consumer; add
   `and consumer = '<CONSUMER>'` to the count.
 - The sample message is the **publisher's full payload**, with the
   fields this service ignores, so the test also proves they are ignored.
@@ -824,6 +911,28 @@ it also passes with an exception that is not retried.
 With RabbitMQ, `send` takes only the body, and the wait for the dead
 letter is the one of `sendsAnUnreadableMessageToTheDeadLetterQueue`,
 below, with `body` as the text it expects.
+
+**The test of the same fact in two events**, in the same class. Here the
+reaction stores the refund of the order:
+
+```java
+@Test
+void refundsAnOrderOnceWhenTwoEventsAnnounceItsCancellation() {
+    var orderId = UUID.randomUUID();
+    var secondEventId = UUID.randomUUID().toString();
+
+    send(orderId, orderCancelled(UUID.randomUUID().toString(), orderId));
+    send(orderId, orderCancelled(secondEventId, orderId));
+
+    // Its inbox row says that the second event was accepted, not left in the dead letters.
+    await().atMost(Duration.ofSeconds(30)).until(() -> inboxRows(secondEventId) == 1);
+    assertThat(refundsOf(orderId)).isEqualTo(1);
+}
+```
+
+`inboxRows` is the one above, and `refundsOf` counts the rows of the
+order. Without the wait for the second row the test would also pass with a
+use case that saves without looking and breaks the `unique`.
 
 **The test of a database that cannot be reached**, in the same class, only
 if `MessagingConfiguration` names `CannotCreateTransactionException`

@@ -290,7 +290,11 @@ service needs, named as in [java/messaging.md](java/messaging.md)
 `JsonMapper`, so the producer can add fields without breaking the
 consumer. A field whose list of values the producer may extend is a
 `String`, not an enum: a value this service does not know is not an
-invalid event, unless the work cannot go on without understanding it.
+invalid event, unless the work cannot go on without understanding it. A
+field that the contract does not require, because older events do not
+carry it, or that may be `null`, is a wrapper type with an agreed meaning for its absence: see
+*A field that older events do not carry* in
+[java/messaging.md](java/messaging.md).
 
 Jackson cuts the decimals of a number to fit an integer: `19.99` in a
 `long` field is read as `19`, without an error. Turn that off in
@@ -373,6 +377,16 @@ such as `toCommand`; a listener that needs none ends after `handle`.
 transaction manager of `persistence`. A use case behind a transactional
 port joins this transaction. If the work fails, the inbox row is rolled
 back with it, so the retry is not mistaken for a duplicate.
+
+The inbox stops an event id, not a fact. If the producer announces the
+same thing in another event, with another id, the work is done again.
+Work that sets a state is harmless; work that creates, adds or subtracts
+needs the key of the fact (the id of the order, not that of the event) in
+what it stores: write it as the command of `generate-use-case` that
+creates unless the thing exists, one row for each fact instead of a change
+to a total. Its test sends the same fact in two events with different ids,
+waits until the second has its inbox row and counts one effect. Built in
+`hexagonal` with `cqrs` and Kafka.
 
 A use case that calls another system cannot have the inbox row, the call
 and its answer in one transaction, and this transaction would hold a
@@ -487,6 +501,11 @@ What happens to a record that fails:
   resolve a host name has an `IllegalArgumentException` among them, and
   that call deserves its retries.
 - **Anything else**, a bug included: the retries, then the dead letters.
+  So is a refusal of the domain that is not an `IllegalArgumentException`
+  (the order was already delivered), although no retry can change it. That
+  is right when a person has to act. When the producer needs to know, the
+  refusal is a result that the use case stores and publishes, without an
+  exception: *Two results of one operation* in `generate-domain-event`.
 
 Do not add other errors to `databaseOutage`. The event itself can cause
 them, and it would hold the listener for ever: `54000` (a limit of
@@ -1402,8 +1421,9 @@ nothing when the work is idempotent by itself: the effect is the same,
 and there is one inbox row, with or without the check of the inbox.
 Assert after the second message has certainly been processed: send a
 third event, with another id, and wait for its effect first. With Kafka
-the three must reach one partition: the topic of the tests has one, and
-the first two share the record key.
+the three must reach one partition: the topic of the tests has one. In
+a project whose test topics have more, send the three with the record key
+of the first: with a key for each, the third can overtake the other two.
 
 **An outage of the database**, once per project, in the first of these
 classes, with either broker:
