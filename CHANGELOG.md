@@ -184,7 +184,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   unit test. Built on `hexagonal` with Kafka: with `cqrs`, with the
   `ports-and-adapters` and the `clean` naming, and without `cqrs`, with
   `ports-and-adapters`. It was run with PostgreSQL stopped in the middle
-  of a run only with `cqrs` and `ports-and-adapters`. A project that
+  of a run only with `cqrs` and `ports-and-adapters`: in each of two runs
+  one saga failed on its own before the run ended, and the reference says
+  that in the jobs of `add-scheduled-jobs` more did. A project that
   already has the job does not change and nothing breaks; it gets the same
   by copying the new `catch` and its test.
 - `generate-migration` names, in its summary, the skill that adds the new
@@ -229,10 +231,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   one.
 - `generate-event-handler` with RabbitMQ: in the consuming test, `send`
   takes the routing key as well as the body, and each event is sent with
-  its own type. It always used the type of the first event, so the test of
-  a second one said nothing about its binding. Used on `hexagonal` with
-  `cqrs`. An existing project does not change; it does the same when it
-  adds a second event to such a test.
+  its own type. It always used the type of the first event, also in 0.5.0,
+  so the test of a second one said nothing about its binding. Used on
+  `hexagonal` with `cqrs`; no run broke the binding to see the test fail.
+  An existing project does not change; it does the same when it adds a
+  second event to such a test.
 - `generate-endpoint` says that the test without a token does not notice
   that a fixed path was left open when its operation reads the caller: the
   answer is still `401`. Seen on `hexagonal` with `cqrs`. Text only: an
@@ -284,10 +287,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   of them can fail with a `DataIntegrityViolationException` (603 and 680
   of 1000 rounds); called once more, in a new transaction, it stored
   nothing and did not fail. The code that the skill writes does not
-  change, and it does not repeat the call. An existing project with such a
+  change, and it does not repeat the call. Measured on `hexagonal` without
+  `cqrs`; not run on the other bases. An existing project with such a
   table should correct the comment of its port and expect that exception
-  where two calls can meet. Measured on `hexagonal` without `cqrs`; not
-  run on the other bases.
+  where two calls can meet.
 - `generate-domain-event`: one more field in a public event of a module
   has a wrapper type (`Integer`, not `int`). The skill said, also in
   0.5.0, that an incompatible change of such an event breaks the build,
@@ -295,11 +298,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   With an `int`, an event that the previous release left pending stopped
   the first start of the new one (with
   `republish-outstanding-events-on-restart: true`), and the next starts
-  skipped it without an error. An existing project that already added a
-  primitive should look for rows left in `event_publication`: a later
-  release with `Integer` did not deliver them, and no other way to recover
-  them was run. Built and measured in a hexagonal module without `cqrs`;
-  not run in a layered or a vertical-slice one.
+  skipped it without an error. Built and measured in a hexagonal module
+  without `cqrs`; not run in a layered or a vertical-slice one. An
+  existing project that already added a primitive should look for rows
+  left in `event_publication`: a later release with `Integer` did not
+  deliver them, and no other way to recover them was run.
 - `add-saga` names two more sentences of `asyncapi.yaml` that the saga
   makes untrue, also missing in 0.5.0: the description of the document and
   the summary of the cancelled event. An existing project may correct them
