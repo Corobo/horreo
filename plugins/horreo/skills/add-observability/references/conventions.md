@@ -28,8 +28,8 @@ file.
   names (a plan, a specification) is part of the request: it confirms
   what it says and only that, and the summary says that it was taken as
   the confirmation. A change that destroys data still needs a yes that
-  names that change, given in advance or not, and in the request itself,
-  not in the document.
+  names that change, given in the request itself or when asked, not in
+  the document.
 - **One green build is enough between skills.** When skills run one
   after another, the build that ended one is the starting build of the
   next.
