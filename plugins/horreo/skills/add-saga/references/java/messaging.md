@@ -253,9 +253,9 @@ never by its key or its body.
 
 With Kafka, Spring Boot gives its `KafkaTemplate` a listener that logs
 the key and the first 100 characters of every record that cannot be
-sent. That template sends the events of the outbox and the dead letters,
-so replace the listener once per project, whichever messaging add-on
-comes first, in `MessagingConfiguration` (create the class if there is
+sent. That template sends the dead letters, and the relay of the outbox
+gives the same listener to its own, so replace the listener once per
+project, whichever messaging add-on comes first, in `MessagingConfiguration` (create the class if there is
 none; if the bean is there, leave it):
 
 ```java
