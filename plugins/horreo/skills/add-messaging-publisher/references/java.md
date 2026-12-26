@@ -379,12 +379,14 @@ discards it.
 The limit and its test were built on `hexagonal`, with Kafka and with
 RabbitMQ, and so was the relay's own Kafka producer. **Not built yet:**
 either of them on the other bases, and, with RabbitMQ, a run that ends
-before its lock when the broker stops answering. With a slow broker the
-limit of 30 seconds is enough, but with one that was paused a run lasted
-139 seconds, until the client missed the heartbeats. Another instance
-may then send the same rows too. The timeouts of the client (`spring.rabbitmq.requested-heartbeat`,
-`channel-rpc-timeout`, `connection-timeout`) are not changed here: they
-belong to the connection that the listeners of the service use too.
+before its lock when the broker stops answering. With one instance and a
+RabbitMQ that took a second for each answer, no run lasted more than 32
+seconds; with one that was paused, a run lasted 139 seconds, until the
+client missed the heartbeats. Another instance may then send the same
+rows too. The timeouts of the client
+(`spring.rabbitmq.requested-heartbeat`, `channel-rpc-timeout`,
+`connection-timeout`) are not changed here: they belong to the
+connection that the listeners of the service use too.
 
 Stopping at the first failure has a cost: an event the broker never
 accepts, such as one larger than the limit (1 MB by default in Kafka, in
@@ -499,13 +501,23 @@ up when the relay does; Kafka does not start a producer whose
 is what the first send waits when Kafka does not answer. An
 acknowledgement that takes more than 8 seconds counts as a failure.
 
+Kafka advises a `request.timeout.ms` above the `replica.lag.time.max.ms`
+of the broker (30 seconds by default). Here it is below: while a replica
+that is still registered but has stopped following holds the
+acknowledgements back, each run sends the first waiting event again.
+Seen once, with three brokers and a longer `broker.session.timeout.ms`
+(60 seconds): one event arrived five times, and four with the timeouts
+of Kafka, because the relay waits 10 seconds in any case.
+
 They are here and not in `application.yaml` so that the dead letters of
 `messaging-consumer` keep the timeouts of Kafka. What is under
-`spring.kafka.producer` still applies to this producer; what is under
-`spring.kafka.template` does not. Its cost is one
-more producer in the service: a thread and, with one broker, two more
-connections, under a client id without the name of the service
-(`producer-1`).
+`spring.kafka.producer` still applies to this producer, except these
+three; a `linger.ms` of more than one second there would stop it from
+starting. What is under `spring.kafka.template` does not apply. Its cost
+is one more producer in the service: a thread and, with one broker, two
+more connections, under a client id without the name of the service
+(`producer-1`). The metric `spring.kafka.template` does not count its
+sends.
 
 The topic is declared in the configuration package, in a class named
 `MessagingConfiguration` (create it, or add to it):
