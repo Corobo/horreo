@@ -14,7 +14,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   to a listener that exists, and a listener for a second source next to
   it: what is shared, what is new and how the consumer and its group are
   named. Both were built with Kafka, with `cqrs` and without it, and with
-  RabbitMQ, with `cqrs`. The reaction to a second event starts when the
+  RabbitMQ, with `cqrs`, where a queue bound with the exact type of its
+  first event needs one more binding for the second. The reaction to a second event starts when the
   last instance of the previous version has stopped: while both ran, with
   Kafka, 5 of 12 events were handled (measured once). An existing project
   changes nothing until it adds one.
@@ -239,8 +240,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-event-handler` with RabbitMQ: in the consuming test, `send`
   takes the routing key as well as the body, and each event is sent with
   its own type. It always used the type of the first event, also in 0.5.0,
-  so the test of a second one said nothing about its binding. Used on
-  `hexagonal` with `cqrs`; no run broke the binding to see the test fail.
+  so the test of a second one said nothing about its binding. Built on
+  `hexagonal` with `cqrs`: without the binding of the second event its
+  test times out, and with the type of the first event it passed.
   An existing project does not change; it does the same when it adds a
   second event to such a test.
 - `generate-endpoint` says that the test without a token does not notice

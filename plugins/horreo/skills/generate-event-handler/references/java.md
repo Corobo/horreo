@@ -32,7 +32,7 @@ Built:
   source next to it; with `cqrs`, a model kept by two events of another
   service, and a command that decides with it;
 - in `hexagonal` with RabbitMQ and `cqrs`, a listener for a new source, a
-  second event of it and a listener for a second source;
+  second event of it and a listener for a second source, also cold;
 - in `vertical-slice`, with Kafka and, cold, with RabbitMQ (a second
   feature with its own queue, on a source the project did not read yet);
 - in `layered` with RabbitMQ, cold, a second event of a source the
@@ -475,7 +475,8 @@ where `Message` is `org.springframework.amqp.core.Message` and
 ### Next to a listener that exists
 
 Built with Kafka, in a project with `cqrs` and in one without it, and
-with RabbitMQ, in one with `cqrs`. With Kafka and `cqrs`, a release with
+with RabbitMQ, in one with `cqrs`, there also cold, with a binding for
+each type (41 tests). With Kafka and `cqrs`, a release with
 both was also deployed over the one that lacked them, stopped first, with
 the same database and consumer group and with events of the second source
 waiting in its topic from before.
@@ -485,14 +486,25 @@ Add to it the type constant, the inbound port as the last constructor
 parameter with its field, and one `case`, and create the payload record
 next to it. The topic, the consumer group, `CONSUMER` and the dead
 letters are the ones it has. With RabbitMQ so are the queue and its
-binding, if the binding was made with the publisher's prefix and `#`;
-otherwise the new type needs a second `Binding` bean (that case was not
-built). The listener has been giving an inbox row
-to the events of this type too, while it ignored them: those are not
-handled, not even if they are sent again. Tell the user that the reaction
-starts with the events that arrive once the last instance of the previous
-version has stopped: while both run, the old one still takes events of
-this type and leaves them without effect.
+binding, if the binding was made with the publisher's prefix and `#`.
+If it was made with the exact type, the new type needs one more `Binding`
+bean, named after the event:
+
+```java
+@Bean
+Binding orderReturnedBinding(Queue orderEventsQueue, TopicExchange orderEventsExchange) {
+    return BindingBuilder.bind(orderEventsQueue).to(orderEventsExchange).with("com.acme.orders.order-returned.v1");
+}
+```
+
+With Kafka, or with a binding that already let this type in, the listener
+has been giving an inbox row to its events too, while it ignored them:
+those are not handled, not even if they are sent again (seen with Kafka).
+With a binding for each type, those events do not reach the queue until
+the new binding exists, and have no inbox row. Tell the user that the
+reaction starts with the events that arrive once the last instance of the
+previous version has stopped: while both run, the old one still takes
+events of this type and leaves them without effect.
 
 **A second source** is a listener of its own, next to the first. With
 Kafka:
@@ -512,7 +524,7 @@ With RabbitMQ, the rows that differ:
 |---|---|
 | `Inbox` and its table, `EventReader`, `InvalidEventException`, the recoverer, `application.yaml`, `DEAD_LETTER_EXCHANGE` and its bean | Shared, unchanged |
 | `Destinations` | Three more constants: the exchange, the queue and its dead letters |
-| `MessagingConfiguration` | Five more beans: the exchange, the queue, its binding, the dead-letter queue and its binding, as section 2 lists them |
+| `MessagingConfiguration` | Five more beans: the exchange, the queue, its binding, the dead-letter queue and its binding, as section 2 lists them; the key of the queue's binding is either the publisher's prefix and `#` or the exact type, as section 2 says for the first |
 | `TestcontainersConfiguration` | Nothing: the service declares the exchange |
 
 `CONSUMER` and, with Kafka, the group id are written as the first listener
@@ -1097,8 +1109,10 @@ with `orderCancelled` as in the Kafka listing.
   already had one for another feature.
 - When the existing test has a `send(String body)`, which always uses the
   type of the first event, change it to the one above and pass each event
-  its own type: with the type of another event, the test says nothing
-  about the binding of the new one.
+  its own type: with the type of another event of the same source, the
+  test says nothing about the binding of the new one. It passed even
+  without that binding; with its own type, it timed out. The event of a
+  second source, sent with the type of one of the first, timed out.
 - The dead-letter test leaves two `WARN` lines in the build output,
   each followed by a stack trace: `Retries exhausted for message` and
   `Execution of Rabbit message listener failed`. They are how Spring
