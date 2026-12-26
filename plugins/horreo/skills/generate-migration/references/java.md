@@ -796,7 +796,8 @@ known) are not changed here: list them in the summary, with the skill
 that adds the field to each (`generate-domain-event` to an event,
 `generate-endpoint` to the answer of an operation). With the `cqrs` add-on, a view that should
 show the new value changes in its record and in the views adapter; do
-that only if the user asked for it.
+that only if the user asked for it. Without it `generate-endpoint` cannot
+add the field to the answer: say so in the summary.
 
 An index, or a constraint the domain already enforces, changes no Java
 code.

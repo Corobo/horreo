@@ -21,7 +21,8 @@ What this skill writes on each base:
 Built: a new error of an operation that exists, on `hexagonal` with
 `cqrs` and on `layered`. One more field in the answer of an operation that
 exists, on `hexagonal` with `cqrs`: a field that every answer carries, in a
-schema that two operations share. Creations and actions on `hexagonal` (with
+schema that two operations share, and then a second one in the same
+schema. Creations and actions on `hexagonal` (with
 `cqrs`, and with the `clean` naming without `cqrs`), `layered`,
 `vertical-slice`, and hexagonal and layered modules of a
 `modular-monolith`. Reads of one resource (`GET /coupons/{id}`), reads
@@ -48,7 +49,8 @@ read of one resource, a list without parameters and an action.
 **Not built yet:** a new error of an operation that exists, on the other
 bases; one more field in the answer of an operation, on the other bases, on
 `hexagonal` without `cqrs`, inside a module, with `auth`, in the elements of
-a list, and one that some answers do not carry; on `hexagonal` without `cqrs`, removals, a list with a parameter
+a list, one that some answers do not carry, and one that the view of
+`cqrs` does not hold; on `hexagonal` without `cqrs`, removals, a list with a parameter
 and a list in pages; reads and removals inside a module of a
 `modular-monolith`, in pages or not; the total of a list in
 pages; a removal answered `204` when the resource does not exist; `cqrs` on
@@ -216,8 +218,11 @@ Before writing, stop and say why if:
 - the response schema already has a property with that name;
 - what the use case returns (the view, or the object the controller or
   endpoint maps) does not hold the value yet. A value that has to be
-  stored first is a job for `generate-migration`. Never fill the field
-  with a value the controller assumes;
+  stored first is a job for `generate-migration`. With `cqrs`, a value
+  that is stored, or can be computed, and that only the view lacks is not
+  added by this skill either: say that the view has to gain it first.
+  Never compute the field in the controller, nor fill it with a value the
+  controller assumes;
 - a request uses the same schema (a line that is sent and returned): the
   field would become part of the request too;
 - the schema says `additionalProperties: false`: it promised that no other
