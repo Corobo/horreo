@@ -68,9 +68,9 @@ gaps remain (listed in the reference), and it has no snapshots or upcasting of o
    command in *Finish*. Otherwise stop and say it is applied.
 5. Check the requirements with `has-addon`: `cqrs` (the query side reads
    views, never the aggregate) and `persistence` (the store is a table).
-   For each one missing, the reply says why it is needed and names the
-   skill to run first: `add-cqrs` or `add-persistence`. Stop until both
-   are applied.
+   For each one missing, the reply says why it is needed and asks to
+   run the skill `add-cqrs` or `add-persistence`, not to apply the add-on.
+   Stop until both are applied.
 6. Read `stack.language` and `architecture.base` with
    `horreo_manifest.py get`. If `references/<language>.md` does not exist,
    say the language is not supported by this skill yet and stop. If that
