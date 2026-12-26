@@ -710,8 +710,13 @@ in place of `<base package>`, and:
 - `Inbox`, `EventReader`, `InvalidEventException`, `Destinations` and
   `MessagingConfiguration` are the shared, public ones in
   `<base package>.shared.messaging`.
-- `CONSUMER` starts with the module name (`coupons-order-events`).
-- Kafka: the group id is `"${spring.application.name}.<module>"`.
+- `CONSUMER` is `<module>-<source>-listener`
+  (`coupons-order-events-listener`); in a vertical-slice module,
+  `<module>-<feature>` (`coupons-release-coupon`).
+- Kafka: the group id is `"${spring.application.name}.<module>"`; in a
+  vertical-slice module, `"${spring.application.name}." + CONSUMER`: with
+  one group for the module, two features that read the same topic would
+  share its events, and each would miss some.
 - RabbitMQ: the module has its own queue `<service>.<module>.<source>`
   and its own dead-letter queue.
 
