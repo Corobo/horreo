@@ -29,14 +29,14 @@ add-on), do every step except the event-specific ones: no outbound port,
 no adapter, no payload records, no topic or exchange bean and, of
 section 11, only the test of the outbox and, with Kafka, the one of its
 sender. Create the envelope, `Destinations` with a private constructor
-only, the outbox, the relay and the sender, and an `asyncapi.yaml` with the `asyncapi`, `info` and `defaultContentType`
-lines of the example in [java/messaging.md](java/messaging.md), and
-empty `channels` and `operations` (`{}`). The relay then runs and finds
-nothing to send. With `observability` applied, section 5 says how to
-leave those runs out of the traces. The architecture rules of the base
-section go in now too: the sender already uses the broker's API. With
-RabbitMQ the `EVENTS` constant and its exchange bean wait for the first
-event too.
+only, the outbox, the relay and the sender, and an `asyncapi.yaml` with
+the `asyncapi`, `info` and `defaultContentType` lines of the example in
+[java/messaging.md](java/messaging.md), and empty `channels` and
+`operations` (`{}`). The relay then runs and finds nothing to send.
+With `observability` applied, section 5 says how to leave those runs out
+of the traces. The architecture rules of the base section go in now too:
+the sender already uses the broker's API. With RabbitMQ the
+`EVENTS` constant and its exchange bean wait for the first event too.
 Keep all of step 1, test dependencies included (the broker's
 Testcontainers module, Awaitility) and the broker container in
 `TestcontainersConfiguration`: `generate-domain-event` adds the first

@@ -69,9 +69,9 @@ rest under **Not built yet**. The largest gaps:
   RabbitMQ sender, but its publishing test was not run there. With
   RabbitMQ, a run of the outbox relay can outlast its lock when the
   broker stops answering, and another instance may send the same events.
-  Still not built with it: on `layered`, the publisher applied together with its
-  first event, a second published event, and a consumer in a project
-  that does not publish; on `hexagonal`, the generators; anything
+  Still not built with it: on `layered`, the publisher applied together
+  with its first event, a second published event, and a consumer in a
+  project that does not publish; on `hexagonal`, the generators; anything
   inside a module; a saga. The consumer was not built with Kafka on
   `layered` as the base of a project, only in a layered module.
 - `add-projections` was built on `vertical-slice` with Kafka only, and
