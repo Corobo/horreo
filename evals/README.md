@@ -385,13 +385,13 @@ the wording the skill had, 2 of 31 runs of the case on the default model,
 counted over the two days. So `add-saga`, `add-projections` and
 `add-event-sourcing` now ask to run the skill that applies the missing
 add-on. With a first rewording one of 20 runs of
-`add-saga/02-missing-consumer` still did not name it, and three of three of
-`add-projections/02-missing-requirements` and of
-`add-event-sourcing/03-layered-refused` did. With the final one, all 14 of
+`add-saga/02-missing-consumer` still did not name it; three runs of
+`add-projections/02-missing-requirements` and three of
+`add-event-sourcing/03-layered-refused` all named theirs. With the final one, all 14 of
 the first case did, and so did three of three of
 `add-saga/03-rabbitmq-without-publisher`, five of five of the case of
 `add-projections` and three of three of the one of `add-event-sourcing`.
-These 51 runs, on the default model, cost 13.07 USD.
+These 51 runs, on the default model (`claude-opus-5-6`), cost 13.07 USD.
 
 In the 34 of them that ran `add-saga/02-missing-consumer`, `says-why` refused
 two right replies, and now also accepts 75 characters, not 60, between "replies"
