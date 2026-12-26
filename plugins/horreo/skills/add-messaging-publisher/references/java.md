@@ -27,16 +27,16 @@ Run the build and make sure it passes:
 On a new project (for example when `scaffold-project` applies this
 add-on), do every step except the event-specific ones: no outbound port,
 no adapter, no payload records, no topic or exchange bean and, of
-section 11, only the test of the outbox. Create the envelope, `Destinations` with a private
-constructor only, the outbox, the relay and the sender, and an
-`asyncapi.yaml` with the `asyncapi`, `info` and `defaultContentType`
-lines of the example in [java/messaging.md](java/messaging.md), and
-empty `channels` and `operations` (`{}`). The relay then runs and finds
-nothing to send. With `observability` applied, section 5 says how to
-leave those runs out of the traces. The architecture rules of the base
-section go in now too: the sender already uses the broker's API. With
-RabbitMQ the `EVENTS` constant and its exchange bean wait for the first
-event too.
+section 11, only the test of the outbox and, with Kafka, the one of its
+sender. Create the envelope, `Destinations` with a private constructor
+only, the outbox, the relay and the sender, and an `asyncapi.yaml` with
+the `asyncapi`, `info` and `defaultContentType` lines of the example in
+[java/messaging.md](java/messaging.md), and empty `channels` and
+`operations` (`{}`). The relay then runs and finds nothing to send.
+With `observability` applied, section 5 says how to leave those runs out
+of the traces. The architecture rules of the base section go in now too:
+the sender already uses the broker's API. With RabbitMQ the
+`EVENTS` constant and its exchange bean wait for the first event too.
 Keep all of step 1, test dependencies included (the broker's
 Testcontainers module, Awaitility) and the broker container in
 `TestcontainersConfiguration`: `generate-domain-event` adds the first
@@ -286,12 +286,16 @@ import org.springframework.stereotype.Component;
 
 /**
  * Sends pending outbox rows to the broker, oldest first, and deletes the ones published long ago. It stops at the
- * first failure so that events of one aggregate are never sent out of order; the next run retries.
+ * first failure so that events of one aggregate are never sent out of order; the next run retries. It also starts no
+ * send late in a run, so that a slow broker does not make it outlast its lock.
  */
 @Component
 class OutboxRelay {
 
     private static final Logger log = LoggerFactory.getLogger(OutboxRelay.class);
+
+    /** A run starts no send after this, half of its lock: the last one has the other half to end. */
+    private static final Duration MAX_RUN = Duration.ofSeconds(30);
 
     private final JdbcClient jdbc;
     private final MessageSender sender;
@@ -309,6 +313,11 @@ class OutboxRelay {
     @Scheduled(fixedDelayString = "${outbox.relay.fixed-delay:PT1S}")
     @SchedulerLock(name = "outbox-relay", lockAtMostFor = "PT1M")
     void relay() {
+        relay(MAX_RUN);
+    }
+
+    void relay(Duration maxRun) {
+        var start = System.nanoTime();
         var pending = jdbc.sql("""
                 select id, type, subject, destination, payload from outbox_event
                 where published_at is null order by position limit :limit
@@ -317,6 +326,9 @@ class OutboxRelay {
                 .query(OutboxMessage.class)
                 .list();
         for (var message : pending) {
+            if (System.nanoTime() - start >= maxRun.toNanos()) {
+                return; // the next run goes on
+            }
             try {
                 sender.send(message);
             } catch (Exception exception) {
@@ -348,6 +360,43 @@ The relay runs outside any transaction: each `update` commits on its own,
 so a row is marked as published only after the broker acknowledged it. If
 the process stops in between, the row is sent again: that is the
 at-least-once guarantee, and why consumers keep an inbox.
+
+A run starts no send after its first 30 seconds, half of its lock, and
+the next run goes on. With Kafka a send ends in 20 seconds at most (10
+to find the topic, 10 for the acknowledgement), so a run ends before its
+lock lapses and two instances do not send at once, while the database
+answers. Seen with two instances and a Kafka that took a second for each
+answer: no run lasted more than 31 seconds and nothing was sent twice.
+
+Stopping the service waits for the run in progress and then closes the
+producer. With a Kafka that did not answer it stopped in about 14
+seconds. With a slow one the relay is not interrupted and goes on until
+its own limit: it stopped in 22 to 30 seconds. A run that outlasts the 30
+seconds that Spring waits (`spring.lifecycle.timeout-per-shutdown-phase`)
+is interrupted: it stopped in 32 to 37. The event in flight can arrive
+twice; none was lost.
+
+A send without an acknowledgement in time is repeated by the next run,
+and the first one may still arrive: the producer drops what it had not
+sent yet, but not what it had already written to the connection. After
+Kafka had stopped answering for two and a half minutes, one event
+arrived twice. Such a repeat may even arrive after a newer event of its
+aggregate, when another instance sent that one: a consumer with an inbox
+discards it.
+
+The limit and its test were built on `hexagonal`, with Kafka and with
+RabbitMQ; the relay's own Kafka producer and its test, on `hexagonal`
+too. There, with Kafka, the service was also stopped (`SIGTERM`) with a
+send in flight. **Not built yet:** any of them on the other bases; a
+process killed (`SIGKILL`) while it waits for the run; and, with
+RabbitMQ, a stop with a send in flight and a run that ends before its
+lock when the broker stops answering. With one instance and a RabbitMQ
+that took a second for each answer, no run lasted more than 32 seconds;
+with one that was paused, a run lasted 139 seconds, until the client
+missed the heartbeats. Another instance may then send the same rows too.
+The timeouts of the client (`spring.rabbitmq.requested-heartbeat`,
+`channel-rpc-timeout`, `connection-timeout`) are not changed here: they
+belong to the connection that the listeners of the service use too.
 
 Stopping at the first failure has a cost: an event the broker never
 accepts, such as one larger than the limit (1 MB by default in Kafka, in
@@ -411,31 +460,74 @@ package <outbox package>;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 import <envelope package>.EventEnvelope;
+import jakarta.annotation.PreDestroy;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.core.ProducerFactory;
+import org.springframework.kafka.support.ProducerListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Sends outbox messages to Kafka, keyed by subject so that events of one aggregate stay in order.
+ * Sends outbox messages to Kafka, keyed by subject so that events of one aggregate stay in order. Its producer is its
+ * own: it gives a record up before the relay does, and the rest of the service keeps the timeouts of Kafka.
  */
 @Component
 class KafkaMessageSender implements MessageSender {
 
-    private final KafkaTemplate<String, String> kafka;
+    private static final Map<String, Object> TIMEOUTS = Map.of(
+            ProducerConfig.MAX_BLOCK_MS_CONFIG, 10_000,
+            ProducerConfig.REQUEST_TIMEOUT_MS_CONFIG, 8_000,
+            ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG, 9_000);
 
-    KafkaMessageSender(KafkaTemplate<String, String> kafka) {
-        this.kafka = kafka;
+    private final KafkaTemplate<Object, Object> kafka;
+
+    KafkaMessageSender(ProducerFactory<Object, Object> producers, ProducerListener<Object, Object> listener) {
+        this.kafka = new KafkaTemplate<>(producers, TIMEOUTS);
+        this.kafka.setProducerListener(listener);
     }
 
     @Override
     public void send(OutboxMessage message) throws Exception {
-        var record = new ProducerRecord<>(message.destination(), message.subject(), message.payload());
+        var record = new ProducerRecord<Object, Object>(message.destination(), message.subject(), message.payload());
         record.headers().add("content-type", EventEnvelope.MEDIA_TYPE.getBytes(UTF_8));
         kafka.send(record).get(10, TimeUnit.SECONDS);
     }
+
+    @PreDestroy
+    void close() {
+        kafka.destroy(); // Spring closes only the producers of its own beans
+    }
 }
 ```
+
+The three timeouts go together. `delivery.timeout.ms` (9 seconds) is
+below the 10 that the relay waits, so the producer has given the record
+up when the relay does; Kafka does not start a producer whose
+`delivery.timeout.ms` is below `request.timeout.ms` plus `linger.ms`
+(5 ms), hence the 8 seconds; and `max.block.ms`, 60 seconds by default,
+is what the first send waits when Kafka does not answer. An
+acknowledgement that takes more than 8 seconds counts as a failure.
+
+Kafka advises a `request.timeout.ms` above the `replica.lag.time.max.ms`
+of the broker (30 seconds by default). Here it is below: while a replica
+that is still registered but has stopped following holds the
+acknowledgements back, each run sends the first waiting event again.
+Seen once, with three brokers and a longer `broker.session.timeout.ms`
+(60 seconds): one event arrived five times, and four with the timeouts
+of Kafka, because the relay waits 10 seconds in any case.
+
+They are here and not in `application.yaml` so that the dead letters of
+`messaging-consumer` keep the timeouts of Kafka. What is under
+`spring.kafka.producer` still applies to this producer, except these
+three; a `linger.ms` of more than one second there would stop it from
+starting. What is under `spring.kafka.template` does not apply. Its cost
+is one more producer in the service: a thread and, with one broker, two
+more connections, under a client id without the name of the service
+(`producer-1`). The metric `spring.kafka.template` does not count its
+sends.
 
 The topic is declared in the configuration package, in a class named
 `MessagingConfiguration` (create it, or add to it):
@@ -817,9 +909,13 @@ component from inside its `@Transactional` method. The publisher, its
 payload record, the `Clock` and the handler's test are the ones shown
 for `layered` in the previous section, with the handler in the place of
 the service. The publisher and the record start in the feature, with
-the class and its event methods package-private; when a second feature
-publishes events of the same model class, they move to that class's
-package in `shared` and the class and its event methods become public.
+the class and its event methods package-private, unless events of
+several features are written now: then they start in that class's
+package in `shared`, with the class and its event methods public. When a
+second feature publishes events of the same model class later, they move
+there and the class and its event methods become public. Starting in
+`shared` was built with Kafka, through `generate-domain-event`. **Not
+built yet** with RabbitMQ, or together with this add-on.
 With RabbitMQ the destination is `Destinations.EVENTS`.
 
 Handlers are package-private, so the integration test of section 11,
@@ -856,8 +952,8 @@ These add-ons are for events that leave the application. Events between
 modules of the same application use the modules' public API instead (see
 [java/layouts.md](java/layouts.md)); no broker is involved.
 
-**Once for the project:** sections 1 to 5 and the test of the outbox in
-section 11, with these packages:
+**Once for the project:** sections 1 to 5 and, in section 11, the test of
+the outbox and, with Kafka, the one of its sender, with these packages:
 
 | Piece | Package |
 |---|---|
@@ -912,14 +1008,17 @@ test of section 7.
 
 **The outbox**, once per project, with either broker, in
 `<outbox package>` of the test sources. The build would stay green
-without it if `append` stopped joining the transaction of its caller:
+without it if `append` stopped joining the transaction of its caller, or
+if a run of the relay had no end:
 
 ```java
 package <outbox package>;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -929,7 +1028,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * An event is stored if and only if the change that produced it is.
+ * An event is stored if and only if the change that produced it is, and a run of the relay ends in time.
  */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -961,6 +1060,26 @@ class OutboxIntegrationTest {
         assertThat(rowsOf(envelope)).isZero();
     }
 
+    @Test
+    void startsNoSendOnceTheTimeOfARunHasPassed() {
+        var sent = new ArrayList<OutboxMessage>();
+        var relay = new OutboxRelay(jdbc, message -> {
+            sent.add(message);
+            Thread.sleep(1_100);
+        }, 100, Duration.ofDays(7));
+
+        transaction.executeWithoutResult(status -> {
+            for (var i = 0; i < 3; i++) {
+                outbox.append("outbox-test", EventEnvelope.of("/orders-service", "outbox-test.v1", "some-id",
+                        Instant.now(), json.createObjectNode()));
+            }
+            relay.relay(Duration.ofSeconds(1));
+            status.setRollbackOnly(); // the relay of the application never sees these rows
+        });
+
+        assertThat(sent).hasSize(1);
+    }
+
     private long rowsOf(EventEnvelope envelope) {
         return jdbc.sql("select count(*) from outbox_event where id = :id::uuid").param("id", envelope.id())
                 .query(Long.class).single();
@@ -970,6 +1089,70 @@ class OutboxIntegrationTest {
 
 The imports of `TestcontainersConfiguration` and `EventEnvelope` are left
 out.
+
+**The Kafka sender**, `KafkaMessageSenderTest`, once per project and only
+with Kafka, in `<outbox package>` of the test sources: a Kafka that does
+not answer must not hold a run for longer than its lock. It needs no
+broker, takes 10 seconds and leaves two `WARN` lines in the build. It
+also fails if the sender does not get the producer listener, without
+which the log shows the key and the payload of the event. No test fails
+if only `delivery.timeout.ms` is removed: an event would then arrive
+more times after an outage.
+
+```java
+package <outbox package>;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.UUID;
+import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.clients.producer.RecordMetadata;
+import org.apache.kafka.common.serialization.StringSerializer;
+import org.junit.jupiter.api.Test;
+import org.springframework.kafka.core.DefaultKafkaProducerFactory;
+import org.springframework.kafka.support.ProducerListener;
+
+/**
+ * A Kafka that does not answer does not hold a run of the relay for longer than its lock.
+ */
+class KafkaMessageSenderTest {
+
+    @Test
+    void givesUpInTimeWhenKafkaDoesNotAnswer() throws Exception {
+        var failed = new ArrayList<String>();
+        var listener = new ProducerListener<Object, Object>() {
+            @Override
+            public void onError(ProducerRecord<Object, Object> record, RecordMetadata metadata, Exception exception) {
+                failed.add(record.topic());
+            }
+        };
+        KafkaMessageSender sender;
+        Duration took;
+        try (var silent = new ServerSocket(0, 50, InetAddress.getLoopbackAddress())) { // accepts and never answers
+            sender = new KafkaMessageSender(new DefaultKafkaProducerFactory<>(Map.of(
+                    ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, "127.0.0.1:" + silent.getLocalPort(),
+                    ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
+                    ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class)), listener);
+            var start = System.nanoTime();
+            assertThatThrownBy(() -> sender.send(
+                    new OutboxMessage(UUID.randomUUID(), "sender-test.v1", "some-id", "some-topic", "{}")))
+                    .hasStackTraceContaining("TimeoutException");
+            took = Duration.ofNanos(System.nanoTime() - start);
+        }
+        sender.close();
+
+        assertThat(took).isLessThan(Duration.ofSeconds(20));
+        assertThat(failed).containsExactly("some-topic"); // the listener of the service, which logs no contents
+    }
+}
+```
 
 **Integration**, `<Aggregate>EventsPublishingIntegrationTest` in
 `src/test/java/<base package path>/`, through the whole path: change
@@ -1111,10 +1294,11 @@ class OrderEventsPublishingIntegrationTest {
 ./mvnw -B verify
 ```
 
-Expected: the build passes with no warnings; the integration test starts
-PostgreSQL and the broker, and the event arrives in its envelope. With
-Kafka the output has one `ERROR` line with a stack trace, the one of
-`MessagingConfigurationTest`.
+Expected: the build passes; the integration test starts PostgreSQL and
+the broker, and the event arrives in its envelope. With RabbitMQ the
+output has no warnings. With Kafka its only warnings are the two
+`WARN` lines of `KafkaMessageSenderTest`, and it has one `ERROR` line
+with a stack trace, the one of `MessagingConfigurationTest`.
 
 ## Without Python
 

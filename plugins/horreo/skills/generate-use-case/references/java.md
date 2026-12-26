@@ -42,7 +42,10 @@ project generated from scratch: a command that creates, one that
 changes, a query that returns one thing, one that returns a list
 without arguments, and the query for the ids and the command for one id
 of a job; the same two for a job, and a list without arguments, in
-`hexagonal` without `cqrs`.
+`hexagonal` without `cqrs`; for an aggregate named with a Java keyword,
+in `hexagonal` with `cqrs` and the `ports-and-adapters` naming, a
+command that changes it, a query that returns one, and a command that
+creates it and whose verb is a keyword too.
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered`, and on `vertical-slice`
@@ -68,7 +71,10 @@ rows; that refusal of a natural key with a domain event in
 command that creates unless the thing exists with a domain event, inside
 a module of a `modular-monolith`; the
 refusal of a simultaneous duplicate in `hexagonal` without `cqrs` or
-with the `clean` naming, and inside a module of a `modular-monolith`.
+with the `clean` naming, and inside a module of a `modular-monolith`; an
+aggregate named with a Java keyword, or a verb that is one, in
+`layered`, in `vertical-slice`, in `hexagonal` without `cqrs` or with
+the `clean` naming, and inside a module of a `modular-monolith`.
 
 ## Before you start
 
@@ -86,7 +92,15 @@ own classes; add them. Where the project already has code of the same
 kind, match its style in what the listings leave open.
 
 **Names.** A use case is a verb and a noun: `RedeemCoupon`,
-`FindOpenRefunds`. Everything it brings carries that name.
+`FindOpenRefunds`. Everything it brings carries that name. If the
+aggregate's name is a Java keyword (`Case`), the classes keep it
+(`CloseCaseHandler`), but a variable, a parameter or the package
+`shared.<concept>` takes the word that `generate-aggregate` puts before
+it (`legalCase`, `shared.legalcase`; *A name that is a Java keyword*).
+If the verb is a Java keyword (`ReturnOrder`), no method can have it as
+its whole name: `return(…)` does not compile. The method of the port,
+the service, the handler or the aggregate is then the whole name of the
+use case (`returnOrder`).
 
 **A command** changes state. Its shape is always the same three steps:
 
@@ -100,6 +114,15 @@ If a fourth step appears that decides something (an `if` on the
 aggregate's state, a calculation), it belongs in the aggregate: add a
 method there, with a unit test in the aggregate's test class, and call
 it. Show that change as a diff.
+
+**Data that has an owner**, only with `auth`. The id of who calls
+arrives like any other input (a field of the command, an argument of the
+query or of the service method): the use case never reads the token. What
+belongs to someone else is answered as if it did not exist. `add-auth`
+(*Data that has an owner*, in *Who may call each operation*) shows the
+filter on a loaded aggregate and describes the test, which asks with
+another id. `generate-endpoint` (*The caller*, in *With `auth`*) passes
+the id, and says on which bases that was built.
 
 **What a command returns.** Nothing, or the id of what it created. It
 returns a small result of its own only when the user, or the caller being
@@ -119,6 +142,23 @@ second use case on `hexagonal`, a `TransactionTemplate` on the other
 bases (never a `@Transactional` method of the same class, which Spring
 does not see). `generate-http-client` writes the client, and shows both
 shapes; if the project has no client for that system, name it.
+
+When the call has an effect on the other system (it takes money, it
+books a place), that order leaves a gap: if the service stops between
+the call and the store, the other system has done it and nothing here
+says that there is something to look up. No skill writes the whole way
+around it. What they write are two pieces: a job that makes the call for
+each thing that is pending, and makes it again on the next run
+(`add-scheduled-jobs`, *When every one calls another system*, which says
+on which bases it was built), and a call that carries a key, so that a
+second attempt can be told from a new request (`generate-http-client`,
+*A call that changes something*). The rest is the user's design: the
+state that says the work is pending, stored before any call, what ends
+it, and which stored id is the key. The job still calls first and stores
+afterwards, so it may repeat a call that was already done. That is safe
+only if the contract of the other system lets a caller repeat it
+(*Attempts*, in `generate-http-client`); if it does not, these pieces do
+not cover the gap.
 
 **A command that creates** builds the aggregate through its factory or
 constructor, saves it and returns its id (or, on the bases whose
@@ -314,6 +354,11 @@ coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.di
   table has no such constraint PostgreSQL refuses the statement ("there
   is no unique or exclusion constraint matching the ON CONFLICT
   specification"): tell the user and name `generate-migration`.
+  If the key is a unique index over some rows only, the same error comes
+  until the statement repeats the condition of the index, with its values
+  written out: `on conflict (code) where redeemed_at is null do nothing`.
+  The in-memory fake follows the same condition, as `generate-migration`
+  says (*Replace a `unique` by one that holds only for some rows*).
 - It covers `<key>` only. Another `unique` of the table still raises a
   `DataIntegrityViolationException`; the `try` of *When the constraint
   refuses*, around this call, translates it.
@@ -2069,7 +2114,7 @@ them all; a hexagonal module without a `naming` uses
 ./mvnw -B verify
 ```
 
-Expected: the build passes with no warnings (but those a concurrency
+Expected: the build passes with no new warnings (but those a concurrency
 test expects, section 1), and the new tests, `ApplicationTests` and
 `ArchitectureTest` pass.
 

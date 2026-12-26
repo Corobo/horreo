@@ -14,7 +14,10 @@ Built, each with `./mvnw -B clean verify` against PostgreSQL:
   renamed in four releases (section 3), once with a partial index and
   a derived query and once with a `check` and a primitive type; a value
   of a closed list renamed, with its `check` and a partial index, and
-  another split in two with a longer column.
+  another split in two with a longer column; a `unique` replaced by one
+  that holds only for some rows, with a statement written by hand that
+  relied on it; a `check` replaced by another; a `unique nulls not
+  distinct`.
 - On `layered`: a required column with its check, and one without a value
   for existing rows (applied to an empty table, refused with a row in
   it); a `unique` and a
@@ -36,8 +39,9 @@ drop in one step, and on `hexagonal` the partial index and the derived
 query in the four releases, ran only in a spike written by hand. The
 changes of stored values (the rename and the split on `hexagonal`,
 the format and the unit on `layered`) did go through one, on tables with
-rows; the longer column of the split was run only by the author of its
-text.
+rows, and so did the replaced constraints, except the check before saving
+and the finder that returns one; those, the longer column of the split and
+`nulls not distinct` were run only by the author of their text.
 
 **Not built yet:**
 
@@ -46,6 +50,8 @@ text.
 - Changing the meaning or the format of stored values while the previous
   release still runs; on `layered`, a value of a closed list renamed or
   split.
+- A `unique` or a `check` replaced by another while the previous release
+  still runs; on `layered`, either of them at all.
 - A table renamed while the previous release still runs; a required
   column added while it does; renaming an index that is not a
   constraint (`alter index … rename to …`).
@@ -94,6 +100,8 @@ compiler will not point at it.
 | Add a required column | One, with a value for existing rows, or without one if the user says the table is empty | Mapping, model, test | `hexagonal`, `layered` |
 | Add an index | One | Nothing | `layered` |
 | Add a `unique` or `check` constraint | One; existing rows must already satisfy it | For a `check`, the model if it does not enforce the rule yet. For a `unique`, nothing here (see below), except over the rows of a list: the model refuses the repeat. A test that breaks the constraint | `layered` |
+| Replace a `unique` by one that holds only for some rows | One, if the previous release never runs against the new schema | Statements with `on conflict` and finders that relied on the old one, with their tests; migration test | `hexagonal` |
+| Replace a `check` by another | One, if the previous release never runs against the new schema; existing rows must satisfy the new one | The model's rule and its test, migration test | `hexagonal` |
 | Make a `varchar` longer | One | The model's rule and its test | `layered` |
 | Widen a number (`integer` to `bigint`) | One | Mapping and model: the Java type changes | Not built |
 | Make a required column optional | One | Model: it accepts the absence. Test | `layered` |
@@ -286,6 +294,112 @@ select code, count(*) from coupon group by code having count(code) > 1;
 
 What the user decides about those rows goes in an `update` or `delete`
 before the constraint, in the same file.
+
+A `unique` accepts the same row twice when one of its columns is null,
+because two nulls count as different: with `unique (code, region)`,
+`'WELCOME'` without a region enters any number of times. If one of the
+columns is optional, say so when showing the SQL. When two rows without
+the value are the same thing, write:
+
+```sql
+alter table coupon add constraint coupon_code_region_key unique nulls not distinct (code, region);
+```
+
+The query that lists the duplicates then counts rows, `having count(*) >
+1`, because `count(region)` leaves out the nulls. The test that breaks the
+constraint inserts two rows without the value.
+
+**Replace a `unique` by one that holds only for some rows** (a code that
+can be used again once its coupon is redeemed). Only when the previous
+release never runs against the new schema: a statement of its own with
+`on conflict (code)` fails there every time, and a finder that returns one
+fails once a code is used again. If it still runs, this is not built: say
+so and stop, unless the user can stop the service for the release.
+
+A `unique` constraint takes no condition; a unique index does:
+
+```sql
+alter table coupon drop constraint coupon_code_key;
+create unique index coupon_code_key on coupon (code) where redeemed_at is null;
+```
+
+The index keeps the name of the constraint (`<table>_<column>_key` if it
+was written without one), so code that compares it to
+translate the violation (`getConstraintName()`) stays right. It is an
+index from then on: a later migration changes it with `drop index` or
+`alter index … rename to …`. The condition reads columns of the row only;
+PostgreSQL refuses `now()` in it, so "not expired yet" cannot be one.
+Existing rows cannot break the new rule. Do not use it over the table of
+a list mapped with `@OrderColumn`: an index cannot be deferred. The file
+is `V<n>__free_code_of_redeemed_coupon.sql`.
+
+The code that relied on the old rule still compiles. Look for it:
+
+```bash
+grep -rniE -B 12 "on conflict" src/
+```
+
+- **A statement that inserts into this table with
+  `on conflict (code)`** no longer finds its index and fails every time
+  it runs, also when nothing is repeated: "there is no unique or
+  exclusion constraint matching the ON CONFLICT specification". It must
+  repeat the condition of the index, with its values written out:
+
+  ```sql
+  insert into coupon (id, code, percent_off, expires_at)
+  values (:id, :code, :percentOff, :expiresAt)
+  on conflict (code) where redeemed_at is null do nothing
+  ```
+
+  `on conflict on constraint coupon_code_key` fails too, because an index
+  is not a constraint: write the columns and the condition instead. One
+  over other columns (`on conflict (id)`) stays. Only a test that runs
+  the statement notices: if there is none, write it in the mapping test,
+  with a repeat that stores nothing and one that is stored because the
+  first row is outside the condition.
+
+  The in-memory fake of `saveIfAbsent` follows the same condition, and
+  no test above notices when it does not. One that keeps its objects by
+  that value (`putIfAbsent`) keeps them by id from now on, and before
+  storing looks for one with the value that is inside the condition. The
+  test of the use case gets one more method: put an object outside the
+  condition in the fake, call the use case with the same value, and check
+  that the new one was stored: by its id if the command carries it
+  (another id, then), otherwise through the fake's own accessor, which now
+  holds two (`registersACouponWithTheCodeOfARedeemedOne`).
+- **The check before saving** (`existsByCode`) refuses what the database
+  now accepts. Give it the same condition
+  (`existsByCodeAndRedeemedAtIsNull`), in the in-memory fake as well, and
+  extend its tests with a row outside the condition.
+- **A finder that returns one** (`Optional<Coupon> findByCode`) can now
+  find several rows and fails then (`IncorrectResultSizeDataAccessException`).
+  Name each one in the summary with what calls it, and give it the same
+  condition only if its callers want the row the rule still covers.
+
+**Replace a `check` by another**, here a percentage from 1 to 100
+that goes from 5 to 100 from now on:
+
+```sql
+alter table coupon drop constraint coupon_percent_off_check;
+update coupon set percent_off = 5 where percent_off < 5;
+alter table coupon add constraint coupon_percent_off_check check (percent_off between 5 and 100);
+```
+
+Only when the previous release never runs against the new schema: what it
+writes may be refused. If it still runs, say so and stop, as above.
+
+The `update` is what the user decides about the rows that break the new
+rule; leave it out if every value the old one accepted satisfies the new
+one. This query lists them, and with any left the migration fails and
+nothing is applied:
+
+```sql
+select * from coupon where not (percent_off between 5 and 100);
+```
+
+The rule of the model and its message change in the same step, with its
+unit test at the new limits. The file is
+`V<n>__change_limits_of_percent_off_of_coupon.sql`.
 
 **Rename a column, in one step.** Only when the previous release never
 runs against the new schema (it is stopped before the new one starts);
@@ -678,9 +792,13 @@ Callers of the factory or of `restore` stop compiling; fix them
 the caller: add it to the use case's command, and let each inbound
 adapter that has no value yet pass the one the user named. Events and
 contracts that carry related data (an amount whose currency is now
-known) are not changed here: list them in the summary. With the `cqrs` add-on, a view that should
-show the new value changes in its record and in the views adapter; do
-that only if the user asked for it.
+known) are not changed here: list them in the summary, with the skill
+that adds the field to each (`generate-domain-event` to an event,
+`generate-endpoint` to the answer of an operation). With the `cqrs`
+add-on, a view that should show the new value changes in its record and
+in the views adapter; do that only if the user asked for it. Without it
+`generate-endpoint` cannot add the field to the answer: say so in the
+summary.
 
 An index, or a constraint the domain already enforces, changes no Java
 code.
@@ -880,6 +998,11 @@ A `check` replaced because the stored values changed counts as new: the
 test inserts the old value, or one in the old format, and expects the
 refusal. A constraint that was only renamed does not.
 
+A `unique` or a `check` **replaced by another rule** is tested in the
+migration test below instead, which shows what it refuses and what it no
+longer refuses. If a test of the class that maps the table broke the old
+one, change its values to break the new one.
+
 A `deferrable initially deferred` constraint does not refuse the second
 insert, and this test never commits. Do not remove the words to make it
 pass: insert both rows, with helpers like `insertCoupon`, and ask for the
@@ -1059,6 +1182,39 @@ void nothingInTheTableNamesTheOldStatus() {
     }
 }
 ```
+
+**When a constraint is replaced by another rule**
+(`FreeCodeOfRedeemedCouponMigrationTest`,
+`ChangeCouponPercentOffLimitsMigrationTest`) the test shows the old rule
+before the migration and the new one after it. Each statement of a
+`ScratchSchema` commits on its own, so a refused one can be followed by
+others:
+
+```java
+@Test
+void theCodeOfARedeemedCouponCanBeUsedAgain() {
+    try (var schema = new ScratchSchema(postgres).migrateTo(3)) {
+        insertCoupon(schema.jdbc(), "WELCOME", true);
+        assertThatThrownBy(() -> insertCoupon(schema.jdbc(), "WELCOME", false))
+                .isInstanceOf(DuplicateKeyException.class);
+
+        schema.migrateTo(4);
+
+        insertCoupon(schema.jdbc(), "WELCOME", false);
+        assertThatThrownBy(() -> insertCoupon(schema.jdbc(), "WELCOME", false))
+                .isInstanceOf(DuplicateKeyException.class);
+    }
+}
+```
+
+`insertCoupon` is a private method of the test, with
+`case when :redeemed then now() end` as the value of `redeemed_at`.
+
+For a `check`, the row inserted before the migration has a value the new
+rule refuses, if there is an `update` for it, and the test reads what
+became of it. After the migration, a value only the new rule accepts is
+stored, if there is one, and a value only the old one accepted is refused
+with a `DataIntegrityViolationException`.
 
 **The four releases of section 3** add one method each to the same
 class, and each also runs statements shaped like those of the release

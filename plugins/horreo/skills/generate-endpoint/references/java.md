@@ -19,14 +19,17 @@ What this skill writes on each base:
 | `modular-monolith` | `src/main/resources/openapi/<module>.yaml` | As the module's base says | As the module's base says |
 
 Built: a new error of an operation that exists, on `hexagonal` with
-`cqrs` and on `layered`. Creations and actions on `hexagonal` (with
+`cqrs` and on `layered`. One more field in the answer of an operation that
+exists, on `hexagonal` with `cqrs`: a field that every answer carries, in a
+schema that two operations share, and then a second one in the same
+schema. Creations and actions on `hexagonal` (with
 `cqrs`, and with the `clean` naming without `cqrs`), `layered`,
 `vertical-slice`, and hexagonal and layered modules of a
 `modular-monolith`. Reads of one resource (`GET /coupons/{id}`), reads
 of a list answered as an array (`GET /coupons`) and removals
 (`DELETE /coupons/{id}`) on `hexagonal` with `cqrs`, on `layered` and on
 `vertical-slice`; the list takes a required query parameter on
-`hexagonal` and none on the other two, and a removal that a rule
+`hexagonal` and, without `auth`, none on the other two, and a removal that a rule
 refuses with `409` was built on `vertical-slice` only. A list in pages
 with optional filters, on `hexagonal` with `cqrs`, `layered` and
 `vertical-slice`; an error with fields of its own on `hexagonal`. Mapping a broken
@@ -37,13 +40,19 @@ body answering a request that accepts only `application/json` was built
 on `hexagonal`, with `cqrs` and with the `clean` naming without it, and on
 `vertical-slice`. With `cqrs` on `vertical-slice`, in a project generated
 from scratch: a creation that answers with the id, an action, a read of
-one resource and a list without parameters. On `hexagonal` without
-`cqrs`, with `auth` and the default naming: a creation that answers with
-what the read returns, a read of one resource, a list without parameters
-and an action.
+one resource and a list without parameters. The same base with `cqrs` and
+`auth`: a creation, an action, a read of one resource and a list with a
+required query parameter. On `hexagonal` without `cqrs`, with `auth` and
+the default naming: a creation that answers with what the read returns,
+a read of one resource, a list without parameters and an action. For an
+aggregate named with a Java keyword, on `hexagonal` with `cqrs` and the
+default naming: an action and a read of one resource.
 
 **Not built yet:** a new error of an operation that exists, on the other
-bases; on `hexagonal` without `cqrs`, removals, a list with a parameter
+bases; one more field in the answer of an operation, on the other bases, on
+`hexagonal` without `cqrs`, inside a module, with `auth`, in the elements of
+a list, one that some answers do not carry, and one that the view of
+`cqrs` does not hold; on `hexagonal` without `cqrs`, removals, a list with a parameter
 and a list in pages; reads and removals inside a module of a
 `modular-monolith`, in pages or not; the total of a list in
 pages; a removal answered `204` when the resource does not exist; `cqrs` on
@@ -52,7 +61,9 @@ pages; a removal answered `204` when the resource does not exist; `cqrs` on
 first error handler of a module; an error with fields of its own on the
 other bases; mapping a broken constraint of a path
 parameter to `400` on `layered`, and of a query parameter inside a module;
-the tests that accept only `application/json` on `layered`.
+the tests that accept only `application/json` on `layered`; an aggregate
+named with a Java keyword on the other bases, on `hexagonal` without
+`cqrs` or with the `clean` naming, and inside a module.
 
 **Requests that accept only JSON.** The generated interface serves a
 request only if its `Accept` header matches a media type the contract
@@ -84,6 +95,14 @@ its result and every exception it raises on purpose.
 own classes; add them. Where the project already has code of the same
 kind, match its style in what the listings leave open.
 
+**A name that is a Java keyword** (`Case`, `Package`, `Import`,
+`Default`). The classes keep the business noun (`CaseController`,
+`CaseResponse`), but no package, variable or parameter can be called
+`case`: it does not compile. Put one word of the business before it, the
+one the project already uses for that aggregate: the variable `legalCase`,
+the package `legalcase`. Names that only contain the word are fine
+(`cases`, `caseId`, the package `closecase`).
+
 Defaults to propose. Paths are plural nouns in kebab case; ids are path
 parameters.
 
@@ -100,6 +119,15 @@ A resource that belongs to another (the refunds of an order) is nested
 (`/orders/{id}/refunds`) when it is only ever reached through its owner,
 and top-level with the owner's id in the body (`/refunds`) when it has
 its own identity and operations. Propose one and let the user choose.
+
+**Data with an owner**, only with `auth`. An operation on it takes the
+caller from the token, and one that names a thing of someone else answers
+`404` (*The caller*, in *With `auth`*). An operation for people who may
+see everybody's data is another use case, with its role and without the
+owner: never one operation that looks at the role to skip the check. It
+cannot share the method and the path of the first one, so it has a path
+of its own: propose one and let the user choose. If its use case does not
+exist, offer `generate-use-case`.
 
 If a creation is exposed and no operation reads the resource yet,
 suggest that one as the next step: the `Location` header promises it.
@@ -166,14 +194,16 @@ answer is `409` as a problem.
 
 ## 2. The contract
 
-Add to the document; never change what is there. There are four
+Add to the document; never change what is there. There are five
 exceptions. The first operation of a contract that has none replaces the
 empty `tags: []` and `paths: {}` that `rest-api` wrote. And shared error
 responses that list only `application/problem+json` gain a second media
 type, as the rule on error responses below says. The third is the next
 paragraph. The fourth is a `409` that gains fields: each operation that
 raises it changes `Conflict` for a response whose schema extends the one
-it had (*An error with fields of its own*, below).
+it had (*An error with fields of its own*, below). The fifth is the schema
+of an answer that gains a field (*One more field in the answer of an
+existing operation*, below).
 
 **A new error of an existing operation.** When the use case behind an
 operation gains an exception, add three things: its response in that
@@ -183,6 +213,55 @@ method where the section of the base puts errors
 feature) and its web test. If the operation already lists that status,
 the contract does not change. Nothing else of the operation changes, nor
 of its controller or endpoint.
+
+**One more field in the answer of an existing operation.** Clients that
+exist ignore a field they do not know, so the operation keeps its method,
+path, parameters and statuses, and its answer keeps every field it had.
+Before writing, stop and say why if:
+
+- the response schema already has a property with that name;
+- what the use case returns (the view, or the object the controller or
+  endpoint maps) does not hold the value yet. A value that has to be
+  stored first is a job for `generate-migration`. With `cqrs`, a value
+  that is stored, or can be computed, and that only the view lacks is not
+  added by this skill either: say that the view has to gain it first. No
+  skill does that on its own: it is the view record, its adapter and
+  their tests, changed by hand. Never compute the field in the
+  controller, nor fill it with a value the controller assumes;
+- a request uses the same schema (a line that is sent and returned): the
+  field would become part of the request too;
+- the schema says `additionalProperties: false`: it promised that no other
+  property would come.
+
+Then change four things:
+
+1. **The response schema**: the property, after the ones it has, and its
+   name in `required` if every answer will carry it, also for what was
+   stored before. An answer is written when it is asked for, so, unlike
+   an event, none is left from before the change. Every operation that
+   answers with that schema gains the field: name them when you show the
+   contract.
+2. **The mapping.** After regenerating (section 3) the generated record has
+   one more component, at the end, and the method that maps the result
+   does not compile until it passes the value.
+3. **The web test.** In each operation that gains the field, the test of
+   the success asserts it, with a value that no other field has. What the
+   tests asserted before stays: it is what the clients that exist read.
+   `extractingPath` checks one path only; for two or more:
+
+   ```java
+   .bodyJson()
+   .hasPathSatisfying("$.percentOff", percentOff -> assertThat(percentOff).isEqualTo(10))
+   .hasPathSatisfying("$.savedCents", savedCents -> assertThat(savedCents).isEqualTo(250));
+   ```
+4. **The end-to-end test**, if the project has one: the flow that reads
+   the resource asserts the field.
+
+A field in the **request** is another matter. The clients that exist do
+not send it: if it is required, each of their requests becomes a `400`,
+and if it is not, somebody has to decide what its absence means in the use
+case. Say so and stop. In the summary, say that a client that refuses
+properties it does not know has to change before this release goes out.
 
 An operation with a body that creates something:
 
@@ -609,8 +688,12 @@ command again; the generator only runs as part of the build.
 
 ## With `auth`
 
-**Not built yet:** this section on `layered`, `vertical-slice` and
-`modular-monolith`, through this skill. It was built on `hexagonal`.
+**Not built yet:** this section on `layered` and `modular-monolith`, and
+on `vertical-slice` without `cqrs`, through this skill; closing a fixed
+path that an open one covers, on any base (the rule was only tried in a
+probe on `hexagonal`); on `hexagonal`, the second operation for people
+who may see everybody's data. The rest was built on `hexagonal`, and on
+`vertical-slice` with `cqrs` and `persistence`.
 
 When the `auth` add-on is applied, an operation takes any valid token
 unless the user chose a role or left it open to everybody. Before adding
@@ -731,6 +814,127 @@ it). In every base:
   `ApiSecurityIntegrationTest`: a real token without the role is answered
   `403`; an open operation answers a request without a token, and answers
   `401` to `Bearer not-a-token`.
+
+**On `vertical-slice`** the pieces go here:
+
+| Piece | Where |
+|---|---|
+| `@PreAuthorize` | The method of `<Feature>Endpoint` |
+| `Caller.id()` | The same method, which passes it to the handler |
+| `Caller` | `<base package>.shared.security`, next to `SecurityConfiguration` |
+| The line of an open operation | `SecurityConfiguration` |
+| The caller's id in the handler | An argument of a query (`handler.get(id, Caller.id())`), a field of the record of a command (`new IssueCouponCommand(Caller.id(), …)`) |
+| Web test | `<Feature>EndpointTest`, with `@Import(SecurityConfiguration.class)` |
+
+Only the endpoints and the package `shared.security` may use Spring
+Security: the rule that `add-auth` appended to `ArchitectureTest`
+says so. The read of an owner and the one for the staff are two features,
+each with its tag, its endpoint, its handler and its view. In these
+listings a coupon belongs to a customer:
+
+```java
+@Override
+public ResponseEntity<CouponResponse> getMyCoupon(UUID id) {
+    var coupon = handler.get(id, Caller.id());
+    return ResponseEntity.ok(new CouponResponse(coupon.id(), coupon.code()));
+}
+```
+
+```java
+@Override
+@PreAuthorize("hasRole('support')")
+public ResponseEntity<CustomerCouponResponse> getAnyCoupon(UUID id) {
+    var coupon = handler.get(id);
+    return ResponseEntity.ok(new CustomerCouponResponse(coupon.id(), coupon.customerId(), coupon.code()));
+}
+```
+
+The first is a method of `GetMyCouponEndpoint` and the second of
+`GetAnyCouponEndpoint`. The second has a response schema of its own when
+it says whose the thing is; otherwise both answer with the same one. Both
+handlers raise the same not-found exception, which lives in `shared` and
+is mapped once.
+
+There is one endpoint class per operation, so every operation that is not
+open has its own test without a token. The tests of the first one, with
+the caller as the table above says:
+
+```java
+@WebMvcTest(GetMyCouponEndpoint.class)
+@Import(SecurityConfiguration.class)
+class GetMyCouponEndpointTest {
+
+    private static final UUID CALLER = UUID.randomUUID();
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @MockitoBean
+    GetMyCouponQueryHandler handler;
+
+    @Test
+    void answersWithTheCouponOfTheCaller() {
+        var id = UUID.randomUUID();
+        given(handler.get(id, CALLER)).willReturn(new MyCouponView(id, "WELCOME"));
+
+        assertThat(mvc.get().uri("/coupons/{id}", id).with(jwt().jwt(token -> token.subject(CALLER.toString()))))
+                .hasStatusOk().bodyJson().extractingPath("$.code").isEqualTo("WELCOME");
+    }
+
+    @Test
+    void answersNotFoundAsAProblem() {
+        var id = UUID.randomUUID();
+        given(handler.get(id, CALLER)).willThrow(new CouponNotFoundException(id));
+
+        assertThat(mvc.get().uri("/coupons/{id}", id).with(jwt().jwt(token -> token.subject(CALLER.toString()))))
+                .hasStatus(HttpStatus.NOT_FOUND).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
+    void refusesATokenWhoseSubjectIsNotAnId() {
+        assertThat(mvc.get().uri("/coupons/{id}", UUID.randomUUID()).with(jwt()))
+                .hasStatus(HttpStatus.UNAUTHORIZED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        then(handler).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void refusesARequestWithoutAToken() {
+        assertThat(mvc.get().uri("/coupons/{id}", UUID.randomUUID()))
+                .hasStatus(HttpStatus.UNAUTHORIZED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+}
+```
+
+Those of the second send
+`.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_support")))`,
+and a plain `jwt()` in the test that expects `403` and no call to the
+handler.
+
+The handler is a mock in both, so **no web test notices that the owner is
+not checked**. Two other tests do. The one of the handler
+(`GetMyCouponQueryHandlerTest`) saves a coupon and asks for it with
+another customer's id, and expects the not-found exception: write it if it
+is missing. The end-to-end test goes through both operations, and the user
+of the role is the second user. While the second operation does not exist,
+leave its line out; if the realm has only `user`, add a second user without
+a role to the realm file and send the token of that one where `404` is
+expected:
+
+```java
+@Test
+void onlyItsOwnerAndTheSupportReadACoupon() {
+    var location = …; // issue a coupon through the API with the token of user
+
+    assertThat(mvc.get().uri(location).header(HttpHeaders.AUTHORIZATION, user)).hasStatusOk();
+    assertThat(mvc.get().uri(location).header(HttpHeaders.AUTHORIZATION, support)).hasStatus(HttpStatus.NOT_FOUND)
+            .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    assertThat(mvc.get().uri("/support" + location).header(HttpHeaders.AUTHORIZATION, support)).hasStatusOk();
+}
+```
+
+Here the second operation is `GET /support/coupons/{id}`. The test of
+`ApiSecurityIntegrationTest` for the first operation with a role sends it
+the token of `user`, with any id, and expects `403`.
 
 ## 4. Base `hexagonal`
 
@@ -1649,7 +1853,7 @@ summary.
 ./mvnw -B verify
 ```
 
-Expected: the build passes with no warnings, and the web test, the
+Expected: the build passes with no new warnings, and the web test, the
 end-to-end test and `ArchitectureTest` pass. The `WARN` lines of
 `org.hibernate.orm.jdbc.error` that a `…ConcurrencyIntegrationTest`
 leaves are expected.

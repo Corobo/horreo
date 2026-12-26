@@ -627,7 +627,7 @@ change.
 ./mvnw -B verify
 ```
 
-Expected: the build passes with no warnings (while there is no
+Expected: the build passes with no new warnings (while there is no
 migration yet, Flyway's "No migrations found" line is the one
 exception), Flyway applies every migration in the container database, and the repository or adapter tests,
 `ApplicationTests` and `ArchitectureTest` pass.

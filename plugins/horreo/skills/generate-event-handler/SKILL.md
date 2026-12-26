@@ -9,9 +9,9 @@ metadata:
 # Generate event handler
 
 Makes the project react to one event: the entry point that receives it,
-exactly-once processing on top of at-least-once delivery, the call to the
-use case that does the work, and the tests. The manifest is read, never
-changed.
+processing of each event id once, on top of at-least-once delivery, the
+call to the use case that does the work, and the tests. The manifest is
+read, never changed.
 
 `<skill>` stands for this skill's folder; `references/…` and `assets/…`
 are relative to it. Commands run from the project root.

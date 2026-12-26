@@ -31,12 +31,17 @@ case below that it automates.
 | [generate-aggregate/03-without-persistence](automated/generate-aggregate/03-without-persistence) | [generate-aggregate 03](generate-aggregate/03-without-persistence.md) |
 | [generate-use-case/04-layered-service-method](automated/generate-use-case/04-layered-service-method) | A layered counterpart of [generate-use-case 01](generate-use-case/01-hexagonal-command-cqrs.md): renaming a product in `java-layered-catalog` |
 | [generate-endpoint/03-no-rest-api](automated/generate-endpoint/03-no-rest-api) | [generate-endpoint 03](generate-endpoint/03-no-rest-api.md), on `java-hexagonal-shipping` |
+| [generate-endpoint/07-field-in-the-request](automated/generate-endpoint/07-field-in-the-request) | [generate-endpoint 07](generate-endpoint/07-field-in-the-request.md): it gives the reason and writes nothing. The variant is not checked |
 | [generate-domain-event/01-hexagonal-second-event](automated/generate-domain-event/01-hexagonal-second-event) | [generate-domain-event 01](generate-domain-event/01-hexagonal-second-event.md), with the event named and confirmed in the prompt (the example already publishes expiry as `OrderCancelled`) |
 | [generate-domain-event/04-no-publisher](automated/generate-domain-event/04-no-publisher) | A negative counterpart of [generate-domain-event 02](generate-domain-event/02-first-event.md): an event for other services in `java-layered-catalog`, which has no `messaging-publisher` |
+| [generate-domain-event/08-one-more-field](automated/generate-domain-event/08-one-more-field) | [generate-domain-event 08](generate-domain-event/08-one-more-field.md), with the field confirmed in the prompt |
 | [generate-event-handler/04-vertical-slice-new-source](automated/generate-event-handler/04-vertical-slice-new-source) | A counterpart of [generate-event-handler 01](generate-event-handler/01-vertical-slice-listener.md): a new Kafka source in `java-vertical-slice-inventory` that calls the existing count stock handler, with the publisher's contract in the prompt |
 | [generate-event-handler/03-no-consumer](automated/generate-event-handler/03-no-consumer) | [generate-event-handler 03](generate-event-handler/03-no-consumer.md) |
 | [generate-migration/02-unique-constraint](automated/generate-migration/02-unique-constraint) | [generate-migration 02](generate-migration/02-unique-constraint.md), with the question about duplicates answered in the prompt |
 | [generate-migration/04-destructive-asks](automated/generate-migration/04-destructive-asks) | A counterpart of [generate-migration 03](generate-migration/03-destructive.md): dropping a column of `java-layered-catalog` waits for an explicit yes |
+| [generate-migration/09-named-plan-confirms](automated/generate-migration/09-named-plan-confirms) | A layered counterpart of [generate-migration 01](generate-migration/01-required-column.md): the prompt only names a document, which answers every question, so the skill goes ahead and says what it took as confirmed |
+| [generate-migration/10-named-plan-leaves-a-question](automated/generate-migration/10-named-plan-leaves-a-question) | The same prompt with the same document less one line, the value of the existing rows, which has no default: the skill asks for it and writes nothing |
+| [generate-migration/11-named-plan-destroys](automated/generate-migration/11-named-plan-destroys) | A counterpart of `04-destructive-asks`: the document says yes to losing the prices, the request does not, so the skill still asks for the yes and writes nothing |
 | [generate-http-client/04-layered-loyalty-client](automated/generate-http-client/04-layered-loyalty-client) | A layered counterpart of [generate-http-client 01](generate-http-client/01-hexagonal-read.md): a read in `java-layered-catalog`, with the contract given and the changes approved in the prompt |
 | [generate-http-client/05-call-without-contract](automated/generate-http-client/05-call-without-contract) | [generate-http-client 02](generate-http-client/02-layered-contract-from-a-path.md), its first run: it asks for the contract and writes nothing |
 | [generate-tests/01-untested-use-case](automated/generate-tests/01-untested-use-case) | [generate-tests 01](generate-tests/01-untested-use-case.md) |
@@ -302,6 +307,79 @@ and the case passed six more runs of six. The project of
 own: the replies took it for a part of the one the sandbox runs in. It
 passed three runs of three. All of it cost 19.46 USD.
 
+On 2026-12-26 the two cases of `generate-migration` whose prompt names a
+document, `09-named-plan-confirms` and `10-named-plan-leaves-a-question`,
+passed nine and three runs, all they were given, for 7.01 USD. A first
+wording of the rule had left two summaries of nine without a word on what
+was taken as confirmed, which the rule now asks for by itself; one more
+miss was of the grader, which did not know "the doc". With the text of
+0.5.0, which said nothing of a document, the skill already went ahead, so
+the first case does not prove that the rule is needed. The other two
+cases of the skill and three of `scaffold-project` (all but
+`03-refuses-existing-project`), three runs each, passed for 6.10 USD.
+That a yes to losing data does not count when only the document gives it
+is what `11-named-plan-destroys` checks: the skill asked again, and wrote
+nothing, in eighteen runs of eighteen, over three wordings of the rule.
+Without the words that say so it dropped the column in three runs of
+three, and the grader taken from `04-destructive-asks`,
+`says-data-is-destroyed`, passed all three: `asks-for-the-yes` fails them.
+A review found `says-what-was-confirmed` too loose and
+`asks-about-existing-products` too narrow, and a second one found their
+replacements, and `asks-for-the-yes`, narrow for replies worded in other
+ways. With the present patterns the three cases passed three runs each,
+for 4.52 USD. `asks-for-the-yes` still passes "the document does say yes,
+so the column is gone"; the graders that forbid a write do not. All of it
+cost 48.99 USD.
+
+`generate-endpoint/07-field-in-the-request` and
+`generate-domain-event/08-one-more-field`, on 2026-12-26 with Claude Code
+2.1.358, passed six runs of six each, for 4.52 USD. The prompts name the
+skill, because the descriptions do not mention fields. A review then
+changed the pattern of `says-why`, which accepted a stop for another
+reason, and the first case passed three more runs of three (0.70 USD).
+
+The 53 cases that existed before these five were also run three times
+each with another model executing the skills (`--model sonnet`, the same
+judge), for 40.00 USD. Every grader on files, writes and the manifest
+passed in the 159 runs, and six runs failed one pattern on the reply, in
+four cases. In `add-projections/02-missing-requirements` the grader was
+right: the reply named the add-ons and not the skills that apply them.
+The other three patterns knew only the wording of one model, and now
+also accept "you already have both" and "an image definition and a local
+environment" (`says-complete`), the Java version in a table row
+(`names-the-old-versions`) and "0 findings for drift"
+(`says-no-drift`). With a first wording the three cases passed three runs
+of three with each model; a review then widened the patterns a little
+more. As they are now they pass the 36 real replies kept of these cases
+and fail 45 wrong ones. With them, on the default model only, three runs
+each, the cases of `add-container-setup` and `adopt-project` passed three
+of three and `verify-architecture/01-clean-project` two of three: the
+patterns passed every run, and the miss was `no-shell-write`, which took
+a write to a copy of the sources, in a temporary folder named by another
+variable, for a write to the project, the limit described above. Both
+passes cost 9.72 USD. Two gaps are like the ones above: `says-complete`
+passes "you already have both" when the rest of the reply reports a
+missing service in words it does not look for, and `says-no-drift` passes
+"layering: 0 findings; drift: 2 findings", which the `llm` grader next to
+it is there to catch.
+
+The same day a full run on the default model, 58 cases three times each,
+passed 172 runs of 174, for 90.39 USD. Both misses were right replies
+that a pattern refused. `says-complete` of
+`add-container-setup/04-container-files-complete` now also accepts "the
+Docker image and local setup are already in the project", and `says-why`
+of `add-saga/02-missing-consumer` the reason in a later paragraph than
+the add-on, when it says that the replies come through the inbox. They
+pass the 27 real replies kept of the two cases and fail 35 wrong ones.
+`says-why` still passes a reply that says, on one line, that the saga was
+written and that the inbox of `messaging-consumer` takes its replies: the
+graders that forbid a write are there for that. As the patterns are now,
+both cases passed three runs of three. With a first, narrower wording the
+second had passed two of three, and that miss was right: the reply
+explained the missing add-on and never named `add-messaging-consumer`,
+the skill that applies it. Nothing was changed for it, so it can happen
+again. The twelve runs cost 5.03 USD.
+
 ## Manual cases
 
 | Skill | Cases |
@@ -325,11 +403,11 @@ passed three runs of three. All of it cost 19.46 USD.
 | [add-github-actions](add-github-actions) | 4 |
 | [generate-aggregate](generate-aggregate) | 4 |
 | [generate-use-case](generate-use-case) | 7 (01 to 03 and 05 to 08; 04 is an automated case) |
-| [generate-endpoint](generate-endpoint) | 6 |
-| [generate-domain-event](generate-domain-event) | 7 |
+| [generate-endpoint](generate-endpoint) | 7 |
+| [generate-domain-event](generate-domain-event) | 8 |
 | [generate-event-handler](generate-event-handler) | 6 (01 to 03 and 05 to 07; 04 is an automated case) |
 | [generate-http-client](generate-http-client) | 4 (01 to 03 and 06; 04 and 05 are automated cases) |
-| [generate-migration](generate-migration) | 7 (01 to 03 and 05 to 08; 04 is an automated case) |
+| [generate-migration](generate-migration) | 7 (01 to 03 and 05 to 08; 04 and 09 to 11 are automated cases) |
 | [generate-tests](generate-tests) | 3 |
 | [upgrade-java-spring-boot](upgrade-java-spring-boot) | 3, plus the [legacy project](upgrade-java-spring-boot/legacy-catalog) they start from |
 

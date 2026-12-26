@@ -164,6 +164,63 @@ A payload is a record of JDK types (strings, numbers, `Instant`,
 is a compatible change; removing or renaming a field, or changing its
 meaning, is a new major version with a new type.
 
+## A field that older events do not carry
+
+A field that the publisher added later is missing from the events sent
+before, and they can still arrive (a new consumer group starts at the
+oldest event kept), so its contract should not list it as `required`. A
+publisher written by these skills leaves it out for as long as that
+version of the event lives, and says in its `description` which events
+lack it. In the payload record of the consumer such a field is a wrapper
+type, never a primitive:
+
+```java
+/**
+ * The part of {@code order-cancelled.v1} this service reads. {@code refundPercent} is null in older events.
+ */
+record OrderCancelledV1(UUID orderId, Integer refundPercent) {
+}
+```
+
+With `int`, Jackson refuses an event in which the field is absent or
+`null`, so every older event ends in the dead letters as an
+`InvalidEventException`. Do not make it accept them with
+`fail-on-null-for-primitives: false`: it would read the absence as a
+zero.
+
+What the absence means is part of the mapping: take it from the contract
+or ask the user, and never let it become a zero that nobody chose. Give
+it a name where the listener maps the payload:
+
+```java
+// Events from before the field: the order was refunded in full.
+var refundPercent = cancelled.refundPercent() == null ? FULL_REFUND : cancelled.refundPercent();
+```
+
+In the payload schema of `asyncapi.yaml` the field stays out of
+`required`, and its `description` says what the absence means.
+
+A field that always comes but may be `null` is read and mapped in the same
+way. Its schema keeps it in `required`, with `"null"` in its type.
+
+The consuming test sends one more event, a sample message without the
+field (with `null` in it, if the field always comes), through the broker,
+and asserts what the agreed meaning gives.
+With `send` as that test has it, and helpers that read what the reaction
+stored (built in `hexagonal` with `cqrs` and Kafka):
+
+```java
+@Test
+void refundsInFullWhenAnOlderEventDoesNotSayHowMuch() {
+    var orderId = UUID.randomUUID();
+
+    send(orderId, orderCancelledWithoutRefundPercent(UUID.randomUUID().toString(), orderId));
+
+    await().atMost(Duration.ofSeconds(30)).until(() -> refundsOf(orderId) == 1);
+    assertThat(refundPercentOf(orderId)).isEqualTo(100);
+}
+```
+
 ## Broker bindings
 
 The body of every message is the envelope as JSON, on both brokers.
@@ -196,10 +253,11 @@ never by its key or its body.
 
 With Kafka, Spring Boot gives its `KafkaTemplate` a listener that logs
 the key and the first 100 characters of every record that cannot be
-sent. That template sends the events of the outbox and the dead letters,
-so replace the listener once per project, whichever messaging add-on
-comes first, in `MessagingConfiguration` (create the class if there is
-none; if the bean is there, leave it):
+sent. That template sends the dead letters, and the relay of the outbox
+gives the same listener to its own, so replace the listener once per
+project, whichever messaging add-on comes first, in
+`MessagingConfiguration` (create the class if there is none; if the bean
+is there, leave it):
 
 ```java
 /** Logs the topic and the error of a record that cannot be sent, without its key and its value. */
@@ -434,8 +492,10 @@ Types in a payload schema, published or consumed: `UUID` is
 list `{ type: array, items: … }`. A field that may be null adds `"null"`
 to its type (`{ type: [string, "null"], format: uuid }`) and `null` to
 its `enum`. In the schema of a published payload
-every field of the record is `required`; in a consumed one, the fields
-this service reads.
+every field of the record is `required`, except one added after the event
+was first published; in a consumed one, the fields this service reads that
+the publisher's contract requires, except one that older events do not
+carry.
 
 ## Containers for the tests
 

@@ -1132,7 +1132,7 @@ the manifest.
 ./mvnw -B verify
 ```
 
-Expected: the build passes with no warnings but the one of
+Expected: the build passes with no new warnings but the one of
 `SecurityErrorsTest`; the web tests assert 401
 and 403 as problem details; the end-to-end tests get real tokens from
 Keycloak in a container; `ArchitectureTest` passes with the new rule.

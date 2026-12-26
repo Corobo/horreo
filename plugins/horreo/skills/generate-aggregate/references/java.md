@@ -20,11 +20,15 @@ What this skill writes on each base:
 
 Every base was built with the `persistence` add-on; in a
 `modular-monolith`, inside hexagonal and layered modules. The `clean`
-naming of `hexagonal` was built too, applied cold to a new project.
+naming of `hexagonal` was built too, applied cold to a new project. An
+aggregate named with a Java keyword was built on `vertical-slice` and on
+`hexagonal` with `cqrs` and the `ports-and-adapters` naming.
 
 **Not built yet:** the output without `persistence` on any base; the
 `onion` naming; modules whose base is `vertical-slice`; the version of
-an aggregate in a layered module.
+an aggregate in a layered module; an aggregate named with a Java keyword
+on `layered`, inside a module of a `modular-monolith`, and on
+`hexagonal` without `cqrs` or with the `clean` naming.
 
 **Event sourcing:** not built yet. A new aggregate is generated as state
 stored and converted with `add-event-sourcing` afterwards.
@@ -61,6 +65,15 @@ is simply invalid (a blank code, a negative amount) raises
 [java/invalid-values.md](java/invalid-values.md) has the class, its
 package, and what to do in a project that uses `IllegalArgumentException`.
 
+**A name that is a Java keyword** (`Case`, `Package`, `Import`,
+`Default`). The classes keep the business noun (`Case`,
+`CaseRepository`), but no variable, parameter or package can be called
+`case`: it does not compile. Put one word of the business before it, the
+same one everywhere, and show it in the outline: the variable
+`legalCase`, the package `shared.legalcase` of section 4 and, when the
+table needs a prefix too, the table `legal_case`. Names that only
+contain the word are fine (`cases`, `caseId`).
+
 **Value objects** are records that validate in the compact constructor:
 
 ```java
@@ -87,9 +100,10 @@ amounts in minor units).
 
 **Creation.** The factory is named after what happens in the business
 (`issue`, `place`, `request`). If the user did not say how the thing
-comes to exist, ask for the verb with the other inputs. Where creation
-is a public constructor (sections 3 and 4), the verb goes in its
-documentation comment.
+comes to exist, ask for the verb with the other inputs. If the verb is a
+Java keyword (`import`), the method takes the noun too (`importCoupon`),
+and so does an operation. Where creation is a public constructor
+(sections 3 and 4), the verb goes in its documentation comment.
 
 **Rules that span several fields** (an end date not before the start
 date) are checked by the root where the fields come in.
@@ -142,13 +156,19 @@ aggregate through its public factory or constructor, like any caller.
 
 **Tables.** Singular, lowercase snake case, named after the root
 (`coupon`); parts are `<root>_<part>` with a foreign key to the root. If
-the name is an SQL reserved word, prefix it (`customer_order`). Columns
+the name is an SQL reserved word (`order`, `user`, `group`, `case`),
+prefix it (`customer_order`); a Java keyword that is not one (`package`,
+`import`) stays as it is. Columns
 are the snake-case form of the field names: Spring Boot maps
 `percentOff` to `percent_off` on its own, so no `@Column` is needed for
 that. The migration declares `not null` for what is required, a `check`
 for numeric ranges, for comparisons between columns
 (`check (ends_on >= starts_on)`) and for the values of an enum, and
-`unique` where the model promises uniqueness. Rules about the content of a text (not blank,
+`unique` where the model promises uniqueness. A `unique` accepts the same
+row twice when one of its columns is null: if one is optional, say so in
+the outline, and when two rows without the value are the same thing write
+`unique nulls not distinct (code, region)`, as `generate-migration` does
+for a table that exists. Rules about the content of a text (not blank,
 a format) stay in the model, unless the user asks for the database to
 hold them too.
 
@@ -974,9 +994,11 @@ changes is where everything lives, exceptions included:
 | `<base package>.shared.<concept>` | Default. Several features will use it (creating it and reading it are already two) | Public class, public repository |
 | `<base package>.features.<feature>` | The user says only one feature will ever touch it | Package-private |
 
-`<concept>` is the aggregate's name in lowercase (`shared.coupon`). The
-root, its value objects, its exceptions and its repository all go in that
-one package. A new `shared.<concept>` package gets a `package-info.java`:
+`<concept>` is the aggregate's name in lowercase (`shared.coupon`), with
+a word before it if that is a Java keyword (`shared.legalcase`; section 1,
+*A name that is a Java keyword*). The root, its value objects, its
+exceptions and its repository all go in that one package. A new
+`shared.<concept>` package gets a `package-info.java`:
 
 ```java
 /**

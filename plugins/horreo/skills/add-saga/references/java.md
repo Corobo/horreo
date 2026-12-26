@@ -53,13 +53,32 @@ other sagas; one of them is an example of the repository and CI builds
 it. The review of this version built one more with it, cold (authorise
 the payment, then book a pickup), before its last corrections.
 
-**Not built yet:** a last step
-that cannot be undone (section 3); adding the cancellation and the
-deadlines to a saga generated before them, which keeps working as it
-is; RabbitMQ; the `clean` and `onion` namings; a project without `cqrs`
-(the inbound ports then go in the inbound ports package itself, and the
-use cases in the use cases package); a saga started by a command
-instead of an event.
+The end of the job's run when the database cannot be reached (section 7)
+came after those builds. With it, the code of sections 2 to 7 and the
+tests that section 8 gives in full were built once more, on a copy of
+`java-hexagonal-orders` moved to another domain, with Kafka, the
+deadlines and no version in the aggregate. A script took the listed
+files out of this reference, the rest was written by hand, and the
+consumer pieces of section 1 were copied from an example of the
+repository, without the test of a same-id redelivery. Of the use case
+tests that section 8 only describes, that build had the one of
+`GiveUpOnFulfilmentUseCase`.
+Without the new `catch`, `stopsWhenTheDatabaseCannotBeReached` was the
+only test of the project that failed.
+
+The job was also run from the jar of that project, with 400 overdue
+sagas and PostgreSQL stopped in the middle of a run, twice: the saga in
+progress failed and was skipped, the next one ended the run after 30
+seconds, and once PostgreSQL was back and the lock had expired the next
+run gave up on the rest, each saga once. With PostgreSQL paused, and
+with every connection of the pool taken, it did what section 7 says.
+
+**Not built yet:** a last step that cannot be undone (section 3); adding
+the cancellation and the deadlines to a saga generated before them,
+which keeps working as it is; RabbitMQ; the `clean` and `onion` namings;
+a project without `cqrs` (the inbound ports then go in the inbound ports
+package itself, and the use cases in the use cases package); a saga
+started by a command instead of an event.
 
 **Limits to tell the user.** The saga does not wait for the answer to a
 compensation: the participant must make it succeed. A cancelled saga
@@ -1226,6 +1245,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 /**
  * Gives up on the fulfilments whose current step got no answer in time, each in its own transaction.
@@ -1253,6 +1273,10 @@ class OverdueFulfilmentsJob {
                 giveUpOnFulfilment.giveUp(new GiveUpOnFulfilmentCommand(new OrderId(id)));
             } catch (OptimisticLockingFailureException exception) {
                 log.info("The fulfilment of order {} changed meanwhile; the next run looks at it again", id);
+            } catch (CannotCreateTransactionException exception) {
+                log.error("Could not reach the database to give up on the fulfilment of order {}; the run ends here", id,
+                        exception);
+                return;
             } catch (RuntimeException exception) {
                 log.error("Could not give up on the fulfilment of order {}; the next run tries it again", id, exception);
             }
@@ -1297,6 +1321,18 @@ jobs:
   says so at `INFO`, and its next run no longer finds the saga.
 - The limit of the query must stay well above the sagas that can fail
   at once: they come first in every run.
+- If the database goes down in the middle of a run, the run ends at the
+  first saga whose transaction cannot start
+  (`CannotCreateTransactionException`), after one timeout of the
+  connection pool (30 seconds by default in Hikari). That exception is
+  never about one saga. It also comes when the pool has had no free
+  connection for that long. The saga in progress when the database goes
+  down fails with another exception, and is logged and skipped as any
+  other. If the database stops answering but keeps its connections open,
+  a statement already sent waits until it answers.
+- Releasing the lock needs the database too. If it is still down after
+  one more timeout, Spring logs that error as well, and no instance runs
+  the job until `lockAtMostFor` has passed since the run started.
 
 ## 8. Tests
 
@@ -1611,7 +1647,55 @@ is undone and it ends cancelled), and that of `GiveUpOnFulfilmentUseCase`
 a deadline that has not passed.
 
 **The job**, with a query that returns three ids and a use case that
-throws for the second one: the other two are given up.
+throws for the second one: the other two are given up, unless the
+database cannot be reached, which ends the run there:
+
+```java
+package <base package>.infrastructure.adapter.in.scheduling;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.transaction.CannotCreateTransactionException;
+
+class OverdueFulfilmentsJobTest {
+
+    @Test
+    void goesOnWhenOneFulfilmentFails() {
+        var ids = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        var givenUp = new ArrayList<UUID>();
+        var job = new OverdueFulfilmentsJob(() -> ids, command -> {
+            if (command.orderId().value().equals(ids.get(1))) {
+                throw new IllegalStateException("This fulfilment cannot be given up");
+            }
+            givenUp.add(command.orderId().value());
+        });
+
+        job.run();
+
+        assertThat(givenUp).containsExactly(ids.get(0), ids.get(2));
+    }
+
+    @Test
+    void stopsWhenTheDatabaseCannotBeReached() {
+        var ids = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        var tried = new ArrayList<UUID>();
+        var job = new OverdueFulfilmentsJob(() -> ids, command -> {
+            tried.add(command.orderId().value());
+            if (command.orderId().value().equals(ids.get(1))) {
+                throw new CannotCreateTransactionException("Could not open JPA EntityManager for transaction");
+            }
+        });
+
+        job.run();
+
+        assertThat(tried).containsExactly(ids.get(0), ids.get(1));
+    }
+}
+```
 
 **The saga's state**, against PostgreSQL:
 
@@ -2045,7 +2129,7 @@ a piece is in the wrong package.
 The build passes with the new tests, and the number of output lines
 containing `WARN` is the same as before. The listener's retries of a
 stale update log nothing at `WARN` while they succeed. The test of the
-job leaves one `ERROR` line.
+job leaves two `ERROR` lines.
 
 ## Without Python
 

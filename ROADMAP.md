@@ -66,12 +66,16 @@ rest under **Not built yet**. The largest gaps:
 - RabbitMQ was built for the consumer on `hexagonal`, `layered` and
   `vertical-slice`, and for the publisher on `layered` and
   `vertical-slice`; on `hexagonal` the publisher reference has the
-  RabbitMQ sender, but its publishing test was not run there. Still not
-  built with it: on `layered`, the publisher applied together with its
-  first event, a second published event, and a consumer in a project
-  that does not publish; on `hexagonal`, the generators; anything
-  inside a module; a saga. The consumer was not built with Kafka on
-  `layered` as the base of a project, only in a layered module.
+  RabbitMQ sender, but its publishing test was not run there. With
+  RabbitMQ, a run of the outbox relay can outlast its lock when the
+  broker stops answering, and another instance may send the same events.
+  The end of a run of the relay before its lock, and the relay's own
+  Kafka producer, were built only on `hexagonal`. Still not built with
+  RabbitMQ: on `layered`, the publisher applied together with its first
+  event, a second published event, and a consumer in a project that does
+  not publish; on `hexagonal`, the generators; anything inside a module;
+  a saga. The consumer was not built with Kafka on `layered` as the base
+  of a project, only in a layered module.
 - `add-projections` was built on `vertical-slice` with Kafka only, and
   on `layered` only inside a module; on those bases and inside a
   module it was only applied together with its first projection.
@@ -103,15 +107,29 @@ rest under **Not built yet**. The largest gaps:
   built only by adding them to a project that already had the add-on.
 - Generators: in `hexagonal` without `cqrs`, removals, lists with a
   parameter and lists in pages through `generate-use-case` and
-  `generate-endpoint`; reads and removals inside a module, the total of a paged
-  list and an event for a removal through both; operations with `auth`
-  outside `hexagonal` through `generate-endpoint`; events from a module or
-  as a second version through `generate-domain-event`; a listener for
-  a new source on `layered` through `generate-event-handler`; and through `generate-migration`, dropping
-  a table, narrowing a type, renaming a table under a rolling release,
-  changing stored values while the previous release runs,
-  the four-release rename on `vertical-slice` and anything inside a
-  module.
+  `generate-endpoint`; reads and removals inside a module, the total of
+  a paged list and an event for a removal through both; operations with
+  `auth` through `generate-endpoint` on `layered`, on `vertical-slice`
+  without `cqrs` and in a `modular-monolith`; events from a module or as
+  a second version through `generate-domain-event`; one more field in a
+  published event or in the answer of an operation, on the bases other than
+  `hexagonal`, on it without `cqrs`, and inside a module; a field of an
+  answer that only the view of `cqrs` lacks, which no skill adds to the view
+  yet; a listener for a new source on `layered`, and a second event or a
+  second source next to a listener on `hexagonal` without `cqrs`,
+  through `generate-event-handler`; and through `generate-migration`,
+  dropping a table, narrowing a type, renaming a table under a rolling
+  release, changing stored values or replacing a `unique` or a `check`
+  while the previous release runs, replacing either on `layered`, the
+  four-release rename on `vertical-slice` and anything inside a module.
+- On `vertical-slice`, each test class of a handler starts its own
+  application context and its own PostgreSQL container. In a project with
+  twelve features the test phase took 38.9 s that way, 16.2 s with only
+  the container shared and 13.4 s with one context shared (medians of
+  three runs on one machine). Planned: one container shared by the test
+  run, in `add-persistence`. It needs a higher connection limit in
+  PostgreSQL: with the default one, the eleventh or twelfth context
+  failed.
 - `upgrade-java-spring-boot`: projects with Spring Security, Spring
   Cloud or messaging, starting from Java 11 or from Java 8 with
   `maven.compiler.release`, with a parent POM of the company's own, and

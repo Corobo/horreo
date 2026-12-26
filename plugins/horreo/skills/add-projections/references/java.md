@@ -621,21 +621,19 @@ event).
   @Test
   void keepsTheOrderSummaryCancelledWhenTheCancellationArrivesFirstAndThePlacementTwice() {
       var orderId = UUID.randomUUID();
+      var customerId = UUID.randomUUID();
       var placedEventId = UUID.randomUUID().toString();
       send(orderId, orderCancelled(UUID.randomUUID().toString(), orderId));
-      send(orderId, orderPlaced(placedEventId, orderId));
-      send(orderId, orderPlaced(placedEventId, orderId));
+      send(orderId, orderPlaced(placedEventId, orderId, customerId));
+      send(orderId, orderPlaced(placedEventId, orderId, customerId));
       var laterOrderId = UUID.randomUUID();
-      send(laterOrderId, orderPlaced(UUID.randomUUID().toString(), laterOrderId));
+      send(laterOrderId, orderPlaced(UUID.randomUUID().toString(), laterOrderId, UUID.randomUUID()));
 
       await().atMost(Duration.ofSeconds(30)).until(() -> orderSummaries.find(laterOrderId).isPresent());
       assertThat(orderSummaries.find(laterOrderId)).get()
               .satisfies(summary -> assertThat(summary.status()).isEqualTo("PENDING"));
-      assertThat(orderSummaries.find(orderId)).get().satisfies(summary -> {
-          assertThat(summary.status()).isEqualTo("CANCELLED");
-          assertThat(summary.totalCents()).isEqualTo(2400L);
-          assertThat(summary.placedAt()).isEqualTo(Instant.parse("2026-11-25T10:00:00Z"));
-      });
+      assertThat(orderSummaries.find(orderId)).contains(new OrderSummaryView(orderId, customerId, 2400L,
+              Instant.parse("2026-11-25T10:00:00Z"), "CANCELLED"));
       assertThat(jdbc.sql("select count(*) from inbox_event where event_id = :id and consumer = :consumer")
               .param("id", placedEventId).param("consumer", CONSUMER).query(Long.class).single()).isEqualTo(1);
       assertThat(jdbc.sql("select count(*) from order_summary where order_id = :id").param("id", orderId)
@@ -643,12 +641,17 @@ event).
   }
   ```
 
+  The test compares the whole view: no other test follows the facts from
+  the payload to the table and back through the query service.
   `orderPlaced` and `orderCancelled` build the envelopes as the existing
   helpers of that test do, with the `time` of the cancellation
   (`2026-11-25T10:05:00Z`) after the `time` of the placement
-  (`2026-11-25T10:00:00Z`); `CONSUMER` is the constant of the listener,
-  copied into the test. Events of one order are sent with the same
-  record key or routing, so they arrive in the order they were sent.
+  (`2026-11-25T10:00:00Z`). `orderPlaced` takes the customer id as its
+  third parameter; if the project has that helper without it, add an
+  overload, so that the existing tests do not change. `CONSUMER` is the
+  constant of the listener, copied into the test. Events of one order
+  are sent with the same record key or routing, so they arrive in the
+  order they were sent.
 
 ### Architecture rules for `layered`
 
@@ -677,8 +680,17 @@ projection fed by two event types of a topic that another feature
 already read, and one query. Then in a new project generated with the
 skills, whose consumer had been applied with nothing to consume: one
 projection fed by two event types of a topic that no feature read, and
-one query that returns a list. **Not built yet:** RabbitMQ, and a source
-that no feature reads in a project that already reads another one.
+one query that returns a list. Then, in a project with `rest-api` made
+from the shared code of that example, with another model and with `cqrs`
+added by hand, whose command feature already read a topic: one
+projection fed by two event types of another topic, which no feature
+read, and one fed by a single event type, once of the topic already read
+and once of one that no feature read, each with its query. Then in a
+project with the consumer of horreo 0.4.0, whose feature already read a
+topic: one projection fed by two event types of another topic, which no
+feature read, with the producer listener that older projects lack. **Not
+built yet:** RabbitMQ, and in a project that old the first source it
+reads.
 
 A projection is written by one feature and read by others, so its table
 access is shared:
@@ -908,7 +920,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Keeps the order summary up to date with the order events, each applied exactly once.
+ * Keeps the order summary up to date with the order events, each event id applied once.
  */
 @Component
 class TrackOrderSummaryListener {
@@ -1016,7 +1028,9 @@ feature.
 
 - `OrderSummaryStoreTest`, in `shared.<projection>` of the test
   sources. Its listing is the store test under **Tests** in section 5,
-  with `OrderSummaryView` in the place of `OrderSummaryRow`.
+  with `OrderSummaryView` in the place of `OrderSummaryRow`. A
+  projection fed by one event that comes once has another test: *Fed by
+  one event that comes once*, below.
 - `TrackOrderSummaryProjectorTest`, in the feature's package of the
   test sources. Its listing is the projector test of section 5, with
   `TrackOrderSummaryProjector` in the place of `OrderSummaryProjector`.
@@ -1050,21 +1064,19 @@ feature.
   @Test
   void keepsTheOrderSummaryCancelledWhenTheCancellationArrivesFirstAndThePlacementTwice() {
       var orderId = UUID.randomUUID();
+      var customerId = UUID.randomUUID();
       var placedEventId = UUID.randomUUID().toString();
       send(orderId, orderCancelled(UUID.randomUUID().toString(), orderId));
-      send(orderId, orderPlaced(placedEventId, orderId));
-      send(orderId, orderPlaced(placedEventId, orderId));
+      send(orderId, orderPlaced(placedEventId, orderId, customerId));
+      send(orderId, orderPlaced(placedEventId, orderId, customerId));
       var laterOrderId = UUID.randomUUID();
-      send(laterOrderId, orderPlaced(UUID.randomUUID().toString(), laterOrderId));
+      send(laterOrderId, orderPlaced(UUID.randomUUID().toString(), laterOrderId, UUID.randomUUID()));
 
       await().atMost(Duration.ofSeconds(30)).until(() -> orderSummaries.findById(laterOrderId).isPresent());
       assertThat(orderSummaries.findById(laterOrderId)).get()
               .satisfies(summary -> assertThat(summary.status()).isEqualTo("PENDING"));
-      assertThat(orderSummaries.findById(orderId)).get().satisfies(summary -> {
-          assertThat(summary.status()).isEqualTo("CANCELLED");
-          assertThat(summary.totalCents()).isEqualTo(2400L);
-          assertThat(summary.placedAt()).isEqualTo(Instant.parse("2026-11-25T10:00:00Z"));
-      });
+      assertThat(orderSummaries.findById(orderId)).contains(new OrderSummaryView(orderId, customerId, 2400L,
+              Instant.parse("2026-11-25T10:00:00Z"), "CANCELLED"));
       assertThat(inboxRows(placedEventId, "track-order-summary")).isEqualTo(1);
       assertThat(jdbc.sql("select count(*) from order_summary where order_id = :id").param("id", orderId)
               .query(Long.class).single()).isEqualTo(1);
@@ -1076,9 +1088,11 @@ feature.
   }
   ```
 
-  The helpers that build the envelopes follow the ones the test already
-  has; the `time` of the event sent first is later than the `time` of
-  the one sent after it.
+  The test compares the whole view: no other test follows the facts from
+  the payload to the table. The helpers that build the envelopes follow
+  the ones the test already has, with an overload if `orderPlaced` lacks
+  the customer id; the `time` of the event sent first is later than the
+  `time` of the one sent after it.
 
 **An existing test changes.** The new feature is one more consumer of
 the source, and its listener records in the inbox every event of the
@@ -1110,14 +1124,87 @@ static final ArchRule command_handlers_do_not_read_projections =
 
 It relies on the store being named `<Projection>Store`.
 
+### Fed by one event that comes once
+
+A projection fed only by, say, the placement of an order has no order of
+events to test. All its columns are facts: it has no `status`, and
+`last_event_at` guards nothing until a second event type feeds the
+projection. The table, the change, the view and the statement of the
+store are the ones of this section without the `status`.
+
+When the event is applied again with other data, each fact keeps the
+first value that arrived, whether the repeated event is newer or older;
+only `last_event_at` moves, to the newest of both. If the
+producer can announce the same thing again and the newer data must win,
+those columns are state, not facts: agree it with the user before
+writing the statement.
+
+In the store test, this test takes the place of `appliesEventsInOrder`
+and of the one about an older event that arrives late:
+
+```java
+@Test
+void thePlacementAppliedAgainWithOtherDataChangesNothing() {
+    var orderId = UUID.randomUUID();
+    var customerId = UUID.randomUUID();
+
+    store.apply(placed(orderId, PLACED_AT, customerId, 2400L));
+    store.apply(placed(orderId, PLACED_AT, UUID.randomUUID(), 1L));
+    store.apply(placed(orderId, PLACED_AT.plus(Duration.ofMinutes(5)), UUID.randomUUID(), 2L));
+    store.apply(placed(orderId, PLACED_AT.minus(Duration.ofMinutes(5)), UUID.randomUUID(), 3L));
+
+    assertThat(store.findById(orderId))
+            .contains(new OrderSummaryView(orderId, customerId, 2400L, PLACED_AT));
+}
+
+private static OrderSummaryChange placed(UUID orderId, Instant placedAt, UUID customerId, long totalCents) {
+    return new OrderSummaryChange(orderId, placedAt, customerId, totalCents, placedAt);
+}
+```
+
+Through the broker, the test that sends the cancellation first has no
+event to send. `appliesAnEventIdOnceEvenWhenItComesBackWithOtherData`,
+in the integration test listed under *A source that no feature reads
+yet*, is the one of this projection, also when another feature already
+reads the source; if the integration test of that source has a method
+with that name, name this one after the projection. Leave out of that
+listing what belongs to the cancellation.
+
+No other test follows the facts from the payload to the table, so this
+one sends a customer id it knows and compares the whole view, in the
+place of `isPresent()` for the first order:
+
+```java
+send(orderId, orderPlaced(eventId, orderId, customerId));
+```
+
+```java
+assertThat(orderSummaries.findById(orderId)).contains(
+        new OrderSummaryView(orderId, customerId, 2400L, Instant.parse("2026-11-25T10:00:00Z")));
+```
+
 ### A source that no feature reads yet
 
 The listener of the projection is then the first consumer of the topic,
 and maybe of the project: `messaging-consumer` applied with nothing to
-consume leaves out everything below. Write what is missing before the
-listener. The topic, the types and the fields come from the producer's
-contract (its AsyncAPI document, or what the user states); if you do
-not have it, ask for it and stop until you have it.
+consume leaves the pieces of this table out. Write what is missing before
+the listener:
+
+| Piece | No feature reads any source yet | A feature already reads another source |
+|---|---|---|
+| `Destinations` | Create it | Add the two constants of the new topic |
+| Dead-letter topic | Its bean | One more bean, with a method name of its own. The error handler does not change: it builds the name from the topic of each record |
+| Producer listener, test dependencies, Kafka container | Add them (the producer listener only in older projects) | The dependencies and the container are there. So is the producer listener, except in older projects: add it there, with its test |
+| Source topic in the tests | Its bean | One more bean, with a method name of its own |
+| `asyncapi.yaml` | The channel, its operation and the `envelope` schema | The channel and its operation, next to the others. Reword an `info.description` that speaks only of the first source |
+| Integration test | The class below, whole | One more class, for the new source: the class below without the test of the database and without `transaction`, if the project has that test |
+
+When a feature already reads another source, no existing test changes:
+the new listener reads only its own topic.
+
+The topic, the types and the fields come from the producer's contract
+(its AsyncAPI document, or what the user states); if you do not have it,
+ask for it and stop until you have it.
 
 With Kafka, for the topic `orders.order-events` read by
 `shipping-service`:
@@ -1220,11 +1307,11 @@ With Kafka, for the topic `orders.order-events` read by
           var orderId = UUID.randomUUID();
           var repeatedOrderId = UUID.randomUUID();
           var eventId = UUID.randomUUID().toString();
-          send(orderId, orderPlaced(eventId, orderId));
+          send(orderId, orderPlaced(eventId, orderId, UUID.randomUUID()));
           // The same id with other data: only the inbox can stop it.
-          send(orderId, orderPlaced(eventId, repeatedOrderId));
+          send(orderId, orderPlaced(eventId, repeatedOrderId, UUID.randomUUID()));
           var laterOrderId = UUID.randomUUID();
-          send(laterOrderId, orderPlaced(UUID.randomUUID().toString(), laterOrderId));
+          send(laterOrderId, orderPlaced(UUID.randomUUID().toString(), laterOrderId, UUID.randomUUID()));
 
           await().atMost(Duration.ofSeconds(30)).until(() -> orderSummaries.findById(laterOrderId).isPresent());
           assertThat(orderSummaries.findById(orderId)).isPresent();
@@ -1253,7 +1340,7 @@ With Kafka, for the topic `orders.order-events` read by
                   .given(transaction).executeWithoutResult(any());
           var orderId = UUID.randomUUID();
 
-          send(orderId, orderPlaced(UUID.randomUUID().toString(), orderId));
+          send(orderId, orderPlaced(UUID.randomUUID().toString(), orderId, UUID.randomUUID()));
 
           await().atMost(Duration.ofSeconds(30)).until(() -> orderSummaries.findById(orderId).isPresent());
       }
@@ -1262,12 +1349,12 @@ With Kafka, for the topic `orders.order-events` read by
           kafka.send(Destinations.ORDER_EVENTS, orderId.toString(), body);
       }
 
-      private static String orderPlaced(String eventId, UUID orderId) {
+      private static String orderPlaced(String eventId, UUID orderId, UUID customerId) {
           return """
                   {"specversion": "1.0", "id": "%s", "source": "/orders-service", "type": "%s",
                    "subject": "%s", "time": "2026-11-25T10:00:00Z", "datacontenttype": "application/json",
                    "data": {"orderId": "%s", "customerId": "%s", "totalCents": 2400, "currency": "EUR"}}
-                  """.formatted(eventId, ORDER_PLACED, orderId, orderId, UUID.randomUUID());
+                  """.formatted(eventId, ORDER_PLACED, orderId, orderId, customerId);
       }
 
       private static String orderCancelled(String eventId, UUID orderId) {
@@ -1298,7 +1385,8 @@ With Kafka, for the topic `orders.order-events` read by
   and `await` in `org.awaitility.Awaitility`.
 
 The build then has one more `ERROR` line, `Dead letter: …`, which the
-dead-letter test causes, and another one if the test of the producer
+dead-letter test causes (none if `MessagingConfiguration` does not log
+it: older projects), and another one if the test of the producer
 listener was added here.
 
 ## 7. Base `modular-monolith`
@@ -1469,10 +1557,8 @@ class OrderEventsProjectionIntegrationTest {
 
         await().atMost(Duration.ofSeconds(30)).until(() -> orderSummaries.find(laterOrderId).isPresent()
                 && pendingPublications(orderId) == 0);
-        assertThat(orderSummaries.find(orderId)).get().satisfies(summary -> {
-            assertThat(summary.status()).isEqualTo("PENDING");
-            assertThat(summary.totalCents()).isEqualTo(2400L);
-        });
+        assertThat(orderSummaries.find(orderId))
+                .contains(new OrderSummaryView(orderId, customerId, 2400L, PLACED_AT, "PENDING"));
         assertThat(jdbc.sql("select count(*) from shipping_order_summary where order_id = :id")
                 .param("id", orderId).query(Long.class).single()).isEqualTo(1);
     }

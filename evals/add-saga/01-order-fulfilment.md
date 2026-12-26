@@ -42,6 +42,7 @@ Existing use cases are unchanged.
 - [ ] An integration test cancels the order during the last reply and
       ends with the stock released and the payment refunded.
 - [ ] The test of the job goes on after one saga that fails.
+- [ ] The test of the job ends the run when no transaction can start.
 - [ ] A new migration lets the database store the confirmed status.
 - [ ] `asyncapi.yaml` is valid, and the `source` of its envelope has no
       `const`.
