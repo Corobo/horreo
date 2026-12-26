@@ -41,35 +41,47 @@ through a job, which moves the publisher to `shared`. And in another
 `java-vertical-slice-inventory` with the publisher's pieces added by
 hand: one request with two events of one model class, the first of the
 service, from two features with an endpoint (a creation and a change),
-with the publisher in `shared` from the first event. One more field in a
-published event was built in `hexagonal` with `cqrs`: a field of the
-aggregate that every new event carries, and then a second one on the same
-payload.
+with the publisher in `shared` from the first event. In `layered`, the
+event of an operation whose model method takes the time. From a hexagonal
+module of a `modular-monolith` without `cqrs`, an integration event, next
+to the module's public event of the same name.
+
+One more field in a published event, which every new event carries, was
+built with Kafka in `hexagonal` with `cqrs` and without it, in `layered`
+without `cqrs`, in `vertical-slice` with `cqrs` and the publisher in
+`shared`, and in that hexagonal module. In `hexagonal` with `cqrs` also a
+second field on the same payload, one that may be null, one in the
+elements of a list, and a second version of a published event, next to
+the first, with one more field in the newest of the two. One more field
+in a public event was built in a hexagonal module, with a wrapper type.
 
 Built with RabbitMQ: in `layered`, the first event of the service (a
 change), which creates the exchange, cold; in `vertical-slice`, a
 second event from a second feature, entered through a listener, which
 moves the publisher to `shared`, cold, and the first event of the
-service from a feature with an endpoint, in a spike.
+service from a feature with an endpoint, in a spike. Together with the
+`messaging-publisher` add-on, in `vertical-slice` with `cqrs`, the
+publisher in `shared` from the first event: two events of one model class,
+from two features with an endpoint. In `hexagonal` with `cqrs`, an event
+and then one more field in it, which every new event carries.
 
-**Not built yet:** RabbitMQ on `hexagonal` and inside a module; with
-RabbitMQ on `layered`, a second event; an integration event published
-from a module; a second version of a published event. One more field in
-a published event: with RabbitMQ, on any base but `hexagonal`, without
-`cqrs`, inside a module, in a public event of a module, in an event with
-more than one version, in the elements of a list, and one that may be
-null. On `layered`: a
-service test that existed before the first event (the example had none,
-so the test was created); an operation whose model method takes the time
-(in the example only the publisher got it). On `layered` and
-`vertical-slice`: a project without `rest-api`. On `vertical-slice`:
-stopping because the project has no `messaging-publisher`, and, with
-RabbitMQ, a second event from the feature that owns the publisher, a
-feature entered through a job and the publisher written in `shared` from
-the first event. Creating
-`MessagingConfiguration` and the first event on a contract document
-without channels ran on `layered`, and with Kafka on `vertical-slice`;
-a `send` channel next to a `receive` one ran on `vertical-slice` only.
+**Not built yet:** RabbitMQ on `hexagonal` without `cqrs` and inside a
+module; with RabbitMQ on `layered`, a second event; an integration event
+published from a layered or a vertical-slice module; a second version of
+a published event on the bases other than `hexagonal` with `cqrs`, and
+with RabbitMQ. One more field in a published event: on `vertical-slice`
+without `cqrs` and on `layered` with it; with RabbitMQ on any base but
+`hexagonal`; and in a layered or a vertical-slice module, also in its
+public events. On `layered`: a service test that existed before
+the first event (the example had none, so the test was created). On
+`layered` and `vertical-slice`: a project without `rest-api`. On
+`vertical-slice`: stopping because the project has no
+`messaging-publisher`, and, with RabbitMQ, a second event from the
+feature that owns the publisher and a feature entered through a job.
+Creating `MessagingConfiguration` and the first event on a contract
+document without channels ran on `layered`, and with Kafka on
+`vertical-slice`; a `send` channel next to a `receive` one ran on
+`vertical-slice` only.
 
 ## Before you start
 
@@ -123,7 +135,10 @@ share the topic but not the key, and have none either. With RabbitMQ
 there is one exchange, but a receiver may read it through several
 queues: do not promise that order there. When a receiver could expect
 it, the contract document says that there is none, in the `description`
-of each channel.
+of each channel. Built on `hexagonal` with `cqrs` and Kafka: two
+aggregates with a topic each, a receiver that, held on the first event,
+read the event of the second operation first, and the `description` of
+both channels.
 
 **Does the event exist already?** Look for the payload record
 (`CouponRedeemedV1`) and for the type string in `asyncapi.yaml`; in
@@ -1319,7 +1334,8 @@ too, go next to the model class, and the handlers and handler tests
 import it from there. Reword the `package-info.java` of that package if
 it lists what the package holds. The events are still written one at a
 time: the first one creates the publisher with its own method, and the
-next one adds its record and its method.
+next one adds its record and its method. This was built with `cqrs` and,
+with Kafka, without it.
 
 A second event from the feature that already owns the publisher moves
 nothing: the record and the method are added in the feature, and the
