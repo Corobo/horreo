@@ -16,6 +16,12 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   out, and wants the yes to a change that destroys data in the request
   itself. Two automated evals of `generate-migration` check the first two.
   Existing projects do not change.
+- `horreo_manifest.py validate` refuses a `horreo.toml` whose base package
+  has a segment, or whose module has a name, that is a reserved word of
+  Java (`case`, `package`, `new`...), and names the word. It was accepted
+  before, and a project with it could not compile. `add-addon`, which
+  writes only a valid manifest, refuses it too. Contextual keywords such
+  as `record` are still accepted.
 
 ## [0.5.0] - 2026-12-25
 

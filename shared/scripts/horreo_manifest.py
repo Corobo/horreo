@@ -54,6 +54,16 @@ OPTION_TYPES = {"boolean": bool, "integer": int, "string": str}
 NAME_RE = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 PACKAGE_RE = re.compile(r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)*$")
 MODULE_RE = re.compile(r"^[a-z][a-z0-9]*$")
+# The words Java 25 keeps for itself (JLS 3.9, with `true`, `false` and `null`): javac refuses each one as a segment of
+# a package. The contextual ones without a hyphen (`record`, `var`, `module`...) are not here: it accepts them.
+JAVA_RESERVED_WORDS = frozenset(
+    """
+    abstract assert boolean break byte case catch char class const continue default do double else enum extends final
+    finally float for goto if implements import instanceof int interface long native new package private protected
+    public return short static strictfp super switch synchronized this throw throws transient try void volatile while _
+    true false null
+    """.split()
+)
 BARE_KEY_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 # The form of a version or an image tag: numbers first, no range, no "x" and no "latest". Whether it exists, or is
 # only a line ("4.4-alpine"), cannot be told from the text.
@@ -386,6 +396,18 @@ def _require_string(where: str, table: dict, key: str, pattern, hint: str, error
         errors.append(f"{where}.{key}: {value!r} is not valid ({hint})")
 
 
+def _check_package_words(where: str, value, pattern, errors: list[str]):
+    """Report each segment that Java reserves; a value of the wrong form already has its own error."""
+    if not isinstance(value, str) or not pattern.match(value):
+        return
+    for word in dict.fromkeys(value.split(".")):
+        if word in JAVA_RESERVED_WORDS:
+            errors.append(
+                f"{where}: {value!r} is not valid ({word!r} is a reserved word of Java, so the package "
+                "would not compile: use another name)"
+            )
+
+
 def _available(kind: str, name: str, entries: dict, where: str, errors: list[str]) -> dict | None:
     """Return the catalog entry, reporting unknown and planned ones."""
     entry = entries.get(name)
@@ -503,6 +525,7 @@ def _check_modules(data: dict, base_name: str, base: dict, catalog: Catalog, err
         errors.extend(_unknown_keys(where, module, MODULE_KEYS))
         _require_string(where, module, "name", MODULE_RE, "lowercase letters and digits", errors)
         name = module.get("name")
+        _check_package_words(f"{where}.name", name, MODULE_RE, errors)
         if name in seen:
             errors.append(f"{where}.name: duplicate module {name!r}")
         seen.add(name)
@@ -595,6 +618,7 @@ def validate_manifest(data: dict, catalog: Catalog) -> list[str]:
         _require_string(
             "[project]", project, "base-package", PACKAGE_RE, "lowercase dotted package", errors
         )
+        _check_package_words("[project].base-package", project.get("base-package"), PACKAGE_RE, errors)
 
     language = _check_stack(data, catalog, errors)
     _check_versions(data, language, catalog, errors)

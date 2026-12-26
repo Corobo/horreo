@@ -177,6 +177,35 @@ class ValidateManifestTest(ManifestTestCase):
         self.assertIn("[project].base-package", errors)
         self.assertIn("[project].group: missing", errors)
 
+    def test_base_package_with_a_reserved_word_is_refused(self):
+        for package, word in (
+            ("com.acme.case", "case"),
+            ("com.import.orders", "import"),
+            ("new.acme", "new"),
+            ("com.acme.true", "true"),
+            ("com._.orders", "_"),
+        ):
+            with self.subTest(package=package):
+                data = self.manifest()
+                data["project"]["base-package"] = package
+                errors = hm.validate_manifest(data, self.catalog)
+                self.assertEqual(len(errors), 1, errors)
+                self.assertIn(f"[project].base-package: '{package}' is not valid ('{word}' is a reserved", errors[0])
+                self.assertIn("use another name", errors[0])
+
+    def test_base_package_with_a_word_java_accepts_is_valid(self):
+        # Contextual keywords, and names that only contain a reserved word.
+        for package in ("com.acme.record", "com.var.module", "com.acme.cases", "com.acme.new_orders", "com.acme._new"):
+            with self.subTest(package=package):
+                data = self.manifest()
+                data["project"]["base-package"] = package
+                self.assertEqual(self.errors(data), "")
+
+    def test_reserved_words_are_refused_only_in_packages(self):
+        data = self.manifest()
+        data["project"].update(name="case", group="com.package")
+        self.assertEqual(self.errors(data), "")
+
     def test_stack_is_checked_against_the_language(self):
         data = self.manifest()
         data["stack"].update({"java": 17, "build": "gradle"})
@@ -299,6 +328,17 @@ class ValidateManifestTest(ManifestTestCase):
         self.assertIn("duplicate module 'orders'", errors)
         self.assertIn("'Pay-ments' is not valid", errors)
         self.assertIn("'modular-monolith' is not valid for a module", errors)
+
+    def test_module_named_with_a_reserved_word_is_refused(self):
+        data = self.manifest()
+        data["architecture"] = {"base": "modular-monolith"}
+        data["modules"] = [
+            {"name": "package", "base": "hexagonal"},
+            {"name": "record", "base": "layered"},
+        ]
+        errors = hm.validate_manifest(data, self.catalog)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("[[modules]][0].name: 'package' is not valid ('package' is a reserved word", errors[0])
 
     def test_valid_modular_manifest(self):
         data = self.manifest()
@@ -486,6 +526,18 @@ class CommandLineTest(ManifestTestCase):
         code, _, err = self.run_cli("validate", *self.common())
         self.assertEqual(code, 1)
         self.assertIn("'sqs' is not valid", err)
+
+    def test_a_reserved_word_stops_validate_and_not_the_queries(self):
+        self.manifest_path.write_text(
+            self.manifest_path.read_text(encoding="utf-8").replace("com.acme.orders", "com.acme.case"), encoding="utf-8"
+        )
+        code, _, err = self.run_cli("validate", *self.common())
+        self.assertEqual(code, 1)
+        self.assertIn("'case' is a reserved word", err)
+        code, out, _ = self.run_cli("get", "project.base-package", "--manifest", str(self.manifest_path))
+        self.assertEqual((code, out.strip()), (0, "com.acme.case"))
+        code, _, _ = self.run_cli("has-addon", "persistence", "--manifest", str(self.manifest_path))
+        self.assertEqual(code, 0)
 
     def test_missing_manifest_is_an_input_error(self):
         code, _, err = self.run_cli("validate", "--manifest", str(self.tmp / "nope.toml"), "--catalog", str(self.catalog_dir))
