@@ -279,10 +279,17 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `"${spring.application.name}." + CONSUMER`, as `add-messaging-consumer`
   already did. It gave one group to the whole module, also in 0.5.0: two
   features of the module that read the same topic shared its events, and
-  each missed some, without an error (of 30, one got 20 and the other 10).
+  each missed some, without an error (of 30, one got 20 and the other 10;
+  in another run, 24 and 6). With a group for each, both got the 30.
   An existing project with two features of one module on one topic must
-  give each its own group, and `CONSUMER` keeps its name. What a deployed
-  consumer does when its group changes was not run.
+  give each its own group, and `CONSUMER` keeps its name. Measured once,
+  with Kafka and `auto-offset-reset: earliest`: with one group, of 12
+  events one feature had 8 and the other 4; after the change and a
+  restart, each new group read the topic from its oldest event, the inbox
+  skipped what its feature had already handled, and both had the 12, and
+  18 after 6 more, without a `WARN` or an `ERROR`. The old group stays in
+  Kafka without members. Events that the topic no longer keeps were not
+  tried.
 - `generate-use-case` said, also in 0.5.0, that two calls of
   `saveIfAbsent` at the same moment never fail. They store one row, but
   when the table has another `unique` that the same object breaks too, one

@@ -38,7 +38,9 @@ Built:
 - in `layered` with RabbitMQ, cold, a second event of a source the
   listener already read;
 - with Kafka, an event of another service in a hexagonal module (without
-  `cqrs`) and in a vertical-slice module (with it);
+  `cqrs`) and in a vertical-slice module (with it), in listeners written
+  together with the add-on `messaging-consumer`; and, cold, two features
+  of a vertical-slice module without `cqrs` that read one topic;
 - a listener of another module's public event in a hexagonal module.
 
 **Not built yet:** in `hexagonal` without `cqrs`, anything with RabbitMQ;
@@ -631,12 +633,17 @@ with the imports of the listing in section 3.
 
 ## 6. Base `modular-monolith`
 
-Built with this generator: with Kafka, an event from another service
-consumed inside a hexagonal module (without `cqrs`) and inside a
-vertical-slice module (with it); and a listener of another module's public
-event in a hexagonal module. **Not built yet** with it: an event from
-another service inside a layered module (`add-messaging-consumer` built
-the first listener of one, with Kafka), and RabbitMQ inside any module.
+Built: with Kafka, an event from another service consumed inside a
+hexagonal module (without `cqrs`) and inside a vertical-slice module (with
+it), each listener written together with the add-on `messaging-consumer`;
+and a listener of another module's public event in a hexagonal module.
+Then, following this text cold, two features of a vertical-slice module
+without `cqrs` that react to one event, on a topic of three partitions:
+95 tests, and each feature handled the 30 events sent. With one group for
+the module they handled 24 and 6. **Not built yet** with this generator:
+an event from another service inside a layered module
+(`add-messaging-consumer` built the first listener of one, with Kafka),
+and RabbitMQ inside any module.
 
 First settle the origin with the user:
 
@@ -755,7 +762,11 @@ in place of `<base package>`, and:
 - Kafka: the group id is `"${spring.application.name}.<module>"`; in a
   vertical-slice module, `"${spring.application.name}." + CONSUMER`: with
   one group for the module, two features that read the same topic would
-  share its events, and each would miss some.
+  share its events, and each would miss some. In a project that already
+  has that one group, change the group and never `CONSUMER`: measured
+  once, with `auto-offset-reset: earliest`, each new group read the topic
+  from the oldest event it still kept, and the inbox skipped what its
+  feature had already handled.
 - RabbitMQ: the module has its own queue `<service>.<module>.<source>`
   and its own dead-letter queue.
 
