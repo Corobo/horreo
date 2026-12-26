@@ -56,6 +56,52 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `shared.<concept>` from the first event when the request already has
   events of one model class from several features. The final state is the
   one of the move, so an existing project changes nothing.
+- `generate-event-handler` on `hexagonal` with Kafka says how to add a
+  second event to a listener that exists, and a listener for a second
+  source next to it: what is shared, what is new and how the consumer and
+  its group are named. Both were built, with `cqrs`; without it they are
+  marked as not built yet.
+- `generate-event-handler` and `add-messaging-consumer` say how to read a
+  field that older events do not carry, or that may be `null`: a wrapper type, a meaning for its
+  absence agreed with the user, and a test that sends the event without
+  it. An existing project does not change; one that reads such a field in
+  a primitive sends the older events to its dead letters.
+- Both skills say what to do with a refusal that no retry can change: a
+  result that is stored and published when the publisher needs to know,
+  the dead letters when only a person can act.
+- `generate-migration` replaces a `unique` by one that holds only for some
+  rows (a partial unique index) and a `check` by another, on `hexagonal`,
+  with a migration test that shows the old rule and the new one. It says
+  what else relied on the old `unique`: a statement written by hand with
+  `on conflict (<column>)` compiles and fails every time it runs until it
+  repeats the condition of the index, and the check before saving refuses
+  what the database now accepts, and so does the in-memory fake of the
+  tests, which needs a test of its own to notice. Only when the previous release does not
+  run against the new schema. A project that already made such a change
+  should search its `on conflict` statements.
+- `generate-migration` says that a `unique` accepts the same row twice when
+  one of its columns is null, and writes `unique nulls not distinct` when
+  that is not wanted. `generate-aggregate` says the same for a new table.
+  An existing constraint does not change.
+- `generate-endpoint` was built with `auth` on `vertical-slice` with
+  `cqrs`: an operation for any valid token, one with a role, one that
+  reads the caller, data of someone else answered `404`, and an open one.
+  The skill says where each piece goes on that base and which tests notice
+  that the owner is not checked: the web test does not. An existing
+  project changes nothing.
+- `generate-endpoint` says, when an operation is designed, that people who
+  may see everybody's data get another operation, over another use case,
+  with its role, without the owner and on a path of its own.
+- `add-projections` on `vertical-slice` with Kafka was built for a source
+  that no feature reads in a project that already reads another one. The
+  reference says what is there already and what is added. It also gives
+  the store test of a projection fed by one event that comes once: applied
+  again with other data, the event changes no fact. The test through the
+  broker compares the facts with those of the event.
+- `generate-domain-event` on `vertical-slice` writes the publisher in
+  `shared.<concept>` from the first event when the request already has
+  events of one model class from several features. The final state is the
+  one of the move, so an existing project changes nothing.
 
 ### Changed
 
@@ -93,6 +139,12 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   order, but a repeat may arrive after a newer event of its aggregate.
   The text about ShedLock names the relay as the exception to a lock
   longer than the slowest run. Nothing changes in the code.
+- The tests of `add-projections` that read a projection fed by the broker
+  (`layered`, `vertical-slice`) or by another module compare the whole
+  view: a listener or a query service that took one fact for another
+  passed them. An existing project keeps its tests as they are; it may
+  add the assertion.
+
 - `add-projections` says what to write instead of a projection when a
   command must decide with the data of another service: a model of this
   service, changed by a reaction to the event.
