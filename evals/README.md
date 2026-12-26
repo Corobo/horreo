@@ -31,8 +31,10 @@ case below that it automates.
 | [generate-aggregate/03-without-persistence](automated/generate-aggregate/03-without-persistence) | [generate-aggregate 03](generate-aggregate/03-without-persistence.md) |
 | [generate-use-case/04-layered-service-method](automated/generate-use-case/04-layered-service-method) | A layered counterpart of [generate-use-case 01](generate-use-case/01-hexagonal-command-cqrs.md): renaming a product in `java-layered-catalog` |
 | [generate-endpoint/03-no-rest-api](automated/generate-endpoint/03-no-rest-api) | [generate-endpoint 03](generate-endpoint/03-no-rest-api.md), on `java-hexagonal-shipping` |
+| [generate-endpoint/07-field-in-the-request](automated/generate-endpoint/07-field-in-the-request) | [generate-endpoint 07](generate-endpoint/07-field-in-the-request.md): it gives the reason and writes nothing. The variant is not checked |
 | [generate-domain-event/01-hexagonal-second-event](automated/generate-domain-event/01-hexagonal-second-event) | [generate-domain-event 01](generate-domain-event/01-hexagonal-second-event.md), with the event named and confirmed in the prompt (the example already publishes expiry as `OrderCancelled`) |
 | [generate-domain-event/04-no-publisher](automated/generate-domain-event/04-no-publisher) | A negative counterpart of [generate-domain-event 02](generate-domain-event/02-first-event.md): an event for other services in `java-layered-catalog`, which has no `messaging-publisher` |
+| [generate-domain-event/08-one-more-field](automated/generate-domain-event/08-one-more-field) | [generate-domain-event 08](generate-domain-event/08-one-more-field.md), with the field confirmed in the prompt |
 | [generate-event-handler/04-vertical-slice-new-source](automated/generate-event-handler/04-vertical-slice-new-source) | A counterpart of [generate-event-handler 01](generate-event-handler/01-vertical-slice-listener.md): a new Kafka source in `java-vertical-slice-inventory` that calls the existing count stock handler, with the publisher's contract in the prompt |
 | [generate-event-handler/03-no-consumer](automated/generate-event-handler/03-no-consumer) | [generate-event-handler 03](generate-event-handler/03-no-consumer.md) |
 | [generate-migration/02-unique-constraint](automated/generate-migration/02-unique-constraint) | [generate-migration 02](generate-migration/02-unique-constraint.md), with the question about duplicates answered in the prompt |
@@ -302,6 +304,11 @@ and the case passed six more runs of six. The project of
 own: the replies took it for a part of the one the sandbox runs in. It
 passed three runs of three. All of it cost 19.46 USD.
 
+`generate-endpoint/07-field-in-the-request` and
+`generate-domain-event/08-one-more-field`, on 2026-12-26 with Claude Code
+2.1.358, passed six runs of six each, for 4.52 USD. The prompts name the
+skill, because the descriptions do not mention fields.
+
 ## Manual cases
 
 | Skill | Cases |
@@ -325,8 +332,8 @@ passed three runs of three. All of it cost 19.46 USD.
 | [add-github-actions](add-github-actions) | 4 |
 | [generate-aggregate](generate-aggregate) | 4 |
 | [generate-use-case](generate-use-case) | 7 (01 to 03 and 05 to 08; 04 is an automated case) |
-| [generate-endpoint](generate-endpoint) | 6 |
-| [generate-domain-event](generate-domain-event) | 7 |
+| [generate-endpoint](generate-endpoint) | 7 |
+| [generate-domain-event](generate-domain-event) | 8 |
 | [generate-event-handler](generate-event-handler) | 6 (01 to 03 and 05 to 07; 04 is an automated case) |
 | [generate-http-client](generate-http-client) | 4 (01 to 03 and 06; 04 and 05 are automated cases) |
 | [generate-migration](generate-migration) | 7 (01 to 03 and 05 to 08; 04 is an automated case) |
