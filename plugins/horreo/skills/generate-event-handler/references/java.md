@@ -879,6 +879,11 @@ Write the arrange comments and `couponIsFree` out as code.
   "once" test and those of this list that apply to it. **A second
   source** gets a class of its own, with its "once" test and the test of
   the unreadable record.
+- When several features of a module read the source, the class stays one:
+  it waits for and asserts the effect and the inbox row of each feature, and
+  collects the consumer groups of the dead letter over the polls until it
+  has the group of each. Built with two features of a vertical-slice module
+  without `cqrs`, with Kafka.
 - **A reaction that creates, adds or subtracts** (section 1) gets the test
   of the same fact in two events, below.
 - **A refusal that is stored and published** (section 1) gets a test:

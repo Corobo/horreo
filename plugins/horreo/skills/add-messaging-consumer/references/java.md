@@ -900,8 +900,9 @@ to which the two modules had been added. Only in a spike written by
 hand: both modules reading the same topic in one project, which is also
 the only time the per-module part was applied to a project where the
 add-on already was. Then in another copy, which also publishes: a
-listener in a module whose base is `hexagonal`, and two in one whose
-base is `vertical-slice`, each of the three for a source of its own.
+listener in a module whose base is `hexagonal` (without `cqrs`), and two
+in one whose base is `vertical-slice` (with it), each of the three for a
+source of its own.
 **Not built yet:** RabbitMQ inside a module, and a project with nothing
 to consume yet.
 
@@ -1312,6 +1313,12 @@ and earlier tests gave up. In a vertical-slice module `CONSUMER` and
 `shop.loyalty-award-points`). The helpers follow what the module does
 with the event: the sample body takes as parameters the fields the
 module reads, and the count is of the rows its work writes.
+
+When several features of the module read the source, the class stays one:
+it waits for and asserts the effect and the inbox row of each feature, and
+collects the consumer groups of the dead letter over the polls until it
+has the group of each. Built with two features of a vertical-slice module
+without `cqrs`, with Kafka.
 
 The test of the outage (section 12) is written once for the
 application, in the first of these classes.

@@ -114,6 +114,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - The test of "once" of both skills says what to do when the test topics
   of the project have more than one partition: one record key for its
   three events. An existing project does not change.
+- `generate-event-handler` and `add-messaging-consumer` say what the
+  consuming test asserts when several features of a module read one source:
+  one class, with the effect, the inbox row and the dead letter of each.
+  Built with two features of a vertical-slice module without `cqrs`, with
+  Kafka. An existing project does not change.
 - In `asyncapi.yaml`, the payload schema of a consumed event requires only
   the fields that the publisher's contract requires, except one that older
   events do not carry. An existing project does not change.
