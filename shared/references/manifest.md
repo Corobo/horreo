@@ -74,7 +74,10 @@ Do the same checks by reading the files:
 1. Open `horreo.toml` and the two catalog files.
 2. Check that `[architecture].base` exists in `bases.toml` and its `status`
    is not `planned`; that `naming` is one of the base's `namings`; that
-   `[[modules]]` is present only for a base with `module_bases`.
+   `[[modules]]` is present only for a base with `module_bases`; that no
+   segment of `[project].base-package` and no module's `name` is a
+   reserved word of Java: a keyword, `true`, `false` or `null`, but not a
+   contextual keyword such as `record`.
 3. Each key of `[versions]` is one of the language's `components` in
    `bases.toml`, with an exact version, of its `major` if it has one.
 4. For each `[addons.<name>]`: it exists in `addons.toml` and is not
