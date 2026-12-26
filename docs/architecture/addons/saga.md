@@ -11,9 +11,10 @@ answer in time, or somebody else cancels the aggregate
 scratch copy of the orders example, and a different saga was built cold
 by an agent following the skill, then used from scratch in
 [java-hexagonal-checkout](../../../examples/java-hexagonal-checkout),
-which CI builds. The current version was also built by a script, with the
-`clean` naming and without `cqrs` too. The gaps that keep it experimental
-are in the [roadmap](../../../ROADMAP.md).
+which CI builds. A script also built the current version, once more with
+the `clean` naming and `cqrs`, and once more with the default naming and
+without `cqrs`. The gaps that keep it experimental are in the
+[roadmap](../../../ROADMAP.md).
 
 ```mermaid
 stateDiagram-v2
