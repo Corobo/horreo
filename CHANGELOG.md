@@ -46,6 +46,16 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-endpoint` says, when an operation is designed, that people who
   may see everybody's data get another operation, over another use case,
   with its role, without the owner and on a path of its own.
+- `add-projections` on `vertical-slice` with Kafka was built for a source
+  that no feature reads in a project that already reads another one. The
+  reference says what is there already and what is added. It also gives
+  the store test of a projection fed by one event that comes once: applied
+  again with other data, the event changes no fact. The test through the
+  broker compares the facts with those of the event.
+- `generate-domain-event` on `vertical-slice` writes the publisher in
+  `shared.<concept>` from the first event when the request already has
+  events of one model class from several features. The final state is the
+  one of the move, so an existing project changes nothing.
 
 ### Changed
 
@@ -83,6 +93,12 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   order, but a repeat may arrive after a newer event of its aggregate.
   The text about ShedLock names the relay as the exception to a lock
   longer than the slowest run. Nothing changes in the code.
+- `add-projections` says what to write instead of a projection when a
+  command must decide with the data of another service: a model of this
+  service, changed by a reaction to the event.
+- `generate-domain-event` says that the events of two aggregates have no
+  order between them, and that the contract document says so when a
+  receiver could expect one.
 
 ### Fixed
 
