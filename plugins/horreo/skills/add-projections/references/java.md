@@ -679,9 +679,10 @@ skills, whose consumer had been applied with nothing to consume: one
 projection fed by two event types of a topic that no feature read, and
 one query that returns a list. Then, in a project with `rest-api` made
 from the shared code of that example, with another model and with `cqrs`
-added by hand, whose command feature already read a topic: one projection fed by two event
-types of another topic, which no feature read, and one fed by a single
-event type of the topic already read, each with its query. **Not built
+added by hand, whose command feature already read a topic: one
+projection fed by two event types of another topic, which no feature
+read, and one fed by a single event type, once of the topic already read
+and once of one that no feature read, each with its query. **Not built
 yet:** RabbitMQ.
 
 A projection is written by one feature and read by others, so its table
@@ -1125,7 +1126,8 @@ projection. The table, the change, the view and the statement of the
 store are the ones of this section without the `status`.
 
 When the event is applied again with other data, each fact keeps the
-first value that arrived, also when the other event is newer. If the
+first value that arrived, whether the repeated event is newer or older;
+only `last_event_at` moves, to the newest of both. If the
 producer can announce the same thing again and the newer data must win,
 those columns are state, not facts: agree it with the user before
 writing the statement.
@@ -1155,9 +1157,25 @@ private static OrderSummaryChange placed(UUID orderId, Instant placedAt, UUID cu
 
 Through the broker, the test that sends the cancellation first has no
 event to send. `appliesAnEventIdOnceEvenWhenItComesBackWithOtherData`,
-listed under *A source that no feature reads yet*, takes its place, also
-when another feature already reads the source; if its integration test
-has a method with that name, name this one after the projection.
+in the integration test listed under *A source that no feature reads
+yet*, is the one of this projection, also when another feature already
+reads the source; if the integration test of that source has a method
+with that name, name this one after the projection. Leave out of that
+listing what belongs to the cancellation.
+
+No other test follows the facts from the payload to the table, so this
+one compares the whole view, in the place of `isPresent()` for the first
+order. `orderPlaced` takes the customer id as one more parameter, so that
+the test knows it:
+
+```java
+send(orderId, orderPlaced(eventId, orderId, customerId));
+```
+
+```java
+assertThat(orderSummaries.findById(orderId)).contains(
+        new OrderSummaryView(orderId, customerId, 2400L, Instant.parse("2026-11-25T10:00:00Z")));
+```
 
 ### A source that no feature reads yet
 
@@ -1170,7 +1188,7 @@ the listener:
 |---|---|---|
 | `Destinations` | Create it | Add the two constants of the new topic |
 | Dead-letter topic | Its bean | One more bean, with a method name of its own. The error handler does not change: it builds the name from the topic of each record |
-| Producer listener, test dependencies, Kafka container | Add them (the producer listener only in older projects) | They are there: change nothing |
+| Producer listener, test dependencies, Kafka container | Add them (the producer listener only in older projects) | The dependencies and the container are there. So is the producer listener, except in older projects: add it there, with its test |
 | Source topic in the tests | Its bean | One more bean, with a method name of its own |
 | `asyncapi.yaml` | The channel, its operation and the `envelope` schema | The channel and its operation, next to the others. Reword an `info.description` that speaks only of the first source |
 | Integration test | The class below, whole | One more class, for the new source: the class below without the test of the database and without `transaction`, if the project has that test |

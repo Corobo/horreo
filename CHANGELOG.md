@@ -14,7 +14,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   that no feature reads in a project that already reads another one. The
   reference says what is there already and what is added. It also gives
   the store test of a projection fed by one event that comes once: applied
-  again with other data, the event changes nothing.
+  again with other data, the event changes no fact. The test through the
+  broker compares the facts with those of the event.
 - `generate-domain-event` on `vertical-slice` writes the publisher in
   `shared.<concept>` from the first event when the request already has
   events of one model class from several features. The final state is the
