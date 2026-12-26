@@ -238,12 +238,22 @@ Then change four things:
 1. **The response schema**: the property, after the ones it has, and its
    name in `required` if every answer will carry it, also for what was
    stored before. An answer is written when it is asked for, so, unlike
-   an event, none is left from before the change. Every operation that
-   answers with that schema gains the field: name them when you show the
-   contract.
+   an event, none is left from before the change. A field that some
+   answers do not carry is not in `required` and is `nullable: true`,
+   because it is sent as `null`, not left out:
+
+   ```yaml
+   redeemedAt: { type: string, format: date-time, nullable: true }
+   ```
+
+   Every operation that answers with that schema gains the field: name
+   them when you show the contract.
 2. **The mapping.** After regenerating (section 3) the generated record has
    one more component, at the end, and the method that maps the result
-   does not compile until it passes the value.
+   does not compile until it passes the value. A value that may be missing
+   is checked before it is converted, in the view or in the object that the
+   use case returned:
+   `view.redeemedAt() == null ? null : view.redeemedAt().atOffset(ZoneOffset.UTC)`.
 3. **The web test.** In each operation that gains the field, the test of
    the success asserts it, with a value that no other field has. What the
    tests asserted before stays: it is what the clients that exist read.
@@ -253,6 +263,14 @@ Then change four things:
    .bodyJson()
    .hasPathSatisfying("$.percentOff", percentOff -> assertThat(percentOff).isEqualTo(10))
    .hasPathSatisfying("$.savedCents", savedCents -> assertThat(savedCents).isEqualTo(250));
+   ```
+
+   For a field that some answers do not carry, one more test asks for an
+   answer without the value. The other web tests stay green when the
+   mapping forgets the check for null:
+
+   ```java
+   assertThat(mvc.get().uri("/coupons/{id}", id)).hasStatusOk().bodyText().contains("\"redeemedAt\":null");
    ```
 4. **The end-to-end test**, if the project has one: the flow that reads
    the resource asserts the field.
