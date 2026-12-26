@@ -43,8 +43,10 @@ from scratch: a creation that answers with the id, an action, a read of
 one resource and a list without parameters. The same base with `cqrs` and
 `auth`: a creation, an action, a read of one resource and a list with a
 required query parameter. On `hexagonal` without `cqrs`, with `auth` and
-the default naming: a creation that answers with what the read returns, a
-read of one resource, a list without parameters and an action.
+the default naming: a creation that answers with what the read returns,
+a read of one resource, a list without parameters and an action. For an
+aggregate named with a Java keyword, on `hexagonal` with `cqrs` and the
+default naming: an action and a read of one resource.
 
 **Not built yet:** a new error of an operation that exists, on the other
 bases; one more field in the answer of an operation, on the other bases, on
@@ -59,7 +61,9 @@ pages; a removal answered `204` when the resource does not exist; `cqrs` on
 first error handler of a module; an error with fields of its own on the
 other bases; mapping a broken constraint of a path
 parameter to `400` on `layered`, and of a query parameter inside a module;
-the tests that accept only `application/json` on `layered`.
+the tests that accept only `application/json` on `layered`; an aggregate
+named with a Java keyword on the other bases, on `hexagonal` without
+`cqrs` or with the `clean` naming, and inside a module.
 
 **Requests that accept only JSON.** The generated interface serves a
 request only if its `Accept` header matches a media type the contract

@@ -20,12 +20,15 @@ What this skill writes on each base:
 
 Every base was built with the `persistence` add-on; in a
 `modular-monolith`, inside hexagonal and layered modules. The `clean`
-naming of `hexagonal` was built too, applied cold to a new project.
+naming of `hexagonal` was built too, applied cold to a new project. An
+aggregate named with a Java keyword was built on `vertical-slice` and on
+`hexagonal` with `cqrs` and the `ports-and-adapters` naming.
 
 **Not built yet:** the output without `persistence` on any base; the
 `onion` naming; modules whose base is `vertical-slice`; the version of
 an aggregate in a layered module; an aggregate named with a Java keyword
-on any base but `vertical-slice`.
+on `layered`, inside a module of a `modular-monolith`, and on
+`hexagonal` without `cqrs` or with the `clean` naming.
 
 **Event sourcing:** not built yet. A new aggregate is generated as state
 stored and converted with `add-event-sourcing` afterwards.
