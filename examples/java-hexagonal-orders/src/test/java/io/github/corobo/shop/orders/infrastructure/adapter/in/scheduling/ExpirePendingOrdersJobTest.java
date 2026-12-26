@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 class ExpirePendingOrdersJobTest {
 
@@ -23,5 +24,21 @@ class ExpirePendingOrdersJobTest {
         job.run();
 
         assertThat(expired).containsExactly(ids.get(0), ids.get(2));
+    }
+
+    @Test
+    void stopsWhenTheDatabaseCannotBeReached() {
+        var ids = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        var tried = new ArrayList<UUID>();
+        var job = new ExpirePendingOrdersJob(() -> ids, command -> {
+            tried.add(command.orderId().value());
+            if (command.orderId().value().equals(ids.get(1))) {
+                throw new CannotCreateTransactionException("Could not open JPA EntityManager for transaction");
+            }
+        });
+
+        job.run();
+
+        assertThat(tried).containsExactly(ids.get(0), ids.get(1));
     }
 }

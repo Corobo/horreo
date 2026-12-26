@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 /**
  * Cancels the orders whose payment window has expired, each in its own transaction.
@@ -33,6 +34,9 @@ class ExpirePendingOrdersJob {
         for (var id : expiredOrders.find()) {
             try {
                 expireOrder.expire(new ExpireOrderCommand(new OrderId(id)));
+            } catch (CannotCreateTransactionException exception) {
+                log.error("Could not reach the database to expire order {}; the run ends here", id, exception);
+                return;
             } catch (RuntimeException exception) {
                 log.error("Could not expire order {}; the next run tries it again", id, exception);
             }
