@@ -51,8 +51,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-endpoint` adds one more field to the answer of an operation
   that exists. A field in the request is not covered: the clients that
   exist do not send it. A value that only the view of `cqrs` lacks is
-  not either: the view has to gain it first. Built on `hexagonal` with
-  `cqrs`. An existing project changes nothing until it adds a field.
+  not either: the view has to gain it first, changed by hand. Built on
+  `hexagonal` with `cqrs`. An existing project changes nothing until it
+  adds a field.
 - `add-projections` on `vertical-slice` with Kafka was built for a source
   that no feature reads in a project that already reads another one. The
   reference says what is there already and what is added. It also gives

@@ -224,9 +224,10 @@ Before writing, stop and say why if:
   endpoint maps) does not hold the value yet. A value that has to be
   stored first is a job for `generate-migration`. With `cqrs`, a value
   that is stored, or can be computed, and that only the view lacks is not
-  added by this skill either: say that the view has to gain it first.
-  Never compute the field in the controller, nor fill it with a value the
-  controller assumes;
+  added by this skill either: say that the view has to gain it first. No
+  skill does that on its own: it is the view record, its adapter and
+  their tests, changed by hand. Never compute the field in the
+  controller, nor fill it with a value the controller assumes;
 - a request uses the same schema (a line that is sent and returned): the
   field would become part of the request too;
 - the schema says `additionalProperties: false`: it promised that no other
