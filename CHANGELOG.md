@@ -87,12 +87,17 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `add-scheduled-jobs` says that a `@Version` does not protect two runs at
   once when each thing calls another system: it acts at the commit, after
   the call, and only a call that can be repeated protects.
-- `add-messaging-publisher` says what happens when a run of the relay
-  outlasts its lock because the broker is slow or does not answer: some
-  events are sent again, none is lost, and the first copies keep their
-  order, but a repeat may arrive after a newer event of its aggregate.
-  The text about ShedLock names the relay as the exception to a lock
-  longer than the slowest run. Nothing changes in the code.
+- `add-messaging-publisher`: a run of the outbox relay starts no send after
+  30 seconds, half of its lock, with a test. With a slow broker a run could
+  outlast its lock and another instance sent the same events again, some
+  after a newer one of their aggregate. With Kafka the relay also has its
+  own producer, with shorter timeouts, so that a broker that does not
+  answer does not hold a run for longer than its lock; the dead letters of
+  a consumer keep the timeouts of Kafka. An event can still arrive twice.
+  With RabbitMQ, a run can still outlast its lock when the broker stops
+  answering. An existing project does not change and nothing breaks: it
+  gets the same by copying `OutboxRelay`, `KafkaMessageSender` and the new
+  test of `OutboxIntegrationTest`, without a migration.
 - `add-projections` says what to write instead of a projection when a
   command must decide with the data of another service: a model of this
   service, changed by a reaction to the event.
