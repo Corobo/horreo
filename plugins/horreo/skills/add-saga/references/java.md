@@ -77,11 +77,11 @@ Then the whole of this version was built at once, on the same copy (with
 `cqrs` and Kafka) but with a version in the aggregate: also the test of a
 same-id redelivery, those of all the use cases that section 8 describes,
 and the `asyncapi.yaml` of section 9, which tests compared with the
-listener and with what the adapters send. A script wrote it from this reference, not
-an agent, and the consumer pieces were copied from an example again.
-With the answer of the inbox ignored, no `@Version` in the entity and no
-new `catch` in the job, all in one build, only the three tests of those
-rules failed.
+listener and with what the adapters send. A script wrote it from this
+reference, not an agent, and the consumer pieces were copied from an
+example again. With the answer of the inbox ignored, no `@Version` in the
+entity and no new `catch` in the job, all in one build, only the three
+tests of those rules failed.
 
 That project was built twice more, whole: with the `clean` naming and
 `cqrs`, its packages moved by a script, and with `ports-and-adapters`
