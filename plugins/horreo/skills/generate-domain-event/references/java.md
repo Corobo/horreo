@@ -254,8 +254,8 @@ holds:
    If it may also be null in the new events, its type has `"null"` too.
 4. The tests: the one that checks that the operation records or publishes
    the event, and the publishing test of section 6, assert the value of
-   the field. Keep what they asserted. The payload gets a unit test, next
-   to its package in the test sources, that reads the contract:
+   the field. Keep what they asserted. The payload gets a unit test,
+   in its own package of the test sources, that reads the contract:
 
    ```java
    package <package of the payload>;
