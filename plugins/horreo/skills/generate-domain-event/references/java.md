@@ -43,7 +43,8 @@ hand: one request with two events of one model class, the first of the
 service, from two features with an endpoint (a creation and a change),
 with the publisher in `shared` from the first event. One more field in a
 published event was built in `hexagonal` with `cqrs`: a field of the
-aggregate that every new event carries.
+aggregate that every new event carries, and then a second one on the same
+payload.
 
 Built with RabbitMQ: in `layered`, the first event of the service (a
 change), which creates the exchange, cold; in `vertical-slice`, a
@@ -313,8 +314,8 @@ holds:
 
    The sample is written with the fields the payload had, before changing
    it, and is never edited afterwards. If the class exists, because a
-   field was added before, keep its samples and add one more. SnakeYAML
-   comes with `spring-boot-starter`.
+   field was added before, keep its samples and their tests, and add one
+   more of each. SnakeYAML comes with `spring-boot-starter`.
 
 A receiver takes the field as *A field that older events do not carry* in
 [java/messaging.md](java/messaging.md) says. Tell the user, in the
@@ -357,7 +358,7 @@ event*), and the types are:
 | `int` | `{ type: integer, format: int32 }` |
 | `long` | `{ type: integer, format: int64 }` |
 | `boolean` | `{ type: boolean }` |
-| A field that may be null | The schema of its type with `"null"` in the type: `{ type: [string, "null"], format: uuid }`. It stays in `required`, because the payload always carries it, and an `enum` lists `null` too (`enum: [X, null]`, not `const`, for a single value) |
+| A field that may be null | The schema of its type with `"null"` in the type: `{ type: [string, "null"], format: uuid }`. It stays in `required`, because the payload always carries it, unless it was added after the event was first published; an `enum` lists `null` too (`enum: [X, null]`, not `const`, for a single value) |
 | A field that always carries the same value | The schema of its type with `const: <the value>` |
 
 A closed set of values is part of the contract: list the enum's
