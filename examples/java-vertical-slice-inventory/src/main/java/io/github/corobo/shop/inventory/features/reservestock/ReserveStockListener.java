@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Reserves stock for every order placed, each exactly once.
+ * Reserves stock for every order placed, each event id once.
  */
 @Component
 class ReserveStockListener {

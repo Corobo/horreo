@@ -106,10 +106,10 @@ field may be missing, write `case null, default`.
 **The time of the event** is `envelope.time()`, not a payload field and
 not the current time.
 
-**Exactly once.** The listener records the event in the inbox and calls
-the use case in the same transaction. A redelivery finds the inbox row
-and is skipped; a failure rolls the row back with the work, so the retry
-is processed. The use case must not do anything outside that
+**Each event id once.** The listener records the event in the inbox and
+calls the use case in the same transaction. A redelivery finds the inbox
+row and is skipped; a failure rolls the row back with the work, so the
+retry is processed. The use case must not do anything outside that
 transaction. A call to another system does
 not go there: store that the work is pending and let a job of
 `add-scheduled-jobs` make it, with a key taken from the event, because a
@@ -377,7 +377,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Handles the order events this service reacts to, each exactly once.
+ * Handles the order events this service reacts to, each event id once.
  */
 @Component
 class OrderEventsListener {
@@ -517,7 +517,7 @@ created, with its payload record. `Inbox`, `EventReader` and
 package <base package>.features.releasecoupon;
 
 /**
- * Receives the events that release a coupon and passes each to the handler exactly once.
+ * Receives the events that release a coupon and passes them to the handler, each event id once.
  */
 @Component
 class ReleaseCouponListener {

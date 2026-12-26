@@ -916,7 +916,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Keeps the order summary up to date with the order events, each applied exactly once.
+ * Keeps the order summary up to date with the order events, each event id applied once.
  */
 @Component
 class TrackOrderSummaryListener {

@@ -1,9 +1,9 @@
 # Add-on `messaging-consumer`
 
-Events consumed from Kafka or RabbitMQ, each one applied exactly once
-even though the broker delivers it at least once: the id of every
-processed event is recorded in an inbox table in the same transaction
-as its effect, so a redelivered event is skipped
+Events consumed from Kafka or RabbitMQ, each event id applied once even
+though the broker delivers it at least once: the id of every processed
+event is recorded in an inbox table in the same transaction as its
+effect, so a redelivered event is skipped
 ([ADR 0006](../../adr/0006-outbox-inbox-and-at-least-once-delivery.md)).
 
 ```mermaid
