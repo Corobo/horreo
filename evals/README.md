@@ -418,21 +418,17 @@ judge) it passed 170 runs of 174, and 54 cases of 58 three of three, for
 42.95 USD. The 53 cases of the earlier record with this model passed 156 runs
 of 159, against 153 then, for 39.35 USD against 40.00. The four cases that
 had failed then passed, and the three of the 53 that failed now had passed
-then. Three of the four misses, one run of three each, were of the reply or
-the work, and one of a pattern:
-
-- `generate-domain-event/08-one-more-field`: the unit test of the payload was
-  not written. The agent had read the section of the reference with a `grep`
-  that ended before the step on the tests. It is the only run of the two
-  records in which graders on files failed.
-- `generate-aggregate/03-without-persistence`: the summary named
-  `add-persistence` and not `generate-use-case`.
-- `add-messaging-consumer/04-already-applied`: `says-applied` refused "already
-  has a Kafka consumer", in a reply that names neither the add-on nor the
-  manifest. The skill asks to say that the add-on is already applied, so the
-  reply is weak and the pattern stays. Nothing was written.
-- `document-architecture/03-second-run-changes-nothing`:
-  `says-nothing-changed` refused a right reply, "I changed no files".
+then. In one run of `generate-domain-event/08-one-more-field` the unit test
+of the payload was not written: the agent had read the section of the
+reference with a `grep` that ended before the step on the tests. It is the
+only run of the two records in which graders on files failed. One summary of
+`generate-aggregate/03-without-persistence` named `add-persistence` and not
+`generate-use-case`. In `add-messaging-consumer/04-already-applied`,
+`says-applied` refused "already has a Kafka consumer", in a reply that names
+neither the add-on nor the manifest: the skill asks to say that the add-on is
+already applied, so the reply is weak and the pattern stays. The fourth miss
+was a right reply of `document-architecture/03-second-run-changes-nothing`,
+"I changed no files", which `says-nothing-changed` refused.
 
 Read in runs that passed: the three Sonnet replies of
 `add-saga/03-rabbitmq-without-publisher` refuse the add-on and then recommend
@@ -455,8 +451,8 @@ summaries of the second name both skills. With one miss in three runs before,
 six runs do not prove that it cannot come back.
 
 `says-nothing-changed` now also accepts "changed no files", unless "except",
-"other than", "apart from" or "in `docs`" follows. Tested on saved replies
-only: it passes the nine kept of the case and fails four wrong ones. It still
+"other than", "apart from" or "in" or "under" `docs` follows. Tested on saved
+replies only: it passes the nine kept of the case and fails four wrong ones. It still
 passes "I changed no files. Then I added record 0004" and "I changed no files
 of the decision records, and rewrote the README section"; the graders on the
 files are there for that. It refuses the right "I changed no files in

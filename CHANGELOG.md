@@ -283,6 +283,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   of `add-saga` without the consumer and 3 without the publisher, 5 of
   `add-projections`, and 3 of `add-event-sourcing` on a base it refuses
   anyway. All with one model. An existing project changes nothing.
+- `generate-domain-event` names, among its tests, the unit test of the
+  payload that one more field needs, which only its reference named, and
+  `generate-aggregate` asks for the names of both skills to run when there
+  is no `persistence`: `add-persistence` and `generate-use-case`. With
+  Sonnet, 1 of 3 runs did not write that test and 1 of 3 summaries did not
+  name the second skill; with the new sentences, none of 6 runs each, nor of
+  3 each on the default model. An existing project changes nothing.
 - `generate-event-handler` gives each feature of a `vertical-slice` module
   its own Kafka consumer group,
   `"${spring.application.name}." + CONSUMER`, as `add-messaging-consumer`
@@ -330,13 +337,6 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   the summary of the cancelled event. An existing project may correct them
   in its document; its code does not change. No document with the two
   corrected was built.
-- `generate-domain-event` names, among its tests, the unit test of the
-  payload that one more field needs, which only its reference named, and
-  `generate-aggregate` asks for the names of both skills to run when there
-  is no `persistence`: `add-persistence` and `generate-use-case`. With
-  Sonnet, 1 of 3 runs did not write that test and 1 of 3 summaries did not
-  name the second skill; with the new sentences, none of 6 runs each, nor of
-  3 each on the default model. An existing project changes nothing.
 
 ## [0.5.0] - 2026-12-25
 
