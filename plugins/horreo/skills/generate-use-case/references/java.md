@@ -121,7 +121,12 @@ query or of the service method): the use case never reads the token. What
 belongs to someone else is answered as if it did not exist. `add-auth`
 (*Data that has an owner*, in *Who may call each operation*) shows the
 filter on a loaded aggregate and describes the test, which asks with
-another id. `generate-endpoint` (*The caller*, in *With `auth`*) passes
+another id. A query that reads a view (`hexagonal` with `cqrs`) needs the
+owner's id in the view and filters what the read port found
+(`views.findById(couponId).filter(coupon -> coupon.customerId().equals(callerId))`):
+its test expects an empty `Optional`, and the controller raises the
+exception. A list by owner is a finder of the read port
+(`findByCustomer(UUID customerId)`). `generate-endpoint` (*The caller*, in *With `auth`*) passes
 the id, and says on which bases that was built.
 
 **What a command returns.** Nothing, or the id of what it created. It
