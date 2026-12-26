@@ -1395,8 +1395,9 @@ dead-letter test causes (none if `MessagingConfiguration` does not log
 it: older projects), and another one if the test of the producer
 listener was added here.
 
-With RabbitMQ (built on `vertical-slice` with `cqrs`, in a new project),
-for the exchange `orders.events` and the same feature:
+With RabbitMQ (built on `vertical-slice` with `cqrs`, in a new project
+that also publishes with RabbitMQ, all in one go), for the exchange
+`orders.events` and the same feature:
 
 | Piece | With RabbitMQ |
 |---|---|
