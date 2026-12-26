@@ -1348,8 +1348,11 @@ jobs:
   never about one saga. It also comes when the pool has had no free
   connection for that long. The saga in progress when the database goes
   down fails with another exception, and is logged and skipped as any
-  other. If the database stops answering but keeps its connections open,
-  a statement already sent waits until it answers.
+  other. It was the only one in the two runs of this job; in the jobs of
+  `add-scheduled-jobs`, whose run ends the same way, some of the next
+  ones failed so too: in all, no more than the pool has (10 by default in
+  Hikari). If the database stops answering but keeps its connections
+  open, a statement already sent waits until it answers.
 - Releasing the lock needs the database too. If it is still down after
   one more timeout, Spring logs that error as well, and no instance runs
   the job until `lockAtMostFor` has passed since the run started.
