@@ -11,7 +11,9 @@ answer in time, or somebody else cancels the aggregate
 scratch copy of the orders example, and a different saga was built cold
 by an agent following the skill, then used from scratch in
 [java-hexagonal-checkout](../../../examples/java-hexagonal-checkout),
-which CI builds. The gaps that keep it experimental are in the
+which CI builds. A script also built the current version, once more with
+the `clean` naming and `cqrs`, and once more with the default naming and
+without `cqrs`. The gaps that keep it experimental are in the
 [roadmap](../../../ROADMAP.md).
 
 ```mermaid
@@ -51,8 +53,9 @@ way, undo what was done and cancel the order.
   everything undone. The aggregate needs a version for that, as new ones
   have ([ADR 0030](../../adr/0030-new-aggregates-refuse-simultaneous-changes.md)).
 
-**Not built:** RabbitMQ, the `modular-monolith` base, a last step that
-cannot be undone in an aggregate that can be cancelled. They are on the
+**Not built:** RabbitMQ, the `modular-monolith` base, the `onion` naming,
+the `clean` naming without `cqrs`, a last step that cannot be undone in an
+aggregate that can be cancelled. They are on the
 [roadmap](../../../ROADMAP.md).
 
 ## More

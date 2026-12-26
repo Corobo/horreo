@@ -32,9 +32,12 @@ Built: applying this split with Kafka to a copy of
 first listener; the same split again, cold, with `generate-event-handler`
 adding the pieces left out and the first listener; and with Kafka in two
 new `vertical-slice` projects, one of them cold, with a projection of
-`add-projections` as the first listener. **Not built yet:** adding the
-pieces left out with `generate-event-handler` on another base, and this
-split with RabbitMQ.
+`add-projections` as the first listener. With RabbitMQ, in one new
+`vertical-slice` project, cold, also with a projection as the first
+listener; before it, only `ArchitectureTest` and `EventReaderTest` were
+run, and the application was not started. **Not built yet:** adding the
+pieces left out with `generate-event-handler` on another base or with
+RabbitMQ.
 
 Create: the broker starter, the inbox table, `Inbox`, `EventReader`,
 `InvalidEventException`, the envelope, the retry configuration, the
@@ -48,8 +51,8 @@ no destination to name yet), the dead-letter destination, the broker's
 Testcontainers module, Awaitility, the broker container in
 `TestcontainersConfiguration` and the integration test. Nothing would use
 them. `generate-event-handler` adds them with the first listener and its
-test; so does `add-projections` on `vertical-slice` with Kafka, when the
-first listener is the one of a projection.
+test; so does `add-projections` on `vertical-slice`, when the first
+listener is the one of a projection.
 
 For RabbitMQ, add the retry settings and the `MessageRecoverer` bean
 now; they apply as soon as the first listener exists. For Kafka, add the
@@ -385,8 +388,11 @@ needs the key of the fact (the id of the order, not that of the event) in
 what it stores: write it as the command of `generate-use-case` that
 creates unless the thing exists, one row for each fact instead of a change
 to a total. Its test sends the same fact in two events with different ids,
-waits until the second has its inbox row and counts one effect. Built in
-`hexagonal` with `cqrs` and Kafka.
+waits until the second has its inbox row and counts one effect. Built
+with Kafka in `hexagonal` with `cqrs` and without it, in `layered`
+without `cqrs`, in `vertical-slice` with `cqrs`, and in a hexagonal
+module (without `cqrs`) and a vertical-slice one (with it); with
+RabbitMQ, in `hexagonal` with `cqrs`.
 
 A use case that calls another system cannot have the inbox row, the call
 and its answer in one transaction, and this transaction would hold a
@@ -732,11 +738,12 @@ static final ArchRule the_inbox_is_only_used_by_the_inbound_messaging_adapter =
 
 Built with RabbitMQ: a first listener for one source, cold, in a project
 that already published with RabbitMQ, calling a service method that
-publishes an event of its own. **Not built yet** on this base: Kafka
-(built only in a layered module of a modular monolith, section 10), and
-with RabbitMQ a project that does not publish. With RabbitMQ no test dead-lettered
-an event whose work fails (a product that does not exist): the
-dead-letter test sends an unreadable message.
+publishes an event of its own. Built with Kafka too: a first listener for
+one source, in a project with `cqrs` that does not publish, and in one
+without `cqrs` that already published with Kafka. **Not built yet** on
+this base: with RabbitMQ, a project that does not publish. With RabbitMQ
+no test dead-lettered an event whose work fails (a product that does not
+exist): the dead-letter test sends an unreadable message.
 
 | Piece | Package |
 |---|---|
@@ -895,9 +902,12 @@ copies of `java-modular-monolith-shop` (which has no messaging add-on)
 to which the two modules had been added. Only in a spike written by
 hand: both modules reading the same topic in one project, which is also
 the only time the per-module part was applied to a project where the
-add-on already was. **Not built yet:** RabbitMQ inside a module, a
-module whose base is `hexagonal`, a second source, a project that also
-publishes, and a project with nothing to consume yet.
+add-on already was. Then in another copy, which also publishes: a
+listener in a module whose base is `hexagonal` (without `cqrs`), and two
+in one whose base is `vertical-slice` (with it), each of the three for a
+source of its own.
+**Not built yet:** RabbitMQ inside a module, and a project with nothing
+to consume yet.
 
 This add-on is for events that come from outside the application. A
 module that reacts to another module of the same application listens to
@@ -1167,7 +1177,7 @@ of the module's base section.
                   .allowEmptyShould(true);
   ```
 
-- **`hexagonal` module** (not built): the broker rule of section 7, and
+- **`hexagonal` module**: the broker rule of section 7, and
   the inbox rule against the shared class:
 
   ```java
@@ -1307,6 +1317,12 @@ and earlier tests gave up. In a vertical-slice module `CONSUMER` and
 with the event: the sample body takes as parameters the fields the
 module reads, and the count is of the rows its work writes.
 
+When several features of the module read the source, the class stays one:
+it waits for and asserts the effect and the inbox row of each feature, and
+collects the consumer groups of the dead letter over the polls until it
+has the group of each. Built with two features of a vertical-slice module
+without `cqrs`, with Kafka.
+
 The test of the outage (section 12) is written once for the
 application, in the first of these classes.
 
@@ -1423,7 +1439,9 @@ Assert after the second message has certainly been processed: send a
 third event, with another id, and wait for its effect first. With Kafka
 the three must reach one partition: the topic of the tests has one. In
 a project whose test topics have more, send the three with the record key
-of the first: with a key for each, the third can overtake the other two.
+of the first: with a key for each, the third can overtake the other two
+(on `layered` without `cqrs`, with a topic of three partitions, the test
+failed 20 times of 60; with one key, none of 60).
 
 **An outage of the database**, once per project, in the first of these
 classes, with either broker:

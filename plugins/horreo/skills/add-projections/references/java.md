@@ -259,10 +259,11 @@ static final ArchRule projection_ports_use_only_jdk_types =
 
 ## 5. Base `layered`
 
-Built with Kafka, and only inside a layered module of a
-`modular-monolith` (section 7): cold, one projection fed by two event
-types of a source the module's listener already read. **Not built yet:**
-this section in a project whose base is `layered`, and RabbitMQ.
+Built with Kafka: inside a layered module of a `modular-monolith`
+(section 7), cold, one projection fed by two event types of a source the
+module's listener already read; and in a project whose base is `layered`,
+one projection fed by two event types, written together with the
+listener. **Not built yet:** RabbitMQ.
 
 | Piece | Package |
 |---|---|
@@ -688,9 +689,16 @@ read, and one fed by a single event type, once of the topic already read
 and once of one that no feature read, each with its query. Then in a
 project with the consumer of horreo 0.4.0, whose feature already read a
 topic: one projection fed by two event types of another topic, which no
-feature read, with the producer listener that older projects lack. **Not
-built yet:** RabbitMQ, and in a project that old the first source it
-reads.
+feature read, with the producer listener that older projects lack. Then
+in another with that consumer applied with nothing to consume: one
+projection fed by two event types of the first source it reads. With
+RabbitMQ, in a new project: one projection fed by two event types of a
+source that no feature read, the first of the project, and one fed by a
+single event type of a second source, each with its query; the same
+again, cold, in a new project that does not publish and whose consumer
+had been applied with nothing to consume. **Not built yet:** with
+RabbitMQ, a project that already exists, and a source that a feature
+already reads.
 
 A projection is written by one feature and read by others, so its table
 access is shared:
@@ -1088,11 +1096,11 @@ feature.
   }
   ```
 
-  The test compares the whole view: no other test follows the facts from
-  the payload to the table. The helpers that build the envelopes follow
-  the ones the test already has, with an overload if `orderPlaced` lacks
-  the customer id; the `time` of the event sent first is later than the
-  `time` of the one sent after it.
+  The test compares the whole view: no other test sees a fact that the
+  listener drops when it maps the payload. The helpers that build the
+  envelopes follow the ones the test already has, with an overload if
+  `orderPlaced` lacks the customer id; the `time` of the event sent first
+  is later than the `time` of the one sent after it.
 
 **An existing test changes.** The new feature is one more consumer of
 the source, and its listener records in the inbox every event of the
@@ -1170,9 +1178,9 @@ reads the source; if the integration test of that source has a method
 with that name, name this one after the projection. Leave out of that
 listing what belongs to the cancellation.
 
-No other test follows the facts from the payload to the table, so this
-one sends a customer id it knows and compares the whole view, in the
-place of `isPresent()` for the first order:
+No other test sees a fact that the listener drops when it maps the
+payload, so this one sends a customer id it knows and compares the whole
+view, in the place of `isPresent()` for the first order:
 
 ```java
 send(orderId, orderPlaced(eventId, orderId, customerId));
@@ -1188,7 +1196,8 @@ assertThat(orderSummaries.findById(orderId)).contains(
 The listener of the projection is then the first consumer of the topic,
 and maybe of the project: `messaging-consumer` applied with nothing to
 consume leaves the pieces of this table out. Write what is missing before
-the listener:
+the listener. With Kafka (the pieces for RabbitMQ are at the end of this
+section):
 
 | Piece | No feature reads any source yet | A feature already reads another source |
 |---|---|---|
@@ -1389,6 +1398,121 @@ dead-letter test causes (none if `MessagingConfiguration` does not log
 it: older projects), and another one if the test of the producer
 listener was added here.
 
+With RabbitMQ (built on `vertical-slice` with `cqrs`, in a new project
+that also publishes with RabbitMQ, all in one go, and cold in another
+that does not publish, whose consumer had been applied with nothing to
+consume: 41 tests, with a second projection fed by one event type of a
+second source, bound with its exact type), for the exchange
+`orders.events` and the same feature:
+
+| Piece | With RabbitMQ |
+|---|---|
+| `Destinations` | Create it if the project has none. Three constants for the feature and its source: the exchange, the queue `<service>.<feature>` and its `.dlq`; and `DEAD_LETTER_EXCHANGE`, once per project |
+| `MessagingConfiguration` | Five beans: the source exchange, the queue, its binding, the dead-letter queue and its binding; and the dead-letter exchange, once per project |
+| Producer listener | Does not apply |
+| `TestcontainersConfiguration` and test dependencies | The RabbitMQ container, with its dependency, and `org.awaitility:awaitility` with `test` scope, if the project lacks them; nothing for the source, because the service declares the exchange itself |
+| `asyncapi.yaml` | The channel, with the exchange as its `address` and a description that names the queue, what it is bound with and its dead-letter queue; its operation `receiveOrderEvents`, with `action: receive`; and the `envelope` schema, if the document does not have it |
+| Listener | The one above, with the `on` below |
+| Integration test | The class above, with the changes below |
+
+In `Destinations`:
+
+```java
+/** RabbitMQ exchange of orders-service. */
+public static final String ORDER_EVENTS = "orders.events";
+
+/** Queue of the track-order-summary feature, bound to {@link #ORDER_EVENTS}. */
+public static final String TRACK_ORDER_SUMMARY_QUEUE = "shipping.track-order-summary";
+
+/** Where messages of {@link #TRACK_ORDER_SUMMARY_QUEUE} go when they cannot be processed. */
+public static final String TRACK_ORDER_SUMMARY_DEAD_LETTERS = "shipping.track-order-summary.dlq";
+
+/** Exchange that routes rejected messages to their dead-letter queues. */
+public static final String DEAD_LETTER_EXCHANGE = "shipping.dead-letters";
+```
+
+In `MessagingConfiguration`:
+
+```java
+@Bean
+TopicExchange orderEventsExchange() {
+    return new TopicExchange(Destinations.ORDER_EVENTS, true, false);
+}
+
+@Bean
+Queue trackOrderSummaryQueue() {
+    return QueueBuilder.durable(Destinations.TRACK_ORDER_SUMMARY_QUEUE)
+            .deadLetterExchange(Destinations.DEAD_LETTER_EXCHANGE)
+            .deadLetterRoutingKey(Destinations.TRACK_ORDER_SUMMARY_DEAD_LETTERS)
+            .build();
+}
+
+@Bean
+Binding trackOrderSummaryBinding(Queue trackOrderSummaryQueue, TopicExchange orderEventsExchange) {
+    return BindingBuilder.bind(trackOrderSummaryQueue).to(orderEventsExchange)
+            .with("io.github.corobo.shop.orders.#");
+}
+
+@Bean
+Queue trackOrderSummaryDeadLetterQueue() {
+    return QueueBuilder.durable(Destinations.TRACK_ORDER_SUMMARY_DEAD_LETTERS).build();
+}
+
+@Bean
+Binding trackOrderSummaryDeadLetterBinding(Queue trackOrderSummaryDeadLetterQueue, DirectExchange deadLetterExchange) {
+    return BindingBuilder.bind(trackOrderSummaryDeadLetterQueue).to(deadLetterExchange)
+            .with(Destinations.TRACK_ORDER_SUMMARY_DEAD_LETTERS);
+}
+
+@Bean
+DirectExchange deadLetterExchange() {
+    return new DirectExchange(Destinations.DEAD_LETTER_EXCHANGE, true, false);
+}
+```
+
+The binding is the producer's prefix and `#` for a projection fed by
+several event types, and the exact type for one fed by a single one. The
+types are in `org.springframework.amqp.core`. In the listener, with
+`org.springframework.amqp.core.Message`,
+`org.springframework.amqp.rabbit.annotation.RabbitListener` and
+`java.nio.charset.StandardCharsets`:
+
+```java
+@RabbitListener(queues = Destinations.TRACK_ORDER_SUMMARY_QUEUE)
+void on(Message message) {
+    handle(new String(message.getBody(), StandardCharsets.UTF_8));
+}
+```
+
+In the integration test, `RabbitTemplate rabbit` takes the place of
+`KafkaTemplate` and `ConsumerFactory`, each `send` passes the event type
+in the place of the id (`send(ORDER_PLACED, orderPlaced(…))`), and these
+two methods replace those of the same purpose:
+
+```java
+@Test
+void sendsAnUnreadableMessageToTheDeadLetterQueue() {
+    send(ORDER_PLACED, "not an envelope");
+
+    await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+        Message dead = rabbit.receive(Destinations.TRACK_ORDER_SUMMARY_DEAD_LETTERS, 500);
+        assertThat(dead).isNotNull();
+        assertThat(new String(dead.getBody(), StandardCharsets.UTF_8)).isEqualTo("not an envelope");
+    });
+}
+
+private void send(String routingKey, String body) {
+    rabbit.send(Destinations.ORDER_EVENTS, routingKey, MessageBuilder.withBody(body.getBytes(StandardCharsets.UTF_8))
+            .setContentType("application/cloudevents+json")
+            .build());
+}
+```
+
+`RabbitTemplate` is in `org.springframework.amqp.rabbit.core` and
+`MessageBuilder` in `org.springframework.amqp.core`. The build then has
+two more `WARN` lines for the dead-letter test and three for the one of
+the database.
+
 ## 7. Base `modular-monolith`
 
 Built with Kafka: cold, a projection in a module whose base is
@@ -1397,8 +1521,10 @@ by two event types of a topic the module already read, in copies of
 `java-modular-monolith-shop` to which the two modules, their consumer
 (section 10 of the consumer's reference) and, by hand, `cqrs` had been
 added. In the layered module the same projection was then also fed by
-a public event of another module. **Not built yet:** a module whose
-base is `hexagonal`, RabbitMQ, a projection fed by a source that the
+a public event of another module. In another copy, a projection in a
+vertical-slice module, fed by one event of a source that the module did
+not read yet. **Not built yet:** a module whose base is `hexagonal`,
+RabbitMQ, in a layered module a projection fed by a source that the
 module does not read yet, a vertical-slice module fed by the events of
 another module, and a projection fed only by the events of another
 module, in a project without `messaging-consumer`.

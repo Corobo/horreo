@@ -150,4 +150,5 @@ The manifest is not changed. Summarise in three to five lines: the
 aggregate and where its pieces live, the rules it enforces, the migration
 added (or that nothing stores it yet), and a suggested next step:
 `generate-use-case` for the first use case that works on it. Without
-`persistence`, also name `add-persistence` as the skill that stores it.
+`persistence`, the reply names both skills to run: `add-persistence`,
+which stores it, and `generate-use-case`.

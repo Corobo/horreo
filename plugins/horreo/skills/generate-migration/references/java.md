@@ -16,7 +16,8 @@ Built, each with `./mvnw -B clean verify` against PostgreSQL:
   of a closed list renamed, with its `check` and a partial index, and
   another split in two with a longer column; a `unique` replaced by one
   that holds only for some rows, with a statement written by hand that
-  relied on it; a `check` replaced by another; a `unique nulls not
+  relied on it, also one with `on conflict … do update` (without
+  `cqrs`); a `check` replaced by another; a `unique nulls not
   distinct`.
 - On `layered`: a required column with its check, and one without a value
   for existing rows (applied to an empty table, refused with a row in
@@ -26,10 +27,19 @@ Built, each with `./mvnw -B clean verify` against PostgreSQL:
   in one step and in four releases (a text column, and one with a
   `check` and a primitive type); a column dropped in one step; a code
   put in upper case, with its `check` and a finder; a price moved to a
-  smaller unit.
+  smaller unit; and, with `cqrs`, a `unique` replaced by one that holds
+  only for some rows, with the statement, the check before saving and the
+  finder that relied on it, a `check` replaced by another, and a `unique
+  nulls not distinct`.
 - On `vertical-slice`: a column of a model in `shared` renamed in one
   step; a table of an entity owned by a feature renamed in one step; a
-  column of that entity dropped in one step.
+  column of that entity dropped in one step; and, without `cqrs`, the
+  same three constraints as on `layered`.
+- Inside a module of a `modular-monolith` without `cqrs`: in a
+  vertical-slice one, a `unique` replaced by one that holds only for some
+  rows, with the statement and the finder that relied on it, and a
+  `unique nulls not distinct`; in a layered one, a `check` replaced by
+  another.
 - The migration test of section 5 on the three bases.
 
 Not all of it went through a cold run of the skill by a fresh agent:
@@ -39,9 +49,10 @@ drop in one step, and on `hexagonal` the partial index and the derived
 query in the four releases, ran only in a spike written by hand. The
 changes of stored values (the rename and the split on `hexagonal`,
 the format and the unit on `layered`) did go through one, on tables with
-rows, and so did the replaced constraints, except the check before saving
-and the finder that returns one; those, the longer column of the split and
-`nulls not distinct` were run only by the author of their text.
+rows. So did, on `hexagonal`, the replaced constraints, with the check
+before saving and the finder that returns one, the longer column of the
+split and `nulls not distinct`. On the other bases and inside a module
+the constraints are not known to have gone through one.
 
 **Not built yet:**
 
@@ -51,7 +62,7 @@ and the finder that returns one; those, the longer column of the split and
   release still runs; on `layered`, a value of a closed list renamed or
   split.
 - A `unique` or a `check` replaced by another while the previous release
-  still runs; on `layered`, either of them at all.
+  still runs.
 - A table renamed while the previous release still runs; a required
   column added while it does; renaming an index that is not a
   constraint (`alter index … rename to …`).
@@ -69,7 +80,8 @@ and the finder that returns one; those, the longer column of the split and
   `layered` only.
 - On `vertical-slice`: everything else, including the four releases;
   section 4 says it is done as on `layered`, and that was not run.
-- `modular-monolith`.
+- Inside a module of a `modular-monolith`: everything but the three
+  constraints above, each only in the module base it names.
 
 **Event sourcing:** not built yet. The event store table and the views
 of event-sourced aggregates are changed by hand.
@@ -99,9 +111,9 @@ compiler will not point at it.
 | Add a version that detects simultaneous changes | One | Mapping, test | `hexagonal`, `layered` |
 | Add a required column | One, with a value for existing rows, or without one if the user says the table is empty | Mapping, model, test | `hexagonal`, `layered` |
 | Add an index | One | Nothing | `layered` |
-| Add a `unique` or `check` constraint | One; existing rows must already satisfy it | For a `check`, the model if it does not enforce the rule yet. For a `unique`, nothing here (see below), except over the rows of a list: the model refuses the repeat. A test that breaks the constraint | `layered` |
-| Replace a `unique` by one that holds only for some rows | One, if the previous release never runs against the new schema | Statements with `on conflict` and finders that relied on the old one, with their tests; migration test | `hexagonal` |
-| Replace a `check` by another | One, if the previous release never runs against the new schema; existing rows must satisfy the new one | The model's rule and its test, migration test | `hexagonal` |
+| Add a `unique` or `check` constraint | One; existing rows must already satisfy it | For a `check`, the model if it does not enforce the rule yet. For a `unique`, nothing here (see below), except over the rows of a list: the model refuses the repeat. A test that breaks the constraint | `layered`; a `unique nulls not distinct`, also on `hexagonal`, `vertical-slice` and in a vertical-slice module |
+| Replace a `unique` by one that holds only for some rows | One, if the previous release never runs against the new schema | Statements with `on conflict` and finders that relied on the old one, with their tests; migration test | `hexagonal`, `layered`, `vertical-slice`, a vertical-slice module |
+| Replace a `check` by another | One, if the previous release never runs against the new schema; existing rows must satisfy the new one | The model's rule and its test, migration test | `hexagonal`, `layered`, `vertical-slice`, a layered module |
 | Make a `varchar` longer | One | The model's rule and its test | `layered` |
 | Widen a number (`integer` to `bigint`) | One | Mapping and model: the Java type changes | Not built |
 | Make a required column optional | One | Model: it accepts the absence. Test | `layered` |
@@ -398,8 +410,9 @@ select * from coupon where not (percent_off between 5 and 100);
 ```
 
 The rule of the model and its message change in the same step, with its
-unit test at the new limits. The file is
-`V<n>__change_limits_of_percent_off_of_coupon.sql`.
+unit test at the new limits. The request schemas of the contract may still
+carry the old limits (`minimum`, `maximum`): the summary names them. The
+file is `V<n>__change_limits_of_percent_off_of_coupon.sql`.
 
 **Rename a column, in one step.** Only when the previous release never
 runs against the new schema (it is stopped before the new one starts);
@@ -796,9 +809,11 @@ known) are not changed here: list them in the summary, with the skill
 that adds the field to each (`generate-domain-event` to an event,
 `generate-endpoint` to the answer of an operation). With the `cqrs`
 add-on, a view that should show the new value changes in its record and
-in the views adapter; do that only if the user asked for it. Without it
-`generate-endpoint` cannot add the field to the answer: say so in the
-summary.
+in the views adapter; do that only if the user asked for it. If they
+did not, the view still lacks the value: `generate-endpoint` refuses to
+add the field to the answer, and no skill adds it to the view. The summary
+gives both steps in this order: first the view record and its adapter, by
+hand, then `generate-endpoint`.
 
 An index, or a constraint the domain already enforces, changes no Java
 code.
@@ -933,12 +948,13 @@ types keep their component names.
 
 ### Base `modular-monolith`
 
-Not built. The table belongs to one module and its name starts with the
-module name. Follow the section of that module's base inside the module
-package. All modules share one migration history: the next number is
-the next for the whole project, and the file name says which module's
-table changes (`V7__add_max_uses_to_orders_coupon.sql`). A migration
-never touches tables of two modules.
+Built only for the constraints that the list at the top names. The table
+belongs to one module and its name starts with the module name. Follow
+the section of that module's base inside the module package. All modules
+share one migration history: the next number is the next for the whole
+project, and the file name says which module's table changes
+(`V7__add_max_uses_to_orders_coupon.sql`). A migration never touches
+tables of two modules.
 
 ## 5. Tests
 

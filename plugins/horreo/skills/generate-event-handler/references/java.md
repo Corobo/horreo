@@ -24,22 +24,31 @@ What this skill writes on each base, for an event from another service:
 Section 6 covers the other origin in a `modular-monolith`: a public
 event of another module.
 
-Built: a listener for a new source in `hexagonal` with Kafka, cold, the
-first of a project that had nothing to consume before, and, in a project
-with `cqrs`, a second event of its source and a listener for a second
-source next to it; in
-`vertical-slice`, with Kafka and,
-cold, with RabbitMQ (a second feature with its own queue, on a source
-the project did not read yet); in `layered` with RabbitMQ, cold, a
-second event of a source the listener already read; a listener of
-another module's public event in a hexagonal module.
+Built:
 
-**Not built yet:** in `hexagonal`, a second event or a second source
-without `cqrs`, and anything with RabbitMQ; in `layered`,
-a listener for a new source, and anything with Kafka; in
+- in `hexagonal` with Kafka, a listener for a new source, cold, the first
+  of a project that had nothing to consume before; with `cqrs` and
+  without it, a second event of its source and a listener for a second
+  source next to it; with `cqrs`, a model kept by two events of another
+  service, and a command that decides with it;
+- in `hexagonal` with RabbitMQ and `cqrs`, a listener for a new source, a
+  second event of it and a listener for a second source, also cold;
+- in `vertical-slice`, with Kafka and, cold, with RabbitMQ (a second
+  feature with its own queue, on a source the project did not read yet);
+- in `layered` with RabbitMQ, cold, a second event of a source the
+  listener already read;
+- with Kafka, an event of another service in a hexagonal module (without
+  `cqrs`) and in a vertical-slice module (with it), in listeners written
+  together with the add-on `messaging-consumer`; and, cold, two features
+  of a vertical-slice module without `cqrs` that read one topic;
+- a listener of another module's public event in a hexagonal module.
+
+**Not built yet:** in `hexagonal` without `cqrs`, anything with RabbitMQ;
+in `layered`, a listener for a new source, and anything with Kafka
+(`add-messaging-consumer` built the first listener there); in
 `vertical-slice` with RabbitMQ, a second feature on a source another
-feature already reads; an event from another service consumed inside a
-module.
+feature already reads; an event from another service in a layered module,
+and with RabbitMQ in any module.
 
 ## Before you start
 
@@ -124,7 +133,13 @@ it stores has the key of the fact: the id of the order, never the id of
 the event. Write it as the command of `generate-use-case` that creates
 unless the thing exists, and turn an amount to add or subtract into such
 a thing: a row for each fact (the refund of the order), not a change to a
-total. Built in `hexagonal` with `cqrs` and Kafka. Its test is in section 8.
+total. Its test is in section 8. Built with Kafka in `hexagonal` with
+`cqrs` and without it, in `layered` without `cqrs` (in a listener that
+`add-messaging-consumer` wrote), in `vertical-slice` with `cqrs`, and in a
+hexagonal module (without `cqrs`) and a vertical-slice one (with it); with
+RabbitMQ, in `hexagonal` with `cqrs`.
+In `hexagonal` with `cqrs` and Kafka, also with a listener that handles two
+versions of one event that the publisher sends side by side.
 
 **Order is not guaranteed across aggregates** and a redelivery may come
 late. If the reaction depends on something that may be missing, or may
@@ -139,14 +154,19 @@ was already delivered) depends on who must know:
 - **The publisher.** The refusal is a result, not a failure: the use case
   stores it and publishes it, as *Two results of one operation* in
   `generate-domain-event` says, and raises nothing. It needs the
-  `messaging-publisher` add-on. Built in `hexagonal` with `cqrs` and
-  Kafka.
+  `messaging-publisher` add-on. Built with Kafka in `hexagonal` with
+  `cqrs` and without it, in `layered` without `cqrs` (in a listener that
+  `add-messaging-consumer` wrote), in `vertical-slice` with `cqrs` and in
+  a hexagonal module without `cqrs`; with RabbitMQ, in `hexagonal` with
+  `cqrs`. With `cqrs` and Kafka, in `hexagonal` and in
+  `vertical-slice`, the refusal was also read from its topic.
 - **Only a person, who has to act.** The use case raises its exception and
   the dead letters are the right place. With Kafka, an
   `IllegalArgumentException` goes there at once; any other exception of
   the domain is retried first, although no retry can help, and the
   listener waits meanwhile (3 s with the default retries). With RabbitMQ
-  both are retried.
+  both are retried: three attempts, and about 3 s until the dead letter,
+  for either (seen in `hexagonal` with `cqrs`, one event of each).
 
 **Skipping is decided by the use case, not by the listener.** When the
 existing use case raises an exception for a case the event should skip
@@ -454,18 +474,41 @@ where `Message` is `org.springframework.amqp.core.Message` and
 
 ### Next to a listener that exists
 
-Built with Kafka, in a project with `cqrs`.
+Built with Kafka, in a project with `cqrs` and in one without it, and
+with RabbitMQ, in one with `cqrs`, there also cold, with a binding for
+each type (41 tests). With Kafka and `cqrs`, a release with
+both was also deployed over the one that lacked them, stopped first, with
+the same database and consumer group and with events of the second source
+waiting in its topic from before.
 
 **A second event of the same source** goes in the listener that exists.
 Add to it the type constant, the inbound port as the last constructor
 parameter with its field, and one `case`, and create the payload record
 next to it. The topic, the consumer group, `CONSUMER` and the dead
-letters are the ones it has. The listener has been giving an inbox row
-to the events of this type too, while it ignored them: those are not
-handled, not even if they are sent again. Tell the user that the reaction
-starts with the events that arrive from now on.
+letters are the ones it has. With RabbitMQ so are the queue and its
+binding, if the binding was made with the publisher's prefix and `#`.
+If it was made with the exact type, the new type needs one more `Binding`
+bean, named after the event:
 
-**A second source** is a listener of its own, next to the first:
+```java
+@Bean
+Binding orderReturnedBinding(Queue orderEventsQueue, TopicExchange orderEventsExchange) {
+    return BindingBuilder.bind(orderEventsQueue).to(orderEventsExchange).with("com.acme.orders.order-returned.v1");
+}
+```
+
+With Kafka, or with a binding that already let this type in, the listener
+has been giving an inbox row to its events too, while it ignored them:
+those are not handled, not even if they are sent again (seen with Kafka).
+With a binding for each type, those events do not reach the queue until
+the new binding exists (seen: without it, the test of the new event timed
+out), so they should have no inbox row; that was not checked. Tell the
+user that the reaction starts with the events that arrive once the last
+instance of the previous version has stopped: while both run, the old one
+still takes events of this type and leaves them without effect.
+
+**A second source** is a listener of its own, next to the first. With
+Kafka:
 
 | What | For the second source |
 |---|---|
@@ -476,14 +519,24 @@ starts with the events that arrive from now on.
 | `asyncapi.yaml` | One more channel, with its `receive` operation |
 | `<Source>EventsListener`, its payload records, `<Source>EventsConsumingIntegrationTest` | New |
 
-`CONSUMER` and the group id are written as the first listener writes
-them. If its `CONSUMER` is `order-events`, without `-listener`, the
+With RabbitMQ, the rows that differ:
+
+| What | For the second source |
+|---|---|
+| `Inbox` and its table, `EventReader`, `InvalidEventException`, the recoverer, `application.yaml`, `DEAD_LETTER_EXCHANGE` and its bean | Shared, unchanged |
+| `Destinations` | Three more constants: the exchange, the queue and its dead letters |
+| `MessagingConfiguration` | Five more beans: the exchange, the queue, its binding, the dead-letter queue and its binding, as section 2 lists them; the key of the queue's binding is either the publisher's prefix and `#` or the exact type, as section 2 says for the first |
+| `TestcontainersConfiguration` | Nothing: the service declares the exchange |
+
+`CONSUMER` and, with Kafka, the group id are written as the first listener
+writes them. If its `CONSUMER` is `order-events`, without `-listener`, the
 second one is `payment-events`; if its group is
 `"${spring.application.name}." + CONSUMER`, so is the second one's. With
 the plain `"${spring.application.name}"` of the listing, both listeners
 share the group, each reading its own topic. Never rename the first
-one's to make them match. The second source is read from the oldest event
-its topic still keeps (`auto-offset-reset: earliest`): tell the user.
+one's to make them match. With Kafka the second source is read from the
+oldest event its topic still keeps (`auto-offset-reset: earliest`): tell
+the user.
 
 ## 4. Base `layered`
 
@@ -593,11 +646,17 @@ with the imports of the listing in section 3.
 
 ## 6. Base `modular-monolith`
 
-**Not built yet** with this generator: an event from another service
-consumed inside a module (`add-messaging-consumer` built the first
-listener of a layered and of a vertical-slice module, with Kafka). A
-listener of another module's public event was built in a hexagonal
-module.
+Built: with Kafka, an event from another service consumed inside a
+hexagonal module (without `cqrs`) and inside a vertical-slice module (with
+it), each listener written together with the add-on `messaging-consumer`;
+and a listener of another module's public event in a hexagonal module.
+Then, following this text cold, two features of a vertical-slice module
+without `cqrs` that react to one event, on a topic of three partitions:
+95 tests, and each feature handled the 30 events sent. With one group for
+the module they handled 24 and 6. **Not built yet** with this generator:
+an event from another service inside a layered module
+(`add-messaging-consumer` built the first listener of one, with Kafka),
+and RabbitMQ inside any module.
 
 First settle the origin with the user:
 
@@ -710,8 +769,18 @@ in place of `<base package>`, and:
 - `Inbox`, `EventReader`, `InvalidEventException`, `Destinations` and
   `MessagingConfiguration` are the shared, public ones in
   `<base package>.shared.messaging`.
-- `CONSUMER` starts with the module name (`coupons-order-events`).
-- Kafka: the group id is `"${spring.application.name}.<module>"`.
+- `CONSUMER` is `<module>-<source>-listener`
+  (`coupons-order-events-listener`); in a vertical-slice module,
+  `<module>-<feature>` (`coupons-release-coupon`).
+- Kafka: the group id is `"${spring.application.name}.<module>"`; in a
+  vertical-slice module, `"${spring.application.name}." + CONSUMER`: with
+  one group for the module, two features that read the same topic would
+  share its events, and each would miss some. In a project that already
+  has that one group, change the group and never `CONSUMER`: measured
+  once, with `auto-offset-reset: earliest` and the previous version
+  stopped before the new one started, each new group read the topic from
+  the oldest event it still kept, and the inbox skipped what its feature
+  had already handled.
 - RabbitMQ: the module has its own queue `<service>.<module>.<source>`
   and its own dead-letter queue.
 
@@ -824,6 +893,11 @@ Write the arrange comments and `couponIsFree` out as code.
   "once" test and those of this list that apply to it. **A second
   source** gets a class of its own, with its "once" test and the test of
   the unreadable record.
+- When several features of a module read the source, the class stays one:
+  it waits for and asserts the effect and the inbox row of each feature, and
+  collects the consumer groups of the dead letter over the polls until it
+  has the group of each. Built with two features of a vertical-slice module
+  without `cqrs`, with Kafka.
 - **A reaction that creates, adds or subtracts** (section 1) gets the test
   of the same fact in two events, below.
 - **A refusal that is stored and published** (section 1) gets a test:
@@ -851,7 +925,9 @@ Write the arrange comments and `couponIsFree` out as code.
   with more, send the three with one record key, that of the first,
   whatever each is about: the listener does not read the key. With a key
   for each, the later event can overtake the other two, and the test can
-  then fail although nothing is wrong. With one listener
+  then fail although nothing is wrong: on `layered` without `cqrs`, with
+  a topic of three partitions, it failed 20 times of 60, and none of 60
+  with one key. With one listener
   per feature or per module there is one inbox row per consumer; add
   `and consumer = '<CONSUMER>'` to the count.
 - The sample message is the **publisher's full payload**, with the
@@ -909,9 +985,10 @@ handled, and that the same message, sent again when what was missing is
 there, is handled. It does not prove that the event was retried before:
 it also passes with an exception that is not retried.
 
-With RabbitMQ, `send` takes only the body, and the wait for the dead
-letter is the one of `sendsAnUnreadableMessageToTheDeadLetterQueue`,
-below, with `body` as the text it expects.
+With RabbitMQ, `send` takes the event type in the place of the id
+(`send(ORDER_CANCELLED, body)`), and the wait for the dead letter is the
+one of `sendsAnUnreadableMessageToTheDeadLetterQueue`, below, with `body`
+as the text it expects.
 
 **The test of the same fact in two events**, in the same class. Here the
 reaction stores the refund of the order:
@@ -938,7 +1015,7 @@ use case that saves without looking and breaks the `unique`.
 **The test of a database that cannot be reached**, in the same class, only
 if `MessagingConfiguration` names `CannotCreateTransactionException`
 (section 2). With the helpers of the Kafka listing (with RabbitMQ, `send`
-takes only the body):
+takes the event type in the place of the id):
 
 ```java
 @MockitoSpyBean
@@ -988,12 +1065,12 @@ class OrderEventsConsumingIntegrationTest {
         // arrange: a coupon redeemed for each of them, saved through its repository or with jdbc
         var eventId = UUID.randomUUID().toString();
 
-        send(orderCancelled(eventId, orderId));
+        send(ORDER_CANCELLED, orderCancelled(eventId, orderId));
         // The same id with other data: only the inbox can stop it.
-        send(orderCancelled(eventId, repeatedOrderId));
+        send(ORDER_CANCELLED, orderCancelled(eventId, repeatedOrderId));
         var laterOrderId = UUID.randomUUID();
         // arrange one more coupon for laterOrderId
-        send(orderCancelled(UUID.randomUUID().toString(), laterOrderId));
+        send(ORDER_CANCELLED, orderCancelled(UUID.randomUUID().toString(), laterOrderId));
 
         await().atMost(Duration.ofSeconds(30)).until(() -> couponIsFree(laterOrderId));
         assertThat(couponIsFree(orderId)).isTrue();
@@ -1004,7 +1081,7 @@ class OrderEventsConsumingIntegrationTest {
 
     @Test
     void sendsAnUnreadableMessageToTheDeadLetterQueue() {
-        send("not an envelope");
+        send(ORDER_CANCELLED, "not an envelope");
 
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
             Message dead = rabbit.receive(Destinations.ORDER_EVENTS_DEAD_LETTERS, 500);
@@ -1013,9 +1090,8 @@ class OrderEventsConsumingIntegrationTest {
         });
     }
 
-    private void send(String body) {
-        rabbit.send(Destinations.ORDER_EVENTS, ORDER_CANCELLED, MessageBuilder
-                .withBody(body.getBytes(StandardCharsets.UTF_8))
+    private void send(String routingKey, String body) {
+        rabbit.send(Destinations.ORDER_EVENTS, routingKey, MessageBuilder.withBody(body.getBytes(StandardCharsets.UTF_8))
                 .setContentType("application/cloudevents+json")
                 .build());
     }
@@ -1024,16 +1100,21 @@ class OrderEventsConsumingIntegrationTest {
 
 with `orderCancelled` as in the Kafka listing.
 
-- The routing key is the event type; a message with a key the queue is
-  not bound with never arrives, the unreadable one included.
+- The routing key is the type of the event that is sent; a message with a
+  key the queue is not bound with never arrives, the unreadable one
+  included.
 - `RabbitTemplate` is in `org.springframework.amqp.rabbit.core`,
   `Message` and `MessageBuilder` in `org.springframework.amqp.core`.
 - In `vertical-slice` the dead letter is read from the feature's queue
   (`Destinations.RELEASE_COUPON_DEAD_LETTERS`), and a feature with a
   queue of its own gets its dead-letter test even when the source
   already had one for another feature.
-- When the existing test sends with a `send(routingKey, body)` method,
-  keep it and pass the new type.
+- When the existing test has a `send(String body)`, which always uses the
+  type of the first event, change it to the one above and pass each event
+  its own type: with the type of another event of the same source, the
+  test says nothing about the binding of the new one. It passed even
+  without that binding; with its own type, it timed out. The event of a
+  second source, sent with the type of one of the first, timed out.
 - The dead-letter test leaves two `WARN` lines in the build output,
   each followed by a stack trace: `Retries exhausted for message` and
   `Execution of Rabbit message listener failed`. They are how Spring

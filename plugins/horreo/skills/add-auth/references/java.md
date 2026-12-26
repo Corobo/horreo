@@ -1008,8 +1008,8 @@ and the claim mapping; the web tests trust `jwt()`.
 
 ## 8. Base `layered`
 
-**Not built yet:** on this base, the audience, `SecurityErrorsTest`,
-`Caller` and an open operation. The rest of the section was built.
+The whole section was built, with the audience, `SecurityErrorsTest`,
+`Caller` and an open operation.
 
 | Piece | Package |
 |---|---|
@@ -1076,12 +1076,14 @@ Handlers never check roles: the endpoint does, before calling them.
 
 ## 11. Base `modular-monolith`
 
-**Not built yet:** a module whose base is `layered` or
-`vertical-slice`; and, in any module, `Caller` and an open operation.
-Hexagonal modules were built with the rest of this section. The
+**Not built yet:** `Caller` in a hexagonal module and in an endpoint of a
+vertical-slice one, and an open operation in a hexagonal or a layered
+module. Hexagonal modules were built with the rest of this section. The
 audience, the `503` and `SecurityErrorsTest` were built there by adding
 them to a project that already had the add-on, not from its first
-application.
+application. In such a project were also built a layered module, with
+roles and data with an owner through `Caller`, and a vertical-slice one,
+with roles and an open operation.
 
 The project has one filter chain; each module states the roles of its
 own operations. See [java/layouts.md](java/layouts.md) and horreo's

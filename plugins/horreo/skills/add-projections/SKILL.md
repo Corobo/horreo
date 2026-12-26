@@ -36,7 +36,9 @@ Do not use it when:
   model with `generate-aggregate`, the operation that changes it with
   `generate-use-case` and the reaction with `generate-event-handler`.
   Those skills send read models here; this is not one, so do not come
-  back for it.
+  back for it. The model may lack what was announced before its reaction
+  existed, for example an event that an existing listener ignored: tell
+  the user, who decides how to load it.
 - The add-on is applied and the user wants one more projection, or one
   more source of events for a projection that exists. Follow the
   reference's section on a projection directly; the manifest does not
@@ -72,10 +74,10 @@ Do not use it when:
    reference to them and skip the `add-addon` command in *Finish*. Stop
    only when no module is left.
 5. Check the requirements with `has-addon`: `cqrs`, `messaging-consumer`
-   and `persistence`. For each one missing, say why it is needed (the
-   query side, the events, the table) and offer to apply it first, naming
-   its skill (`add-cqrs`, `add-messaging-consumer`, `add-persistence`);
-   stop until they are all applied.
+   and `persistence`. For each one missing, the reply says why it is
+   needed (the query side, the events, the table) and asks to run the
+   skill `add-cqrs`, `add-messaging-consumer` or `add-persistence`, not to
+   apply the add-on. Stop until they are all applied.
 6. Read `stack.language` and `architecture.base` with
    `horreo_manifest.py get`. If `references/<language>.md` does not exist,
    say the language is not supported by this skill yet and stop. If that

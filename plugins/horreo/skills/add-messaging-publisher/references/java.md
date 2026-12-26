@@ -45,6 +45,10 @@ event later and its integration test expects them. With Kafka create
 its test as its only content; with RabbitMQ it waits for the exchange
 bean.
 
+The state without events, with the limit of the relay and the test of the
+Kafka sender, was built on `layered` without `cqrs`, with Kafka, and then
+the first event on top of it.
+
 ## 1. Dependencies
 
 For Kafka:
@@ -367,6 +371,9 @@ to find the topic, 10 for the acknowledgement), so a run ends before its
 lock lapses and two instances do not send at once, while the database
 answers. Seen with two instances and a Kafka that took a second for each
 answer: no run lasted more than 31 seconds and nothing was sent twice.
+With a database that stops answering a run can last longer, but no
+instance can take the lock meanwhile: seen with PostgreSQL paused for 75
+seconds, where at most the event in flight arrived twice.
 
 Stopping the service waits for the run in progress and then closes the
 producer. With a Kafka that did not answer it stopped in about 14
@@ -374,7 +381,17 @@ seconds. With a slow one the relay is not interrupted and goes on until
 its own limit: it stopped in 22 to 30 seconds. A run that outlasts the 30
 seconds that Spring waits (`spring.lifecycle.timeout-per-shutdown-phase`)
 is interrupted: it stopped in 32 to 37. The event in flight can arrive
-twice; none was lost.
+twice; none was lost. That was Kafka and a service without listeners: one
+that also had a listener took 39 seconds with a Kafka that did not answer
+(one measurement, on `vertical-slice` with `cqrs`).
+
+With RabbitMQ, in a service that also has listeners (`hexagonal` with
+`cqrs`, one run of each), it stopped in 29 seconds when the broker took
+three for each answer. When the broker did not answer it took 153
+seconds, and an instance with nothing to send took 135: stopping a
+listener waits for the broker, until the client misses the heartbeats. In
+the first two none was lost, and in the second the event in flight arrived
+twice.
 
 A send without an acknowledgement in time is repeated by the next run,
 and the first one may still arrive: the producer drops what it had not
@@ -382,18 +399,36 @@ sent yet, but not what it had already written to the connection. After
 Kafka had stopped answering for two and a half minutes, one event
 arrived twice. Such a repeat may even arrive after a newer event of its
 aggregate, when another instance sent that one: a consumer with an inbox
-discards it.
+discards it. Seen with two instances and a request held on its way to
+Kafka; with one instance Kafka discarded the late copy.
 
-The limit and its test were built on `hexagonal`, with Kafka and with
-RabbitMQ; the relay's own Kafka producer and its test, on `hexagonal`
-too. There, with Kafka, the service was also stopped (`SIGTERM`) with a
-send in flight. **Not built yet:** any of them on the other bases; a
-process killed (`SIGKILL`) while it waits for the run; and, with
-RabbitMQ, a stop with a send in flight and a run that ends before its
-lock when the broker stops answering. With one instance and a RabbitMQ
-that took a second for each answer, no run lasted more than 32 seconds;
-with one that was paused, a run lasted 139 seconds, until the client
-missed the heartbeats. Another instance may then send the same rows too.
+The limit and its test were built with Kafka on `hexagonal` with `cqrs`
+and without it, on `layered` without `cqrs`, on `vertical-slice` with
+`cqrs`, and in the shared outbox of a `modular-monolith` with a hexagonal
+module that publishes; with RabbitMQ, on `hexagonal` and `vertical-slice`
+with `cqrs` and on `layered` without it. The relay's own Kafka producer
+and its test were built on the same bases with Kafka. The service was
+stopped (`SIGTERM`) with a send in flight on `hexagonal` with `cqrs`, with
+either broker, and on `vertical-slice` with `cqrs`, with Kafka.
+
+On `hexagonal` with `cqrs` and Kafka the process was also killed
+(`SIGKILL`) in the middle of a run, three times: no instance sent anything
+until the lock lapsed, a minute after that run had started; then
+everything was sent. The event in flight arrived twice in the two runs
+where Kafka had not acknowledged it yet.
+
+**Not built yet:** a stop or a kill with a send in flight anywhere else
+(with RabbitMQ no process was killed); and, with RabbitMQ, a run that ends
+before its lock when the broker stops answering.
+
+With one instance and a RabbitMQ that took a second for each answer, no
+run lasted more than 32 seconds; with one that was paused, a run lasted
+139 seconds, until the client missed the heartbeats. Another instance may
+then send the same rows too. In one of two runs with two instances it did,
+once the lock had lapsed: the event arrived three times, one from each
+instance and one from the retry, and the later events once, in order. In
+the other run it sent nothing, and the event arrived twice.
+
 The timeouts of the client (`spring.rabbitmq.requested-heartbeat`,
 `channel-rpc-timeout`, `connection-timeout`) are not changed here: they
 belong to the connection that the listeners of the service use too.
@@ -451,6 +486,9 @@ the line that fails without that bean:
 ```java
 assertThat(spans.getFinishedSpanItems()).noneMatch(span -> span.getName().startsWith("task outboxRelay."));
 ```
+
+Built on `hexagonal` with `cqrs` and Kafka; without the bean that line
+fails.
 
 ### Kafka sender
 
@@ -527,7 +565,8 @@ starting. What is under `spring.kafka.template` does not apply. Its cost
 is one more producer in the service: a thread and, with one broker, two
 more connections, under a client id without the name of the service
 (`producer-1`). The metric `spring.kafka.template` does not count its
-sends.
+sends; `kafka.producer.record.send.total` does, under that client id (seen
+on `hexagonal` with `cqrs`).
 
 The topic is declared in the configuration package, in a class named
 `MessagingConfiguration` (create it, or add to it):
@@ -748,10 +787,9 @@ package.
 ## 7. Base `layered`
 
 Built with RabbitMQ: the add-on applied before any event existed, cold;
-the first event then came from `generate-domain-event`. **Not built
-yet** with RabbitMQ on this base: applying the add-on and its first
-event in one run, which is what the listings of this section are for
-(they ran that way on `vertical-slice`).
+the first event then came from `generate-domain-event`. Then, in a new
+project without `cqrs`, the add-on and its first event in one go, which is
+what the listings of this section are for.
 
 | Piece | Package |
 |---|---|
@@ -914,8 +952,10 @@ several features are written now: then they start in that class's
 package in `shared`, with the class and its event methods public. When a
 second feature publishes events of the same model class later, they move
 there and the class and its event methods become public. Starting in
-`shared` was built with Kafka, through `generate-domain-event`. **Not
-built yet** with RabbitMQ, or together with this add-on.
+`shared` was built with Kafka, through `generate-domain-event`, and
+together with this add-on in projects with `cqrs`: with Kafka, events of
+two features in one go; with RabbitMQ, two events of one model class, from
+two features with an endpoint.
 With RabbitMQ the destination is `Destinations.EVENTS`.
 
 Handlers are package-private, so the integration test of section 11,
@@ -1285,8 +1325,8 @@ class OrderEventsPublishingIntegrationTest {
 - `AmqpAdmin`, `Binding`, `Message` and `Queue` are in
   `org.springframework.amqp.core`, `RabbitTemplate` in
   `org.springframework.amqp.rabbit.core`.
-- This test ran on `layered` and `vertical-slice`, with a service and an
-  endpoint in the place of the use case. It was not run on `hexagonal`.
+- This test ran on `hexagonal` with a use case, and on `layered` and
+  `vertical-slice` with a service and an endpoint in its place.
 
 ## 12. Build
 
