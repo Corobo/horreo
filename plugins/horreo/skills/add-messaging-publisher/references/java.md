@@ -347,7 +347,10 @@ class OutboxRelay {
 The relay runs outside any transaction: each `update` commits on its own,
 so a row is marked as published only after the broker acknowledged it. If
 the process stops in between, the row is sent again: that is the
-at-least-once guarantee, and why consumers keep an inbox.
+at-least-once guarantee, and why consumers keep an inbox. A send that
+gets no answer in 10 seconds is repeated by the next run too, and the
+Kafka producer may still deliver the first one: one event arrived 14
+times after Kafka had stopped answering for two and a half minutes.
 
 A run can outlast its lock when the broker is slow (100 messages that
 take more than 0.6 seconds each) or, by a moment, when it does not answer
