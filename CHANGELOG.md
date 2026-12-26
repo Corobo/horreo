@@ -8,7 +8,7 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
-## [0.6.0] - 2026-12-27
+## [0.6.0] - 2026-12-26
 
 ### Added
 
