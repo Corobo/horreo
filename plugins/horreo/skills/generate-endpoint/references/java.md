@@ -760,7 +760,9 @@ it). In every base:
   contract has both, or gets the second one later, close the fixed one in
   the line before
   (`.requestMatchers(HttpMethod.GET, "/coupons/summary").authenticated()`)
-  and test it without a token. An operation whose use case calls another
+  and test it without a token. If the fixed path reads the caller, that
+  test does not notice a missing line: the answer was still `401`, because
+  `Caller.id()` refuses too. An operation whose use case calls another
   service with the token of the caller cannot be open: a request without a
   token has none to forward, and fails with a 500.
 - **The caller.** When the use case takes the id of who calls it, pass
