@@ -306,6 +306,7 @@ and the case passed six more runs of six. The project of
 `add-github-actions/03-workflow-exists` is now a git repository of its
 own: the replies took it for a part of the one the sandbox runs in. It
 passed three runs of three. All of it cost 19.46 USD.
+
 On 2026-12-26 the two cases of `generate-migration` whose prompt names a
 document, `09-named-plan-confirms` and `10-named-plan-leaves-a-question`,
 passed nine and three runs, all they were given, for 7.01 USD. A first
@@ -337,14 +338,14 @@ skill, because the descriptions do not mention fields. A review then
 changed the pattern of `says-why`, which accepted a stop for another
 reason, and the first case passed three more runs of three (0.70 USD).
 
-The 53 cases of that day were also run three times each with another
-model executing the skills (`--model sonnet`, the same judge), for
-40.00 USD. Every grader on files, writes and the manifest passed in the
-159 runs, and six runs failed one pattern on the reply, in four cases.
-In `add-projections/02-missing-requirements` the grader was right: the
-reply named the add-ons and not the skills that apply them. The other
-three patterns knew only the wording of one model, and now also accept
-"you already have both" and "an image definition and a local
+The 53 cases that existed before these five were also run three times
+each with another model executing the skills (`--model sonnet`, the same
+judge), for 40.00 USD. Every grader on files, writes and the manifest
+passed in the 159 runs, and six runs failed one pattern on the reply, in
+four cases. In `add-projections/02-missing-requirements` the grader was
+right: the reply named the add-ons and not the skills that apply them.
+The other three patterns knew only the wording of one model, and now
+also accept "you already have both" and "an image definition and a local
 environment" (`says-complete`), the Java version in a table row
 (`names-the-old-versions`) and "0 findings for drift"
 (`says-no-drift`). With a first wording the three cases passed three runs
