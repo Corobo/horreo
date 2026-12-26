@@ -10,9 +10,10 @@ specification and the repository's own format:
   of at most 1024 characters, `license: Apache-2.0`, `metadata.version`
 - body under 500 lines with the required sections
 - relative links that resolve and never leave the skill folder
+- no file that is empty or holds only whitespace
 
 Internal skills (.claude/skills/) are not distributed, so only the
-frontmatter basics and the body length are checked.
+frontmatter basics, the body length and the empty files are checked.
 
 Frontmatter is parsed with a deliberately small YAML subset (scalars and one
 level of nested mapping) to stay within the standard library. Anything else
@@ -138,6 +139,14 @@ def _check_sections(body: list[str]) -> list[str]:
     ]
 
 
+def _check_empty_files(skill: Path) -> list[str]:
+    return [
+        f"file '{path.relative_to(skill).as_posix()}' is empty"
+        for path in sorted(skill.rglob("*"))
+        if path.is_file() and not path.read_bytes().strip()
+    ]
+
+
 def validate_skill(skill: Path, distributed: bool) -> list[str]:
     """Return the problems of one skill folder, each prefixed with its name."""
     skill_file = skill / "SKILL.md"
@@ -153,6 +162,7 @@ def validate_skill(skill: Path, distributed: bool) -> list[str]:
     errors += _check_frontmatter(skill, data, distributed)
     if len(body) >= MAX_BODY_LINES:
         errors.append(f"body has {len(body)} lines (must be under {MAX_BODY_LINES}); move detail to references/")
+    errors += _check_empty_files(skill)
     if distributed:
         errors += _check_sections(body)
         documents = [skill_file, *sorted((skill / "references").rglob("*.md"))]

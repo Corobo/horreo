@@ -110,6 +110,19 @@ class ValidateSkillsTest(TempDirTestCase):
         write(self.skill / "references/java.md", "```\n[x](nope.md)\n```\nUse `[y](nope.md)`.\n")
         self.assertEqual(self.errors(), "")
 
+    def test_empty_files_are_rejected(self):
+        for name in ("references/java.md", "scripts/run.py", "assets/java/pom.xml"):
+            for content in ("", " \n\t\n"):
+                with self.subTest(name=name, content=content):
+                    path = self.skill / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(content, encoding="utf-8")
+                    expected = f"add-widget: file '{name}' is empty"
+                    self.assertEqual(self.errors(), expected)
+                    self.assertIn(expected, self.errors(distributed=False))
+                    path.write_text("x\n", encoding="utf-8")
+                    self.assertEqual(self.errors(), "")
+
     def test_internal_skills_only_need_the_basics(self):
         self.write_skill("---\nname: add-widget\ndescription: Internal helper.\n---\n\n# Notes\n")
         self.assertEqual(self.errors(distributed=False), "")
