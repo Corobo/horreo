@@ -103,8 +103,10 @@ Load `references/<language>.md` and follow it, in this order:
    reference's migration test, which applies it to rows inserted
    before it.
 5. **Follow the change outwards** only as far as the build demands:
-   whatever no longer compiles. Anything beyond that (exposing a new
-   field over HTTP, publishing it) is named in the summary, not done.
+   whatever no longer compiles. Anything beyond that is named in the
+   summary, not done, with the skill that does it: `generate-endpoint`
+   adds a field to the answer of an operation, and `generate-domain-event`
+   to a published event.
 
 ## Safety
 
