@@ -19,62 +19,72 @@ What this skill writes on each base:
 
 Built: commands that create and change on every base, with
 `persistence`; commands that remove, and queries that return a list, in
-`hexagonal` with `cqrs`, in `layered` and in `vertical-slice` (a
-removal that a rule of the model refuses, on `vertical-slice` only; the
-list takes an argument in `hexagonal` and none in the other two);
-queries that return one thing in `hexagonal`, with `cqrs` and without
-it, and in `vertical-slice`; commands in `hexagonal` with the `clean` naming,
-without `cqrs`; hexagonal and layered modules of a `modular-monolith`,
-without `cqrs`; a command that creates unless the thing exists, in
-`hexagonal` (the base with `cqrs`, and a module of a `modular-monolith`
-without it) and in `layered`, also with a domain event that is published
-only when it stored the thing; the same command for an aggregate with
-child rows, in `hexagonal` with `cqrs` (with a domain event), `layered`
-and `vertical-slice`; the refusal of a duplicate when two
-requests arrive at the same time, for a `unique` and for a natural key,
-in `hexagonal` with `cqrs`, `layered` (also for a rename) and
-`vertical-slice`; the refusal of a natural key for an aggregate with
-child rows, in `hexagonal` with `cqrs` (with a domain event) and
-`layered`; a command that returns a result of its own, in `hexagonal`
-with `cqrs`; a list in pages with optional filters, in `hexagonal` with
-`cqrs`, `layered` and `vertical-slice`; `cqrs` on `vertical-slice`, in a
-project generated from scratch: a command that creates, one that
-changes, a query that returns one thing, one that returns a list
-without arguments, and the query for the ids and the command for one id
-of a job; the same two for a job, and a list without arguments, in
-`hexagonal` without `cqrs`; for an aggregate named with a Java keyword,
-in `hexagonal` with `cqrs` and the `ports-and-adapters` naming, a
-command that changes it, a query that returns one, and a command that
-creates it and whose verb is a keyword too.
+`hexagonal` with `cqrs`, in `layered` and in `vertical-slice` (a removal
+that a rule of the model refuses, on `vertical-slice` only; the list
+takes an argument in `hexagonal` and none in the other two); queries
+that return one thing in `hexagonal`, with `cqrs` and without it, in
+`layered` and in `vertical-slice`; commands in `hexagonal` with the
+`clean` naming, without `cqrs`; hexagonal, layered and vertical-slice
+modules of a `modular-monolith`, without `cqrs`, in the last two also a
+query that returns one thing; a command that creates unless the thing
+exists, in `hexagonal` (the base with `cqrs`, and a module of a
+`modular-monolith` without it) and in `layered`, also with a domain
+event that is published only when it stored the thing, and in
+`vertical-slice`, with `cqrs` (also in a module) and without it; the
+same command for an aggregate with child rows, in `hexagonal` with
+`cqrs` (with a domain event), `layered` and `vertical-slice`; the
+refusal of a duplicate when two requests arrive at the same time, for a
+`unique` and for a natural key, in `hexagonal` with `cqrs`, `layered`
+(also for a rename) and `vertical-slice`; the same refusal for a
+`unique`, in `hexagonal` without `cqrs`, with the `ports-and-adapters`
+and the `clean` naming, and inside a layered module; the refusal of a
+natural key for an aggregate with child rows, in `hexagonal` with `cqrs`
+(with a domain event) and `layered`; a command that returns a result of
+its own, in `hexagonal` with `cqrs`; a list in pages with optional
+filters, in `hexagonal` with `cqrs`, `layered` and `vertical-slice`;
+`cqrs` on `vertical-slice`, in a project generated from scratch: a
+command that creates, one that changes, a query that returns one thing,
+one that returns a list without arguments, and the query for the ids and
+the command for one id of a job; the same two for a job, and a list
+without arguments, in `hexagonal` without `cqrs`; `cqrs` on `layered`: a
+command that creates and refuses a duplicate, also a simultaneous one,
+one that creates unless the thing exists, two that change, a query that
+returns one thing, and the ids for a job; with `auth`, in `hexagonal`
+with `cqrs`, a query of one thing over a view and a list, both by owner,
+and a command that refuses the thing of somebody else; for an aggregate
+named with a Java keyword, a command that changes it, a query that
+returns one, and a command that creates it and whose verb is a keyword
+too, in `hexagonal` with `cqrs` and the `ports-and-adapters` naming, in
+`hexagonal` without `cqrs` with that naming and with `clean`, in
+`layered`, in `vertical-slice` with `cqrs`, and inside a layered module;
+inside a vertical-slice module the same, without a verb that is a
+keyword.
 
 **Not built yet:** a use case left unregistered because its port has no
-adapter (no `persistence`); `cqrs` on `layered`, and on `vertical-slice`
+adapter (no `persistence`); `cqrs` on `layered` and on `vertical-slice`
 for every other kind of use case (removals, lists in pages, a command
-that returns a result of its own, one that refuses a duplicate or
-creates unless the thing exists);
-removals, a list with an argument and a list in pages, in `hexagonal`
-without `cqrs`; removals, and queries that return a list, inside a module
-of a `modular-monolith`, in pages or not; a list that is not paged
-without arguments in `hexagonal` with `cqrs`, and with an argument in
-`layered` and `vertical-slice`; a query that returns one
-thing inside a module of a `modular-monolith`, and in `layered` through
-this skill (the listing is the `get` of the layered example, which was
-written by hand); a removal that records a
-domain event; the total of a list in pages; the `onion` naming; modules whose base is `vertical-slice`; a
-command that creates unless the thing exists, or one that refuses a
-natural key that exists, for an event-sourced aggregate, and either of
-them for an aggregate with child rows in `hexagonal` without `cqrs` and
-inside a module of a `modular-monolith`; a command that creates unless
-the thing exists on `vertical-slice`, for an aggregate without child
-rows; that refusal of a natural key with a domain event in
+that returns a result of its own; on `layered`, a list of things; on
+`vertical-slice`, a command that refuses a duplicate); removals, a list
+with an argument and a list in pages, in `hexagonal` without `cqrs`;
+removals, and queries that return a list, inside a module of a
+`modular-monolith`, in pages or not; a list that is not paged without
+arguments in `hexagonal` with `cqrs`, and with an argument in `layered`
+and `vertical-slice`; a query that returns one thing inside a hexagonal
+module of a `modular-monolith`; a removal that records a domain event;
+the total of a list in pages; the `onion` naming; a command that creates
+unless the thing exists, or one that refuses a natural key that exists,
+for an event-sourced aggregate, and either of them for an aggregate with
+child rows in `hexagonal` without `cqrs` and inside a module of a
+`modular-monolith`; that refusal of a natural key with a domain event in
 `layered`, and for an aggregate with child rows in `vertical-slice`; a
 command that creates unless the thing exists with a domain event, inside
-a module of a `modular-monolith`; the
-refusal of a simultaneous duplicate in `hexagonal` without `cqrs` or
-with the `clean` naming, and inside a module of a `modular-monolith`; an
-aggregate named with a Java keyword, or a verb that is one, in
-`layered`, in `vertical-slice`, in `hexagonal` without `cqrs` or with
-the `clean` naming, and inside a module of a `modular-monolith`.
+a layered or a vertical-slice module of a `modular-monolith`; the
+refusal of a simultaneous duplicate inside a hexagonal or a
+vertical-slice module, and for a natural key also in `hexagonal` without
+`cqrs` or with the `clean` naming and inside a layered module; an
+aggregate named with a Java keyword, or a verb that is one, inside a
+hexagonal module and in `vertical-slice` without `cqrs`, and a verb that
+is one inside a vertical-slice module.
 
 ## Before you start
 
@@ -159,11 +169,13 @@ on which bases it was built), and a call that carries a key, so that a
 second attempt can be told from a new request (`generate-http-client`,
 *A call that changes something*). The rest is the user's design: the
 state that says the work is pending, stored before any call, what ends
-it, and which stored id is the key. The job still calls first and stores
-afterwards, so it may repeat a call that was already done. That is safe
-only if the contract of the other system lets a caller repeat it
-(*Attempts*, in `generate-http-client`); if it does not, these pieces do
-not cover the gap.
+it, and which stored id is the key. The two pieces were run together on
+`hexagonal` with `cqrs`: the service was killed between the call and the
+store, and the next run repeated the call with the same key. The job
+still calls first and stores afterwards, so it may repeat a call that
+was already done. That is safe only if the contract of the other system
+lets a caller repeat it (*Attempts*, in `generate-http-client`); if it
+does not, these pieces do not cover the gap.
 
 **A command that creates** builds the aggregate through its factory or
 constructor, saves it and returns its id (or, on the bases whose
@@ -363,6 +375,8 @@ coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.di
   If the key is a unique index over some rows only, the same error comes
   until the statement repeats the condition of the index, with its values
   written out: `on conflict (code) where redeemed_at is null do nothing`.
+  Built on `hexagonal` and `vertical-slice` without `cqrs`, on `layered`
+  with it and in a vertical-slice module, with a condition `is null`.
   The in-memory fake follows the same condition, as `generate-migration`
   says (*Replace a `unique` by one that holds only for some rows*).
 - It covers `<key>` only. Another `unique` of the table still raises a
