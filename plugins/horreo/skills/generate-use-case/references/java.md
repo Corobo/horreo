@@ -50,8 +50,8 @@ without arguments, in `hexagonal` without `cqrs`; `cqrs` on `layered`: a
 command that creates and refuses a duplicate, also a simultaneous one,
 one that creates unless the thing exists, two that change, a query that
 returns one thing, and the ids for a job; with `auth`, in `hexagonal`
-with `cqrs`, a query of one thing over a view and a list, both by owner,
-and a command that refuses the thing of somebody else; for an aggregate
+with `cqrs`, a query of one thing over a view and a list, both by owner
+(also cold), and a command that refuses the thing of somebody else; for an aggregate
 named with a Java keyword, a command that changes it, a query that
 returns one, and a command that creates it and whose verb is a keyword
 too, in `hexagonal` with `cqrs` and the `ports-and-adapters` naming, in
@@ -136,8 +136,8 @@ owner's id in the view and filters what the read port found
 (`views.findById(couponId).filter(coupon -> coupon.customerId().equals(callerId))`):
 its test expects an empty `Optional`, and the controller raises the
 exception. A list by owner is a finder of the read port
-(`findByCustomer(UUID customerId)`). `generate-endpoint` (*The caller*, in *With `auth`*) passes
-the id, and says on which bases that was built.
+(`findByCustomer(UUID customerId)`). `generate-endpoint` (*The caller*,
+in *With `auth`*) passes the id, and says on which bases that was built.
 
 **What a command returns.** Nothing, or the id of what it created. It
 returns a small result of its own only when the user, or the caller being
