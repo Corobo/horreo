@@ -1283,10 +1283,10 @@ class OrderEventsPublishingIntegrationTest {
 ```
 
 Expected: the build passes; the integration test starts PostgreSQL and
-the broker, and the event arrives in its envelope. The output has no
-warnings, except, with Kafka, the two `WARN` lines of
-`KafkaMessageSenderTest`; it also has one `ERROR` line with a stack
-trace, the one of `MessagingConfigurationTest`.
+the broker, and the event arrives in its envelope. With RabbitMQ
+the output has no warnings. With Kafka its only warnings are the two
+`WARN` lines of `KafkaMessageSenderTest`, and it has one `ERROR` line
+with a stack trace, the one of `MessagingConfigurationTest`.
 
 ## Without Python
 
