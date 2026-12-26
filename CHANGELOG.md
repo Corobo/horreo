@@ -56,10 +56,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   adds a field.
 - `add-projections` on `vertical-slice` with Kafka was built for a source
   that no feature reads in a project that already reads another one. The
-  reference says what is there already and what is added. It also gives
-  the store test of a projection fed by one event that comes once: applied
-  again with other data, the event changes no fact. The test through the
-  broker compares the facts with those of the event.
+  reference says what is there already and what is added, also in a
+  project with the consumer of 0.4.0, where it was built too. It also
+  gives the store test of a projection fed by one event that comes once:
+  applied again with other data, the event changes no fact. The test
+  through the broker compares the facts with those of the event.
 - `generate-domain-event` on `vertical-slice` writes the publisher in
   `shared.<concept>` from the first event when the request already has
   events of one model class from several features. The final state is the

@@ -685,8 +685,12 @@ from the shared code of that example, with another model and with `cqrs`
 added by hand, whose command feature already read a topic: one
 projection fed by two event types of another topic, which no feature
 read, and one fed by a single event type, once of the topic already read
-and once of one that no feature read, each with its query. **Not built
-yet:** RabbitMQ.
+and once of one that no feature read, each with its query. Then in a
+project with the consumer of horreo 0.4.0, whose feature already read a
+topic: one projection fed by two event types of another topic, which no
+feature read, with the producer listener that older projects lack. **Not
+built yet:** RabbitMQ, and in a project that old the first source it
+reads.
 
 A projection is written by one feature and read by others, so its table
 access is shared:
@@ -1381,7 +1385,8 @@ With Kafka, for the topic `orders.order-events` read by
   and `await` in `org.awaitility.Awaitility`.
 
 The build then has one more `ERROR` line, `Dead letter: …`, which the
-dead-letter test causes, and another one if the test of the producer
+dead-letter test causes (none if `MessagingConfiguration` does not log
+it: older projects), and another one if the test of the producer
 listener was added here.
 
 ## 7. Base `modular-monolith`
