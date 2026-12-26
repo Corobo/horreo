@@ -51,14 +51,14 @@ command that creates and refuses a duplicate, also a simultaneous one,
 one that creates unless the thing exists, two that change, a query that
 returns one thing, and the ids for a job; with `auth`, in `hexagonal`
 with `cqrs`, a query of one thing over a view and a list, both by owner
-(also cold), and a command that refuses the thing of somebody else; for an aggregate
-named with a Java keyword, a command that changes it, a query that
-returns one, and a command that creates it and whose verb is a keyword
-too, in `hexagonal` with `cqrs` and the `ports-and-adapters` naming, in
-`hexagonal` without `cqrs` with that naming and with `clean`, in
-`layered`, in `vertical-slice` with `cqrs`, and inside a layered module;
-inside a vertical-slice module the same, without a verb that is a
-keyword.
+(also cold), and a command that refuses the thing of somebody else; for
+an aggregate named with a Java keyword, a command that changes it, a
+query that returns one, and a command that creates it and whose verb is
+a keyword too, in `hexagonal` with `cqrs` and the `ports-and-adapters`
+naming, in `hexagonal` without `cqrs` with that naming and with `clean`,
+in `layered`, in `vertical-slice` with `cqrs`, and inside a layered
+module; inside a vertical-slice module the same, without a verb that is
+a keyword.
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered` and on `vertical-slice`
