@@ -54,11 +54,15 @@ it. The review of this version built one more with it, cold (authorise
 the payment, then book a pickup), before its last corrections.
 
 The end of the job's run when the database cannot be reached (section 7)
-came after those builds. With it, sections 1 to 7 and the tests listed in
-section 8 were built once more, on a copy of `java-hexagonal-orders`
-moved to another domain (the loans of a library), with Kafka, the
-deadlines and no version in the aggregate. A script took the files out of
-these listings, and most of what has no listing was written by hand.
+came after those builds. With it, the code of sections 2 to 7 and the
+tests that section 8 gives in full were built once more, on a copy of
+`java-hexagonal-orders` moved to another domain (the loans of a library),
+with Kafka, the deadlines and no version in the aggregate. A script took
+the listed files out of this reference, the rest was written by hand, and
+the consumer pieces of section 1 were copied from an example of the
+repository, without the test of a same-id redelivery. Of the use case
+tests that section 8 only describes, that build had the one of
+`GiveUpOnFulfilmentUseCase`.
 Without the new `catch`, `stopsWhenTheDatabaseCannotBeReached` was the
 only test of the project that failed.
 
@@ -70,7 +74,8 @@ is; RabbitMQ; the `clean` and `onion` namings; a project without `cqrs`
 use cases in the use cases package); a saga started by a command
 instead of an event. The job of section 7 was not run with PostgreSQL
 stopped in the middle of a run: what that section says of it was seen in
-other jobs with the same `catch`.
+other jobs with the same loop, except the pool without a free connection,
+which was reasoned and not run.
 
 **Limits to tell the user.** The saga does not wait for the answer to a
 compensation: the participant must make it succeed. A cancelled saga

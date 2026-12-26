@@ -85,8 +85,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   has does not change; it gets the same with the new `catch` of the
   skill's reference and its test.
 - `add-saga`: the job that gives up on the sagas past their deadline ends
-  its run in the same way when the database cannot be reached, instead of
-  waiting for the connection pool once for each saga left. The reference
+  its run when the database cannot be reached
+  (`CannotCreateTransactionException`), instead of waiting for the
+  connection pool once for each saga left. The reference
   now lists its unit test. Built on `hexagonal` with `cqrs` and Kafka. A
   project that already has the job does not change and nothing breaks; it
   gets the same by copying the new `catch` and its test.
