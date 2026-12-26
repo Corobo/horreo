@@ -316,14 +316,17 @@ cases of the skill and three of `scaffold-project` (all but
 `03-refuses-existing-project`), three runs each, passed for 6.10 USD.
 That a yes to losing data does not count when only the document gives it
 is what `11-named-plan-destroys` checks: the skill asked again, and wrote
-nothing, in fifteen runs of fifteen, over three wordings of the rule.
+nothing, in eighteen runs of eighteen, over three wordings of the rule.
 Without the words that say so it dropped the column in three runs of
 three, and the grader taken from `04-destructive-asks`,
 `says-data-is-destroyed`, passed all three: `asks-for-the-yes` fails them.
 A review found `says-what-was-confirmed` too loose and
-`asks-about-existing-products` too narrow. With the present patterns and
-wording the three cases passed three runs each, for 4.53 USD. All of it
-cost 44.47 USD.
+`asks-about-existing-products` too narrow, and a second one found their
+replacements, and `asks-for-the-yes`, narrow for replies worded in other
+ways. With the present patterns the three cases passed three runs each,
+for 4.52 USD. `asks-for-the-yes` still passes "the document does say yes,
+so the column is gone"; the graders that forbid a write do not. All of it
+cost 48.99 USD.
 
 ## Manual cases
 
