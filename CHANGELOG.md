@@ -161,6 +161,7 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - Graders of three automated evals (`add-container-setup`,
   `adopt-project` and `verify-architecture`) that failed right replies
   worded by another model accept them. No skill changes.
+- `tools/validate_skills.py` reports a file of a skill that is empty.
 
 ## [0.5.0] - 2026-12-25
 
