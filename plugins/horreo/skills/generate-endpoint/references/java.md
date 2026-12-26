@@ -26,7 +26,7 @@ Built: a new error of an operation that exists, on `hexagonal` with
 of a list answered as an array (`GET /coupons`) and removals
 (`DELETE /coupons/{id}`) on `hexagonal` with `cqrs`, on `layered` and on
 `vertical-slice`; the list takes a required query parameter on
-`hexagonal` and none on the other two, and a removal that a rule
+`hexagonal` and, without `auth`, none on the other two, and a removal that a rule
 refuses with `409` was built on `vertical-slice` only. A list in pages
 with optional filters, on `hexagonal` with `cqrs`, `layered` and
 `vertical-slice`; an error with fields of its own on `hexagonal`. Mapping a broken
@@ -103,9 +103,9 @@ and top-level with the owner's id in the body (`/refunds`) when it has
 its own identity and operations. Propose one and let the user choose.
 
 **Data with an owner**, only with `auth`. An operation on it takes the
-caller from the token and answers `404` for what belongs to someone else
-(*The caller*, in *With `auth`*). An operation for people who may see
-everybody's data is another use case, with its role and without the
+caller from the token, and one that names a thing of someone else answers
+`404` (*The caller*, in *With `auth`*). An operation for people who may
+see everybody's data is another use case, with its role and without the
 owner: never one operation that looks at the role to skip the check. It
 cannot share the method and the path of the first one, so it has a path
 of its own: propose one and let the user choose. If its use case does not
@@ -620,11 +620,11 @@ command again; the generator only runs as part of the build.
 ## With `auth`
 
 **Not built yet:** this section on `layered` and `modular-monolith`, and
-on `vertical-slice` without `cqrs`, through this skill; on
-`vertical-slice`, closing a fixed path that an open one covers; on
-`hexagonal`, the second operation for people who may see everybody's
-data. The rest was built on `hexagonal`, and on `vertical-slice` with
-`cqrs` and `persistence`.
+on `vertical-slice` without `cqrs`, through this skill; closing a fixed
+path that an open one covers, on any base (the rule was only tried in a
+probe on `hexagonal`); on `hexagonal`, the second operation for people
+who may see everybody's data. The rest was built on `hexagonal`, and on
+`vertical-slice` with `cqrs` and `persistence`.
 
 When the `auth` add-on is applied, an operation takes any valid token
 unless the user chose a role or left it open to everybody. Before adding
@@ -845,8 +845,11 @@ The handler is a mock in both, so **no web test notices that the owner is
 not checked**. Two other tests do. The one of the handler
 (`GetMyCouponQueryHandlerTest`) saves a coupon and asks for it with
 another customer's id, and expects the not-found exception: write it if it
-is missing. The end-to-end test goes through both operations. The user of
-the role is the second user, so the realm needs no other:
+is missing. The end-to-end test goes through both operations, and the user
+of the role is the second user. While the second operation does not exist,
+leave its line out; if the realm has only `user`, add a second user without
+a role to the realm file and send the token of that one where `404` is
+expected:
 
 ```java
 @Test
