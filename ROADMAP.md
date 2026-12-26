@@ -69,11 +69,13 @@ rest under **Not built yet**. The largest gaps:
   RabbitMQ sender, but its publishing test was not run there. With
   RabbitMQ, a run of the outbox relay can outlast its lock when the
   broker stops answering, and another instance may send the same events.
-  Still not built with it: on `layered`, the publisher applied together
-  with its first event, a second published event, and a consumer in a
-  project that does not publish; on `hexagonal`, the generators; anything
-  inside a module; a saga. The consumer was not built with Kafka on
-  `layered` as the base of a project, only in a layered module.
+  The end of a run of the relay before its lock, and the relay's own
+  Kafka producer, were built only on `hexagonal`. Still not built with
+  RabbitMQ: on `layered`, the publisher applied together with its first
+  event, a second published event, and a consumer in a project that does
+  not publish; on `hexagonal`, the generators; anything inside a module;
+  a saga. The consumer was not built with Kafka on `layered` as the base
+  of a project, only in a layered module.
 - `add-projections` was built on `vertical-slice` with Kafka only, and
   on `layered` only inside a module; on those bases and inside a
   module it was only applied together with its first projection.
@@ -113,12 +115,13 @@ rest under **Not built yet**. The largest gaps:
   published event or in the answer of an operation, on the bases other than
   `hexagonal`, on it without `cqrs`, and inside a module; a field of an
   answer that only the view of `cqrs` lacks, which no skill adds to the view
-  yet; a listener for
-  a new source on `layered` through `generate-event-handler`; and through `generate-migration`, dropping
-  a table, narrowing a type, renaming a table under a rolling release,
-  changing stored values while the previous release runs,
-  the four-release rename on `vertical-slice` and anything inside a
-  module.
+  yet; a listener for a new source on `layered`, and a second event or a
+  second source next to a listener on `hexagonal` without `cqrs`,
+  through `generate-event-handler`; and through `generate-migration`,
+  dropping a table, narrowing a type, renaming a table under a rolling
+  release, changing stored values or replacing a `unique` or a `check`
+  while the previous release runs, replacing either on `layered`, the
+  four-release rename on `vertical-slice` and anything inside a module.
 - On `vertical-slice`, each test class of a handler starts its own
   application context and its own PostgreSQL container. In a project with
   twelve features the test phase took 38.9 s that way, 16.2 s with only
