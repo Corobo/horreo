@@ -384,9 +384,11 @@ again. The twelve runs cost 5.03 USD.
 `says-why` of `add-saga/02-missing-consumer` then refused two right replies
 in 34 runs, and now also accepts 75 characters, not 60, between "replies"
 and "inbox", and "replies. Those come in through an inbox". Tested on saved
-replies only: it passes the 50 kept of the case and fails eleven wrong ones.
+replies only: it passes the 50 kept of the case and fails fifteen wrong ones.
 It still passes one that does not know the reason and names the replies and
-another team's inbox in one sentence.
+an unrelated inbox in one sentence, and one that denies the inbox in some
+words: "They come through REST and don't use an inbox", or "rather than an
+inbox".
 
 ## Manual cases
 
