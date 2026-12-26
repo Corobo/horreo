@@ -379,10 +379,10 @@ discards it.
 The limit and its test were built on `hexagonal`, with Kafka and with
 RabbitMQ, and so was the relay's own Kafka producer. **Not built yet:**
 either of them on the other bases, and, with RabbitMQ, a run that ends
-before its lock when the broker stops answering. With a slow broker the limit of 30 seconds is
-enough, but with one that was paused a run lasted 139 seconds, until the
-client missed the heartbeats. Another instance may then send the same rows
-too. The timeouts of the client (`spring.rabbitmq.requested-heartbeat`,
+before its lock when the broker stops answering. With a slow broker the
+limit of 30 seconds is enough, but with one that was paused a run lasted
+139 seconds, until the client missed the heartbeats. Another instance
+may then send the same rows too. The timeouts of the client (`spring.rabbitmq.requested-heartbeat`,
 `channel-rpc-timeout`, `connection-timeout`) are not changed here: they
 belong to the connection that the listeners of the service use too.
 
@@ -500,8 +500,9 @@ is what the first send waits when Kafka does not answer. An
 acknowledgement that takes more than 8 seconds counts as a failure.
 
 They are here and not in `application.yaml` so that the dead letters of
-`messaging-consumer` keep the timeouts of Kafka. What is under `spring.kafka.producer` still applies to this
-producer; what is under `spring.kafka.template` does not. Its cost is one
+`messaging-consumer` keep the timeouts of Kafka. What is under
+`spring.kafka.producer` still applies to this producer; what is under
+`spring.kafka.template` does not. Its cost is one
 more producer in the service: a thread and, with one broker, two more
 connections, under a client id without the name of the service
 (`producer-1`).
@@ -886,9 +887,11 @@ component from inside its `@Transactional` method. The publisher, its
 payload record, the `Clock` and the handler's test are the ones shown
 for `layered` in the previous section, with the handler in the place of
 the service. The publisher and the record start in the feature, with
-the class and its event methods package-private; when a second feature
-publishes events of the same model class, they move to that class's
-package in `shared` and the class and its event methods become public.
+the class and its event methods package-private, unless events of
+several features are written now: then they start in that class's
+package in `shared`, with the class and its event methods public. When a
+second feature publishes events of the same model class later, they move
+there and the class and its event methods become public.
 With RabbitMQ the destination is `Destinations.EVENTS`.
 
 Handlers are package-private, so the integration test of section 11,

@@ -98,6 +98,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   answering. An existing project does not change and nothing breaks: it
   gets the same by copying `OutboxRelay`, `KafkaMessageSender` and the new
   test of `OutboxIntegrationTest`, without a migration.
+- `add-messaging-publisher` on `vertical-slice` says that the publisher
+  starts in `shared` when several features publish events of one model
+  class from the start, as `generate-domain-event` already does. An
+  existing project changes nothing.
 - `add-projections` says what to write instead of a projection when a
   command must decide with the data of another service: a model of this
   service, changed by a reaction to the event.
