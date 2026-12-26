@@ -124,10 +124,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   add the assertion.
 - `add-projections` says what to write instead of a projection when a
   command must decide with the data of another service: a model of this
-  service, changed by a reaction to the event. The model lacks what was
-  announced before its reaction existed: the skill tells the user, who
-  decides how to load it. Built on `hexagonal` with `cqrs` and Kafka. An
-  existing project changes nothing.
+  service, changed by a reaction to the event. The model may lack what was
+  announced before its reaction existed, for example an event that an
+  existing listener ignored: the skill tells the user, who decides how to
+  load it. Built on `hexagonal` with `cqrs` and Kafka. An existing project
+  changes nothing.
 - `generate-domain-event` says that the events of two aggregates have no
   order between them, and that the contract document says so when a
   receiver could expect one. Seen on `hexagonal` with `cqrs` and Kafka: a
