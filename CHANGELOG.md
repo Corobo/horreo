@@ -96,12 +96,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   a consumer keep the timeouts of Kafka. An event can still arrive twice.
   With RabbitMQ, a run can still outlast its lock when the broker stops
   answering. An existing project does not change and nothing breaks: it
-  gets the same by copying `OutboxRelay`, `KafkaMessageSender` and the new
-  test of `OutboxIntegrationTest`, without a migration.
+  gets the same by copying `OutboxRelay`, `KafkaMessageSender`, the new
+  test of `OutboxIntegrationTest` and `KafkaMessageSenderTest`, without a
+  migration.
 - `add-messaging-publisher` on `vertical-slice` says that the publisher
   starts in `shared` when several features publish events of one model
-  class from the start, as `generate-domain-event` already does. An
-  existing project changes nothing.
+  class from the start, as `generate-domain-event` already does. Built
+  with Kafka only. An existing project changes nothing.
 - `add-projections` says what to write instead of a projection when a
   command must decide with the data of another service: a model of this
   service, changed by a reaction to the event.

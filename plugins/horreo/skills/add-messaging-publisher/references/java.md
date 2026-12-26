@@ -1080,6 +1080,68 @@ class OutboxIntegrationTest {
 The imports of `TestcontainersConfiguration` and `EventEnvelope` are left
 out.
 
+**The Kafka sender**, `KafkaMessageSenderTest`, once per project and only
+with Kafka, in `<outbox package>` of the test sources: a Kafka that does
+not answer must not hold a run for longer than its lock. It needs no
+broker, takes 10 seconds and leaves two `WARN` lines in the build. No
+test fails if only `delivery.timeout.ms` is removed: an event would then
+arrive more times after an outage.
+
+```java
+package <outbox package>;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.UUID;
+import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.clients.producer.RecordMetadata;
+import org.apache.kafka.common.serialization.StringSerializer;
+import org.junit.jupiter.api.Test;
+import org.springframework.kafka.core.DefaultKafkaProducerFactory;
+import org.springframework.kafka.support.ProducerListener;
+
+/**
+ * A Kafka that does not answer does not hold a run of the relay for longer than its lock.
+ */
+class KafkaMessageSenderTest {
+
+    @Test
+    void givesUpInTimeWhenKafkaDoesNotAnswer() throws Exception {
+        var failed = new ArrayList<String>();
+        var listener = new ProducerListener<Object, Object>() {
+            @Override
+            public void onError(ProducerRecord<Object, Object> record, RecordMetadata metadata, Exception exception) {
+                failed.add(record.topic());
+            }
+        };
+        KafkaMessageSender sender;
+        Duration took;
+        try (var silent = new ServerSocket(0, 50, InetAddress.getLoopbackAddress())) { // accepts and never answers
+            sender = new KafkaMessageSender(new DefaultKafkaProducerFactory<>(Map.of(
+                    ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, "127.0.0.1:" + silent.getLocalPort(),
+                    ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
+                    ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class)), listener);
+            var start = System.nanoTime();
+            assertThatThrownBy(() -> sender.send(
+                    new OutboxMessage(UUID.randomUUID(), "sender-test.v1", "some-id", "some-topic", "{}")))
+                    .hasStackTraceContaining("TimeoutException");
+            took = Duration.ofNanos(System.nanoTime() - start);
+        }
+        sender.close();
+
+        assertThat(took).isLessThan(Duration.ofSeconds(20));
+        assertThat(failed).containsExactly("some-topic"); // the listener of the service, which logs no contents
+    }
+}
+```
+
 **Integration**, `<Aggregate>EventsPublishingIntegrationTest` in
 `src/test/java/<base package path>/`, through the whole path: change
 state through an inbound port, a service or (in `vertical-slice`) an
@@ -1220,10 +1282,11 @@ class OrderEventsPublishingIntegrationTest {
 ./mvnw -B verify
 ```
 
-Expected: the build passes with no warnings; the integration test starts
-PostgreSQL and the broker, and the event arrives in its envelope. With
-Kafka the output has one `ERROR` line with a stack trace, the one of
-`MessagingConfigurationTest`.
+Expected: the build passes; the integration test starts PostgreSQL and
+the broker, and the event arrives in its envelope. The output has no
+warnings, except, with Kafka, the two `WARN` lines of
+`KafkaMessageSenderTest`; it also has one `ERROR` line with a stack
+trace, the one of `MessagingConfigurationTest`.
 
 ## Without Python
 
