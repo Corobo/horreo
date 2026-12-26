@@ -233,7 +233,9 @@ those of any job.
   one fails and is logged, an `ERROR` line although nothing is wrong.
   When each order calls another system (below), a version comes too
   late: it acts at the commit, after each run has made its call. There
-  only a call that can be repeated protects.
+  only a call that can be repeated protects. Seen in `hexagonal` with
+  `cqrs`, with two instances whose runs overlapped: every order was called
+  for twice, and the version refused the second store of each.
 - The loop is in the job. In a method of the same service as the
   operation, the call would skip the proxy and its transaction.
 - `lockAtMostFor` covers the whole run, now one transaction for each id.
@@ -249,11 +251,20 @@ those of any job.
   never about one order. It also comes when the pool has had no free
   connection for that long. The order in progress when the database goes
   down fails with another exception, and is logged and skipped as any
-  other. If the database stops answering but keeps its connections open,
-  a statement already sent waits until it answers.
+  other. So may some of the next ones, while the pool still hands out
+  connections it held: in all, no more than the pool has (10 by default in
+  Hikari). If the list ends there, so does the run, without the line that
+  says that it ends. If the database stops answering but keeps its
+  connections open, a statement already sent waits until it answers.
+- A use case that reads outside a transaction with `JdbcClient` raises
+  `CannotGetJdbcConnectionException` instead, which does not end the run:
+  each one left waits for its own timeout (seen once, in `hexagonal` with
+  `cqrs`). Give that read a short transaction of its own.
 - Releasing the lock needs the database too. If it is still down after
   one more timeout, Spring logs that error as well, and no instance runs
-  the job until `lockAtMostFor` has passed since the run started.
+  the job until `lockAtMostFor` has passed since the run started. Seen
+  once in `hexagonal` with `cqrs`, with two instances: neither ran it
+  until then.
 - When each of them calls the same other system, the run stops if that
   system is down: *When every one calls another system*, below.
 
@@ -304,15 +315,12 @@ and a `verify` for each of the others; in the second test, throw
 `verify(orders, never()).expire(ids.get(2))`. With `cqrs` the query and
 the command are in two classes, so there is a mock of each.
 
-Built in `hexagonal` with `cqrs` and without it (without it, also with
-the `clean` naming), in `layered` without it, and in `vertical-slice`
-with it and without it. **Not built yet:** in `layered` with `cqrs`, and
-in a module of a `modular-monolith`. The end of the run without the
-database was built in `hexagonal` with `cqrs` and without it (there with
-the `clean` naming), and in `vertical-slice` without it; each was also
-run with PostgreSQL stopped in the middle of a run. **Not built yet:**
-that end in `vertical-slice` with `cqrs`, in `layered`, and in a module
-of a `modular-monolith`.
+Built in `hexagonal`, `layered` and `vertical-slice`, with `cqrs` and
+without it (in `hexagonal` without it, with the `ports-and-adapters` and
+the `clean` namings), and in three modules of one `modular-monolith`: a
+layered and a hexagonal one without `cqrs`, and a vertical-slice one with
+it. The end of the run without the database was built in all of them, and
+each was also run with PostgreSQL stopped in the middle of a run.
 
 **When every one calls another system**, and that system is down, going
 on makes each one fail after its own timeout, on every run. The client
@@ -429,13 +437,17 @@ has the two tests above: one that fails while the others go on, with
 test with six ids is the only one that fails when the job forgets either
 `unavailable = false`.
 
-Built in `vertical-slice` with `cqrs`, and in `hexagonal` with `cqrs`. In
-`hexagonal` the job was also run started by its schedule (a fixed delay,
-not `cron`), with its use case, the database and the real client against
-a stub of the other system: up, down from the start, and going down in
-the middle of a run. Its `catch` for the database was built, and run with
-PostgreSQL stopped, only in `hexagonal`. **Not built yet:** on the other
-bases, and without `cqrs`.
+Built in `hexagonal` and `vertical-slice`, with `cqrs` and without it, and,
+without `cqrs`, in `layered` and in a hexagonal module of a
+`modular-monolith`. In each the job was also run with its use case, the
+database and the real client against a stub of the other system, up and
+down; in `hexagonal` and in `layered` the stub also went down in the
+middle of a run. Its schedule (a fixed delay, not `cron`) started it in
+`hexagonal` and `vertical-slice` with `cqrs` and in `layered`; in the
+others a test called it. Its `catch` for the database was run with
+PostgreSQL stopped in all of them but `layered`, where only the unit test
+covers it. **Not built yet:** in `layered` with `cqrs`, and in a layered
+or a vertical-slice module.
 
 ## 3. Base `hexagonal`
 
@@ -694,10 +706,12 @@ static final ArchRule scheduling_is_only_used_by_jobs =
 Built: a first job in a module whose base is `layered` and in one whose
 base is `vertical-slice`, cold, each in a copy of
 `java-modular-monolith-shop` to which the two modules had been added,
-right after `add-messaging-consumer` and with no ShedLock yet. Only in
-a spike written by hand: a job in a `hexagonal` module, and jobs of
-three modules in one project. **Not built yet:** a job in a project
-where `messaging-publisher` has already set ShedLock up in `shared`.
+right after `add-messaging-consumer` and with no ShedLock yet. Also, in
+one copy with three modules added, a job in each of them (a layered, a
+vertical-slice with `cqrs` and a hexagonal one), next to a
+`messaging-publisher` with ShedLock in `shared`; there the add-ons were
+applied together. **Not built yet:** a job added to a project where
+`messaging-publisher` has already set ShedLock up in `shared`.
 
 The lock is set up once for the project; each job belongs to a module.
 

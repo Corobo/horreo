@@ -39,7 +39,7 @@ row.
 | `hexagonal` | `<inbound adapters>.messaging`, calling inbound ports | `<adapters>.messaging` |
 | `layered` | `messaging.listener`, calling one service method per event | `messaging` |
 | `vertical-slice` | One `<Feature>Listener` per feature, each with its own consumer group or queue | `shared.messaging` |
-| `modular-monolith` | As the base of each module (built with Kafka in `layered` and `vertical-slice` modules; not in a `hexagonal` module, nor with RabbitMQ) | Once in `shared.messaging` |
+| `modular-monolith` | As the base of each module (built with Kafka in a `layered`, a `vertical-slice` and a `hexagonal` module; not with RabbitMQ) | Once in `shared.messaging` |
 
 Requires `persistence`, because the inbox is a table. A service created
 with nothing to consume yet gets only the shared pieces; the first

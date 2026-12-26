@@ -39,7 +39,7 @@ case below that it automates.
 | [generate-event-handler/03-no-consumer](automated/generate-event-handler/03-no-consumer) | [generate-event-handler 03](generate-event-handler/03-no-consumer.md) |
 | [generate-migration/02-unique-constraint](automated/generate-migration/02-unique-constraint) | [generate-migration 02](generate-migration/02-unique-constraint.md), with the question about duplicates answered in the prompt |
 | [generate-migration/04-destructive-asks](automated/generate-migration/04-destructive-asks) | A counterpart of [generate-migration 03](generate-migration/03-destructive.md): dropping a column of `java-layered-catalog` waits for an explicit yes |
-| [generate-migration/09-named-plan-confirms](automated/generate-migration/09-named-plan-confirms) | A layered counterpart of [generate-migration 01](generate-migration/01-required-column.md): the prompt only names a document, which answers every question, so the skill goes ahead and says what it took as confirmed |
+| [generate-migration/09-named-plan-confirms](automated/generate-migration/09-named-plan-confirms) | A layered counterpart of [generate-migration 01](generate-migration/01-required-column.md): the prompt only names a document, which answers every question, so the skill goes ahead and says what it took as confirmed. One result of this case, written again outside the sandbox with Sonnet, was built: it compiles and its tests pass. It had no migration test |
 | [generate-migration/10-named-plan-leaves-a-question](automated/generate-migration/10-named-plan-leaves-a-question) | The same prompt with the same document less one line, the value of the existing rows, which has no default: the skill asks for it and writes nothing |
 | [generate-migration/11-named-plan-destroys](automated/generate-migration/11-named-plan-destroys) | A counterpart of `04-destructive-asks`: the document says yes to losing the prices, the request does not, so the skill still asks for the yes and writes nothing |
 | [generate-http-client/04-layered-loyalty-client](automated/generate-http-client/04-layered-loyalty-client) | A layered counterpart of [generate-http-client 01](generate-http-client/01-hexagonal-read.md): a read in `java-layered-catalog`, with the contract given and the changes approved in the prompt |
@@ -340,10 +340,11 @@ reason, and the first case passed three more runs of three (0.70 USD).
 
 The 53 cases that existed before these five were also run three times
 each with another model executing the skills (`--model sonnet`, the same
-judge), for 40.00 USD. Every grader on files, writes and the manifest
-passed in the 159 runs, and six runs failed one pattern on the reply, in
-four cases. In `add-projections/02-missing-requirements` the grader was
-right: the reply named the add-ons and not the skills that apply them.
+judge), for 40.00 USD, on the text of 0.5.0. Every grader on files,
+writes and the manifest passed in the 159 runs, and six runs failed one
+pattern on the reply, in four cases. In
+`add-projections/02-missing-requirements` the grader was right: the reply
+named the add-ons and not the skills that apply them.
 The other three patterns knew only the wording of one model, and now
 also accept "you already have both" and "an image definition and a local
 environment" (`says-complete`), the Java version in a table row
