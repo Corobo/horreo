@@ -161,10 +161,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   existing project does not change and nothing breaks: it gets the same by
   copying `OutboxRelay`, `KafkaMessageSender`, the new test of
   `OutboxIntegrationTest` and `KafkaMessageSenderTest` and, if it is not
-  there, the bean `kafkaProducerListener`. If its outbox has no `position`
-  column (see the entry about the outbox in 0.4.0 below), it first needs
-  the migration that adds it: without it the new relay fails on every run
-  and sends nothing.
+  there, the bean `kafkaProducerListener`. With RabbitMQ, only
+  `OutboxRelay` and the new test of `OutboxIntegrationTest`. With either
+  broker, if its outbox has no `position` column (see the entry about the
+  outbox in 0.4.0 below), it first needs the migration that adds it:
+  without it the new relay fails on every run and sends nothing.
 - `add-messaging-publisher` on `vertical-slice` says that the publisher
   starts in `shared` when several features publish events of one model
   class from the start, as `generate-domain-event` already does. Built
