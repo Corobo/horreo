@@ -269,9 +269,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   advance it takes the word it proposes and names it in the summary.
   Agents did both, three runs of three each; the second, before the
   reference said so. An existing project changes nothing.
-- Graders of three automated evals (`add-container-setup`,
-  `adopt-project` and `verify-architecture`) that failed right replies
-  worded by another model accept them. No skill changes.
+- Graders of four automated evals (`add-container-setup`, `adopt-project`,
+  `document-architecture` and `verify-architecture`) that failed right
+  replies worded by another model accept them. No skill changes.
 - Two graders of the automated evals of `add-container-setup` and
   `add-saga` accept four more right replies. No skill changes.
 - `tools/validate_skills.py` reports a file of a skill that is empty.
