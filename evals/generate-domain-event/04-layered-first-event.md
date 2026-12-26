@@ -3,9 +3,10 @@
 ## Starting state
 
 The `java-layered-catalog` example with `add-messaging-publisher` applied
-(Kafka, outbox) before any event exists: `Destinations` is empty, there
-is no `MessagingConfiguration`, and `asyncapi.yaml` has empty `channels`
-and `operations`. Docker running.
+(Kafka, outbox) before any event exists: `Destinations` is empty,
+`MessagingConfiguration` has only the bean `kafkaProducerListener`, with
+its test, and `asyncapi.yaml` has empty `channels` and `operations`.
+Docker running.
 
 ## Prompt
 
@@ -14,9 +15,10 @@ and `operations`. Docker running.
 ## Expected result
 
 The agent creates `ProductEvents` and `PriceChangedV1` in
-`messaging.outbox`, a `PRODUCT_EVENTS` constant, `MessagingConfiguration`
-with the topic bean and `ClockConfiguration` in `config`, and makes
-`ProductService.changePrice` call the publisher inside its transaction.
+`messaging.outbox`, a `PRODUCT_EVENTS` constant, the topic bean in the
+`MessagingConfiguration` that is already there, `ClockConfiguration` in
+`config`, and makes `ProductService.changePrice` call the publisher
+inside its transaction.
 It writes `ProductServiceTest` against the container database with the
 publisher as a `@MockitoBean`, and
 `ProductEventsPublishingIntegrationTest`, which reads the event from

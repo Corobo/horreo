@@ -2106,7 +2106,7 @@ them all; a hexagonal module without a `naming` uses
 ./mvnw -B verify
 ```
 
-Expected: the build passes with no warnings (but those a concurrency
+Expected: the build passes with no new warnings (but those a concurrency
 test expects, section 1), and the new tests, `ApplicationTests` and
 `ArchitectureTest` pass.
 

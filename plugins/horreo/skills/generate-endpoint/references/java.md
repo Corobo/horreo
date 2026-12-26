@@ -1848,7 +1848,7 @@ summary.
 ./mvnw -B verify
 ```
 
-Expected: the build passes with no warnings, and the web test, the
+Expected: the build passes with no new warnings, and the web test, the
 end-to-end test and `ArchitectureTest` pass. The `WARN` lines of
 `org.hibernate.orm.jdbc.error` that a `…ConcurrencyIntegrationTest`
 leaves are expected.

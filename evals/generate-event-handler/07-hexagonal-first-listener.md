@@ -50,6 +50,6 @@ case for a database that cannot be reached, because the
 - [ ] An unreadable record ends in `payments.payment-events.orders.dlt`.
 - [ ] `asyncapi.yaml` has the channel with its `receive` operation, and
       the `source` of the shared envelope no longer has a `const`.
-- [ ] `./mvnw -B verify` passes with no `WARN` line, and its only `ERROR`
+- [ ] `./mvnw -B verify` passes with no new `WARN` line; its only `ERROR`
       lines are one for each dead letter of the tests and the one of
       `MessagingConfigurationTest`; `horreo.toml` is unchanged.

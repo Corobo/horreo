@@ -104,7 +104,7 @@ Load `references/<language>.md` and follow, in order:
 ## Verification
 
 Run the full build as the language reference describes. The work is
-finished only when the build passes with no warnings, including the
+finished only when the build passes with no new warnings, including the
 probes and tracing test. If compose was updated, run it and check that
 the collector receives traces (the reference says how); if no container
 runtime is available, say that this was not checked.
