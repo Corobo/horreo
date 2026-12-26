@@ -73,11 +73,25 @@ seconds, and once PostgreSQL was back and the lock had expired the next
 run gave up on the rest, each saga once. With PostgreSQL paused, and
 with every connection of the pool taken, it did what section 7 says.
 
+Then the whole of this version was built at once, on the same copy but
+with a version in the aggregate: also the test of a same-id redelivery,
+those of all the use cases that section 8 describes, and the
+`asyncapi.yaml` of section 9, which tests compared with the listener and
+with what the adapters send. A script wrote it from this reference, not
+an agent, and the consumer pieces were copied from an example again.
+With the answer of the inbox ignored, no `@Version` in the entity and no
+new `catch` in the job, all in one build, only the three tests of those
+rules failed.
+
+That project was built twice more, whole: with the `clean` naming, its
+packages moved by a script, and with `ports-and-adapters` without
+`cqrs`. The four races, the jar with PostgreSQL stopped and
+`@asyncapi/parser` were not run with any of these three builds.
+
 **Not built yet:** a last step that cannot be undone (section 3); adding
 the cancellation and the deadlines to a saga generated before them,
-which keeps working as it is; RabbitMQ; the `clean` and `onion` namings;
-a project without `cqrs` (the inbound ports then go in the inbound ports
-package itself, and the use cases in the use cases package); a saga
+which keeps working as it is; RabbitMQ; the `onion` naming; `clean`
+without `cqrs`, and either of the two without the deadlines; a saga
 started by a command instead of an event.
 
 **Limits to tell the user.** The saga does not wait for the answer to a
@@ -98,7 +112,13 @@ output contain `WARN`, to compare at the end:
 **Listings.** They use the package names of `ports-and-adapters`, with
 the `cqrs` sub-packages (`application.port.in.command`,
 `application.usecase.command`); with another naming use the packages of
-the same roles. They leave out the imports of the project's own classes
+the same roles. Without `cqrs` (built with `ports-and-adapters`), the
+inbound ports go in the inbound ports package itself and the use cases in
+the use cases package; the query of section 7 is
+`FindOverdueFulfilmentsUseCase`, returns `List<OrderId>`, which the job
+passes on as it is, and reads `findOverdue`, one more method of
+`OrderFulfilmentSagaRepository` instead of the port `OverdueFulfilments`.
+The listings leave out the imports of the project's own classes
 (`Order`, `OrderId`, `Outbox`, `EventEnvelope`, `Destinations` and so
 on); add them. Where the project already has code of the same kind,
 its habits win over the listings in everything that is not a rule of
