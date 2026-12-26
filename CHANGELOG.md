@@ -37,6 +37,15 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   one of its columns is null, and writes `unique nulls not distinct` when
   that is not wanted. `generate-aggregate` says the same for a new table.
   An existing constraint does not change.
+- `generate-endpoint` was built with `auth` on `vertical-slice` with
+  `cqrs`: an operation for any valid token, one with a role, one that
+  reads the caller, data of someone else answered `404`, and an open one.
+  The skill says where each piece goes on that base and which tests notice
+  that the owner is not checked: the web test does not. An existing
+  project changes nothing.
+- `generate-endpoint` says, when an operation is designed, that people who
+  may see everybody's data get another operation, over another use case,
+  with its role, without the owner and on a path of its own.
 
 ### Changed
 

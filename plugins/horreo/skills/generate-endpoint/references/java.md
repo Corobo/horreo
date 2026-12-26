@@ -26,7 +26,7 @@ Built: a new error of an operation that exists, on `hexagonal` with
 of a list answered as an array (`GET /coupons`) and removals
 (`DELETE /coupons/{id}`) on `hexagonal` with `cqrs`, on `layered` and on
 `vertical-slice`; the list takes a required query parameter on
-`hexagonal` and none on the other two, and a removal that a rule
+`hexagonal` and, without `auth`, none on the other two, and a removal that a rule
 refuses with `409` was built on `vertical-slice` only. A list in pages
 with optional filters, on `hexagonal` with `cqrs`, `layered` and
 `vertical-slice`; an error with fields of its own on `hexagonal`. Mapping a broken
@@ -37,10 +37,11 @@ body answering a request that accepts only `application/json` was built
 on `hexagonal`, with `cqrs` and with the `clean` naming without it, and on
 `vertical-slice`. With `cqrs` on `vertical-slice`, in a project generated
 from scratch: a creation that answers with the id, an action, a read of
-one resource and a list without parameters. On `hexagonal` without
-`cqrs`, with `auth` and the default naming: a creation that answers with
-what the read returns, a read of one resource, a list without parameters
-and an action.
+one resource and a list without parameters. The same base with `cqrs` and
+`auth`: a creation, an action, a read of one resource and a list with a
+required query parameter. On `hexagonal` without `cqrs`, with `auth` and
+the default naming: a creation that answers with what the read returns, a
+read of one resource, a list without parameters and an action.
 
 **Not built yet:** a new error of an operation that exists, on the other
 bases; on `hexagonal` without `cqrs`, removals, a list with a parameter
@@ -100,6 +101,15 @@ A resource that belongs to another (the refunds of an order) is nested
 (`/orders/{id}/refunds`) when it is only ever reached through its owner,
 and top-level with the owner's id in the body (`/refunds`) when it has
 its own identity and operations. Propose one and let the user choose.
+
+**Data with an owner**, only with `auth`. An operation on it takes the
+caller from the token, and one that names a thing of someone else answers
+`404` (*The caller*, in *With `auth`*). An operation for people who may
+see everybody's data is another use case, with its role and without the
+owner: never one operation that looks at the role to skip the check. It
+cannot share the method and the path of the first one, so it has a path
+of its own: propose one and let the user choose. If its use case does not
+exist, offer `generate-use-case`.
 
 If a creation is exposed and no operation reads the resource yet,
 suggest that one as the next step: the `Location` header promises it.
@@ -609,8 +619,12 @@ command again; the generator only runs as part of the build.
 
 ## With `auth`
 
-**Not built yet:** this section on `layered`, `vertical-slice` and
-`modular-monolith`, through this skill. It was built on `hexagonal`.
+**Not built yet:** this section on `layered` and `modular-monolith`, and
+on `vertical-slice` without `cqrs`, through this skill; closing a fixed
+path that an open one covers, on any base (the rule was only tried in a
+probe on `hexagonal`); on `hexagonal`, the second operation for people
+who may see everybody's data. The rest was built on `hexagonal`, and on
+`vertical-slice` with `cqrs` and `persistence`.
 
 When the `auth` add-on is applied, an operation takes any valid token
 unless the user chose a role or left it open to everybody. Before adding
@@ -731,6 +745,127 @@ it). In every base:
   `ApiSecurityIntegrationTest`: a real token without the role is answered
   `403`; an open operation answers a request without a token, and answers
   `401` to `Bearer not-a-token`.
+
+**On `vertical-slice`** the pieces go here:
+
+| Piece | Where |
+|---|---|
+| `@PreAuthorize` | The method of `<Feature>Endpoint` |
+| `Caller.id()` | The same method, which passes it to the handler |
+| `Caller` | `<base package>.shared.security`, next to `SecurityConfiguration` |
+| The line of an open operation | `SecurityConfiguration` |
+| The caller's id in the handler | An argument of a query (`handler.get(id, Caller.id())`), a field of the record of a command (`new IssueCouponCommand(Caller.id(), …)`) |
+| Web test | `<Feature>EndpointTest`, with `@Import(SecurityConfiguration.class)` |
+
+Only the endpoints and the package `shared.security` may use Spring
+Security: the rule that `add-auth` appended to `ArchitectureTest`
+says so. The read of an owner and the one for the staff are two features,
+each with its tag, its endpoint, its handler and its view. In these
+listings a coupon belongs to a customer:
+
+```java
+@Override
+public ResponseEntity<CouponResponse> getMyCoupon(UUID id) {
+    var coupon = handler.get(id, Caller.id());
+    return ResponseEntity.ok(new CouponResponse(coupon.id(), coupon.code()));
+}
+```
+
+```java
+@Override
+@PreAuthorize("hasRole('support')")
+public ResponseEntity<CustomerCouponResponse> getAnyCoupon(UUID id) {
+    var coupon = handler.get(id);
+    return ResponseEntity.ok(new CustomerCouponResponse(coupon.id(), coupon.customerId(), coupon.code()));
+}
+```
+
+The first is a method of `GetMyCouponEndpoint` and the second of
+`GetAnyCouponEndpoint`. The second has a response schema of its own when
+it says whose the thing is; otherwise both answer with the same one. Both
+handlers raise the same not-found exception, which lives in `shared` and
+is mapped once.
+
+There is one endpoint class per operation, so every operation that is not
+open has its own test without a token. The tests of the first one, with
+the caller as the table above says:
+
+```java
+@WebMvcTest(GetMyCouponEndpoint.class)
+@Import(SecurityConfiguration.class)
+class GetMyCouponEndpointTest {
+
+    private static final UUID CALLER = UUID.randomUUID();
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @MockitoBean
+    GetMyCouponQueryHandler handler;
+
+    @Test
+    void answersWithTheCouponOfTheCaller() {
+        var id = UUID.randomUUID();
+        given(handler.get(id, CALLER)).willReturn(new MyCouponView(id, "WELCOME"));
+
+        assertThat(mvc.get().uri("/coupons/{id}", id).with(jwt().jwt(token -> token.subject(CALLER.toString()))))
+                .hasStatusOk().bodyJson().extractingPath("$.code").isEqualTo("WELCOME");
+    }
+
+    @Test
+    void answersNotFoundAsAProblem() {
+        var id = UUID.randomUUID();
+        given(handler.get(id, CALLER)).willThrow(new CouponNotFoundException(id));
+
+        assertThat(mvc.get().uri("/coupons/{id}", id).with(jwt().jwt(token -> token.subject(CALLER.toString()))))
+                .hasStatus(HttpStatus.NOT_FOUND).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
+    void refusesATokenWhoseSubjectIsNotAnId() {
+        assertThat(mvc.get().uri("/coupons/{id}", UUID.randomUUID()).with(jwt()))
+                .hasStatus(HttpStatus.UNAUTHORIZED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        then(handler).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void refusesARequestWithoutAToken() {
+        assertThat(mvc.get().uri("/coupons/{id}", UUID.randomUUID()))
+                .hasStatus(HttpStatus.UNAUTHORIZED).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+}
+```
+
+Those of the second send
+`.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_support")))`,
+and a plain `jwt()` in the test that expects `403` and no call to the
+handler.
+
+The handler is a mock in both, so **no web test notices that the owner is
+not checked**. Two other tests do. The one of the handler
+(`GetMyCouponQueryHandlerTest`) saves a coupon and asks for it with
+another customer's id, and expects the not-found exception: write it if it
+is missing. The end-to-end test goes through both operations, and the user
+of the role is the second user. While the second operation does not exist,
+leave its line out; if the realm has only `user`, add a second user without
+a role to the realm file and send the token of that one where `404` is
+expected:
+
+```java
+@Test
+void onlyItsOwnerAndTheSupportReadACoupon() {
+    var location = …; // issue a coupon through the API with the token of user
+
+    assertThat(mvc.get().uri(location).header(HttpHeaders.AUTHORIZATION, user)).hasStatusOk();
+    assertThat(mvc.get().uri(location).header(HttpHeaders.AUTHORIZATION, support)).hasStatus(HttpStatus.NOT_FOUND)
+            .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    assertThat(mvc.get().uri("/support" + location).header(HttpHeaders.AUTHORIZATION, support)).hasStatusOk();
+}
+```
+
+Here the second operation is `GET /support/coupons/{id}`. The test of
+`ApiSecurityIntegrationTest` for the first operation with a role sends it
+the token of `user`, with any id, and expects `403`.
 
 ## 4. Base `hexagonal`
 

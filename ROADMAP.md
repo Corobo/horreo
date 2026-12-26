@@ -105,7 +105,8 @@ rest under **Not built yet**. The largest gaps:
   parameter and lists in pages through `generate-use-case` and
   `generate-endpoint`; reads and removals inside a module, the total of a paged
   list and an event for a removal through both; operations with `auth`
-  outside `hexagonal` through `generate-endpoint`; events from a module or
+  through `generate-endpoint` on `layered`, on `vertical-slice` without
+  `cqrs` and in a `modular-monolith`; events from a module or
   as a second version through `generate-domain-event`; a listener for
   a new source on `layered` through `generate-event-handler`; and through `generate-migration`, dropping
   a table, narrowing a type, renaming a table under a rolling release,
