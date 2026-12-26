@@ -205,8 +205,8 @@ way. Its schema keeps it in `required`, with `"null"` in its type.
 The consuming test sends one more event, a sample message without the
 field (with `null` in it, if the field always comes), through the broker,
 and asserts what the agreed meaning gives.
-With `send` as that test has it, and helpers that read what the reaction
-stored (built in `hexagonal` with `cqrs` and Kafka):
+With `send` as that test has it for Kafka (for RabbitMQ it takes the event
+type and the body), and helpers that read what the reaction stored:
 
 ```java
 @Test
@@ -219,6 +219,10 @@ void refundsInFullWhenAnOlderEventDoesNotSayHowMuch() {
     assertThat(refundPercentOf(orderId)).isEqualTo(100);
 }
 ```
+
+Built with Kafka in `hexagonal` with `cqrs` and without it, in `layered`
+without `cqrs`, in `vertical-slice` with `cqrs` and in a vertical-slice
+module with `cqrs`; with RabbitMQ, in `hexagonal` with `cqrs`.
 
 ## Broker bindings
 

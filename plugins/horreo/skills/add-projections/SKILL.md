@@ -36,7 +36,8 @@ Do not use it when:
   model with `generate-aggregate`, the operation that changes it with
   `generate-use-case` and the reaction with `generate-event-handler`.
   Those skills send read models here; this is not one, so do not come
-  back for it.
+  back for it. The model lacks what was announced before its reaction
+  existed: tell the user, who decides how to load it.
 - The add-on is applied and the user wants one more projection, or one
   more source of events for a projection that exists. Follow the
   reference's section on a projection directly; the manifest does not
