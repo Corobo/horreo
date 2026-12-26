@@ -19,51 +19,61 @@ What this skill writes on each base:
 | `modular-monolith` | `src/main/resources/openapi/<module>.yaml` | As the module's base says | As the module's base says |
 
 Built: a new error of an operation that exists, on `hexagonal` with
-`cqrs` and on `layered`. One more field in the answer of an operation that
-exists, on `hexagonal` with `cqrs`: a field that every answer carries, in a
-schema that two operations share, and then a second one in the same
-schema. Creations and actions on `hexagonal` (with
-`cqrs`, and with the `clean` naming without `cqrs`), `layered`,
-`vertical-slice`, and hexagonal and layered modules of a
-`modular-monolith`. Reads of one resource (`GET /coupons/{id}`), reads
-of a list answered as an array (`GET /coupons`) and removals
-(`DELETE /coupons/{id}`) on `hexagonal` with `cqrs`, on `layered` and on
-`vertical-slice`; the list takes a required query parameter on
-`hexagonal` and, without `auth`, none on the other two, and a removal that a rule
-refuses with `409` was built on `vertical-slice` only. A list in pages
-with optional filters, on `hexagonal` with `cqrs`, `layered` and
-`vertical-slice`; an error with fields of its own on `hexagonal`. Mapping a broken
-constraint of a path parameter to `400` (section 2) was built on
-`vertical-slice`, on a hexagonal module of a `modular-monolith` and on
-`hexagonal` with the `clean` naming. An operation without a response
-body answering a request that accepts only `application/json` was built
-on `hexagonal`, with `cqrs` and with the `clean` naming without it, and on
-`vertical-slice`. With `cqrs` on `vertical-slice`, in a project generated
-from scratch: a creation that answers with the id, an action, a read of
-one resource and a list without parameters. The same base with `cqrs` and
-`auth`: a creation, an action, a read of one resource and a list with a
-required query parameter. On `hexagonal` without `cqrs`, with `auth` and
-the default naming: a creation that answers with what the read returns,
-a read of one resource, a list without parameters and an action. For an
-aggregate named with a Java keyword, on `hexagonal` with `cqrs` and the
-default naming: an action and a read of one resource.
+`cqrs` and on `layered`. One more field in the answer of an operation
+that exists, which every answer carries: on `hexagonal` with `cqrs` and
+without it, on `layered` without `cqrs`, on `vertical-slice` with
+`cqrs`, and in a layered module with `auth`. On `hexagonal` with `cqrs`
+also a second one in the same schema; with `auth`, one in a schema that
+an open operation shares with others that read the caller; one in the
+elements of a list, in a schema that no request uses; one that some
+answers do not carry, sent as `null`; and one that the view gained
+first, by hand. Creations and actions on `hexagonal` (with `cqrs`, and
+with the `clean` naming without `cqrs`), `layered`, `vertical-slice`,
+and the modules of a `modular-monolith` on the three bases, the
+vertical-slice one without `cqrs`; in a layered and in a vertical-slice
+module, also a read of one resource. Reads of one resource
+(`GET /coupons/{id}`), reads of a list answered as an array
+(`GET /coupons`) and removals (`DELETE /coupons/{id}`) on `hexagonal`
+with `cqrs`, on `layered` and on `vertical-slice`; the list takes a
+required query parameter on `hexagonal` and, without `auth`, none on the
+other two, and a removal that a rule refuses with `409` was built on
+`vertical-slice` only. A list in pages with optional filters, on
+`hexagonal` with `cqrs`, `layered` and `vertical-slice`; an error with
+fields of its own on `hexagonal`. Mapping a broken constraint of a path
+parameter to `400` (section 2) was built on `vertical-slice`, on a
+hexagonal module of a `modular-monolith` and on `hexagonal` with the
+`clean` naming. An operation without a response body answering a request
+that accepts only `application/json` was built on `hexagonal`, with
+`cqrs` and with the `clean` naming without it, on `layered` and on
+`vertical-slice`. With `cqrs` on `vertical-slice`, in a project
+generated from scratch: a creation that answers with the id, an action,
+a read of one resource and a list without parameters. The same base with
+`cqrs` and `auth`: a creation, an action, a read of one resource and a
+list with a required query parameter. On `hexagonal` without `cqrs`,
+with `auth` and the default naming: a creation that answers with what
+the read returns, a read of one resource, a list without parameters and
+an action. For an aggregate named with a Java keyword, an action and a
+read of one resource on `hexagonal` with `cqrs` and the default naming;
+and those two and a creation on `hexagonal` without `cqrs`, with the
+default and the `clean` naming, on `layered`, on `vertical-slice` with
+`cqrs` (there also a list without parameters), and in a layered and a
+vertical-slice module without `cqrs`.
 
 **Not built yet:** a new error of an operation that exists, on the other
-bases; one more field in the answer of an operation, on the other bases, on
-`hexagonal` without `cqrs`, inside a module, with `auth`, in the elements of
-a list, one that some answers do not carry, and one that the view of
-`cqrs` does not hold; on `hexagonal` without `cqrs`, removals, a list with a parameter
-and a list in pages; reads and removals inside a module of a
-`modular-monolith`, in pages or not; the total of a list in
-pages; a removal answered `204` when the resource does not exist; `cqrs` on
-`layered`, and removals and lists in pages with it on `vertical-slice`; the
-`onion` naming; modules whose base is `vertical-slice`; creating the
-first error handler of a module; an error with fields of its own on the
-other bases; mapping a broken constraint of a path
-parameter to `400` on `layered`, and of a query parameter inside a module;
-the tests that accept only `application/json` on `layered`; an aggregate
-named with a Java keyword on the other bases, on `hexagonal` without
-`cqrs` or with the `clean` naming, and inside a module.
+bases; one more field in the answer of an operation, on `vertical-slice`
+without `cqrs`, inside a hexagonal or a vertical-slice module, and one
+that the view of `cqrs` does not hold; on `hexagonal` without `cqrs`,
+removals, a list with a parameter and a list in pages; inside a module
+of a `modular-monolith`, lists, in pages or not, removals, and in a
+hexagonal one a read of one resource; the total of a list in pages; a
+removal answered `204` when the resource does not exist; `cqrs` on
+`layered`, and removals and lists in pages with it on `vertical-slice`;
+the `onion` naming; `cqrs` in a module whose base is `vertical-slice`;
+creating the first error handler of a module; an error with fields of
+its own on the other bases; mapping a broken constraint of a path
+parameter to `400` on `layered`, and of a query parameter inside a
+module; an aggregate named with a Java keyword inside a hexagonal
+module, and in a project whose base is `vertical-slice` without `cqrs`.
 
 **Requests that accept only JSON.** The generated interface serves a
 request only if its `Accept` header matches a media type the contract
@@ -706,12 +716,19 @@ command again; the generator only runs as part of the build.
 
 ## With `auth`
 
-**Not built yet:** this section on `layered` and `modular-monolith`, and
-on `vertical-slice` without `cqrs`, through this skill; closing a fixed
-path that an open one covers, on any base (the rule was only tried in a
-probe on `hexagonal`); on `hexagonal`, the second operation for people
-who may see everybody's data. The rest was built on `hexagonal`, and on
-`vertical-slice` with `cqrs` and `persistence`.
+Built on `hexagonal`, on `layered` without `cqrs`, and on
+`vertical-slice` with `persistence`, with `cqrs` and without it. In a
+`modular-monolith` without `cqrs`: a layered module, with roles and data
+with an owner through `Caller`, and a vertical-slice one, with roles and
+an open operation. Closing a fixed path that an open one covers was
+built on `hexagonal` with `cqrs` and on `layered`; the second operation
+for people who may see everybody's data, on `hexagonal` with `cqrs` and
+on `vertical-slice`.
+
+**Not built yet:** this section in a hexagonal module; closing a fixed path
+that an open one covers, on `vertical-slice` and in a module; and in a
+module, the second operation for people who may see everybody's data,
+`Caller` in a vertical-slice one, and an open operation in a layered one.
 
 When the `auth` add-on is applied, an operation takes any valid token
 unless the user chose a role or left it open to everybody. Before adding
