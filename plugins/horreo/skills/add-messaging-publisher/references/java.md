@@ -903,7 +903,9 @@ the class and its event methods package-private, unless events of
 several features are written now: then they start in that class's
 package in `shared`, with the class and its event methods public. When a
 second feature publishes events of the same model class later, they move
-there and the class and its event methods become public.
+there and the class and its event methods become public. Starting in
+`shared` was built with Kafka, through `generate-domain-event`. **Not
+built yet** with RabbitMQ, or together with this add-on.
 With RabbitMQ the destination is `Destinations.EVENTS`.
 
 Handlers are package-private, so the integration test of section 11,
