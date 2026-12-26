@@ -96,7 +96,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `layered` without it, on `vertical-slice` with it and in a hexagonal
   module without it, and with RabbitMQ on `hexagonal` with `cqrs`; the
   tests for a list and for null, only with Kafka, on `hexagonal` with
-  `cqrs` and on `vertical-slice` without it. An existing project changes nothing until it adds a field.
+  `cqrs` and on `vertical-slice` without it. An existing project changes
+  nothing until it adds a field.
 - `add-saga` says which port and which type the job reads the overdue
   sagas with in a project without `cqrs`. The whole saga was built that
   way with the `ports-and-adapters` naming, and also with `cqrs` and the

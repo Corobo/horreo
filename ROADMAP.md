@@ -109,11 +109,11 @@ rest under **Not built yet**. The largest gaps:
   module, and one that reads the caller in a vertical-slice module;
   events from a layered or a vertical-slice module, and a second version
   of one anywhere but on `hexagonal` with `cqrs`, through
-  `generate-domain-event`; one more field in a published event or in the
-  answer of an operation on `layered` with `cqrs` and on
-  `vertical-slice` without it, the first also in a layered or a
-  vertical-slice module and the second in a hexagonal or a
-  vertical-slice one; a field of an answer that only the view of `cqrs`
+  `generate-domain-event`; one more field in a published event on
+  `layered` with `cqrs` and in a layered or a vertical-slice module, and
+  in the answer of an operation on `layered` with `cqrs`, on
+  `vertical-slice` without it and in a hexagonal or a vertical-slice
+  module; a field of an answer that only the view of `cqrs`
   lacks, which no skill adds to the view yet; a listener for a new
   source on `layered` through `generate-event-handler`; and through
   `generate-migration`, dropping a table, narrowing a type, renaming a

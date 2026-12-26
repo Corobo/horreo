@@ -54,9 +54,9 @@ second field on the same payload, one that may be null, one in the
 elements of a list, and a second version of a published event, next to
 the first, with one more field in the newest of the two. One that may be
 null and one in the elements of a list were also added cold in
-`vertical-slice` without `cqrs`. This skill does
-not add a field to a public event of a module; section 5 says what was
-seen when it was added by hand.
+`vertical-slice` without `cqrs`. This skill does not add a field to a
+public event of a module; section 5 says what was seen when it was added
+by hand.
 
 Built with RabbitMQ: in `layered`, the first event of the service (a
 change), which creates the exchange, cold; in `vertical-slice`, a
@@ -79,9 +79,8 @@ list, anywhere but on `hexagonal` with `cqrs` and on `vertical-slice`
 without it, both with Kafka; and one in an event with more than one
 version, anywhere but on `hexagonal` with `cqrs` and Kafka. On `layered`:
 a service test that existed before the first event (the example had none,
-so the test was created). On
-`layered` and `vertical-slice`: a project without `rest-api`. On
-`vertical-slice`: stopping because the project has no
+so the test was created). On `layered` and `vertical-slice`: a project
+without `rest-api`. On `vertical-slice`: stopping because the project has no
 `messaging-publisher`, and, with RabbitMQ, a second event from the
 feature that owns the publisher and a feature entered through a job.
 Creating `MessagingConfiguration` and the first event on a contract
