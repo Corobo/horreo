@@ -277,12 +277,12 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `tools/validate_skills.py` reports a file of a skill that is empty.
 - `add-saga`, `add-projections` and `add-event-sourcing` ask to run the
   skill that applies a missing add-on (`add-messaging-consumer`), not to
-  apply the add-on (`messaging-consumer`): 1 of 13 replies of `add-saga`
+  apply the add-on (`messaging-consumer`): 2 of 31 replies of `add-saga`
   never named the skill. A first rewording missed it in 1 of 20 runs. With
-  the final one every reply named it: 14 runs of `add-saga` without the
-  consumer and 3 without the publisher, 5 of `add-projections`, and 3 of
-  `add-event-sourcing` on a base it refuses anyway. An existing project
-  changes nothing.
+  the final one every reply named the skill of the missing add-on: 14 runs
+  of `add-saga` without the consumer and 3 without the publisher, 5 of
+  `add-projections`, and 3 of `add-event-sourcing` on a base it refuses
+  anyway. All with one model. An existing project changes nothing.
 - `generate-event-handler` gives each feature of a `vertical-slice` module
   its own Kafka consumer group,
   `"${spring.application.name}." + CONSUMER`, as `add-messaging-consumer`

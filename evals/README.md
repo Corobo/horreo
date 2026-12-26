@@ -378,11 +378,23 @@ graders that forbid a write are there for that. As the patterns were then,
 both cases passed three runs of three. With a first, narrower wording the
 second had passed two of three, and that miss was right: the reply
 explained the missing add-on and never named `add-messaging-consumer`,
-the skill that applies it. Nothing was changed for it, so it can happen
-again. The twelve runs cost 5.03 USD.
+the skill that applies it. The twelve runs cost 5.03 USD.
 
-`says-why` of `add-saga/02-missing-consumer` then refused two right replies
-in 34 runs, and now also accepts 75 characters, not 60, between "replies"
+That reply came again the same day, in one of ten more runs (3.04 USD): with
+the wording the skill had, 2 of 31 runs of the case on the default model,
+counted over the two days. So `add-saga`, `add-projections` and
+`add-event-sourcing` now ask to run the skill that applies the missing
+add-on. With a first rewording one of 20 runs of
+`add-saga/02-missing-consumer` still did not name it, and three of three of
+`add-projections/02-missing-requirements` and of
+`add-event-sourcing/03-layered-refused` did. With the final one, all 14 of
+the first case did, and so did three of three of
+`add-saga/03-rabbitmq-without-publisher`, five of five of the case of
+`add-projections` and three of three of the one of `add-event-sourcing`.
+These 51 runs, on the default model, cost 13.07 USD.
+
+In the 34 of them that ran `add-saga/02-missing-consumer`, `says-why` refused
+two right replies, and now also accepts 75 characters, not 60, between "replies"
 and "inbox", and "replies. Those come in through an inbox". Tested on saved
 replies only: it passes the 50 kept of the case and fails fifteen wrong ones.
 It still passes one that does not know the reason and names the replies and
