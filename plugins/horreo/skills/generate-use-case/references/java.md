@@ -86,7 +86,11 @@ own classes; add them. Where the project already has code of the same
 kind, match its style in what the listings leave open.
 
 **Names.** A use case is a verb and a noun: `RedeemCoupon`,
-`FindOpenRefunds`. Everything it brings carries that name.
+`FindOpenRefunds`. Everything it brings carries that name. If the
+aggregate's name is a Java keyword (`Case`), the classes keep it
+(`CloseCaseHandler`), but a variable, a parameter or the package
+`shared.<concept>` takes the word that `generate-aggregate` puts before
+it (`legalCase`, `shared.legalcase`; *A name that is a Java keyword*).
 
 **A command** changes state. Its shape is always the same three steps:
 
