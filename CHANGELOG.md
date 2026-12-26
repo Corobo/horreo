@@ -205,15 +205,22 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   does not ask again what the document answers, says in the summary that
   it took it as the confirmation, still asks what it leaves out, and wants
   the user's own yes to a change that destroys data, not the document's.
-  Three automated evals of `generate-migration` check it. Existing
+  Three automated evals of `generate-migration` check it. Agents also took
+  such a document as the confirmation, and said so, in
+  `generate-aggregate`, `add-messaging-publisher` and `scaffold-project`,
+  three runs of three in each; not every skill was tried. Existing
   projects do not change.
 - `horreo_manifest.py validate` refuses a `horreo.toml` whose base package
   has a segment, or whose module has a name, that is a reserved word of
   Java (`case`, `package`, `new`...), and names the word. It was accepted
-  before, and a project with it could not compile. Every skill that
-  works from the manifest stops at such a one until the name is corrected
-  in it, and `add-addon`, which writes only a valid manifest, refuses it
-  too. Contextual keywords such as `record` are still accepted.
+  before, and a project with it could not compile. Every skill that works
+  from the manifest is told to stop at such a one until the name is
+  corrected in it, and `add-addon`, which writes only a valid manifest,
+  refuses it too. Contextual keywords such as `record` are still accepted.
+  Agents stopped at one, three runs of three each time, in
+  `generate-migration`, with Python 3.11 and without it, and in
+  `generate-aggregate`, without it; the other skills were not run with
+  one.
 
 ### Fixed
 
@@ -227,7 +234,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   of an endpoint.
 - `scaffold-project` proposes another word when the base package or the
   name of a module would be a Java keyword. A `case-service` got one by
-  default, the manifest accepted it, and the project did not compile.
+  default, the manifest accepted it, and the project did not compile. In a
+  plain request it asks before using the word. With a go-ahead given in
+  advance it takes the word it proposes and names it in the summary.
+  Agents did both, three runs of three each; the second, before the
+  reference said so. An existing project changes nothing.
 - Graders of three automated evals (`add-container-setup`,
   `adopt-project` and `verify-architecture`) that failed right replies
   worded by another model accept them. No skill changes.
