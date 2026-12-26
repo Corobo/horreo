@@ -91,6 +91,8 @@ aggregate's name is a Java keyword (`Case`), the classes keep it
 (`CloseCaseHandler`), but a variable, a parameter or the package
 `shared.<concept>` takes the word that `generate-aggregate` puts before
 it (`legalCase`, `shared.legalcase`; *A name that is a Java keyword*).
+If the verb is a Java keyword (`ReturnOrder`), no method can have it as
+its whole name: `return(…)` does not compile.
 
 **A command** changes state. Its shape is always the same three steps:
 
@@ -106,13 +108,13 @@ method there, with a unit test in the aggregate's test class, and call
 it. Show that change as a diff.
 
 **Data that has an owner**, only with `auth`. The id of who calls
-arrives like any other input, a plain value of the command or query: the
-use case never reads the token. What belongs to someone else is answered
-as if it did not exist. `add-auth` (*Data that has an owner*, in *Who may
-call each operation*) shows the filter on a loaded aggregate and
-describes the test, which asks with another id. `generate-endpoint` (*The
-caller*, in *With `auth`*) passes the id, and says on which bases that
-was built.
+arrives like any other input (a field of the command, an argument of the
+query or of the service method): the use case never reads the token. What
+belongs to someone else is answered as if it did not exist. `add-auth`
+(*Data that has an owner*, in *Who may call each operation*) shows the
+filter on a loaded aggregate and describes the test, which asks with
+another id. `generate-endpoint` (*The caller*, in *With `auth`*) passes
+the id, and says on which bases that was built.
 
 **What a command returns.** Nothing, or the id of what it created. It
 returns a small result of its own only when the user, or the caller being
