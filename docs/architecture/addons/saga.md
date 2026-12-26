@@ -54,8 +54,9 @@ way, undo what was done and cancel the order.
   have ([ADR 0030](../../adr/0030-new-aggregates-refuse-simultaneous-changes.md)).
 
 **Not built:** RabbitMQ, the `modular-monolith` base, the `onion` naming,
-a last step that cannot be undone in an aggregate that can be cancelled.
-They are on the [roadmap](../../../ROADMAP.md).
+the `clean` naming without `cqrs`, a last step that cannot be undone in an
+aggregate that can be cancelled. They are on the
+[roadmap](../../../ROADMAP.md).
 
 ## More
 
