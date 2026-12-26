@@ -1567,8 +1567,9 @@ with the fields this service ignores.
 
 Expected: the build passes; the integration test starts PostgreSQL and
 the broker, the event is processed once and the unreadable message ends
-in the dead-letter destination. With Kafka the output has no warnings,
-one `ERROR` line (section 5) for each dead letter and the one of
+in the dead-letter destination. With Kafka the output has no warnings
+but the two of `KafkaMessageSenderTest`, if the project publishes, one
+`ERROR` line (section 5) for each dead letter and the one of
 `MessagingConfigurationTest`. With RabbitMQ it
 has the `WARN` lines of section 6, two for each dead-letter test and
 three for the test of the outage, and no other.

@@ -27,9 +27,9 @@ Run the build and make sure it passes:
 On a new project (for example when `scaffold-project` applies this
 add-on), do every step except the event-specific ones: no outbound port,
 no adapter, no payload records, no topic or exchange bean and, of
-section 11, only the test of the outbox. Create the envelope, `Destinations` with a private
-constructor only, the outbox, the relay and the sender, and an
-`asyncapi.yaml` with the `asyncapi`, `info` and `defaultContentType`
+section 11, only the test of the outbox and, with Kafka, the one of its
+sender. Create the envelope, `Destinations` with a private constructor
+only, the outbox, the relay and the sender, and an `asyncapi.yaml` with the `asyncapi`, `info` and `defaultContentType`
 lines of the example in [java/messaging.md](java/messaging.md), and
 empty `channels` and `operations` (`{}`). The relay then runs and finds
 nothing to send. With `observability` applied, section 5 says how to
@@ -942,8 +942,8 @@ These add-ons are for events that leave the application. Events between
 modules of the same application use the modules' public API instead (see
 [java/layouts.md](java/layouts.md)); no broker is involved.
 
-**Once for the project:** sections 1 to 5 and the test of the outbox in
-section 11, with these packages:
+**Once for the project:** sections 1 to 5 and, in section 11, the test of
+the outbox and, with Kafka, the one of its sender, with these packages:
 
 | Piece | Package |
 |---|---|
