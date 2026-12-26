@@ -95,6 +95,12 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   module without it, and with RabbitMQ on `hexagonal` with `cqrs`; the
   tests for a list and for null, only on `hexagonal` with `cqrs` and
   Kafka. An existing project changes nothing until it adds a field.
+- `add-saga` says which port and which type the job reads the overdue
+  sagas with in a project without `cqrs`. The whole saga was built that
+  way with the `ports-and-adapters` naming, and also with `cqrs` and the
+  `clean` naming, by moving the packages of a finished project; both by a
+  script, not by an agent. 0.5.0 listed the two as not built. An existing
+  project changes nothing.
 
 ### Changed
 
@@ -221,6 +227,16 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `generate-migration`, with Python 3.11 and without it, and in
   `generate-aggregate`, without it; the other skills were not run with
   one.
+- `generate-event-handler` with RabbitMQ: in the consuming test, `send`
+  takes the routing key as well as the body, and each event is sent with
+  its own type. It always used the type of the first event, so the test of
+  a second one said nothing about its binding. Used on `hexagonal` with
+  `cqrs`. An existing project does not change; it does the same when it
+  adds a second event to such a test.
+- `generate-endpoint` says that the test without a token does not notice
+  that a fixed path was left open when its operation reads the caller: the
+  answer is still `401`. Seen on `hexagonal` with `cqrs`. Text only: an
+  existing project changes nothing.
 
 ### Fixed
 
@@ -253,6 +269,42 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   consumer and 3 without the publisher, 5 of `add-projections`, and 3 of
   `add-event-sourcing` on a base it refuses anyway. An existing project
   changes nothing.
+- `generate-event-handler` gives each feature of a `vertical-slice` module
+  its own Kafka consumer group,
+  `"${spring.application.name}." + CONSUMER`, as `add-messaging-consumer`
+  already did. It gave one group to the whole module, also in 0.5.0: two
+  features of the module that read the same topic shared its events, and
+  each missed some, without an error (of 30, one got 20 and the other 10).
+  An existing project with two features of one module on one topic must
+  give each its own group, and `CONSUMER` keeps its name. What a deployed
+  consumer does when its group changes was not run.
+- `generate-use-case` said, also in 0.5.0, that two calls of
+  `saveIfAbsent` at the same moment never fail. They store one row, but
+  when the table has another `unique` that the same object breaks too, one
+  of them can fail with a `DataIntegrityViolationException` (603 and 680
+  of 1000 rounds); called once more, in a new transaction, it stored
+  nothing and did not fail. The code that the skill writes does not
+  change, and it does not repeat the call. An existing project with such a
+  table should correct the comment of its port and expect that exception
+  where two calls can meet. Measured on `hexagonal` without `cqrs`; not
+  run on the other bases.
+- `generate-domain-event`: one more field in a public event of a module
+  has a wrapper type (`Integer`, not `int`). The skill said, also in
+  0.5.0, that an incompatible change of such an event breaks the build,
+  and that is not so for the events that wait in the publication registry.
+  With an `int`, an event that the previous release left pending stopped
+  the first start of the new one (with
+  `republish-outstanding-events-on-restart: true`), and the next starts
+  skipped it without an error. An existing project that already added a
+  primitive should look for rows left in `event_publication`: a later
+  release with `Integer` did not deliver them, and no other way to recover
+  them was run. Built and measured in a hexagonal module without `cqrs`;
+  not run in a layered or a vertical-slice one.
+- `add-saga` names two more sentences of `asyncapi.yaml` that the saga
+  makes untrue, also missing in 0.5.0: the description of the document and
+  the summary of the cancelled event. An existing project may correct them
+  in its document; its code does not change. No document with the two
+  corrected was built.
 
 ## [0.5.0] - 2026-12-25
 
