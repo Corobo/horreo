@@ -8,6 +8,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-26
+
 ### Added
 
 - `generate-event-handler` on `hexagonal` says how to add a second event
@@ -159,10 +161,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   existing project does not change and nothing breaks: it gets the same by
   copying `OutboxRelay`, `KafkaMessageSender`, the new test of
   `OutboxIntegrationTest` and `KafkaMessageSenderTest` and, if it is not
-  there, the bean `kafkaProducerListener`. If its outbox has no `position`
-  column (see the entry about the outbox in 0.4.0 below), it first needs
-  the migration that adds it: without it the new relay fails on every run
-  and sends nothing.
+  there, the bean `kafkaProducerListener`. With RabbitMQ, only
+  `OutboxRelay` and the new test of `OutboxIntegrationTest`, with its
+  imports of `Duration` and `ArrayList`: tried in one project made with
+  0.5.0, on `hexagonal` with `cqrs`, whose build passed; no slow RabbitMQ
+  was run there. With either broker, if its outbox has no `position` column
+  (see the entry about the outbox in 0.4.0 below), it first needs the
+  migration that adds it: without it the new relay fails on every run and
+  sends nothing.
 - `add-messaging-publisher` on `vertical-slice` says that the publisher
   starts in `shared` when several features publish events of one model
   class from the start, as `generate-domain-event` already does. Built
@@ -1385,7 +1391,8 @@ First release. Java 25 and Spring Boot 4.2 only.
   that must agree, re-syncs the skill copies and lists mentions in prose
   left to review.
 
-[Unreleased]: https://github.com/Corobo/horreo/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Corobo/horreo/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Corobo/horreo/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Corobo/horreo/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Corobo/horreo/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Corobo/horreo/releases/tag/v0.3.0

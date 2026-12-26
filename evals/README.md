@@ -460,6 +460,23 @@ exception in words it does not look for, such as "outside `docs/adr`",
 there for that. It refuses the right "I changed no files in docs/adr or the
 README".
 
+The same day, on commit `afec39f`, which has these three changes, every
+case of `generate-domain-event` and `generate-aggregate` and
+`document-architecture/03-second-run-changes-nothing` ran three times with
+each model, and all 36 runs passed, for 9.65 USD on the default model
+(`claude-opus-5-6`) and 4.69 USD with Sonnet (`claude-sonnet-5-6`). The unit
+test of the payload is in the six runs of
+`generate-domain-event/08-one-more-field` and in none of the six of
+`01-hexagonal-second-event`, which publishes a new event. The six summaries
+of `generate-aggregate/03-without-persistence` name both skills, and none of
+the six of `01-hexagonal-with-persistence` names `add-persistence`. This does
+not prove that the new sentences are the cause: before them, five of six runs
+of each of the two cases already did the right thing. One right reply of the
+`document-architecture` case, "I changed no files", passed only because of
+the new words of `says-nothing-changed`. No wrong reply came up, so these
+runs say nothing about what the pattern lets through. The rest of the suite
+has not run since `9899a6b`.
+
 ## Manual cases
 
 | Skill | Cases |
