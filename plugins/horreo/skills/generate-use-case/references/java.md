@@ -346,9 +346,10 @@ coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.di
 ```
 
 - The statement is `insert … on conflict (<key>) do nothing`. The
-  database decides, so two calls at the same moment store one row and
-  neither fails: the second waits for the first transaction to end and
-  then inserts nothing.
+  database decides, so two calls at the same moment store one row: the
+  second waits for the first transaction to end and then inserts nothing.
+  Neither fails, unless the table has another `unique` that the same
+  object breaks too (below).
 - `<key>` is what "it exists" means: the columns of the primary key, or
   of a `unique` constraint (one payment per order: `order_id`). If the
   table has no such constraint PostgreSQL refuses the statement ("there
@@ -361,7 +362,11 @@ coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.di
   says (*Replace a `unique` by one that holds only for some rows*).
 - It covers `<key>` only. Another `unique` of the table still raises a
   `DataIntegrityViolationException`; the `try` of *When the constraint
-  refuses*, around this call, translates it.
+  refuses*, around this call, translates it. Two calls at the same moment
+  with the **same** object can raise it too, because the second may reach
+  the other `unique` before it sees the row of the first: that is not a
+  duplicate of something else. Calling the use case once more, in a new
+  transaction, finds the row and stores nothing.
 - The method returns whether it stored the row. The use case returns
   nothing by default, and so does its inbound port (the refusal of a
   natural key that exists raises its exception instead).
