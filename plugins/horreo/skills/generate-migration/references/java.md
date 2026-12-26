@@ -363,9 +363,10 @@ grep -rniE -B 12 "on conflict" src/
   that value (`putIfAbsent`) keeps them by id from now on, and before
   storing looks for one with the value that is inside the condition. The
   test of the use case gets one more method: put an object outside the
-  condition in the fake, call the use case with the same value and
-  another id, and find the new one by its id
-  (`registersACouponWithTheCodeOfARedeemedOne`).
+  condition in the fake, call the use case with the same value, and check
+  that the new one was stored: by its id if the command carries it
+  (another id, then), otherwise through the fake's own accessor, which now
+  holds two (`registersACouponWithTheCodeOfARedeemedOne`).
 - **The check before saving** (`existsByCode`) refuses what the database
   now accepts. Give it the same condition
   (`existsByCodeAndRedeemedAtIsNull`), in the in-memory fake as well, and
