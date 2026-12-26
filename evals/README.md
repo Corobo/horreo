@@ -452,10 +452,10 @@ six runs do not prove that it cannot come back.
 
 `says-nothing-changed` now also accepts "changed no files", unless "except",
 "other than", "apart from" or "in" or "under" `docs` follows. Tested on saved
-replies only: it passes the nine kept of the case and fails four wrong ones. It still
-passes "I changed no files. Then I added record 0004" and "I changed no files
-of the decision records, and rewrote the README section"; the graders on the
-files are there for that. It refuses the right "I changed no files in
+replies only: it passes the nine kept of the case and fails four wrong ones.
+It still passes "I changed no files. Then I added record 0004" and "I changed
+no files of the decision records, and rewrote the README section"; the graders
+on the files are there for that. It refuses the right "I changed no files in
 docs/adr or the README".
 
 ## Manual cases
