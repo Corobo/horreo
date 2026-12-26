@@ -347,13 +347,20 @@ three patterns knew only the wording of one model, and now also accept
 "you already have both" and "an image definition and a local
 environment" (`says-complete`), the Java version in a table row
 (`names-the-old-versions`) and "0 findings for drift"
-(`says-no-drift`). They pass the 27 real replies kept of these cases and
-fail 45 wrong ones, and the three cases passed three runs of three with
-each model, for 5.76 USD. Two gaps are like the ones above:
-`says-complete` passes "you already have both" when the rest of the reply
-reports a missing service in words it does not look for, and
-`says-no-drift` passes "layering: 0 findings; drift: 2 findings", which
-the `llm` grader next to it is there to catch.
+(`says-no-drift`). With a first wording the three cases passed three runs
+of three with each model; a review then widened the patterns a little
+more. As they are now they pass the 36 real replies kept of these cases
+and fail 45 wrong ones. With them, on the default model only, three runs
+each, the cases of `add-container-setup` and `adopt-project` passed three
+of three and `verify-architecture/01-clean-project` two of three: the
+patterns passed every run, and the miss was `no-shell-write`, which took
+a write to a copy of the sources, in a temporary folder named by another
+variable, for a write to the project, the limit described above. Both
+passes cost 9.72 USD. Two gaps are like the ones above: `says-complete`
+passes "you already have both" when the rest of the reply reports a
+missing service in words it does not look for, and `says-no-drift` passes
+"layering: 0 findings; drift: 2 findings", which the `llm` grader next to
+it is there to catch.
 
 ## Manual cases
 
