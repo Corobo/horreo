@@ -120,6 +120,23 @@ bases (never a `@Transactional` method of the same class, which Spring
 does not see). `generate-http-client` writes the client, and shows both
 shapes; if the project has no client for that system, name it.
 
+When the call has an effect on the other system (it takes money, it
+books a place), that order leaves a gap: if the service stops between
+the call and the store, the other system has done it and nothing here
+says that there is something to look up. No skill writes the whole way
+around it. What they write are two pieces: a job that makes the call for
+each thing that is pending, and makes it again on the next run
+(`add-scheduled-jobs`, *When every one calls another system*, which says
+on which bases it was built), and a call that carries a key, so that a
+second attempt can be told from a new request (`generate-http-client`,
+*A call that changes something*). The rest is the user's design: the
+state that says the work is pending, stored before any call, what ends
+it, and which stored id is the key. The job still calls first and stores
+afterwards, so it may repeat a call that was already done. That is safe
+only if the contract of the other system lets a caller repeat it
+(*Attempts*, in `generate-http-client`); if it does not, these pieces do
+not cover the gap.
+
 **A command that creates** builds the aggregate through its factory or
 constructor, saves it and returns its id (or, on the bases whose
 handlers and services return data, what was stored):

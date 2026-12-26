@@ -61,6 +61,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - In `asyncapi.yaml`, the payload schema of a consumed event requires only
   the fields that the publisher's contract requires, except one that older
   events do not carry. An existing project does not change.
+- `generate-use-case` says what is lost when a use case calls another
+  service with an effect (a charge, a booking) and the service stops
+  before storing the answer, which pieces other skills write for it and
+  which part is the user's design. Text only: the code it writes is the
+  same, and an existing project changes nothing.
 
 ### Fixed
 
