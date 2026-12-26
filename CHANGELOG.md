@@ -12,9 +12,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 - A document that the request names (a plan, a specification) counts as
   part of the request in every skill, only for what it says: the skill
-  does not ask again what the document answers, still asks what it leaves
-  out, and wants the yes to a change that destroys data in the request
-  itself. Two automated evals of `generate-migration` check the first two.
+  does not ask again what the document answers, says in the summary that
+  it took it as the confirmation, still asks what it leaves out, and wants
+  the yes to a change that destroys data in the request itself. Two automated evals of `generate-migration` check the first two.
   Existing projects do not change.
 - `horreo_manifest.py validate` refuses a `horreo.toml` whose base package
   has a segment, or whose module has a name, that is a reserved word of

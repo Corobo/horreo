@@ -305,14 +305,18 @@ own: the replies took it for a part of the one the sandbox runs in. It
 passed three runs of three. All of it cost 19.46 USD.
 On 2026-12-26 the two cases of `generate-migration` whose prompt names a
 document, `09-named-plan-confirms` and `10-named-plan-leaves-a-question`,
-passed six and nine runs, all they were given, for 7.58 USD. With the
-text of 0.5.0, which said nothing of a document, the first went ahead in
-its three runs too, but two of its summaries did not say what had been
-taken as confirmed. The other two cases of the skill and three of
-`scaffold-project` (all but `03-refuses-existing-project`), three runs
-each, passed for 6.06 USD. That a yes to losing data does not count when
-only the document gives it was tried with a case that is not kept: the
-skill asked again, and wrote nothing, in three runs of three.
+passed six and three runs, all they were given, for 5.13 USD. A first
+wording of the rule had left two summaries of nine without a word on what
+was taken as confirmed, which the rule now asks for by itself; one more
+miss was of the grader, which did not know "the doc". With the text of
+0.5.0, which said nothing of a document, the skill already went ahead, so
+the first case does not prove that the rule is needed. The other two
+cases of the skill and three of `scaffold-project` (all but
+`03-refuses-existing-project`), three runs each, passed for 6.10 USD.
+That a yes to losing data does not count when only the document gives it
+was tried with a case that is not kept: the skill asked again, and wrote
+nothing, in three runs of three. With the earlier passes, all of it cost
+32.94 USD.
 
 ## Manual cases
 
