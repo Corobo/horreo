@@ -381,11 +381,10 @@ coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.di
   says (*Replace a `unique` by one that holds only for some rows*).
 - It covers `<key>` only. Another `unique` of the table still raises a
   `DataIntegrityViolationException`; the `try` of *When the constraint
-  refuses*, around this call, translates it. Two calls at the same moment
-  with the **same** object can raise it too, because the second may reach
-  the other `unique` before it sees the row of the first: that is not a
-  duplicate of something else. Calling the use case once more, in a new
-  transaction, finds the row and stores nothing.
+  refuses*, around this call, translates it. One of two calls at the same
+  moment with the **same** object can be refused too, because it may reach
+  the other `unique` before it sees the row of the other call. Called
+  again, in a new transaction, it finds the row and stores nothing.
 - The method returns whether it stored the row. The use case returns
   nothing by default, and so does its inbound port (the refusal of a
   natural key that exists raises its exception instead).
@@ -901,14 +900,16 @@ same change:
 ```java
 /**
  * Stores the coupon unless one with its id is already stored, and says whether it stored it. Two calls at the same
- * time for the same id store one coupon. One of them may fail with a {@code DataIntegrityViolationException} over the
- * code; called again, it stores nothing.
+ * time for the same id store one coupon. One of them can be refused over the code; called again, it stores nothing.
  */
 boolean saveIfAbsent(Coupon coupon);
 ```
 
 The code of a coupon is `unique` too. In a table without another
-`unique`, the comment ends in "store one coupon and neither fails".
+`unique`, the comment ends in "store one coupon and neither fails". The
+`<Name>ConcurrencyIntegrationTest` below is written for a table like that
+one: where the same object breaks another `unique` too, one of its two
+calls may fail.
 
 ```java
 interface CouponJpaRepository extends JpaRepository<CouponEntity, UUID> {
