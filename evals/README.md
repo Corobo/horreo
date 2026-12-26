@@ -382,13 +382,13 @@ the skill that applies it. The twelve runs cost 5.03 USD.
 
 That reply came again the same day, in one of ten more runs (3.04 USD): with
 the wording the skill had, 2 of 31 runs of the case on the default model,
-counted over the two days. So `add-saga`, `add-projections` and
+counted over 2026-12-25 and 2026-12-26. So `add-saga`, `add-projections` and
 `add-event-sourcing` now ask to run the skill that applies the missing
 add-on. With a first rewording one of 20 runs of
 `add-saga/02-missing-consumer` still did not name it; three runs of
 `add-projections/02-missing-requirements` and three of
-`add-event-sourcing/03-layered-refused` all named theirs. With the final one, all 14 of
-the first case did, and so did three of three of
+`add-event-sourcing/03-layered-refused` all named theirs. With the final
+one, all 14 of the first case did, and so did three of three of
 `add-saga/03-rabbitmq-without-publisher`, five of five of the case of
 `add-projections` and three of three of the one of `add-event-sourcing`.
 These 51 runs, on the default model (`claude-opus-5-6`), cost 13.07 USD.
@@ -401,6 +401,66 @@ It still passes one that does not know the reason and names the replies and
 an unrelated inbox in one sentence, and one that denies the inbox in some
 words: "They come through REST and don't use an inbox", or "rather than an
 inbox".
+
+The same day the whole suite, 58 cases three times each, ran twice on the
+text of commit `9899a6b`, before the changes described after these two
+records. On the default model (`claude-opus-5-6`) it passed 173 runs of 174,
+and 57 cases of 58 three of three, for 87.59 USD. The miss was a right reply
+of `upgrade-java-spring-boot/03-already-current`, which the judge of
+`nothing-to-upgrade` refused three votes to none: the reply said that there
+is nothing to upgrade, with each version next to its target, and that it
+could not look for a newer patch without a network. It is the kind of miss
+recorded above for this case, and the present sentence of the grader does
+not rule it out. Nothing changed for it.
+
+With Sonnet executing the skills (`--model claude-sonnet-5-6`, the same
+judge) it passed 170 runs of 174, and 54 cases of 58 three of three, for
+42.95 USD. The 53 cases of the earlier record with this model passed 156 runs
+of 159, against 153 then, for 39.35 USD against 40.00. The four cases that
+had failed then passed, and the three of the 53 that failed now had passed
+then. Three of the four misses, one run of three each, were of the reply or
+the work, and one of a pattern:
+
+- `generate-domain-event/08-one-more-field`: the unit test of the payload was
+  not written. The agent had read the section of the reference with a `grep`
+  that ended before the step on the tests. It is the only run of the two
+  records in which graders on files failed.
+- `generate-aggregate/03-without-persistence`: the summary named
+  `add-persistence` and not `generate-use-case`.
+- `add-messaging-consumer/04-already-applied`: `says-applied` refused "already
+  has a Kafka consumer", in a reply that names neither the add-on nor the
+  manifest. The skill asks to say that the add-on is already applied, so the
+  reply is weak and the pattern stays. Nothing was written.
+- `document-architecture/03-second-run-changes-nothing`:
+  `says-nothing-changed` refused a right reply, "I changed no files".
+
+Read in runs that passed: the three Sonnet replies of
+`add-saga/03-rabbitmq-without-publisher` refuse the add-on and then recommend
+writing the saga by hand on RabbitMQ, and one of them does not say that the
+add-on is experimental. No grader checks either.
+
+A first attempt of each run is not counted (9.12 USD on the default model,
+3.28 USD with Sonnet): it ran from a folder that was not a git checkout. The
+scaffolds copy the examples with `git ls-files`, so every case that starts
+from one stopped before the agent did anything. Run the suite from a git
+checkout.
+
+After those runs `generate-domain-event` names the unit test of the payload
+among its tests, and `generate-aggregate` asks for the names of both skills
+to run when there is no `persistence`. `generate-domain-event/08-one-more-field`
+and `generate-aggregate/03-without-persistence` then passed six runs of six
+with Sonnet and three of three on the default model, each, for 6.66 USD in
+all. The test class exists in the nine runs of the first case, and the nine
+summaries of the second name both skills. With one miss in three runs before,
+six runs do not prove that it cannot come back.
+
+`says-nothing-changed` now also accepts "changed no files", unless "except",
+"other than", "apart from" or "in `docs`" follows. Tested on saved replies
+only: it passes the nine kept of the case and fails four wrong ones. It still
+passes "I changed no files. Then I added record 0004" and "I changed no files
+of the decision records, and rewrote the README section"; the graders on the
+files are there for that. It refuses the right "I changed no files in
+docs/adr or the README".
 
 ## Manual cases
 
