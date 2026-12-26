@@ -67,7 +67,13 @@ Unknown keys are rejected at every level, so a typo never passes silently.
 |---|---|---|---|
 | `name` | string | yes | Lowercase kebab-case, for example `orders-service`. |
 | `group` | string | yes | Lowercase dotted identifier, for example `com.acme`. |
-| `base-package` | string | yes | Lowercase dotted package that contains all the code. |
+| `base-package` | string | yes | Lowercase dotted package that contains all the code. No segment is a reserved word of Java. |
+
+The reserved words are the keywords of the Java Language Specification
+(`case`, `package`, `new`, `_`...) with `true`, `false` and `null`: a
+package with one does not compile. The contextual keywords, such as
+`record` and `module`, are accepted, as the compiler accepts them. `group`
+is not checked against them: it names no package.
 
 ## `[stack]`
 
@@ -109,7 +115,7 @@ Required, with at least one entry, when the base declares `module_bases`
 
 | Key | Type | Required | Rule |
 |---|---|---|---|
-| `name` | string | yes | Lowercase letters and digits; it becomes a package name. Unique. |
+| `name` | string | yes | Lowercase letters and digits; it becomes a package name, so not a reserved word of Java. Unique. |
 | `base` | string | yes | One of the `module_bases` of the project's base. |
 | `naming` | string | no | Same rule as `[architecture].naming`, applied to the module's base. |
 
@@ -172,5 +178,7 @@ Manifests without it are still valid.
 ## Versioning
 
 `schema` changes only when an existing manifest would stop being valid or
-would change meaning. New bases, add-ons and options are catalog changes and
+would change meaning. A manifest whose project could never compile, such as
+one with a reserved word in its base package, does not count: refusing it
+does not bump it. New bases, add-ons and options are catalog changes and
 do not bump it.

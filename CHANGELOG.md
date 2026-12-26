@@ -116,6 +116,20 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-domain-event` says that the events of two aggregates have no
   order between them, and that the contract document says so when a
   receiver could expect one.
+- A document that the request names (a plan, a specification) counts as
+  part of the request in every skill, only for what it says: the skill
+  does not ask again what the document answers, says in the summary that
+  it took it as the confirmation, still asks what it leaves out, and wants
+  the user's own yes to a change that destroys data, not the document's.
+  Three automated evals of `generate-migration` check it. Existing
+  projects do not change.
+- `horreo_manifest.py validate` refuses a `horreo.toml` whose base package
+  has a segment, or whose module has a name, that is a reserved word of
+  Java (`case`, `package`, `new`...), and names the word. It was accepted
+  before, and a project with it could not compile. Every skill that
+  works from the manifest stops at such a one until the name is corrected
+  in it, and `add-addon`, which writes only a valid manifest, refuses it
+  too. Contextual keywords such as `record` are still accepted.
 
 ### Fixed
 

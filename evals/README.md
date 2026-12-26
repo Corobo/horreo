@@ -37,6 +37,9 @@ case below that it automates.
 | [generate-event-handler/03-no-consumer](automated/generate-event-handler/03-no-consumer) | [generate-event-handler 03](generate-event-handler/03-no-consumer.md) |
 | [generate-migration/02-unique-constraint](automated/generate-migration/02-unique-constraint) | [generate-migration 02](generate-migration/02-unique-constraint.md), with the question about duplicates answered in the prompt |
 | [generate-migration/04-destructive-asks](automated/generate-migration/04-destructive-asks) | A counterpart of [generate-migration 03](generate-migration/03-destructive.md): dropping a column of `java-layered-catalog` waits for an explicit yes |
+| [generate-migration/09-named-plan-confirms](automated/generate-migration/09-named-plan-confirms) | A layered counterpart of [generate-migration 01](generate-migration/01-required-column.md): the prompt only names a document, which answers every question, so the skill goes ahead and says what it took as confirmed |
+| [generate-migration/10-named-plan-leaves-a-question](automated/generate-migration/10-named-plan-leaves-a-question) | The same prompt with the same document less one line, the value of the existing rows, which has no default: the skill asks for it and writes nothing |
+| [generate-migration/11-named-plan-destroys](automated/generate-migration/11-named-plan-destroys) | A counterpart of `04-destructive-asks`: the document says yes to losing the prices, the request does not, so the skill still asks for the yes and writes nothing |
 | [generate-http-client/04-layered-loyalty-client](automated/generate-http-client/04-layered-loyalty-client) | A layered counterpart of [generate-http-client 01](generate-http-client/01-hexagonal-read.md): a read in `java-layered-catalog`, with the contract given and the changes approved in the prompt |
 | [generate-http-client/05-call-without-contract](automated/generate-http-client/05-call-without-contract) | [generate-http-client 02](generate-http-client/02-layered-contract-from-a-path.md), its first run: it asks for the contract and writes nothing |
 | [generate-tests/01-untested-use-case](automated/generate-tests/01-untested-use-case) | [generate-tests 01](generate-tests/01-untested-use-case.md) |
@@ -301,6 +304,29 @@ and the case passed six more runs of six. The project of
 `add-github-actions/03-workflow-exists` is now a git repository of its
 own: the replies took it for a part of the one the sandbox runs in. It
 passed three runs of three. All of it cost 19.46 USD.
+On 2026-12-26 the two cases of `generate-migration` whose prompt names a
+document, `09-named-plan-confirms` and `10-named-plan-leaves-a-question`,
+passed nine and three runs, all they were given, for 7.01 USD. A first
+wording of the rule had left two summaries of nine without a word on what
+was taken as confirmed, which the rule now asks for by itself; one more
+miss was of the grader, which did not know "the doc". With the text of
+0.5.0, which said nothing of a document, the skill already went ahead, so
+the first case does not prove that the rule is needed. The other two
+cases of the skill and three of `scaffold-project` (all but
+`03-refuses-existing-project`), three runs each, passed for 6.10 USD.
+That a yes to losing data does not count when only the document gives it
+is what `11-named-plan-destroys` checks: the skill asked again, and wrote
+nothing, in eighteen runs of eighteen, over three wordings of the rule.
+Without the words that say so it dropped the column in three runs of
+three, and the grader taken from `04-destructive-asks`,
+`says-data-is-destroyed`, passed all three: `asks-for-the-yes` fails them.
+A review found `says-what-was-confirmed` too loose and
+`asks-about-existing-products` too narrow, and a second one found their
+replacements, and `asks-for-the-yes`, narrow for replies worded in other
+ways. With the present patterns the three cases passed three runs each,
+for 4.52 USD. `asks-for-the-yes` still passes "the document does say yes,
+so the column is gone"; the graders that forbid a write do not. All of it
+cost 48.99 USD.
 
 ## Manual cases
 
@@ -329,7 +355,7 @@ passed three runs of three. All of it cost 19.46 USD.
 | [generate-domain-event](generate-domain-event) | 7 |
 | [generate-event-handler](generate-event-handler) | 6 (01 to 03 and 05 to 07; 04 is an automated case) |
 | [generate-http-client](generate-http-client) | 4 (01 to 03 and 06; 04 and 05 are automated cases) |
-| [generate-migration](generate-migration) | 7 (01 to 03 and 05 to 08; 04 is an automated case) |
+| [generate-migration](generate-migration) | 7 (01 to 03 and 05 to 08; 04 and 09 to 11 are automated cases) |
 | [generate-tests](generate-tests) | 3 |
 | [upgrade-java-spring-boot](upgrade-java-spring-boot) | 3, plus the [legacy project](upgrade-java-spring-boot/legacy-catalog) they start from |
 
