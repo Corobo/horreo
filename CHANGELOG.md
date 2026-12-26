@@ -128,9 +128,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   ends its run when the database cannot be reached
   (`CannotCreateTransactionException`), instead of waiting for the
   connection pool once for each saga left. The reference now lists its
-  unit test. Built on `hexagonal` with `cqrs` and Kafka. A project that
-  already has the job does not change and nothing breaks; it gets the
-  same by copying the new `catch` and its test.
+  unit test. Built on `hexagonal` with `cqrs` and Kafka, and run with
+  PostgreSQL stopped in the middle of a run. A project that already has
+  the job does not change and nothing breaks; it gets the same by
+  copying the new `catch` and its test.
 - `generate-migration` names, in its summary, the skill that adds the new
   field to an event or to the answer of an operation. It named the step
   and no skill did it.

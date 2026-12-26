@@ -66,16 +66,20 @@ tests that section 8 only describes, that build had the one of
 Without the new `catch`, `stopsWhenTheDatabaseCannotBeReached` was the
 only test of the project that failed.
 
+The job was also run from the jar of that project, with 400 overdue
+sagas and PostgreSQL stopped in the middle of a run, twice: the saga in
+progress failed and was skipped, the next one ended the run after 30
+seconds, and once PostgreSQL was back and the lock had expired the next
+run gave up on the rest, each saga once. With PostgreSQL paused, and
+with every connection of the pool taken, it did what section 7 says.
+
 **Not built yet:** a last step
 that cannot be undone (section 3); adding the cancellation and the
 deadlines to a saga generated before them, which keeps working as it
 is; RabbitMQ; the `clean` and `onion` namings; a project without `cqrs`
 (the inbound ports then go in the inbound ports package itself, and the
 use cases in the use cases package); a saga started by a command
-instead of an event. The job of section 7 was not run with PostgreSQL
-stopped in the middle of a run: what that section says of it was seen in
-other jobs with the same loop, except the pool without a free connection,
-which was reasoned and not run.
+instead of an event.
 
 **Limits to tell the user.** The saga does not wait for the answer to a
 compensation: the participant must make it succeed. A cancelled saga
