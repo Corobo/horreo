@@ -39,7 +39,8 @@ drop in one step, and on `hexagonal` the partial index and the derived
 query in the four releases, ran only in a spike written by hand. The
 changes of stored values (the rename and the split on `hexagonal`,
 the format and the unit on `layered`) did go through one, on tables with
-rows; the longer column of the split, the replaced constraints and
+rows, and so did the replaced constraints, except the check before saving
+and the finder that returns one; those, the longer column of the split and
 `nulls not distinct` were run only by the author of their text.
 
 **Not built yet:**
@@ -50,7 +51,7 @@ rows; the longer column of the split, the replaced constraints and
   release still runs; on `layered`, a value of a closed list renamed or
   split.
 - A `unique` or a `check` replaced by another while the previous release
-  still runs.
+  still runs; on `layered`, either of them at all.
 - A table renamed while the previous release still runs; a required
   column added while it does; renaming an index that is not a
   constraint (`alter index … rename to …`).
@@ -309,15 +310,21 @@ The query that lists the duplicates then counts rows, `having count(*) >
 constraint inserts two rows without the value.
 
 **Replace a `unique` by one that holds only for some rows** (a code that
-can be used again once its coupon is redeemed). A constraint takes no
-condition; a unique index does:
+can be used again once its coupon is redeemed). Only when the previous
+release never runs against the new schema: a statement of its own with
+`on conflict (code)` fails there every time, and a finder that returns one
+fails once a code is used again. If it still runs, this is not built: say
+so and stop, unless the user can stop the service for the release.
+
+A `unique` constraint takes no condition; a unique index does:
 
 ```sql
 alter table coupon drop constraint coupon_code_key;
 create unique index coupon_code_key on coupon (code) where redeemed_at is null;
 ```
 
-The index keeps the name of the constraint, so code that compares it to
+The index keeps the name of the constraint (`<table>_<column>_key` if it
+was written without one), so code that compares it to
 translate the violation (`getConstraintName()`) stays right. It is an
 index from then on: a later migration changes it with `drop index` or
 `alter index … rename to …`. The condition reads columns of the row only;
@@ -350,6 +357,15 @@ grep -rniE -B 12 "on conflict" src/
   the statement notices: if there is none, write it in the mapping test,
   with a repeat that stores nothing and one that is stored because the
   first row is outside the condition.
+
+  The in-memory fake of `saveIfAbsent` follows the same condition, and
+  no test above notices when it does not. One that keeps its objects by
+  that value (`putIfAbsent`) keeps them by id from now on, and before
+  storing looks for one with the value that is inside the condition. The
+  test of the use case gets one more method: put an object outside the
+  condition in the fake, call the use case with the same value and
+  another id, and find the new one by its id
+  (`registersACouponWithTheCodeOfARedeemedOne`).
 - **The check before saving** (`existsByCode`) refuses what the database
   now accepts. Give it the same condition
   (`existsByCodeAndRedeemedAtIsNull`), in the in-memory fake as well, and
@@ -359,13 +375,17 @@ grep -rniE -B 12 "on conflict" src/
   Name each one in the summary with what calls it, and give it the same
   condition only if its callers want the row the rule still covers.
 
-**Replace a `check` by another**, here a limit that changes at both ends:
+**Replace a `check` by another**, here a percentage from 1 to 100
+that goes from 5 to 100 from now on:
 
 ```sql
 alter table coupon drop constraint coupon_percent_off_check;
 update coupon set percent_off = 5 where percent_off < 5;
 alter table coupon add constraint coupon_percent_off_check check (percent_off between 5 and 100);
 ```
+
+Only when the previous release never runs against the new schema: what it
+writes may be refused. If it still runs, say so and stop, as above.
 
 The `update` is what the user decides about the rows that break the new
 rule; leave it out if every value the old one accepted satisfies the new
