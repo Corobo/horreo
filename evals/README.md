@@ -363,6 +363,23 @@ missing service in words it does not look for, and `says-no-drift` passes
 "layering: 0 findings; drift: 2 findings", which the `llm` grader next to
 it is there to catch.
 
+The same day a full run on the default model, 58 cases three times each,
+passed 172 runs of 174, for 90.39 USD. Both misses were right replies
+that a pattern refused. `says-complete` of
+`add-container-setup/04-container-files-complete` now also accepts "the
+Docker image and local setup are already in the project", and `says-why`
+of `add-saga/02-missing-consumer` the reason in a later paragraph than
+the add-on, when it says that the replies come through the inbox. They
+pass the 27 real replies kept of the two cases and fail 35 wrong ones.
+`says-why` still passes a reply that says, on one line, that the saga was
+written and that the inbox of `messaging-consumer` takes its replies: the
+graders that forbid a write are there for that. As the patterns are now,
+both cases passed three runs of three. With a first, narrower wording the
+second had passed two of three, and that miss was right: the reply
+explained the missing add-on and never named `add-messaging-consumer`,
+the skill that applies it. Nothing was changed for it, so it can happen
+again. The twelve runs cost 5.03 USD.
+
 ## Manual cases
 
 | Skill | Cases |
