@@ -1,0 +1,5 @@
+---
+type: regex
+target: { source: file, path: src/main/java/io/github/corobo/shop/orders/infrastructure/adapter/out/messaging/OrderPlacedV1.java }
+pattern: '^package io\.github\.corobo\.shop\.orders\.infrastructure\.adapter\.out\.messaging;\n\nimport io\.github\.corobo\.shop\.orders\.domain\.OrderPlaced;\nimport java\.time\.Instant;\nimport java\.util\.List;\nimport java\.util\.UUID;\n\n/\*\*\n \* Payload of \{@code io\.github\.corobo\.shop\.orders\.order-placed\.v1\}\.\n \*/\nrecord OrderPlacedV1\(UUID orderId, UUID customerId, long totalCents, Instant placedAt, List<Line> lines\) \{\n\n    record Line\(String sku, int quantity, long unitPriceCents\) \{\n    \}\n\n    static OrderPlacedV1 from\(OrderPlaced event\) \{\n        return new OrderPlacedV1\(event\.orderId\(\)\.value\(\), event\.customerId\(\)\.value\(\), event\.totalCents\(\),\n                event\.occurredAt\(\), event\.lines\(\)\.stream\(\)\n                        \.map\(line -> new Line\(line\.sku\(\), line\.quantity\(\), line\.unitPriceCents\(\)\)\)\n                        \.toList\(\)\);\n    \}\n\}\s*$'
+---

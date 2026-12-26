@@ -167,9 +167,11 @@ meaning, is a new major version with a new type.
 
 A field that the publisher added later is missing from the events sent
 before, and they can still arrive (a new consumer group starts at the
-oldest event kept), so its contract should not list it as `required`. In
-the payload record of the consumer such a field is a wrapper type, never
-a primitive:
+oldest event kept), so its contract should not list it as `required`. A
+publisher written by these skills leaves it out for as long as that
+version of the event lives, and says in its `description` which events
+lack it. In the payload record of the consumer such a field is a wrapper
+type, never a primitive:
 
 ```java
 /**
@@ -488,9 +490,10 @@ Types in a payload schema, published or consumed: `UUID` is
 list `{ type: array, items: … }`. A field that may be null adds `"null"`
 to its type (`{ type: [string, "null"], format: uuid }`) and `null` to
 its `enum`. In the schema of a published payload
-every field of the record is `required`; in a consumed one, the fields
-this service reads that the publisher's contract requires, except one that
-older events do not carry.
+every field of the record is `required`, except one added after the event
+was first published; in a consumed one, the fields this service reads that
+the publisher's contract requires, except one that older events do not
+carry.
 
 ## Containers for the tests
 

@@ -56,6 +56,18 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `shared.<concept>` from the first event when the request already has
   events of one model class from several features. The final state is the
   one of the move, so an existing project changes nothing.
+- `generate-domain-event` adds one more field to an event that is already
+  published, without a new version. The field stays out of `required` in
+  `asyncapi.yaml`, because the events sent before do not carry it, and a
+  test of the payload checks that the contract still describes one of
+  them. A field removed, renamed or with another meaning is still a new
+  version. Built on `hexagonal` with `cqrs` and Kafka. An existing project
+  changes nothing until it adds a field.
+- `generate-endpoint` adds one more field to the answer of an operation
+  that exists. A field in the request is not covered: the clients that
+  exist do not send it. A value that only the view of `cqrs` lacks is not
+  either: the view has to gain it first. Built on `hexagonal` with `cqrs`. An existing
+  project changes nothing until it adds a field.
 
 ### Changed
 
@@ -71,6 +83,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - In `asyncapi.yaml`, the payload schema of a consumed event requires only
   the fields that the publisher's contract requires, except one that older
   events do not carry. An existing project does not change.
+- `generate-migration` names, in its summary, the skill that adds the new
+  field to an event or to the answer of an operation. It named the step
+  and no skill did it.
 - `generate-use-case` says what is lost when a use case calls another
   service with an effect (a charge, a booking) and the service stops
   before storing the answer, which pieces other skills write for it and
@@ -138,6 +153,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   the package of `vertical-slice` get a word before it (`legalCase`,
   `shared.legalcase`). Following the skill to the letter gave code that
   did not compile.
+- `generate-endpoint` says the same for the classes, variables and packages
+  of an endpoint.
 - `scaffold-project` refuses a Java keyword in the base package or as the
   name of a module and proposes another word. The manifest accepts one, a
   `case-service` got one by default, and the project did not compile.

@@ -19,7 +19,10 @@ What this skill writes on each base:
 | `modular-monolith` | `src/main/resources/openapi/<module>.yaml` | As the module's base says | As the module's base says |
 
 Built: a new error of an operation that exists, on `hexagonal` with
-`cqrs` and on `layered`. Creations and actions on `hexagonal` (with
+`cqrs` and on `layered`. One more field in the answer of an operation that
+exists, on `hexagonal` with `cqrs`: a field that every answer carries, in a
+schema that two operations share, and then a second one in the same
+schema. Creations and actions on `hexagonal` (with
 `cqrs`, and with the `clean` naming without `cqrs`), `layered`,
 `vertical-slice`, and hexagonal and layered modules of a
 `modular-monolith`. Reads of one resource (`GET /coupons/{id}`), reads
@@ -44,7 +47,10 @@ the default naming: a creation that answers with what the read returns, a
 read of one resource, a list without parameters and an action.
 
 **Not built yet:** a new error of an operation that exists, on the other
-bases; on `hexagonal` without `cqrs`, removals, a list with a parameter
+bases; one more field in the answer of an operation, on the other bases, on
+`hexagonal` without `cqrs`, inside a module, with `auth`, in the elements of
+a list, one that some answers do not carry, and one that the view of
+`cqrs` does not hold; on `hexagonal` without `cqrs`, removals, a list with a parameter
 and a list in pages; reads and removals inside a module of a
 `modular-monolith`, in pages or not; the total of a list in
 pages; a removal answered `204` when the resource does not exist; `cqrs` on
@@ -84,6 +90,14 @@ its result and every exception it raises on purpose.
 **Listings.** The listings below leave out the imports of the project's
 own classes; add them. Where the project already has code of the same
 kind, match its style in what the listings leave open.
+
+**A name that is a Java keyword** (`Case`, `Package`, `Import`,
+`Default`). The classes keep the business noun (`CaseController`,
+`CaseResponse`), but no package, variable or parameter can be called
+`case`: it does not compile. Put one word of the business before it, the
+one the project already uses for that aggregate: the variable `legalCase`,
+the package `legalcase`. Names that only contain the word are fine
+(`cases`, `caseId`, the package `closecase`).
 
 Defaults to propose. Paths are plural nouns in kebab case; ids are path
 parameters.
@@ -176,14 +190,16 @@ answer is `409` as a problem.
 
 ## 2. The contract
 
-Add to the document; never change what is there. There are four
+Add to the document; never change what is there. There are five
 exceptions. The first operation of a contract that has none replaces the
 empty `tags: []` and `paths: {}` that `rest-api` wrote. And shared error
 responses that list only `application/problem+json` gain a second media
 type, as the rule on error responses below says. The third is the next
 paragraph. The fourth is a `409` that gains fields: each operation that
 raises it changes `Conflict` for a response whose schema extends the one
-it had (*An error with fields of its own*, below).
+it had (*An error with fields of its own*, below). The fifth is the schema
+of an answer that gains a field (*One more field in the answer of an
+existing operation*, below).
 
 **A new error of an existing operation.** When the use case behind an
 operation gains an exception, add three things: its response in that
@@ -193,6 +209,54 @@ method where the section of the base puts errors
 feature) and its web test. If the operation already lists that status,
 the contract does not change. Nothing else of the operation changes, nor
 of its controller or endpoint.
+
+**One more field in the answer of an existing operation.** Clients that
+exist ignore a field they do not know, so the operation keeps its method,
+path, parameters and statuses, and its answer keeps every field it had.
+Before writing, stop and say why if:
+
+- the response schema already has a property with that name;
+- what the use case returns (the view, or the object the controller or
+  endpoint maps) does not hold the value yet. A value that has to be
+  stored first is a job for `generate-migration`. With `cqrs`, a value
+  that is stored, or can be computed, and that only the view lacks is not
+  added by this skill either: say that the view has to gain it first.
+  Never compute the field in the controller, nor fill it with a value the
+  controller assumes;
+- a request uses the same schema (a line that is sent and returned): the
+  field would become part of the request too;
+- the schema says `additionalProperties: false`: it promised that no other
+  property would come.
+
+Then change four things:
+
+1. **The response schema**: the property, after the ones it has, and its
+   name in `required` if every answer will carry it, also for what was
+   stored before. An answer is written when it is asked for, so, unlike
+   an event, none is left from before the change. Every operation that
+   answers with that schema gains the field: name them when you show the
+   contract.
+2. **The mapping.** After regenerating (section 3) the generated record has
+   one more component, at the end, and the method that maps the result
+   does not compile until it passes the value.
+3. **The web test.** In each operation that gains the field, the test of
+   the success asserts it, with a value that no other field has. What the
+   tests asserted before stays: it is what the clients that exist read.
+   `extractingPath` checks one path only; for two or more:
+
+   ```java
+   .bodyJson()
+   .hasPathSatisfying("$.percentOff", percentOff -> assertThat(percentOff).isEqualTo(10))
+   .hasPathSatisfying("$.savedCents", savedCents -> assertThat(savedCents).isEqualTo(250));
+   ```
+4. **The end-to-end test**, if the project has one: the flow that reads
+   the resource asserts the field.
+
+A field in the **request** is another matter. The clients that exist do
+not send it: if it is required, each of their requests becomes a `400`,
+and if it is not, somebody has to decide what its absence means in the use
+case. Say so and stop. In the summary, say that a client that refuses
+properties it does not know has to change before this release goes out.
 
 An operation with a body that creates something:
 
