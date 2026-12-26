@@ -374,12 +374,19 @@ the add-on, when it says that the replies come through the inbox. They
 pass the 27 real replies kept of the two cases and fail 35 wrong ones.
 `says-why` still passes a reply that says, on one line, that the saga was
 written and that the inbox of `messaging-consumer` takes its replies: the
-graders that forbid a write are there for that. As the patterns are now,
+graders that forbid a write are there for that. As the patterns were then,
 both cases passed three runs of three. With a first, narrower wording the
 second had passed two of three, and that miss was right: the reply
 explained the missing add-on and never named `add-messaging-consumer`,
 the skill that applies it. Nothing was changed for it, so it can happen
 again. The twelve runs cost 5.03 USD.
+
+`says-why` of `add-saga/02-missing-consumer` then refused two right replies
+in 34 runs, and now also accepts 75 characters, not 60, between "replies"
+and "inbox", and "replies. Those come in through an inbox". Tested on saved
+replies only: it passes the 50 kept of the case and fails eleven wrong ones.
+It still passes one that does not know the reason and names the replies and
+another team's inbox in one sentence.
 
 ## Manual cases
 
