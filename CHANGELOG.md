@@ -76,6 +76,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   before storing the answer, which pieces other skills write for it and
   which part is the user's design. Text only: the code it writes is the
   same, and an existing project changes nothing.
+- `generate-use-case` says how the id of the caller reaches a use case
+  over data that has an owner, how to name what it writes for an
+  aggregate whose name is a Java keyword, and that `on conflict` repeats
+  the condition of a unique index over some rows. Text only: an existing
+  project changes nothing.
 - `add-scheduled-jobs`: a job over many independent things ends its run
   when the database cannot be reached (`CannotCreateTransactionException`),
   instead of waiting for the connection pool once for each one left. A
