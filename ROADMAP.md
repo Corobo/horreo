@@ -113,6 +113,14 @@ rest under **Not built yet**. The largest gaps:
   changing stored values while the previous release runs,
   the four-release rename on `vertical-slice` and anything inside a
   module.
+- On `vertical-slice`, each test class of a handler starts its own
+  application context and its own PostgreSQL container. In a project with
+  twelve features the test phase took 38.9 s that way, 16.2 s with only
+  the container shared and 13.4 s with one context shared (medians of
+  three runs on one machine). Planned: one container shared by the test
+  run, in `add-persistence`. It needs a higher connection limit in
+  PostgreSQL: with the default one, the eleventh or twelfth context
+  failed.
 - `upgrade-java-spring-boot`: projects with Spring Security, Spring
   Cloud or messaging, starting from Java 11 or from Java 8 with
   `maven.compiler.release`, with a parent POM of the company's own, and
