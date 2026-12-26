@@ -882,10 +882,14 @@ same change:
 ```java
 /**
  * Stores the coupon unless one with its id is already stored, and says whether it stored it. Two calls at the same
- * time for the same id store one coupon and neither fails.
+ * time for the same id store one coupon. One of them may fail with a {@code DataIntegrityViolationException} over the
+ * code; called again, it stores nothing.
  */
 boolean saveIfAbsent(Coupon coupon);
 ```
+
+The code of a coupon is `unique` too. In a table without another
+`unique`, the comment ends in "store one coupon and neither fails".
 
 ```java
 interface CouponJpaRepository extends JpaRepository<CouponEntity, UUID> {
