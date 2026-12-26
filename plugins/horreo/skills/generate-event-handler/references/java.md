@@ -914,9 +914,10 @@ handled, and that the same message, sent again when what was missing is
 there, is handled. It does not prove that the event was retried before:
 it also passes with an exception that is not retried.
 
-With RabbitMQ, `send` takes only the body, and the wait for the dead
-letter is the one of `sendsAnUnreadableMessageToTheDeadLetterQueue`,
-below, with `body` as the text it expects.
+With RabbitMQ, `send` takes the event type in the place of the id
+(`send(ORDER_CANCELLED, body)`), and the wait for the dead letter is the
+one of `sendsAnUnreadableMessageToTheDeadLetterQueue`, below, with `body`
+as the text it expects.
 
 **The test of the same fact in two events**, in the same class. Here the
 reaction stores the refund of the order:
@@ -943,7 +944,7 @@ use case that saves without looking and breaks the `unique`.
 **The test of a database that cannot be reached**, in the same class, only
 if `MessagingConfiguration` names `CannotCreateTransactionException`
 (section 2). With the helpers of the Kafka listing (with RabbitMQ, `send`
-takes only the body):
+takes the event type in the place of the id):
 
 ```java
 @MockitoSpyBean
@@ -993,12 +994,12 @@ class OrderEventsConsumingIntegrationTest {
         // arrange: a coupon redeemed for each of them, saved through its repository or with jdbc
         var eventId = UUID.randomUUID().toString();
 
-        send(orderCancelled(eventId, orderId));
+        send(ORDER_CANCELLED, orderCancelled(eventId, orderId));
         // The same id with other data: only the inbox can stop it.
-        send(orderCancelled(eventId, repeatedOrderId));
+        send(ORDER_CANCELLED, orderCancelled(eventId, repeatedOrderId));
         var laterOrderId = UUID.randomUUID();
         // arrange one more coupon for laterOrderId
-        send(orderCancelled(UUID.randomUUID().toString(), laterOrderId));
+        send(ORDER_CANCELLED, orderCancelled(UUID.randomUUID().toString(), laterOrderId));
 
         await().atMost(Duration.ofSeconds(30)).until(() -> couponIsFree(laterOrderId));
         assertThat(couponIsFree(orderId)).isTrue();
@@ -1009,7 +1010,7 @@ class OrderEventsConsumingIntegrationTest {
 
     @Test
     void sendsAnUnreadableMessageToTheDeadLetterQueue() {
-        send("not an envelope");
+        send(ORDER_CANCELLED, "not an envelope");
 
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
             Message dead = rabbit.receive(Destinations.ORDER_EVENTS_DEAD_LETTERS, 500);
@@ -1018,9 +1019,8 @@ class OrderEventsConsumingIntegrationTest {
         });
     }
 
-    private void send(String body) {
-        rabbit.send(Destinations.ORDER_EVENTS, ORDER_CANCELLED, MessageBuilder
-                .withBody(body.getBytes(StandardCharsets.UTF_8))
+    private void send(String routingKey, String body) {
+        rabbit.send(Destinations.ORDER_EVENTS, routingKey, MessageBuilder.withBody(body.getBytes(StandardCharsets.UTF_8))
                 .setContentType("application/cloudevents+json")
                 .build());
     }
@@ -1029,16 +1029,19 @@ class OrderEventsConsumingIntegrationTest {
 
 with `orderCancelled` as in the Kafka listing.
 
-- The routing key is the event type; a message with a key the queue is
-  not bound with never arrives, the unreadable one included.
+- The routing key is the type of the event that is sent; a message with a
+  key the queue is not bound with never arrives, the unreadable one
+  included.
 - `RabbitTemplate` is in `org.springframework.amqp.rabbit.core`,
   `Message` and `MessageBuilder` in `org.springframework.amqp.core`.
 - In `vertical-slice` the dead letter is read from the feature's queue
   (`Destinations.RELEASE_COUPON_DEAD_LETTERS`), and a feature with a
   queue of its own gets its dead-letter test even when the source
   already had one for another feature.
-- When the existing test sends with a `send(routingKey, body)` method,
-  keep it and pass the new type.
+- When the existing test has a `send(String body)`, which always uses the
+  type of the first event, change it to the one above and pass each event
+  its own type: with the type of another event, the test says nothing
+  about the binding of the new one.
 - The dead-letter test leaves two `WARN` lines in the build output,
   each followed by a stack trace: `Retries exhausted for message` and
   `Execution of Rabbit message listener failed`. They are how Spring
