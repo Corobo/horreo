@@ -350,10 +350,10 @@ environment" (`says-complete`), the Java version in a table row
 (`says-no-drift`). They pass the 27 real replies kept of these cases and
 fail 45 wrong ones, and the three cases passed three runs of three with
 each model, for 5.76 USD. Two gaps are like the ones above:
-`says-complete` passes "you already have both" when the next sentence
-reports a missing service, and `says-no-drift` passes "layering: 0
-findings; drift: 2 findings", which the `llm` grader next to it is there
-to catch.
+`says-complete` passes "you already have both" when the rest of the reply
+reports a missing service in words it does not look for, and
+`says-no-drift` passes "layering: 0 findings; drift: 2 findings", which
+the `llm` grader next to it is there to catch.
 
 ## Manual cases
 
