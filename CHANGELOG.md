@@ -8,6 +8,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-27
+
 ### Added
 
 - `generate-event-handler` on `hexagonal` with Kafka says how to add a
@@ -1232,7 +1234,8 @@ First release. Java 25 and Spring Boot 4.2 only.
   that must agree, re-syncs the skill copies and lists mentions in prose
   left to review.
 
-[Unreleased]: https://github.com/Corobo/horreo/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Corobo/horreo/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Corobo/horreo/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Corobo/horreo/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Corobo/horreo/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Corobo/horreo/releases/tag/v0.3.0
