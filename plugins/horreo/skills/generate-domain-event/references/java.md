@@ -253,7 +253,9 @@ holds:
                the later ones do.
    ```
 
-   If it may also be null in the new events, its type has `"null"` too.
+   If it may also be null in the new events, its type has `"null"` too. If
+   it is in the elements of a list, it stays out of the `required` of
+   `items`.
 4. The tests: the one that checks that the operation records or publishes
    the event, and the publishing test of section 6, assert the value of
    the field. Keep what they asserted. The payload gets a unit test,
@@ -317,6 +319,39 @@ holds:
    it, and is never edited afterwards. If the class exists, because a
    field was added before, keep its samples and their tests, and add one
    more of each. SnakeYAML comes with `spring-boot-starter`.
+
+   If the field is in the elements of a list, those two tests stay green
+   with it in the `required` of `items`: they read the top level of the
+   schema. Write these two instead, with the same `schema()`, here for
+   `totalCents` in the lines of an `OrderPlaced`.
+   `BEFORE_LINE_TOTAL_CENTS` is a whole payload with one line, as it was
+   sent before, and `event()` builds an event with a line of 2 units at
+   1200:
+
+   ```java
+   @Test
+   void theContractStillDescribesALineSentBeforeTotalCents() throws IOException {
+       assertThat(lineSchema().get("required")).asInstanceOf(InstanceOfAssertFactories.list(String.class))
+               .isNotEmpty()
+               .isSubsetOf(json.readTree(BEFORE_LINE_TOTAL_CENTS).get("lines").get(0).propertyNames());
+   }
+
+   @Test
+   void theContractDescribesEveryFieldOfALine() throws IOException {
+       var line = json.valueToTree(OrderPlacedV1.from(event())).get("lines").get(0);
+
+       assertThat(line.get("totalCents").asLong()).isEqualTo(2400);
+       assertThat(lineSchema().get("properties"))
+               .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+               .containsOnlyKeys(line.propertyNames());
+   }
+
+   @SuppressWarnings("unchecked")
+   private static Map<String, Object> lineSchema() throws IOException {
+       var properties = (Map<String, Map<String, Object>>) schema().get("properties");
+       return (Map<String, Object>) properties.get("lines").get("items");
+   }
+   ```
 
 A receiver takes the field as *A field that older events do not carry* in
 [java/messaging.md](java/messaging.md) says. Tell the user, in the
