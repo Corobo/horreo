@@ -291,13 +291,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   in another run, 24 and 6). With a group for each, both got the 30.
   An existing project with two features of one module on one topic must
   give each its own group, and `CONSUMER` keeps its name. Measured once,
-  with Kafka and `auto-offset-reset: earliest`: with one group, of 12
-  events one feature had 8 and the other 4; after the change and a
-  restart, each new group read the topic from its oldest event, the inbox
-  skipped what its feature had already handled, and both had the 12, and
-  18 after 6 more, without a `WARN` or an `ERROR`. The old group stays in
-  Kafka without members. Events that the topic no longer keeps were not
-  tried.
+  with Kafka, `auto-offset-reset: earliest` and the previous version
+  stopped before the new one started: with one group, of 12 events one
+  feature had 8 and the other 4; after the change, each new group read the
+  topic from its oldest event, the inbox skipped what its feature had
+  already handled, and both had the 12, and 18 after 6 more, without a
+  `WARN` or an `ERROR`. The old group stays in Kafka without members.
+  Events that the topic no longer keeps were not tried.
 - `generate-use-case` said, also in 0.5.0, that two calls of
   `saveIfAbsent` at the same moment never fail. They store one row, but
   when the table has another `unique` that the same object breaks too, one

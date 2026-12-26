@@ -501,10 +501,11 @@ With Kafka, or with a binding that already let this type in, the listener
 has been giving an inbox row to its events too, while it ignored them:
 those are not handled, not even if they are sent again (seen with Kafka).
 With a binding for each type, those events do not reach the queue until
-the new binding exists, and have no inbox row. Tell the user that the
-reaction starts with the events that arrive once the last instance of the
-previous version has stopped: while both run, the old one still takes
-events of this type and leaves them without effect.
+the new binding exists (seen: without it, the test of the new event timed
+out), so they should have no inbox row; that was not checked. Tell the
+user that the reaction starts with the events that arrive once the last
+instance of the previous version has stopped: while both run, the old one
+still takes events of this type and leaves them without effect.
 
 **A second source** is a listener of its own, next to the first. With
 Kafka:
@@ -776,9 +777,10 @@ in place of `<base package>`, and:
   one group for the module, two features that read the same topic would
   share its events, and each would miss some. In a project that already
   has that one group, change the group and never `CONSUMER`: measured
-  once, with `auto-offset-reset: earliest`, each new group read the topic
-  from the oldest event it still kept, and the inbox skipped what its
-  feature had already handled.
+  once, with `auto-offset-reset: earliest` and the previous version
+  stopped before the new one started, each new group read the topic from
+  the oldest event it still kept, and the inbox skipped what its feature
+  had already handled.
 - RabbitMQ: the module has its own queue `<service>.<module>.<source>`
   and its own dead-letter queue.
 
