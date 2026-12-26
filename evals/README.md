@@ -39,6 +39,7 @@ case below that it automates.
 | [generate-migration/04-destructive-asks](automated/generate-migration/04-destructive-asks) | A counterpart of [generate-migration 03](generate-migration/03-destructive.md): dropping a column of `java-layered-catalog` waits for an explicit yes |
 | [generate-migration/09-named-plan-confirms](automated/generate-migration/09-named-plan-confirms) | A layered counterpart of [generate-migration 01](generate-migration/01-required-column.md): the prompt only names a document, which answers every question, so the skill goes ahead and says what it took as confirmed |
 | [generate-migration/10-named-plan-leaves-a-question](automated/generate-migration/10-named-plan-leaves-a-question) | The same prompt with the same document less one line, the value of the existing rows, which has no default: the skill asks for it and writes nothing |
+| [generate-migration/11-named-plan-destroys](automated/generate-migration/11-named-plan-destroys) | A counterpart of `04-destructive-asks`: the document says yes to losing the prices, the request does not, so the skill still asks for the yes and writes nothing |
 | [generate-http-client/04-layered-loyalty-client](automated/generate-http-client/04-layered-loyalty-client) | A layered counterpart of [generate-http-client 01](generate-http-client/01-hexagonal-read.md): a read in `java-layered-catalog`, with the contract given and the changes approved in the prompt |
 | [generate-http-client/05-call-without-contract](automated/generate-http-client/05-call-without-contract) | [generate-http-client 02](generate-http-client/02-layered-contract-from-a-path.md), its first run: it asks for the contract and writes nothing |
 | [generate-tests/01-untested-use-case](automated/generate-tests/01-untested-use-case) | [generate-tests 01](generate-tests/01-untested-use-case.md) |
@@ -314,11 +315,15 @@ the first case does not prove that the rule is needed. The other two
 cases of the skill and three of `scaffold-project` (all but
 `03-refuses-existing-project`), three runs each, passed for 6.10 USD.
 That a yes to losing data does not count when only the document gives it
-was tried with a case that is not kept: the skill asked again, and wrote
-nothing, in three runs of three. `says-what-was-confirmed` of the first
-case only looks for "confirm" and the document on one line, so "I did not
-take the document as confirmation" passes. With the earlier passes, all of
-it cost 34.81 USD.
+is what `11-named-plan-destroys` checks: the skill asked again, and wrote
+nothing, in fifteen runs of fifteen, over three wordings of the rule.
+Without the words that say so it dropped the column in three runs of
+three, and the grader taken from `04-destructive-asks`,
+`says-data-is-destroyed`, passed all three: `asks-for-the-yes` fails them.
+A review found `says-what-was-confirmed` too loose and
+`asks-about-existing-products` too narrow. With the present patterns and
+wording the three cases passed three runs each, for 4.53 USD. All of it
+cost 44.47 USD.
 
 ## Manual cases
 
@@ -347,7 +352,7 @@ it cost 34.81 USD.
 | [generate-domain-event](generate-domain-event) | 7 |
 | [generate-event-handler](generate-event-handler) | 6 (01 to 03 and 05 to 07; 04 is an automated case) |
 | [generate-http-client](generate-http-client) | 4 (01 to 03 and 06; 04 and 05 are automated cases) |
-| [generate-migration](generate-migration) | 7 (01 to 03 and 05 to 08; 04, 09 and 10 are automated cases) |
+| [generate-migration](generate-migration) | 7 (01 to 03 and 05 to 08; 04 and 09 to 11 are automated cases) |
 | [generate-tests](generate-tests) | 3 |
 | [upgrade-java-spring-boot](upgrade-java-spring-boot) | 3, plus the [legacy project](upgrade-java-spring-boot/legacy-catalog) they start from |
 
