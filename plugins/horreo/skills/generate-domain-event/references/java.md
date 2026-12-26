@@ -279,7 +279,9 @@ holds:
    `items`.
 4. The tests: the one that checks that the operation records or publishes
    the event, and the publishing test of section 6, assert the value of
-   the field. Keep what they asserted. The payload gets a unit test,
+   the field. On `layered` and `vertical-slice` the first one does not
+   change: it mocks the publisher and sees no payload. Keep what they
+   asserted. The payload gets a unit test,
    in its own package of the test sources, that reads the contract:
 
    ```java
@@ -376,7 +378,7 @@ holds:
 
    If the field may be null in the new events, none of the tests above
    notices a schema that does not allow it. One more does, here for a
-   `note` of `OrderCancelled`:
+   `note` of an `OrderCancelled` that also carries the customer:
 
    ```java
    @Test
