@@ -15,12 +15,11 @@ where `horreo.toml` already exists and validates.
   `java -version`. If it is missing or older, stop and tell the user; do
   not lower the version in the manifest to match the machine.
 - No segment of `base-package` and no module name is a Java keyword
-  (`case`, `package`, `import`, `default`). `validate` accepts one, and
-  the project does not compile ("<identifier> expected"). A
-  `case-service` gets one from the default base package. Before
-  rendering, propose another word to the user, such as the plural
-  (`cases`), and once they accept it change the manifest and validate it
-  again; the project name can stay.
+  (`case`, `package`, `import`, `default`): `validate` refuses it,
+  because the project would not compile. A `case-service` gets one
+  from the default base package. Propose another word to the user, such
+  as the plural (`cases`), and once they accept it change the manifest
+  and validate it again; the project name can stay.
 - No Maven installation is needed. The wrapper downloads it on first use,
   which requires network access.
 
