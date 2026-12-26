@@ -13,12 +13,16 @@ import org.springframework.stereotype.Component;
 
 /**
  * Sends pending outbox rows to the broker, oldest first, and deletes the ones published long ago. It stops at the
- * first failure so that events of one aggregate are never sent out of order; the next run retries.
+ * first failure so that events of one aggregate are never sent out of order; the next run retries. It also starts no
+ * send late in a run, so that a slow broker does not make it outlast its lock.
  */
 @Component
 class OutboxRelay {
 
     private static final Logger log = LoggerFactory.getLogger(OutboxRelay.class);
+
+    /** A run starts no send after this, half of its lock: the last one has the other half to end. */
+    private static final Duration MAX_RUN = Duration.ofSeconds(30);
 
     private final JdbcClient jdbc;
     private final MessageSender sender;
@@ -36,6 +40,11 @@ class OutboxRelay {
     @Scheduled(fixedDelayString = "${outbox.relay.fixed-delay:PT1S}")
     @SchedulerLock(name = "outbox-relay", lockAtMostFor = "PT1M")
     void relay() {
+        relay(MAX_RUN);
+    }
+
+    void relay(Duration maxRun) {
+        var start = System.nanoTime();
         var pending = jdbc.sql("""
                 select id, type, subject, destination, payload from outbox_event
                 where published_at is null order by position limit :limit
@@ -44,6 +53,9 @@ class OutboxRelay {
                 .query(OutboxMessage.class)
                 .list();
         for (var message : pending) {
+            if (System.nanoTime() - start >= maxRun.toNanos()) {
+                return; // the next run goes on
+            }
             try {
                 sender.send(message);
             } catch (Exception exception) {

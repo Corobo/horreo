@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.corobo.shop.orders.TestcontainersConfiguration;
 import io.github.corobo.shop.orders.infrastructure.adapter.messaging.EventEnvelope;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -14,7 +16,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * An event is stored if and only if the change that produced it is.
+ * An event is stored if and only if the change that produced it is, and a run of the relay ends in time.
  */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -44,6 +46,26 @@ class OutboxIntegrationTest {
         });
 
         assertThat(rowsOf(envelope)).isZero();
+    }
+
+    @Test
+    void startsNoSendOnceTheTimeOfARunHasPassed() {
+        var sent = new ArrayList<OutboxMessage>();
+        var relay = new OutboxRelay(jdbc, message -> {
+            sent.add(message);
+            Thread.sleep(1_100);
+        }, 100, Duration.ofDays(7));
+
+        transaction.executeWithoutResult(status -> {
+            for (var i = 0; i < 3; i++) {
+                outbox.append("outbox-test", EventEnvelope.of("/orders-service", "outbox-test.v1", "some-id",
+                        Instant.now(), json.createObjectNode()));
+            }
+            relay.relay(Duration.ofSeconds(1));
+            status.setRollbackOnly(); // the relay of the application never sees these rows
+        });
+
+        assertThat(sent).hasSize(1);
     }
 
     private long rowsOf(EventEnvelope envelope) {
