@@ -8,6 +8,15 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Changed
+
+- A document that the request names (a plan, a specification) counts as
+  part of the request in every skill, only for what it says: the skill
+  does not ask again what the document answers, still asks what it leaves
+  out, and wants the yes to a change that destroys data in the request
+  itself. Two automated evals of `generate-migration` check the first two.
+  Existing projects do not change.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

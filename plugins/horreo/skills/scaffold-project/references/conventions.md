@@ -24,8 +24,11 @@ file.
   answers a question, or says to go ahead without asking, that is the
   confirmation a skill asks for: do not ask again, and say in the summary
   what was taken as confirmed. It is not an answer: what has no default
-  and is not in the request is still asked. A change that destroys data
-  still needs a yes that names that change, given in advance or not.
+  and is not in the request is still asked. A document that the request
+  names (a plan, a specification) is part of the request, only for what
+  it says. A change that destroys data still needs a yes that names that
+  change, given in advance or not, and in the request itself, not in the
+  document.
 - **One green build is enough between skills.** When skills run one
   after another, the build that ended one is the starting build of the
   next.
