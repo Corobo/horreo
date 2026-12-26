@@ -15,10 +15,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   it: what is shared, what is new and how the consumer and its group are
   named. Both were built with Kafka, with `cqrs` and without it, and with
   RabbitMQ, with `cqrs`, where a queue bound with the exact type of its
-  first event needs one more binding for the second. The reaction to a second event starts when the
-  last instance of the previous version has stopped: while both ran, with
-  Kafka, 5 of 12 events were handled (measured once). An existing project
-  changes nothing until it adds one.
+  first event needs one more binding for the second. The reaction to a
+  second event starts when the last instance of the previous version has
+  stopped: while both ran, with Kafka, 5 of 12 events were handled
+  (measured once). An existing project changes nothing until it adds one.
 - `generate-event-handler` and `add-messaging-consumer` say how to read
   a field that older events do not carry, or that may be `null`: a
   wrapper type, a meaning for its absence agreed with the user, and a
@@ -40,10 +40,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   what the database now accepts, and so does the in-memory fake of the
   tests, which needs a test of its own to notice. When a `check` is
   replaced, the request schemas of the contract may still carry the old
-  limits: the skill does not change them, and its summary names them. Only
-  when the previous release does not run against the new schema. A project
-  that already made such a change should search its `on conflict`
-  statements and, for a `check`, the limits in its contract.
+  limits: the skill does not change them, and its summary names them. Both
+  replacements are only for when the previous release does not run against
+  the new schema. A project that already made such a change should search
+  its `on conflict` statements and, for a `check`, the limits in its
+  contract.
 - `generate-migration` says that a `unique` accepts the same row twice when
   one of its columns is null, and writes `unique nulls not distinct` when
   that is not wanted. `generate-aggregate` says the same for a new table.
@@ -287,17 +288,18 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `"${spring.application.name}." + CONSUMER`, as `add-messaging-consumer`
   already did. It gave one group to the whole module, also in 0.5.0: two
   features of the module that read the same topic shared its events, and
-  each missed some, without an error (of 30, one got 20 and the other 10;
-  in another run, 24 and 6). With a group for each, both got the 30.
-  An existing project with two features of one module on one topic must
-  give each its own group, and `CONSUMER` keeps its name. Measured once,
-  with Kafka, `auto-offset-reset: earliest` and the previous version
-  stopped before the new one started: with one group, of 12 events one
-  feature had 8 and the other 4; after the change, each new group read the
-  topic from its oldest event, the inbox skipped what its feature had
-  already handled, and both had the 12, and 18 after 6 more, without a
-  `WARN` or an `ERROR`. The old group stays in Kafka without members.
-  Events that the topic no longer keeps were not tried.
+  each missed some, without an error (of 30, one got 20 and the other 10
+  with `cqrs`; in another run, without it, 24 and 6). With a group for
+  each, both got the 30. An existing project with two features of one
+  module on one topic must give each its own group, and `CONSUMER` keeps
+  its name. Measured once, without `cqrs`, with Kafka,
+  `auto-offset-reset: earliest` and the previous version stopped before
+  the new one started: with one group, of 12 events one feature had 8 and
+  the other 4; after the change, each new group read the topic from its
+  oldest event, the inbox skipped what its feature had already handled,
+  and both had the 12, and 18 after 6 more, without a `WARN` or an
+  `ERROR`. The old group stays in Kafka without members. Events that the
+  topic no longer keeps were not tried.
 - `generate-use-case` said, also in 0.5.0, that two calls of
   `saveIfAbsent` at the same moment never fail. They store one row, but
   when the table has another `unique` that the same object breaks too, one
@@ -307,7 +309,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   change, and it does not repeat the call. Measured on `hexagonal` without
   `cqrs`; not run on the other bases. An existing project with such a
   table should correct the comment of its port and expect that exception
-  where two calls can meet.
+  where two calls can meet. Not run with an adapter that translates the
+  exception.
 - `generate-domain-event` says what to write by hand when a public event of
   a module gains a field, which the skill does not do: a wrapper type
   (`Integer`, not `int`). It said, also in 0.5.0, that an incompatible
@@ -317,11 +320,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   one, and the next start skipped it without an error; the build stayed
   green. With an `Integer` it was delivered at the first start. Built by
   hand twice, in a hexagonal module without `cqrs`, both with
-  `republish-outstanding-events-on-restart: true`; not run in a
-  layered or a vertical-slice one. An existing project that already added
-  a primitive should look for rows left in `event_publication`: in the one project where it was tried,
-  a later release with `Integer` did not deliver them, and no other way to
-  recover them was run.
+  `republish-outstanding-events-on-restart: true`; not run in a layered or
+  a vertical-slice one. An existing project that already added a primitive
+  should look for rows left in `event_publication`: in the one project
+  where it was tried, a later release with `Integer` did not deliver them,
+  and no other way to recover them was run.
 - `add-saga` names two more sentences of `asyncapi.yaml` that the saga
   makes untrue, also missing in 0.5.0: the description of the document and
   the summary of the cancelled event. An existing project may correct them
