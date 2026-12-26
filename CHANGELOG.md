@@ -10,11 +10,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Added
 
-- `generate-event-handler` on `hexagonal` with Kafka says how to add a
-  second event to a listener that exists, and a listener for a second
-  source next to it: what is shared, what is new and how the consumer and
-  its group are named. Both were built, with `cqrs`; without it they are
-  marked as not built yet.
+- `generate-event-handler` on `hexagonal` says how to add a second event
+  to a listener that exists, and a listener for a second source next to
+  it: what is shared, what is new and how the consumer and its group are
+  named. Both were built with Kafka, with `cqrs` and without it, and with
+  RabbitMQ, with `cqrs`. The reaction to a second event starts when the
+  last instance of the previous version has stopped: while both ran, with
+  Kafka, 5 of 12 events were handled (measured once). An existing project
+  changes nothing until it adds one.
 - `generate-event-handler` and `add-messaging-consumer` say how to read
   a field that older events do not carry, or that may be `null`: a
   wrapper type, a meaning for its absence agreed with the user, and a
@@ -24,17 +27,22 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - Both skills say what to do with a refusal that no retry can change: a
   result that is stored and published when the publisher needs to know,
   the dead letters when only a person can act.
-- `generate-migration` replaces a `unique` by one that holds only for
-  some rows (a partial unique index) and a `check` by another, on
-  `hexagonal`, with a migration test that shows the old rule and the new
-  one. It says what else relied on the old `unique`: a statement written
-  by hand with `on conflict (<column>)` compiles and fails every time it
-  runs until it repeats the condition of the index, and the check before
-  saving refuses what the database now accepts, and so does the
-  in-memory fake of the tests, which needs a test of its own to notice.
-  Only when the previous release does not run against the new schema. A
-  project that already made such a change should search its
-  `on conflict` statements.
+- `generate-migration` replaces a `unique` by one that holds only for some
+  rows (a partial unique index) and a `check` by another, with a migration
+  test that shows the old rule and the new one. Both were built on
+  `hexagonal`, on `layered` with `cqrs` and on `vertical-slice` without
+  it; inside a `modular-monolith` without `cqrs`, the first in a
+  vertical-slice module and the second in a layered one. It says what else
+  relied on the old `unique`: a statement written by hand with
+  `on conflict (<column>)` compiles and fails every time it runs until it
+  repeats the condition of the index, and the check before saving refuses
+  what the database now accepts, and so does the in-memory fake of the
+  tests, which needs a test of its own to notice. When a `check` is
+  replaced, the request schemas of the contract may still carry the old
+  limits: the skill does not change them, and its summary names them. Only
+  when the previous release does not run against the new schema. A project
+  that already made such a change should search its `on conflict`
+  statements and, for a `check`, the limits in its contract.
 - `generate-migration` says that a `unique` accepts the same row twice when
   one of its columns is null, and writes `unique nulls not distinct` when
   that is not wanted. `generate-aggregate` says the same for a new table.
@@ -42,36 +50,51 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-endpoint` was built with `auth` on `vertical-slice` with
   `cqrs`: an operation for any valid token, one with a role, one that
   reads the caller, data of someone else answered `404`, and an open one.
-  The skill says where each piece goes on that base and which tests notice
-  that the owner is not checked: the web test does not. An existing
-  project changes nothing.
+  It was also built without `cqrs`: on `vertical-slice`, on `layered`, in
+  a layered module (roles and data with an owner) and in a vertical-slice
+  one (roles and an open operation). The skill says where each piece goes
+  on `vertical-slice` and which tests notice that the owner is not
+  checked: the web test does not. An existing project changes nothing.
 - `generate-endpoint` says, when an operation is designed, that people who
   may see everybody's data get another operation, over another use case,
   with its role, without the owner and on a path of its own.
 - `generate-endpoint` adds one more field to the answer of an operation
   that exists. A field in the request is not covered: the clients that
-  exist do not send it. A value that only the view of `cqrs` lacks is
-  not either: the view has to gain it first, changed by hand. Built on
-  `hexagonal` with `cqrs`. An existing project changes nothing until it
-  adds a field.
+  exist do not send it. A value that only the view of `cqrs` lacks is not
+  either: the view has to gain it first, changed by hand. A field that
+  some answers do not carry is `nullable: true` in the contract, its
+  mapping checks for null, and a web test asks for an answer without it.
+  Built on `hexagonal` with `cqrs` and without it, on `layered` without
+  it, on `vertical-slice` with it and in a layered module without it; the
+  field that may be missing, only on `hexagonal` with `cqrs`. An existing
+  project changes nothing until it adds a field.
 - `add-projections` on `vertical-slice` with Kafka was built for a source
   that no feature reads in a project that already reads another one. The
   reference says what is there already and what is added, also in a
-  project with the consumer of 0.4.0, where it was built too. It also
-  gives the store test of a projection fed by one event that comes once:
-  applied again with other data, the event changes no fact. The test
-  through the broker compares the facts with those of the event.
+  project with the consumer of 0.4.0, where it was built too, once also
+  for the first source that a project reads. It was built as well with
+  Kafka in a vertical-slice module, and with RabbitMQ in a new project,
+  for which the reference lists the pieces. It also gives the store test
+  of a projection fed by one event that comes once: applied again with
+  other data, the event changes no fact. The test through the broker
+  compares the facts with those of the event.
 - `generate-domain-event` on `vertical-slice` writes the publisher in
   `shared.<concept>` from the first event when the request already has
-  events of one model class from several features. The final state is the
-  one of the move, so an existing project changes nothing.
+  events of one model class from several features. Built with Kafka, with
+  `cqrs` and without it. The final state is the one of the move, so an
+  existing project changes nothing.
 - `generate-domain-event` adds one more field to an event that is already
   published, without a new version. The field stays out of `required` in
   `asyncapi.yaml`, because the events sent before do not carry it, and a
   test of the payload checks that the contract still describes one of
   them. A field removed, renamed or with another meaning is still a new
-  version. Built on `hexagonal` with `cqrs` and Kafka. An existing project
-  changes nothing until it adds a field.
+  version. A field in the elements of a list, and one that may be null,
+  have tests of their own, because the others do not notice a wrong schema
+  there. Built with Kafka on `hexagonal` with `cqrs` and without it, on
+  `layered` without it, on `vertical-slice` with it and in a hexagonal
+  module without it, and with RabbitMQ on `hexagonal` with `cqrs`; the
+  tests for a list and for null, only on `hexagonal` with `cqrs` and
+  Kafka. An existing project changes nothing until it adds a field.
 
 ### Changed
 
@@ -94,59 +117,89 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   add the assertion.
 - `add-projections` says what to write instead of a projection when a
   command must decide with the data of another service: a model of this
-  service, changed by a reaction to the event.
+  service, changed by a reaction to the event. The model lacks what was
+  announced before its reaction existed: the skill tells the user, who
+  decides how to load it. Built on `hexagonal` with `cqrs` and Kafka. An
+  existing project changes nothing.
 - `generate-domain-event` says that the events of two aggregates have no
   order between them, and that the contract document says so when a
-  receiver could expect one.
-- `add-messaging-publisher`: a run of the outbox relay starts no send after
-  30 seconds, half of its lock, with a test. With a slow broker a run could
-  outlast its lock and another instance sent the same events again, some
-  after a newer one of their aggregate. With Kafka the relay also has its
-  own producer, with shorter timeouts, so that a broker that does not
-  answer does not hold a run for longer than its lock; the dead letters of
-  a consumer keep the timeouts of Kafka. An event can still arrive twice.
-  With RabbitMQ, a run can still outlast its lock when the broker stops
-  answering. An existing project does not change and nothing breaks: it
-  gets the same by copying `OutboxRelay`, `KafkaMessageSender`, the new
-  test of `OutboxIntegrationTest` and `KafkaMessageSenderTest`, without a
-  migration.
+  receiver could expect one. Seen on `hexagonal` with `cqrs` and Kafka: a
+  receiver held on the first event read the second one first. An existing
+  project changes nothing.
+- `add-messaging-publisher`: a run of the outbox relay starts no send
+  after 30 seconds, half of its lock, with a test. With a slow broker a
+  run could outlast its lock and another instance sent the same events
+  again, some after a newer one of their aggregate. With Kafka the relay
+  also has its own producer, with shorter timeouts, so that a broker that
+  does not answer does not hold a run for longer than its lock; the dead
+  letters of a consumer keep the timeouts of Kafka. An event can still
+  arrive twice. With RabbitMQ, a run can still outlast its lock when the
+  broker stops answering. The limit and its test were built with Kafka on
+  `hexagonal` with `cqrs` and without it, on `layered` without it, on
+  `vertical-slice` with it, and in a `modular-monolith` with a hexagonal
+  module, without `cqrs`, that publishes; with RabbitMQ, on `hexagonal`
+  and `vertical-slice` with `cqrs` and on `layered` without it. The
+  producer of the relay was built on the same bases with Kafka. An
+  existing project does not change and nothing breaks: it gets the same by
+  copying `OutboxRelay`, `KafkaMessageSender`, the new test of
+  `OutboxIntegrationTest` and `KafkaMessageSenderTest` and, if it is not
+  there, the bean `kafkaProducerListener`. If its outbox has no `position`
+  column (see the entry about the outbox in 0.4.0 below), it first needs
+  the migration that adds it: without it the new relay fails on every run
+  and sends nothing.
 - `add-messaging-publisher` on `vertical-slice` says that the publisher
   starts in `shared` when several features publish events of one model
   class from the start, as `generate-domain-event` already does. Built
-  with Kafka only. An existing project changes nothing.
+  with Kafka and with RabbitMQ, with `cqrs`. An existing project changes
+  nothing.
 - `add-scheduled-jobs`: a job over many independent things ends its run
-  when the database cannot be reached (`CannotCreateTransactionException`),
-  instead of waiting for the connection pool once for each one left. A
-  failure of one thing is still logged and skipped. Built on `hexagonal`
-  with and without `cqrs` and on `vertical-slice` without it, and run with
-  PostgreSQL stopped in the middle of a run. A job that a project already
-  has does not change; it gets the same with the new `catch` of the
-  skill's reference and its test.
+  when the database cannot be reached
+  (`CannotCreateTransactionException`), instead of waiting for the
+  connection pool once for each one left. A failure of one thing is still
+  logged and skipped; when the database goes down that can happen to more
+  than the one in progress, but to no more than the connection pool has. A
+  use case that reads outside a transaction does not end the run (seen
+  once, on `hexagonal` with `cqrs`): the skill asks for a short
+  transaction around that read. Built on `hexagonal`, `layered` and
+  `vertical-slice`, with `cqrs` and without it, and in three modules of
+  one `modular-monolith`: a layered and a hexagonal one without `cqrs` and
+  a vertical-slice one with it. Each was also run with PostgreSQL stopped
+  in the middle of a run. A job that a project already has does not
+  change; it gets the same with the new `catch` of the skill's reference
+  and its test.
 - `add-scheduled-jobs` says that a `@Version` does not protect two runs at
   once when each thing calls another system: it acts at the commit, after
-  the call, and only a call that can be repeated protects.
-- `add-saga`: the job that gives up on the sagas past their deadline
-  ends its run when the database cannot be reached
+  the call, and only a call that can be repeated protects. Seen with two
+  instances on `hexagonal` with `cqrs`.
+- `add-saga`: the job that gives up on the sagas past their deadline ends
+  its run when the database cannot be reached
   (`CannotCreateTransactionException`), instead of waiting for the
   connection pool once for each saga left. The reference now lists its
-  unit test. Built on `hexagonal` with `cqrs` and Kafka, and run with
-  PostgreSQL stopped in the middle of a run. A project that already has
-  the job does not change and nothing breaks; it gets the same by
-  copying the new `catch` and its test.
+  unit test. Built on `hexagonal` with Kafka: with `cqrs`, with the
+  `ports-and-adapters` and the `clean` naming, and without `cqrs`, with
+  `ports-and-adapters`. It was run with PostgreSQL stopped in the middle
+  of a run only with `cqrs` and `ports-and-adapters`. A project that
+  already has the job does not change and nothing breaks; it gets the same
+  by copying the new `catch` and its test.
 - `generate-migration` names, in its summary, the skill that adds the new
   field to an event or to the answer of an operation. It named the step
-  and no skill did it.
+  and no skill did it. When the view of `cqrs` lacks the value, the
+  summary says that the view and its adapter come first, by hand:
+  `generate-endpoint` refuses to add the field without them. Text only: an
+  existing project changes nothing.
 - `generate-use-case` says what is lost when a use case calls another
   service with an effect (a charge, a booking) and the service stops
   before storing the answer, which pieces other skills write for it and
-  which part is the user's design. Text only: the code it writes is the
-  same, and an existing project changes nothing.
+  which part is the user's design. The two pieces were run together on
+  `hexagonal` with `cqrs`: the service was killed between the call and the
+  store, and the next run repeated the call with the same key. Text only:
+  the code it writes is the same, and an existing project changes nothing.
 - `generate-use-case` says how the id of the caller reaches a use case
-  over data that has an owner, how to name what it writes for an
-  aggregate whose name is a Java keyword and the method of a use case
-  whose verb is one, and that `on conflict` repeats the condition of a
-  unique index over some rows. Text only: an existing project changes
-  nothing.
+  over data that has an owner, also when a query reads a view (built on
+  `hexagonal` with `cqrs`), how to name what it writes for an aggregate
+  whose name is a Java keyword and the method of a use case whose verb is
+  one, and that `on conflict` repeats the condition of a unique index over
+  some rows. Text only: an existing project changes nothing.
 - A document that the request names (a plan, a specification) counts as
   part of the request in every skill, only for what it says: the skill
   does not ask again what the document answers, says in the summary that
@@ -179,7 +232,7 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `adopt-project` and `verify-architecture`) that failed right replies
   worded by another model accept them. No skill changes.
 - Two graders of the automated evals of `add-container-setup` and
-  `add-saga` accept two more right replies. No skill changes.
+  `add-saga` accept four more right replies. No skill changes.
 - `tools/validate_skills.py` reports a file of a skill that is empty.
 - `add-saga`, `add-projections` and `add-event-sourcing` ask to run the
   skill that applies a missing add-on (`add-messaging-consumer`), not to
