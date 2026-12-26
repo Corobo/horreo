@@ -64,7 +64,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-domain-event` on `vertical-slice` writes the publisher in
   `shared.<concept>` from the first event when the request already has
   events of one model class from several features. The final state is the
-  one of the move, so an existing project changes nothing.
+  one of the move, so an existing project changes nothing. Built with
+  Kafka only.
 - `generate-domain-event` adds one more field to an event that is already
   published, without a new version. The field stays out of `required` in
   `asyncapi.yaml`, because the events sent before do not carry it, and a
@@ -106,14 +107,16 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   answer does not hold a run for longer than its lock; the dead letters of
   a consumer keep the timeouts of Kafka. An event can still arrive twice.
   With RabbitMQ, a run can still outlast its lock when the broker stops
-  answering. An existing project does not change and nothing breaks: it
-  gets the same by copying `OutboxRelay`, `KafkaMessageSender`, the new
-  test of `OutboxIntegrationTest` and `KafkaMessageSenderTest`, without a
-  migration.
+  answering. Built on `hexagonal` only: the limit with both brokers, the
+  producer with Kafka. An existing project does not change and nothing
+  breaks: it gets the same by copying `OutboxRelay`, `KafkaMessageSender`,
+  the new test of `OutboxIntegrationTest` and `KafkaMessageSenderTest`,
+  without a migration. With RabbitMQ, only `OutboxRelay` and the new test
+  of `OutboxIntegrationTest`.
 - `add-messaging-publisher` on `vertical-slice` says that the publisher
   starts in `shared` when several features publish events of one model
-  class from the start, as `generate-domain-event` already does. Built
-  with Kafka only. An existing project changes nothing.
+  class from the start, as `generate-domain-event` does. Built with Kafka
+  only, and only through that skill. An existing project changes nothing.
 - `add-scheduled-jobs`: a job over many independent things ends its run
   when the database cannot be reached (`CannotCreateTransactionException`),
   instead of waiting for the connection pool once for each one left. A
