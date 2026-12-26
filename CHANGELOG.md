@@ -65,7 +65,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   changes nothing until it adds a field.
 - `generate-endpoint` adds one more field to the answer of an operation
   that exists. A field in the request is not covered: the clients that
-  exist do not send it. Built on `hexagonal` with `cqrs`. An existing
+  exist do not send it. A value that only the view of `cqrs` lacks is not
+  either: the view has to gain it first. Built on `hexagonal` with `cqrs`. An existing
   project changes nothing until it adds a field.
 
 ### Changed
