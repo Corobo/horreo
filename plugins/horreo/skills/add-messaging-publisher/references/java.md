@@ -385,16 +385,18 @@ aggregate, when another instance sent that one: a consumer with an inbox
 discards it.
 
 The limit and its test were built on `hexagonal`, with Kafka and with
-RabbitMQ, and so was the relay's own Kafka producer. **Not built yet:**
-either of them on the other bases, and, with RabbitMQ, a run that ends
-before its lock when the broker stops answering. With one instance and a
-RabbitMQ that took a second for each answer, no run lasted more than 32
-seconds; with one that was paused, a run lasted 139 seconds, until the
-client missed the heartbeats. Another instance may then send the same
-rows too. The timeouts of the client
-(`spring.rabbitmq.requested-heartbeat`, `channel-rpc-timeout`,
-`connection-timeout`) are not changed here: they belong to the
-connection that the listeners of the service use too.
+RabbitMQ; the relay's own Kafka producer and its test, on `hexagonal`
+too. There, with Kafka, the service was also stopped (`SIGTERM`) with a
+send in flight. **Not built yet:** any of them on the other bases; a
+process killed (`SIGKILL`) while it waits for the run; and, with
+RabbitMQ, a stop with a send in flight and a run that ends before its
+lock when the broker stops answering. With one instance and a RabbitMQ
+that took a second for each answer, no run lasted more than 32 seconds;
+with one that was paused, a run lasted 139 seconds, until the client
+missed the heartbeats. Another instance may then send the same rows too.
+The timeouts of the client (`spring.rabbitmq.requested-heartbeat`,
+`channel-rpc-timeout`, `connection-timeout`) are not changed here: they
+belong to the connection that the listeners of the service use too.
 
 Stopping at the first failure has a cost: an event the broker never
 accepts, such as one larger than the limit (1 MB by default in Kafka, in
