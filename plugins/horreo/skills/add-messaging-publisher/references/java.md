@@ -368,6 +368,14 @@ lock lapses and two instances do not send at once, while the database
 answers. Seen with two instances and a Kafka that took a second for each
 answer: no run lasted more than 31 seconds and nothing was sent twice.
 
+Stopping the service waits for the run in progress and then closes the
+producer. With a Kafka that did not answer it stopped in about 14
+seconds. With a slow one the relay is not interrupted and goes on until
+its own limit: it stopped in 22 to 30 seconds. A run that outlasts the 30
+seconds that Spring waits (`spring.lifecycle.timeout-per-shutdown-phase`)
+is interrupted: it stopped in 32 to 37. The event in flight can arrive
+twice; none was lost.
+
 A send without an acknowledgement in time is repeated by the next run,
 and the first one may still arrive: the producer drops what it had not
 sent yet, but not what it had already written to the connection. After
