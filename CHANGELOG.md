@@ -16,12 +16,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   what else relied on the old `unique`: a statement written by hand with
   `on conflict (<column>)` compiles and fails every time it runs until it
   repeats the condition of the index, and the check before saving refuses
-  what the database now accepts. Only when the previous release does not
+  what the database now accepts, and so does the in-memory fake of the
+  tests, which needs a test of its own to notice. Only when the previous release does not
   run against the new schema. A project that already made such a change
   should search its `on conflict` statements.
 - `generate-migration` says that a `unique` accepts the same row twice when
   one of its columns is null, and writes `unique nulls not distinct` when
-  that is not wanted. An existing constraint does not change.
+  that is not wanted. `generate-aggregate` says the same for a new table.
+  An existing constraint does not change.
 
 ### Fixed
 
