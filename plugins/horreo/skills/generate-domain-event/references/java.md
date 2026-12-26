@@ -1480,7 +1480,31 @@ public record CouponRedeemed(UUID couponId, String code, int percentOff, Instant
 ```
 
 It has no version suffix: publisher and listeners are compiled together,
-so an incompatible change breaks the build instead of a consumer.
+so a listener that no longer fits breaks the build. The events that wait
+in the publication registry when a new release starts were written by the
+one before, though.
+
+**One more field** goes at the end of the record, with a wrapper type
+(`Integer`, never `int`), because it is null in those events:
+
+```java
+/**
+ * Published when a coupon has been redeemed. Part of the module's public API: other modules may listen to it.
+ * {@code minimumItems} is null in an event that a release before this field left pending.
+ */
+public record CouponRedeemed(UUID couponId, String code, int percentOff, Instant redeemedAt, Integer minimumItems) {
+}
+```
+
+Then change the adapter, service or handler that builds it and assert the
+value in the test below; there is no contract to change. A listener that
+reads the field has to say what the null means. With an `int`, one
+pending event stopped the first start of the new release (with
+`republish-outstanding-events-on-restart: true`), and the next starts
+came up without delivering it and without an error; a later release with
+`Integer` did not deliver it either. This was built and measured in a
+hexagonal module, with a test that leaves an event of the old shape
+pending and starts the application.
 
 **In a hexagonal module** the use case tells an outbound port what
 happened, and an adapter in `<outbound adapters>.events` builds the
@@ -1536,7 +1560,8 @@ operation ran, is a second parameter of the port method
 its `Clock`.
 
 A module event has no payload version, no envelope, no contract
-document and no broker: sections 1 and 6 do not apply to it, and the
+document and no broker: sections 1 and 6 do not apply to it, except the
+checks before writing of *One more field in a published event*, and the
 test below is the whole verification. A new `<outbound adapters>.events` package gets a
 `package-info.java`.
 
