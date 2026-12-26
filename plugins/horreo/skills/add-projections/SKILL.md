@@ -72,10 +72,10 @@ Do not use it when:
    reference to them and skip the `add-addon` command in *Finish*. Stop
    only when no module is left.
 5. Check the requirements with `has-addon`: `cqrs`, `messaging-consumer`
-   and `persistence`. For each one missing, say why it is needed (the
-   query side, the events, the table) and offer to apply it first, naming
-   its skill (`add-cqrs`, `add-messaging-consumer`, `add-persistence`);
-   stop until they are all applied.
+   and `persistence`. For each one missing, the reply says why it is
+   needed (the query side, the events, the table) and names the skill to
+   run first: `add-cqrs`, `add-messaging-consumer` or `add-persistence`.
+   Stop until they are all applied.
 6. Read `stack.language` and `architecture.base` with
    `horreo_manifest.py get`. If `references/<language>.md` does not exist,
    say the language is not supported by this skill yet and stop. If that

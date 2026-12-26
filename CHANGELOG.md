@@ -181,6 +181,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - Two graders of the automated evals of `add-container-setup` and
   `add-saga` accept two more right replies. No skill changes.
 - `tools/validate_skills.py` reports a file of a skill that is empty.
+- `add-saga` asks to run the skill that applies a missing add-on
+  (`add-messaging-publisher`, `add-messaging-consumer`), not to apply the
+  add-on: 1 of 13 replies of its automated eval never named the skill. A
+  first rewording missed it in 1 of 20 runs; the final one named it in 14
+  of 14. `add-projections` and `add-event-sourcing` had the same weakness
+  and got the first rewording, run three times each. An existing project
+  changes nothing.
 
 ## [0.5.0] - 2026-12-25
 
