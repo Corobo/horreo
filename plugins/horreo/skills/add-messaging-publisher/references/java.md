@@ -1093,9 +1093,11 @@ out.
 **The Kafka sender**, `KafkaMessageSenderTest`, once per project and only
 with Kafka, in `<outbox package>` of the test sources: a Kafka that does
 not answer must not hold a run for longer than its lock. It needs no
-broker, takes 10 seconds and leaves two `WARN` lines in the build. No
-test fails if only `delivery.timeout.ms` is removed: an event would then
-arrive more times after an outage.
+broker, takes 10 seconds and leaves two `WARN` lines in the build. It
+also fails if the sender does not get the producer listener, without
+which the log shows the key and the payload of the event. No test fails
+if only `delivery.timeout.ms` is removed: an event would then arrive
+more times after an outage.
 
 ```java
 package <outbox package>;
