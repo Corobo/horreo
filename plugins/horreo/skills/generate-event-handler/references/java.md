@@ -24,22 +24,29 @@ What this skill writes on each base, for an event from another service:
 Section 6 covers the other origin in a `modular-monolith`: a public
 event of another module.
 
-Built: a listener for a new source in `hexagonal` with Kafka, cold, the
-first of a project that had nothing to consume before, and, in a project
-with `cqrs`, a second event of its source and a listener for a second
-source next to it; in
-`vertical-slice`, with Kafka and,
-cold, with RabbitMQ (a second feature with its own queue, on a source
-the project did not read yet); in `layered` with RabbitMQ, cold, a
-second event of a source the listener already read; a listener of
-another module's public event in a hexagonal module.
+Built:
 
-**Not built yet:** in `hexagonal`, a second event or a second source
-without `cqrs`, and anything with RabbitMQ; in `layered`,
-a listener for a new source, and anything with Kafka; in
+- in `hexagonal` with Kafka, a listener for a new source, cold, the first
+  of a project that had nothing to consume before; with `cqrs` and
+  without it, a second event of its source and a listener for a second
+  source next to it; with `cqrs`, a model kept by two events of another
+  service, and a command that decides with it;
+- in `hexagonal` with RabbitMQ and `cqrs`, a listener for a new source, a
+  second event of it and a listener for a second source;
+- in `vertical-slice`, with Kafka and, cold, with RabbitMQ (a second
+  feature with its own queue, on a source the project did not read yet);
+- in `layered` with RabbitMQ, cold, a second event of a source the
+  listener already read;
+- with Kafka, an event of another service in a hexagonal module (without
+  `cqrs`) and in a vertical-slice module (with it);
+- a listener of another module's public event in a hexagonal module.
+
+**Not built yet:** in `hexagonal` without `cqrs`, anything with RabbitMQ;
+in `layered`, a listener for a new source, and anything with Kafka
+(`add-messaging-consumer` built the first listener there); in
 `vertical-slice` with RabbitMQ, a second feature on a source another
-feature already reads; an event from another service consumed inside a
-module.
+feature already reads; an event from another service in a layered module,
+and with RabbitMQ in any module.
 
 ## Before you start
 
@@ -124,7 +131,12 @@ it stores has the key of the fact: the id of the order, never the id of
 the event. Write it as the command of `generate-use-case` that creates
 unless the thing exists, and turn an amount to add or subtract into such
 a thing: a row for each fact (the refund of the order), not a change to a
-total. Built in `hexagonal` with `cqrs` and Kafka. Its test is in section 8.
+total. Its test is in section 8. Built with Kafka in `hexagonal` with
+`cqrs` and without it, in `layered` without `cqrs`, in `vertical-slice`
+with `cqrs`, and in a hexagonal module (without `cqrs`) and a
+vertical-slice one (with it); with RabbitMQ, in `hexagonal` with `cqrs`.
+In `hexagonal` with `cqrs` and Kafka, also with a listener that handles two
+versions of one event that the publisher sends side by side.
 
 **Order is not guaranteed across aggregates** and a redelivery may come
 late. If the reaction depends on something that may be missing, or may
@@ -139,14 +151,18 @@ was already delivered) depends on who must know:
 - **The publisher.** The refusal is a result, not a failure: the use case
   stores it and publishes it, as *Two results of one operation* in
   `generate-domain-event` says, and raises nothing. It needs the
-  `messaging-publisher` add-on. Built in `hexagonal` with `cqrs` and
-  Kafka.
+  `messaging-publisher` add-on. Built with Kafka in `hexagonal` with
+  `cqrs` and without it, in `layered` without `cqrs`, in `vertical-slice`
+  with `cqrs` and in a hexagonal module without `cqrs`; with RabbitMQ, in
+  `hexagonal` with `cqrs`. With `cqrs` and Kafka, in `hexagonal` and in
+  `vertical-slice`, the refusal was also read from its topic.
 - **Only a person, who has to act.** The use case raises its exception and
   the dead letters are the right place. With Kafka, an
   `IllegalArgumentException` goes there at once; any other exception of
   the domain is retried first, although no retry can help, and the
   listener waits meanwhile (3 s with the default retries). With RabbitMQ
-  both are retried.
+  both are retried: three attempts, and about 3 s until the dead letter,
+  for either (seen in `hexagonal` with `cqrs`, one event of each).
 
 **Skipping is decided by the use case, not by the listener.** When the
 existing use case raises an exception for a case the event should skip
@@ -454,18 +470,28 @@ where `Message` is `org.springframework.amqp.core.Message` and
 
 ### Next to a listener that exists
 
-Built with Kafka, in a project with `cqrs`.
+Built with Kafka, in a project with `cqrs` and in one without it, and
+with RabbitMQ, in one with `cqrs`. With Kafka and `cqrs`, a release with
+both was also deployed over the one that lacked them, stopped first, with
+the same database and consumer group and with events of the second source
+waiting in its topic from before.
 
 **A second event of the same source** goes in the listener that exists.
 Add to it the type constant, the inbound port as the last constructor
 parameter with its field, and one `case`, and create the payload record
 next to it. The topic, the consumer group, `CONSUMER` and the dead
-letters are the ones it has. The listener has been giving an inbox row
+letters are the ones it has. With RabbitMQ so are the queue and its
+binding, if the binding was made with the publisher's prefix and `#`;
+otherwise the new type needs a second `Binding` bean (that case was not
+built). The listener has been giving an inbox row
 to the events of this type too, while it ignored them: those are not
 handled, not even if they are sent again. Tell the user that the reaction
-starts with the events that arrive from now on.
+starts with the events that arrive once the last instance of the previous
+version has stopped: while both run, the old one still takes events of
+this type and leaves them without effect.
 
-**A second source** is a listener of its own, next to the first:
+**A second source** is a listener of its own, next to the first. With
+Kafka:
 
 | What | For the second source |
 |---|---|
@@ -476,14 +502,24 @@ starts with the events that arrive from now on.
 | `asyncapi.yaml` | One more channel, with its `receive` operation |
 | `<Source>EventsListener`, its payload records, `<Source>EventsConsumingIntegrationTest` | New |
 
-`CONSUMER` and the group id are written as the first listener writes
-them. If its `CONSUMER` is `order-events`, without `-listener`, the
+With RabbitMQ, the rows that differ:
+
+| What | For the second source |
+|---|---|
+| `Inbox` and its table, `EventReader`, `InvalidEventException`, the recoverer, `application.yaml`, `DEAD_LETTER_EXCHANGE` and its bean | Shared, unchanged |
+| `Destinations` | Three more constants: the exchange, the queue and its dead letters |
+| `MessagingConfiguration` | Five more beans: the exchange, the queue, its binding, the dead-letter queue and its binding, as section 2 lists them |
+| `TestcontainersConfiguration` | Nothing: the service declares the exchange |
+
+`CONSUMER` and, with Kafka, the group id are written as the first listener
+writes them. If its `CONSUMER` is `order-events`, without `-listener`, the
 second one is `payment-events`; if its group is
 `"${spring.application.name}." + CONSUMER`, so is the second one's. With
 the plain `"${spring.application.name}"` of the listing, both listeners
 share the group, each reading its own topic. Never rename the first
-one's to make them match. The second source is read from the oldest event
-its topic still keeps (`auto-offset-reset: earliest`): tell the user.
+one's to make them match. With Kafka the second source is read from the
+oldest event its topic still keeps (`auto-offset-reset: earliest`): tell
+the user.
 
 ## 4. Base `layered`
 
@@ -593,11 +629,12 @@ with the imports of the listing in section 3.
 
 ## 6. Base `modular-monolith`
 
-**Not built yet** with this generator: an event from another service
-consumed inside a module (`add-messaging-consumer` built the first
-listener of a layered and of a vertical-slice module, with Kafka). A
-listener of another module's public event was built in a hexagonal
-module.
+Built with this generator: with Kafka, an event from another service
+consumed inside a hexagonal module (without `cqrs`) and inside a
+vertical-slice module (with it); and a listener of another module's public
+event in a hexagonal module. **Not built yet** with it: an event from
+another service inside a layered module (`add-messaging-consumer` built
+the first listener of one, with Kafka), and RabbitMQ inside any module.
 
 First settle the origin with the user:
 
@@ -856,7 +893,9 @@ Write the arrange comments and `couponIsFree` out as code.
   with more, send the three with one record key, that of the first,
   whatever each is about: the listener does not read the key. With a key
   for each, the later event can overtake the other two, and the test can
-  then fail although nothing is wrong. With one listener
+  then fail although nothing is wrong: on `layered` without `cqrs`, with
+  a topic of three partitions, it failed 20 times of 60, and none of 60
+  with one key. With one listener
   per feature or per module there is one inbox row per consumer; add
   `and consumer = '<CONSUMER>'` to the count.
 - The sample message is the **publisher's full payload**, with the
