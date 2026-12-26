@@ -50,6 +50,8 @@ become stable when these are built:
   can be cancelled meanwhile, bringing a saga generated before deadlines
   and cancellations up to them, and an example that uses both.
 - Both: the `modular-monolith` base, the `clean` and `onion` namings.
+  The saga was built once with `clean`, by moving the packages of a
+  finished project with a script.
 
 ## New skills
 
@@ -67,11 +69,10 @@ rest under **Not built yet**. The largest gaps:
   (with `cqrs`), `layered` and `vertical-slice`. With RabbitMQ, a run of
   the outbox relay can outlast its lock when the broker stops answering,
   and another instance may send the same events. Still not built with
-  RabbitMQ: on `layered`, the publisher applied together with its first
-  event, a second published event, and a consumer in a project that does
-  not publish; on `hexagonal`, anything without `cqrs`, and through
-  `generate-domain-event` anything but one more field in a published
-  event; anything inside a module; a saga.
+  RabbitMQ: on `layered`, a second published event and a consumer in a
+  project that does not publish; on `hexagonal`, anything without
+  `cqrs`, and through `generate-domain-event` anything but an event and
+  one more field in it; anything inside a module; a saga.
 - `add-projections` was built on `layered` with Kafka only, and on
   `vertical-slice` with RabbitMQ only in a new project; on those bases and
   inside a module it was only applied together with its first projection.
@@ -101,23 +102,25 @@ rest under **Not built yet**. The largest gaps:
   them to a project that already had the add-on.
 - Generators: in `hexagonal` without `cqrs`, removals, lists with a
   parameter and lists in pages through `generate-use-case` and
-  `generate-endpoint`; reads and removals inside a module, the total of a
-  paged list and an event for a removal through both; operations with
-  `auth` through `generate-endpoint` in a hexagonal module, an open one
-  in a layered module, and one that reads the caller in a vertical-slice
-  module; events from a layered or a vertical-slice module, and a second
-  version of one anywhere but on `hexagonal` with `cqrs`, through
+  `generate-endpoint`; a read of one thing inside a hexagonal module,
+  lists and removals inside any module, the total of a paged list and an
+  event for a removal through both; operations with `auth` through
+  `generate-endpoint` in a hexagonal module, an open one in a layered
+  module, and one that reads the caller in a vertical-slice module;
+  events from a layered or a vertical-slice module, and a second version
+  of one anywhere but on `hexagonal` with `cqrs`, through
   `generate-domain-event`; one more field in a published event or in the
-  answer of an operation on `layered` with `cqrs` and on `vertical-slice`
-  without it, the first also in a layered or a vertical-slice module and
-  the second in a hexagonal or a vertical-slice one; a field of an answer
-  that only the view of `cqrs` lacks, which no skill adds to the view
-  yet; a listener for a new source on `layered` through
-  `generate-event-handler`; and through `generate-migration`, dropping a
-  table, narrowing a type, renaming a table under a rolling release,
-  changing stored values or replacing a `unique` or a `check` while the
-  previous release runs, the four-release rename on `vertical-slice`, and
-  inside a module anything but a `unique` or a `check` replaced and a
+  answer of an operation on `layered` with `cqrs` and on
+  `vertical-slice` without it, the first also in a layered or a
+  vertical-slice module and the second in a hexagonal or a
+  vertical-slice one; a field of an answer that only the view of `cqrs`
+  lacks, which no skill adds to the view yet; a listener for a new
+  source on `layered` through `generate-event-handler`; and through
+  `generate-migration`, dropping a table, narrowing a type, renaming a
+  table under a rolling release, changing stored values or replacing a
+  `unique` or a `check` while the previous release runs, the
+  four-release rename on `vertical-slice`, and inside a module anything
+  but a `unique` or a `check` replaced and a
   `unique nulls not distinct`, each in one module base.
 - On `vertical-slice`, each test class of a handler starts its own
   application context and its own PostgreSQL container. In a project with
