@@ -246,10 +246,11 @@ those of any job.
   first order whose transaction cannot start
   (`CannotCreateTransactionException`), after one timeout of the
   connection pool (30 seconds by default in Hikari). That exception is
-  never about one order. The order in progress at that moment fails with
-  another one, and is logged and skipped as any other. If the database
-  stops answering but keeps its connections open, a statement already
-  sent waits until it answers.
+  never about one order. It also comes when the pool has had no free
+  connection for that long. The order in progress when the database goes
+  down fails with another exception, and is logged and skipped as any
+  other. If the database stops answering but keeps its connections open,
+  a statement already sent waits until it answers.
 - Releasing the lock needs the database too. If it is still down after
   one more timeout, Spring logs that error as well, and no instance runs
   the job until `lockAtMostFor` has passed since the run started.
@@ -310,7 +311,8 @@ in a module of a `modular-monolith`. The end of the run without the
 database was built in `hexagonal` with `cqrs` and without it (there with
 the `clean` naming), and in `vertical-slice` without it; each was also
 run with PostgreSQL stopped in the middle of a run. **Not built yet:**
-that end in `vertical-slice` with `cqrs`, and in `layered`.
+that end in `vertical-slice` with `cqrs`, in `layered`, and in a module
+of a `modular-monolith`.
 
 **When every one calls another system**, and that system is down, going
 on makes each one fail after its own timeout, on every run. The client
@@ -666,6 +668,9 @@ Do not make two features of them, although each is a use case: handlers
 are package-private and features do not depend on each other, so the job
 could not call them. Each handler has its own test against the container
 database.
+
+The job has no clock. Its handlers take a `java.time.Clock` in the
+constructor and read the time from it, as in section 3.
 
 ### Architecture rules for `vertical-slice`
 
