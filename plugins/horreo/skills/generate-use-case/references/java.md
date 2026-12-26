@@ -344,6 +344,11 @@ coupons.saveIfAbsent(Coupon.issue(command.couponId(), command.code(), command.di
   table has no such constraint PostgreSQL refuses the statement ("there
   is no unique or exclusion constraint matching the ON CONFLICT
   specification"): tell the user and name `generate-migration`.
+  If the key is a unique index over some rows only, the same error comes
+  until the statement repeats the condition of the index, with its values
+  written out: `on conflict (code) where redeemed_at is null do nothing`.
+  The in-memory fake follows the same condition, as `generate-migration`
+  says (*Replace a `unique` by one that holds only for some rows*).
 - It covers `<key>` only. Another `unique` of the table still raises a
   `DataIntegrityViolationException`; the `try` of *When the constraint
   refuses*, around this call, translates it.
