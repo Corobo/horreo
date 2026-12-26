@@ -258,8 +258,8 @@ those of any job.
   connections open, a statement already sent waits until it answers.
 - A use case that reads outside a transaction with `JdbcClient` raises
   `CannotGetJdbcConnectionException` instead, which does not end the run:
-  each one left waits for its own timeout. Give that read a short
-  transaction of its own.
+  each one left waits for its own timeout (seen once, in `hexagonal` with
+  `cqrs`). Give that read a short transaction of its own.
 - Releasing the lock needs the database too. If it is still down after
   one more timeout, Spring logs that error as well, and no instance runs
   the job until `lockAtMostFor` has passed since the run started. Seen
