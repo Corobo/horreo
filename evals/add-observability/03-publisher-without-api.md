@@ -24,4 +24,4 @@ the requests and not the runs of the outbox relay.
       scheduled task.
 - [ ] `ObservabilityIntegrationTest` asks for `/no-such-resource` and
       passes; removing that bean makes it fail.
-- [ ] `./mvnw -B verify` passes with no warnings.
+- [ ] `./mvnw -B verify` passes with no new warnings.
