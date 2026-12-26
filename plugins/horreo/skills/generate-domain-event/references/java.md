@@ -52,8 +52,9 @@ without `cqrs`, in `vertical-slice` with `cqrs` and the publisher in
 `shared`, and in that hexagonal module. In `hexagonal` with `cqrs` also a
 second field on the same payload, one that may be null, one in the
 elements of a list, and a second version of a published event, next to
-the first, with one more field in the newest of the two. One more field
-in a public event was built in a hexagonal module, with a wrapper type.
+the first, with one more field in the newest of the two. This skill does
+not add a field to a public event of a module; section 5 says what was
+seen when it was added by hand.
 
 Built with RabbitMQ: in `layered`, the first event of the service (a
 change), which creates the exchange, cold; in `vertical-slice`, a
@@ -71,8 +72,7 @@ published from a layered or a vertical-slice module; a second version of
 a published event on the bases other than `hexagonal` with `cqrs`, and
 with RabbitMQ. One more field in a published event: on `vertical-slice`
 without `cqrs` and on `layered` with it; with RabbitMQ on any base but
-`hexagonal`; and in a layered or a vertical-slice module, also in its
-public events. On `layered`: a service test that existed before
+`hexagonal`; and in a layered or a vertical-slice module. On `layered`: a service test that existed before
 the first event (the example had none, so the test was created). On
 `layered` and `vertical-slice`: a project without `rest-api`. On
 `vertical-slice`: stopping because the project has no
@@ -1555,27 +1555,16 @@ so a listener that no longer fits breaks the build. The events that wait
 in the publication registry when a new release starts were written by the
 one before, though.
 
-**One more field** goes at the end of the record, with a wrapper type
-(`Integer`, never `int`), because it is null in those events:
-
-```java
-/**
- * Published when a coupon has been redeemed. Part of the module's public API: other modules may listen to it.
- * {@code minimumItems} is null in an event that a release before this field left pending.
- */
-public record CouponRedeemed(UUID couponId, String code, int percentOff, Instant redeemedAt, Integer minimumItems) {
-}
-```
-
-Then change the adapter, service or handler that builds it and assert the
-value in the test below; there is no contract to change. A listener that
-reads the field has to say what the null means. With an `int`, one
-pending event stopped the first start of the new release (with
-`republish-outstanding-events-on-restart: true`), and the next starts
-came up without delivering it and without an error; a later release with
-`Integer` did not deliver it either. This was built and measured in a
-hexagonal module, with a test that leaves an event of the old shape
-pending and starts the application.
+This skill does not add a field to a public event that exists: it stops
+and says where the event is. Who adds it by hand puts it at the end of
+the record with a wrapper type (`Integer`, never `int`), because the
+events that wait were written without it. That was done by hand twice, in
+a hexagonal module without `cqrs`. With `Integer`, a pending event was
+delivered at the first start of the new release. With `int` and
+`republish-outstanding-events-on-restart: true`, the first start failed
+and the next one came up without delivering it; in one of the two, a
+later release with `Integer` did not deliver it either. The build stays
+green with an `int`: no test of this reference notices it.
 
 **In a hexagonal module** the use case tells an outbound port what
 happened, and an adapter in `<outbound adapters>.events` builds the
@@ -1631,8 +1620,7 @@ operation ran, is a second parameter of the port method
 its `Clock`.
 
 A module event has no payload version, no envelope, no contract
-document and no broker: sections 1 and 6 do not apply to it, except the
-checks before writing of *One more field in a published event*, and the
+document and no broker: sections 1 and 6 do not apply to it, and the
 test below is the whole verification. A new `<outbound adapters>.events` package gets a
 `package-info.java`.
 
