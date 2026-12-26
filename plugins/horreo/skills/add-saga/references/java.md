@@ -2126,11 +2126,13 @@ does not notice these:
 - `source` in the `envelope` schema loses its `const`, since the
   replies come from other services, and the `description` of `subject`
   no longer says that it is always this service's aggregate.
+- `info.description` covers both directions, not only the service's own
+  events.
 - The description of the service's own channel says that this service
   reads it too, and names its dead-letter topic.
 - The event of the success (`orderConfirmedV1`) is added to the channel
   and to its `send` operation, and the new reasons to the `enum` of
-  `orderCancelledV1`.
+  `orderCancelledV1` and to the `summary` of its message.
 
 ## 10. Architecture rules
 
