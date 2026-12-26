@@ -22,10 +22,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   once when each thing calls another system: it acts at the commit, after
   the call, and only a call that can be repeated protects.
 - `add-messaging-publisher` says what happens when a run of the relay
-  outlasts its lock because the broker is slow: some events are sent
-  twice, none is lost, and the first copies keep their order. The text
-  about ShedLock names the relay as the exception to a lock longer than
-  the slowest run. Nothing changes in the code.
+  outlasts its lock because the broker is slow or does not answer: some
+  events are sent again, none is lost, and the first copies keep their
+  order, but a repeat may arrive after a newer event of its aggregate.
+  The text about ShedLock names the relay as the exception to a lock
+  longer than the slowest run. Nothing changes in the code.
 
 ## [0.5.0] - 2026-12-25
 

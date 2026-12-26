@@ -121,8 +121,9 @@ service; `lockAtMostFor` is longer than the slowest expected run, but not
 much longer: an instance that crashes in the middle of a run leaves its
 lock behind, and no instance, not even that one restarted, runs the task
 until `lockAtMostFor` has passed since the run started. The relay of the
-outbox is the exception: with a slow broker a run may outlast its lock,
-which only repeats messages.
+outbox is the exception: with a slow broker a run may outlast its lock.
+Nothing is lost, but events are sent again, some after a newer one of
+the same aggregate.
 
 ```java
 @Scheduled(fixedDelayString = "${<prefix>.fixed-delay:PT1M}")
