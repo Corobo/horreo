@@ -158,6 +158,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `scaffold-project` refuses a Java keyword in the base package or as the
   name of a module and proposes another word. The manifest accepts one, a
   `case-service` got one by default, and the project did not compile.
+- Graders of three automated evals (`add-container-setup`,
+  `adopt-project` and `verify-architecture`) that failed right replies
+  worded by another model accept them. No skill changes.
 
 ## [0.5.0] - 2026-12-25
 

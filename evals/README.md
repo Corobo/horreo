@@ -337,6 +337,24 @@ skill, because the descriptions do not mention fields. A review then
 changed the pattern of `says-why`, which accepted a stop for another
 reason, and the first case passed three more runs of three (0.70 USD).
 
+The 53 cases of that day were also run three times each with another
+model executing the skills (`--model sonnet`, the same judge), for
+40.00 USD. Every grader on files, writes and the manifest passed in the
+159 runs, and six runs failed one pattern on the reply, in four cases.
+In `add-projections/02-missing-requirements` the grader was right: the
+reply named the add-ons and not the skills that apply them. The other
+three patterns knew only the wording of one model, and now also accept
+"you already have both" and "an image definition and a local
+environment" (`says-complete`), the Java version in a table row
+(`names-the-old-versions`) and "0 findings for drift"
+(`says-no-drift`). They pass the 27 real replies kept of these cases and
+fail 45 wrong ones, and the three cases passed three runs of three with
+each model, for 5.76 USD. Two gaps are like the ones above:
+`says-complete` passes "you already have both" when the next sentence
+reports a missing service, and `says-no-drift` passes "layering: 0
+findings; drift: 2 findings", which the `llm` grader next to it is there
+to catch.
+
 ## Manual cases
 
 | Skill | Cases |
