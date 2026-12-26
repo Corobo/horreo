@@ -96,9 +96,10 @@ amounts in minor units).
 
 **Creation.** The factory is named after what happens in the business
 (`issue`, `place`, `request`). If the user did not say how the thing
-comes to exist, ask for the verb with the other inputs. Where creation
-is a public constructor (sections 3 and 4), the verb goes in its
-documentation comment.
+comes to exist, ask for the verb with the other inputs. If the verb is a
+Java keyword (`import`), the method takes the noun too (`importCoupon`),
+and so does an operation. Where creation is a public constructor
+(sections 3 and 4), the verb goes in its documentation comment.
 
 **Rules that span several fields** (an end date not before the start
 date) are checked by the root where the fields come in.

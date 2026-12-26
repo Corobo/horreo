@@ -140,9 +140,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   same, and an existing project changes nothing.
 - `generate-use-case` says how the id of the caller reaches a use case
   over data that has an owner, how to name what it writes for an
-  aggregate whose name is a Java keyword, and that `on conflict` repeats
-  the condition of a unique index over some rows. Text only: an existing
-  project changes nothing.
+  aggregate whose name is a Java keyword and the method of a use case
+  whose verb is one, and that `on conflict` repeats the condition of a
+  unique index over some rows. Text only: an existing project changes
+  nothing.
 - A document that the request names (a plan, a specification) counts as
   part of the request in every skill, only for what it says: the skill
   does not ask again what the document answers, says in the summary that
@@ -163,7 +164,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-aggregate` says how to name an aggregate whose name is a Java
   keyword (`Case`, `Package`): the class keeps it, and the variable and
   the package of `vertical-slice` get a word before it (`legalCase`,
-  `shared.legalcase`). Following the skill to the letter gave code that
+  `shared.legalcase`). A method whose verb is a keyword takes the noun
+  too (`importCoupon`). Following the skill to the letter gave code that
   did not compile.
 - `generate-endpoint` says the same for the classes, variables and packages
   of an endpoint.

@@ -92,7 +92,9 @@ aggregate's name is a Java keyword (`Case`), the classes keep it
 `shared.<concept>` takes the word that `generate-aggregate` puts before
 it (`legalCase`, `shared.legalcase`; *A name that is a Java keyword*).
 If the verb is a Java keyword (`ReturnOrder`), no method can have it as
-its whole name: `return(…)` does not compile.
+its whole name: `return(…)` does not compile. The method of the port,
+the service, the handler or the aggregate is then the whole name of the
+use case (`returnOrder`).
 
 **A command** changes state. Its shape is always the same three steps:
 
