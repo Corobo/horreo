@@ -1566,12 +1566,13 @@ This skill does not add a field to a public event that exists: it stops
 and says where the event is. Who adds it by hand puts it at the end of
 the record with a wrapper type (`Integer`, never `int`), because the
 events that wait were written without it. That was done by hand twice, in
-a hexagonal module without `cqrs`. With `Integer`, a pending event was
-delivered at the first start of the new release. With `int` and
-`republish-outstanding-events-on-restart: true`, the first start failed
-and the next one came up without delivering it; in one of the two, a
-later release with `Integer` did not deliver it either. The build stays
-green with an `int`: no test of this reference notices it.
+a hexagonal module without `cqrs`. Both had
+`republish-outstanding-events-on-restart: true`. With `Integer`, a
+pending event was delivered at the first start of the new release. With
+`int`, the first start failed and the next one came up without
+delivering it; in one of the two, a later release with `Integer` did
+not deliver it either. The build stays green with an `int`: no test of
+this reference notices it.
 
 **In a hexagonal module** the use case tells an outbound port what
 happened, and an adapter in `<outbound adapters>.events` builds the

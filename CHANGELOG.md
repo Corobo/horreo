@@ -314,12 +314,12 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   change of such an event breaks the build, and that is not so for the
   events that wait in the publication registry. With an `int`, an event
   that the previous release left pending stopped the first start of the new
-  one (with `republish-outstanding-events-on-restart: true`), and the next
-  start skipped it without an error; the build stayed green. With an
-  `Integer` it was delivered at the first start. Built by hand twice, in a
-  hexagonal module without `cqrs`; not run in a layered or a vertical-slice
-  one. An existing project that already added a primitive should look for
-  rows left in `event_publication`: in the one project where it was tried,
+  one, and the next start skipped it without an error; the build stayed
+  green. With an `Integer` it was delivered at the first start. Built by
+  hand twice, in a hexagonal module without `cqrs`, both with
+  `republish-outstanding-events-on-restart: true`; not run in a
+  layered or a vertical-slice one. An existing project that already added
+  a primitive should look for rows left in `event_publication`: in the one project where it was tried,
   a later release with `Integer` did not deliver them, and no other way to
   recover them was run.
 - `add-saga` names two more sentences of `asyncapi.yaml` that the saga
