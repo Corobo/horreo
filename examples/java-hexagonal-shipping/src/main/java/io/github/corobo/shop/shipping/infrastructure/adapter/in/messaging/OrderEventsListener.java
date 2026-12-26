@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Handles the order events this service reacts to, each exactly once.
+ * Handles the order events this service reacts to, each event id once.
  */
 @Component
 class OrderEventsListener {

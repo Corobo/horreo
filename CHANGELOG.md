@@ -15,24 +15,26 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   source next to it: what is shared, what is new and how the consumer and
   its group are named. Both were built, with `cqrs`; without it they are
   marked as not built yet.
-- `generate-event-handler` and `add-messaging-consumer` say how to read a
-  field that older events do not carry, or that may be `null`: a wrapper type, a meaning for its
-  absence agreed with the user, and a test that sends the event without
-  it. An existing project does not change; one that reads such a field in
-  a primitive sends the older events to its dead letters.
+- `generate-event-handler` and `add-messaging-consumer` say how to read
+  a field that older events do not carry, or that may be `null`: a
+  wrapper type, a meaning for its absence agreed with the user, and a
+  test that sends the event without it. An existing project does not
+  change; one that reads such a field in a primitive sends the older
+  events to its dead letters.
 - Both skills say what to do with a refusal that no retry can change: a
   result that is stored and published when the publisher needs to know,
   the dead letters when only a person can act.
-- `generate-migration` replaces a `unique` by one that holds only for some
-  rows (a partial unique index) and a `check` by another, on `hexagonal`,
-  with a migration test that shows the old rule and the new one. It says
-  what else relied on the old `unique`: a statement written by hand with
-  `on conflict (<column>)` compiles and fails every time it runs until it
-  repeats the condition of the index, and the check before saving refuses
-  what the database now accepts, and so does the in-memory fake of the
-  tests, which needs a test of its own to notice. Only when the previous release does not
-  run against the new schema. A project that already made such a change
-  should search its `on conflict` statements.
+- `generate-migration` replaces a `unique` by one that holds only for
+  some rows (a partial unique index) and a `check` by another, on
+  `hexagonal`, with a migration test that shows the old rule and the new
+  one. It says what else relied on the old `unique`: a statement written
+  by hand with `on conflict (<column>)` compiles and fails every time it
+  runs until it repeats the condition of the index, and the check before
+  saving refuses what the database now accepts, and so does the
+  in-memory fake of the tests, which needs a test of its own to notice.
+  Only when the previous release does not run against the new schema. A
+  project that already made such a change should search its
+  `on conflict` statements.
 - `generate-migration` says that a `unique` accepts the same row twice when
   one of its columns is null, and writes `unique nulls not distinct` when
   that is not wanted. `generate-aggregate` says the same for a new table.
@@ -46,12 +48,19 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-endpoint` says, when an operation is designed, that people who
   may see everybody's data get another operation, over another use case,
   with its role, without the owner and on a path of its own.
+- `generate-endpoint` adds one more field to the answer of an operation
+  that exists. A field in the request is not covered: the clients that
+  exist do not send it. A value that only the view of `cqrs` lacks is
+  not either: the view has to gain it first, changed by hand. Built on
+  `hexagonal` with `cqrs`. An existing project changes nothing until it
+  adds a field.
 - `add-projections` on `vertical-slice` with Kafka was built for a source
   that no feature reads in a project that already reads another one. The
-  reference says what is there already and what is added. It also gives
-  the store test of a projection fed by one event that comes once: applied
-  again with other data, the event changes no fact. The test through the
-  broker compares the facts with those of the event.
+  reference says what is there already and what is added, also in a
+  project with the consumer of 0.4.0, where it was built too. It also
+  gives the store test of a projection fed by one event that comes once:
+  applied again with other data, the event changes no fact. The test
+  through the broker compares the facts with those of the event.
 - `generate-domain-event` on `vertical-slice` writes the publisher in
   `shared.<concept>` from the first event when the request already has
   events of one model class from several features. The final state is the
@@ -63,11 +72,6 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   them. A field removed, renamed or with another meaning is still a new
   version. Built on `hexagonal` with `cqrs` and Kafka. An existing project
   changes nothing until it adds a field.
-- `generate-endpoint` adds one more field to the answer of an operation
-  that exists. A field in the request is not covered: the clients that
-  exist do not send it. A value that only the view of `cqrs` lacks is not
-  either: the view has to gain it first. Built on `hexagonal` with `cqrs`. An existing
-  project changes nothing until it adds a field.
 
 ### Changed
 
@@ -77,43 +81,12 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   adds or subtracts stores its effect under the key of the fact, with a
   test that sends the fact in two events. An existing project does not
   change: check the reactions of that kind.
-- The test of "once" says what to do when the test topics of the project
-  have more than one partition: one record key for its three events. An
-  existing project does not change.
+- The test of "once" of both skills says what to do when the test topics
+  of the project have more than one partition: one record key for its
+  three events. An existing project does not change.
 - In `asyncapi.yaml`, the payload schema of a consumed event requires only
   the fields that the publisher's contract requires, except one that older
   events do not carry. An existing project does not change.
-- `generate-migration` names, in its summary, the skill that adds the new
-  field to an event or to the answer of an operation. It named the step
-  and no skill did it.
-- `generate-use-case` says what is lost when a use case calls another
-  service with an effect (a charge, a booking) and the service stops
-  before storing the answer, which pieces other skills write for it and
-  which part is the user's design. Text only: the code it writes is the
-  same, and an existing project changes nothing.
-- `generate-use-case` says how the id of the caller reaches a use case
-  over data that has an owner, how to name what it writes for an
-  aggregate whose name is a Java keyword, and that `on conflict` repeats
-  the condition of a unique index over some rows. Text only: an existing
-  project changes nothing.
-- `add-scheduled-jobs`: a job over many independent things ends its run
-  when the database cannot be reached (`CannotCreateTransactionException`),
-  instead of waiting for the connection pool once for each one left. A
-  failure of one thing is still logged and skipped. Built on `hexagonal`
-  with and without `cqrs` and on `vertical-slice` without it, and run with
-  PostgreSQL stopped in the middle of a run. A job that a project already
-  has does not change; it gets the same with the new `catch` of the
-  skill's reference and its test.
-- `add-saga`: the job that gives up on the sagas past their deadline
-  ends its run when the database cannot be reached
-  (`CannotCreateTransactionException`), instead of waiting for the
-  connection pool once for each saga left. The reference now lists its
-  unit test. Built on `hexagonal` with `cqrs` and Kafka. A project that
-  already has the job does not change and nothing breaks; it gets the
-  same by copying the new `catch` and its test.
-- `add-scheduled-jobs` says that a `@Version` does not protect two runs at
-  once when each thing calls another system: it acts at the commit, after
-  the call, and only a call that can be repeated protects.
 - The tests of `add-projections` that read a projection fed by the broker
   (`layered`, `vertical-slice`) or by another module compare the whole
   view: a listener or a query service that took one fact for another
@@ -125,20 +98,6 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-domain-event` says that the events of two aggregates have no
   order between them, and that the contract document says so when a
   receiver could expect one.
-- A document that the request names (a plan, a specification) counts as
-  part of the request in every skill, only for what it says: the skill
-  does not ask again what the document answers, says in the summary that
-  it took it as the confirmation, still asks what it leaves out, and wants
-  the user's own yes to a change that destroys data, not the document's.
-  Three automated evals of `generate-migration` check it. Existing
-  projects do not change.
-- `horreo_manifest.py validate` refuses a `horreo.toml` whose base package
-  has a segment, or whose module has a name, that is a reserved word of
-  Java (`case`, `package`, `new`...), and names the word. It was accepted
-  before, and a project with it could not compile. Every skill that
-  works from the manifest stops at such a one until the name is corrected
-  in it, and `add-addon`, which writes only a valid manifest, refuses it
-  too. Contextual keywords such as `record` are still accepted.
 - `add-messaging-publisher`: a run of the outbox relay starts no send after
   30 seconds, half of its lock, with a test. With a slow broker a run could
   outlast its lock and another instance sent the same events again, some
@@ -155,19 +114,67 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   starts in `shared` when several features publish events of one model
   class from the start, as `generate-domain-event` already does. Built
   with Kafka only. An existing project changes nothing.
+- `add-scheduled-jobs`: a job over many independent things ends its run
+  when the database cannot be reached (`CannotCreateTransactionException`),
+  instead of waiting for the connection pool once for each one left. A
+  failure of one thing is still logged and skipped. Built on `hexagonal`
+  with and without `cqrs` and on `vertical-slice` without it, and run with
+  PostgreSQL stopped in the middle of a run. A job that a project already
+  has does not change; it gets the same with the new `catch` of the
+  skill's reference and its test.
+- `add-scheduled-jobs` says that a `@Version` does not protect two runs at
+  once when each thing calls another system: it acts at the commit, after
+  the call, and only a call that can be repeated protects.
+- `add-saga`: the job that gives up on the sagas past their deadline
+  ends its run when the database cannot be reached
+  (`CannotCreateTransactionException`), instead of waiting for the
+  connection pool once for each saga left. The reference now lists its
+  unit test. Built on `hexagonal` with `cqrs` and Kafka, and run with
+  PostgreSQL stopped in the middle of a run. A project that already has
+  the job does not change and nothing breaks; it gets the same by
+  copying the new `catch` and its test.
+- `generate-migration` names, in its summary, the skill that adds the new
+  field to an event or to the answer of an operation. It named the step
+  and no skill did it.
+- `generate-use-case` says what is lost when a use case calls another
+  service with an effect (a charge, a booking) and the service stops
+  before storing the answer, which pieces other skills write for it and
+  which part is the user's design. Text only: the code it writes is the
+  same, and an existing project changes nothing.
+- `generate-use-case` says how the id of the caller reaches a use case
+  over data that has an owner, how to name what it writes for an
+  aggregate whose name is a Java keyword and the method of a use case
+  whose verb is one, and that `on conflict` repeats the condition of a
+  unique index over some rows. Text only: an existing project changes
+  nothing.
+- A document that the request names (a plan, a specification) counts as
+  part of the request in every skill, only for what it says: the skill
+  does not ask again what the document answers, says in the summary that
+  it took it as the confirmation, still asks what it leaves out, and wants
+  the user's own yes to a change that destroys data, not the document's.
+  Three automated evals of `generate-migration` check it. Existing
+  projects do not change.
+- `horreo_manifest.py validate` refuses a `horreo.toml` whose base package
+  has a segment, or whose module has a name, that is a reserved word of
+  Java (`case`, `package`, `new`...), and names the word. It was accepted
+  before, and a project with it could not compile. Every skill that
+  works from the manifest stops at such a one until the name is corrected
+  in it, and `add-addon`, which writes only a valid manifest, refuses it
+  too. Contextual keywords such as `record` are still accepted.
 
 ### Fixed
 
 - `generate-aggregate` says how to name an aggregate whose name is a Java
   keyword (`Case`, `Package`): the class keeps it, and the variable and
   the package of `vertical-slice` get a word before it (`legalCase`,
-  `shared.legalcase`). Following the skill to the letter gave code that
+  `shared.legalcase`). A method whose verb is a keyword takes the noun
+  too (`importCoupon`). Following the skill to the letter gave code that
   did not compile.
 - `generate-endpoint` says the same for the classes, variables and packages
   of an endpoint.
-- `scaffold-project` refuses a Java keyword in the base package or as the
-  name of a module and proposes another word. The manifest accepts one, a
-  `case-service` got one by default, and the project did not compile.
+- `scaffold-project` proposes another word when the base package or the
+  name of a module would be a Java keyword. A `case-service` got one by
+  default, the manifest accepted it, and the project did not compile.
 - Graders of three automated evals (`add-container-setup`,
   `adopt-project` and `verify-architecture`) that failed right replies
   worded by another model accept them. No skill changes.

@@ -20,12 +20,15 @@ What this skill writes on each base:
 
 Every base was built with the `persistence` add-on; in a
 `modular-monolith`, inside hexagonal and layered modules. The `clean`
-naming of `hexagonal` was built too, applied cold to a new project.
+naming of `hexagonal` was built too, applied cold to a new project. An
+aggregate named with a Java keyword was built on `vertical-slice` and on
+`hexagonal` with `cqrs` and the `ports-and-adapters` naming.
 
 **Not built yet:** the output without `persistence` on any base; the
 `onion` naming; modules whose base is `vertical-slice`; the version of
 an aggregate in a layered module; an aggregate named with a Java keyword
-on any base but `vertical-slice`.
+on `layered`, inside a module of a `modular-monolith`, and on
+`hexagonal` without `cqrs` or with the `clean` naming.
 
 **Event sourcing:** not built yet. A new aggregate is generated as state
 stored and converted with `add-event-sourcing` afterwards.
@@ -66,9 +69,10 @@ package, and what to do in a project that uses `IllegalArgumentException`.
 `Default`). The classes keep the business noun (`Case`,
 `CaseRepository`), but no variable, parameter or package can be called
 `case`: it does not compile. Put one word of the business before it, the
-same one everywhere, and show it in the outline: the variable `legalCase`, the package `shared.legalcase` of
-section 4 and, when the table needs a prefix too, the table `legal_case`.
-Names that only contain the word are fine (`cases`, `caseId`).
+same one everywhere, and show it in the outline: the variable
+`legalCase`, the package `shared.legalcase` of section 4 and, when the
+table needs a prefix too, the table `legal_case`. Names that only
+contain the word are fine (`cases`, `caseId`).
 
 **Value objects** are records that validate in the compact constructor:
 
@@ -96,9 +100,10 @@ amounts in minor units).
 
 **Creation.** The factory is named after what happens in the business
 (`issue`, `place`, `request`). If the user did not say how the thing
-comes to exist, ask for the verb with the other inputs. Where creation
-is a public constructor (sections 3 and 4), the verb goes in its
-documentation comment.
+comes to exist, ask for the verb with the other inputs. If the verb is a
+Java keyword (`import`), the method takes the noun too (`importCoupon`),
+and so does an operation. Where creation is a public constructor
+(sections 3 and 4), the verb goes in its documentation comment.
 
 **Rules that span several fields** (an end date not before the start
 date) are checked by the root where the fields come in.

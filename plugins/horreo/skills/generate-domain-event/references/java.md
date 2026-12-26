@@ -216,9 +216,10 @@ does everything the event carried. Before writing, stop and say why if:
 
 - the payload already has a field with that name;
 - the value does not exist where the event is recorded or published: the
-  model must hold it already, or the operation must already receive it. A
-  value that has to be stored first is a job for `generate-migration`.
-  Never write a value that the code only assumes;
+  model must hold it already, or the method that records or publishes
+  the event must already receive it (in `hexagonal`, the method of the
+  aggregate). A value that has to be stored first is a job for
+  `generate-migration`. Never write a value that the code only assumes;
 - the payload's schema says `additionalProperties: false`: it promised
   that no other field would come.
 

@@ -43,8 +43,10 @@ from scratch: a creation that answers with the id, an action, a read of
 one resource and a list without parameters. The same base with `cqrs` and
 `auth`: a creation, an action, a read of one resource and a list with a
 required query parameter. On `hexagonal` without `cqrs`, with `auth` and
-the default naming: a creation that answers with what the read returns, a
-read of one resource, a list without parameters and an action.
+the default naming: a creation that answers with what the read returns,
+a read of one resource, a list without parameters and an action. For an
+aggregate named with a Java keyword, on `hexagonal` with `cqrs` and the
+default naming: an action and a read of one resource.
 
 **Not built yet:** a new error of an operation that exists, on the other
 bases; one more field in the answer of an operation, on the other bases, on
@@ -59,7 +61,9 @@ pages; a removal answered `204` when the resource does not exist; `cqrs` on
 first error handler of a module; an error with fields of its own on the
 other bases; mapping a broken constraint of a path
 parameter to `400` on `layered`, and of a query parameter inside a module;
-the tests that accept only `application/json` on `layered`.
+the tests that accept only `application/json` on `layered`; an aggregate
+named with a Java keyword on the other bases, on `hexagonal` without
+`cqrs` or with the `clean` naming, and inside a module.
 
 **Requests that accept only JSON.** The generated interface serves a
 request only if its `Accept` header matches a media type the contract
@@ -220,9 +224,10 @@ Before writing, stop and say why if:
   endpoint maps) does not hold the value yet. A value that has to be
   stored first is a job for `generate-migration`. With `cqrs`, a value
   that is stored, or can be computed, and that only the view lacks is not
-  added by this skill either: say that the view has to gain it first.
-  Never compute the field in the controller, nor fill it with a value the
-  controller assumes;
+  added by this skill either: say that the view has to gain it first. No
+  skill does that on its own: it is the view record, its adapter and
+  their tests, changed by hand. Never compute the field in the
+  controller, nor fill it with a value the controller assumes;
 - a request uses the same schema (a line that is sent and returned): the
   field would become part of the request too;
 - the schema says `additionalProperties: false`: it promised that no other

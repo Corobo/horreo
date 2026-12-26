@@ -368,6 +368,14 @@ lock lapses and two instances do not send at once, while the database
 answers. Seen with two instances and a Kafka that took a second for each
 answer: no run lasted more than 31 seconds and nothing was sent twice.
 
+Stopping the service waits for the run in progress and then closes the
+producer. With a Kafka that did not answer it stopped in about 14
+seconds. With a slow one the relay is not interrupted and goes on until
+its own limit: it stopped in 22 to 30 seconds. A run that outlasts the 30
+seconds that Spring waits (`spring.lifecycle.timeout-per-shutdown-phase`)
+is interrupted: it stopped in 32 to 37. The event in flight can arrive
+twice; none was lost.
+
 A send without an acknowledgement in time is repeated by the next run,
 and the first one may still arrive: the producer drops what it had not
 sent yet, but not what it had already written to the connection. After
@@ -377,16 +385,18 @@ aggregate, when another instance sent that one: a consumer with an inbox
 discards it.
 
 The limit and its test were built on `hexagonal`, with Kafka and with
-RabbitMQ, and so was the relay's own Kafka producer. **Not built yet:**
-either of them on the other bases, and, with RabbitMQ, a run that ends
-before its lock when the broker stops answering. With one instance and a
-RabbitMQ that took a second for each answer, no run lasted more than 32
-seconds; with one that was paused, a run lasted 139 seconds, until the
-client missed the heartbeats. Another instance may then send the same
-rows too. The timeouts of the client
-(`spring.rabbitmq.requested-heartbeat`, `channel-rpc-timeout`,
-`connection-timeout`) are not changed here: they belong to the
-connection that the listeners of the service use too.
+RabbitMQ; the relay's own Kafka producer and its test, on `hexagonal`
+too. There, with Kafka, the service was also stopped (`SIGTERM`) with a
+send in flight. **Not built yet:** any of them on the other bases; a
+process killed (`SIGKILL`) while it waits for the run; and, with
+RabbitMQ, a stop with a send in flight and a run that ends before its
+lock when the broker stops answering. With one instance and a RabbitMQ
+that took a second for each answer, no run lasted more than 32 seconds;
+with one that was paused, a run lasted 139 seconds, until the client
+missed the heartbeats. Another instance may then send the same rows too.
+The timeouts of the client (`spring.rabbitmq.requested-heartbeat`,
+`channel-rpc-timeout`, `connection-timeout`) are not changed here: they
+belong to the connection that the listeners of the service use too.
 
 Stopping at the first failure has a cost: an event the broker never
 accepts, such as one larger than the limit (1 MB by default in Kafka, in
@@ -1083,9 +1093,11 @@ out.
 **The Kafka sender**, `KafkaMessageSenderTest`, once per project and only
 with Kafka, in `<outbox package>` of the test sources: a Kafka that does
 not answer must not hold a run for longer than its lock. It needs no
-broker, takes 10 seconds and leaves two `WARN` lines in the build. No
-test fails if only `delivery.timeout.ms` is removed: an event would then
-arrive more times after an outage.
+broker, takes 10 seconds and leaves two `WARN` lines in the build. It
+also fails if the sender does not get the producer listener, without
+which the log shows the key and the payload of the event. No test fails
+if only `delivery.timeout.ms` is removed: an event would then arrive
+more times after an outage.
 
 ```java
 package <outbox package>;
@@ -1283,10 +1295,10 @@ class OrderEventsPublishingIntegrationTest {
 ```
 
 Expected: the build passes; the integration test starts PostgreSQL and
-the broker, and the event arrives in its envelope. The output has no
-warnings, except, with Kafka, the two `WARN` lines of
-`KafkaMessageSenderTest`; it also has one `ERROR` line with a stack
-trace, the one of `MessagingConfigurationTest`.
+the broker, and the event arrives in its envelope. With RabbitMQ the
+output has no warnings. With Kafka its only warnings are the two
+`WARN` lines of `KafkaMessageSenderTest`, and it has one `ERROR` line
+with a stack trace, the one of `MessagingConfigurationTest`.
 
 ## Without Python
 

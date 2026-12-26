@@ -42,7 +42,10 @@ project generated from scratch: a command that creates, one that
 changes, a query that returns one thing, one that returns a list
 without arguments, and the query for the ids and the command for one id
 of a job; the same two for a job, and a list without arguments, in
-`hexagonal` without `cqrs`.
+`hexagonal` without `cqrs`; for an aggregate named with a Java keyword,
+in `hexagonal` with `cqrs` and the `ports-and-adapters` naming, a
+command that changes it, a query that returns one, and a command that
+creates it and whose verb is a keyword too.
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered`, and on `vertical-slice`
@@ -68,7 +71,10 @@ rows; that refusal of a natural key with a domain event in
 command that creates unless the thing exists with a domain event, inside
 a module of a `modular-monolith`; the
 refusal of a simultaneous duplicate in `hexagonal` without `cqrs` or
-with the `clean` naming, and inside a module of a `modular-monolith`.
+with the `clean` naming, and inside a module of a `modular-monolith`; an
+aggregate named with a Java keyword, or a verb that is one, in
+`layered`, in `vertical-slice`, in `hexagonal` without `cqrs` or with
+the `clean` naming, and inside a module of a `modular-monolith`.
 
 ## Before you start
 
@@ -92,7 +98,9 @@ aggregate's name is a Java keyword (`Case`), the classes keep it
 `shared.<concept>` takes the word that `generate-aggregate` puts before
 it (`legalCase`, `shared.legalcase`; *A name that is a Java keyword*).
 If the verb is a Java keyword (`ReturnOrder`), no method can have it as
-its whole name: `return(…)` does not compile.
+its whole name: `return(…)` does not compile. The method of the port,
+the service, the handler or the aggregate is then the whole name of the
+use case (`returnOrder`).
 
 **A command** changes state. Its shape is always the same three steps:
 
