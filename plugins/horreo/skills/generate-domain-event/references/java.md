@@ -116,7 +116,7 @@ share the topic but not the key, and have none either. With RabbitMQ
 there is one exchange, but a receiver may read it through several
 queues: do not promise that order there. When a receiver could expect
 it, the contract document says that there is none, in the `description`
-of the channel.
+of each channel.
 
 **Does the event exist already?** Look for the payload record
 (`CouponRedeemedV1`) and for the type string in `asyncapi.yaml`; in
