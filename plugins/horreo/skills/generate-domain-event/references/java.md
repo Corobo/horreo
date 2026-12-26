@@ -41,35 +41,47 @@ through a job, which moves the publisher to `shared`. And in another
 `java-vertical-slice-inventory` with the publisher's pieces added by
 hand: one request with two events of one model class, the first of the
 service, from two features with an endpoint (a creation and a change),
-with the publisher in `shared` from the first event. One more field in a
-published event was built in `hexagonal` with `cqrs`: a field of the
-aggregate that every new event carries, and then a second one on the same
-payload.
+with the publisher in `shared` from the first event. In `layered`, the
+event of an operation whose model method takes the time. From a hexagonal
+module of a `modular-monolith` without `cqrs`, an integration event, next
+to the module's public event of the same name.
+
+One more field in a published event, which every new event carries, was
+built with Kafka in `hexagonal` with `cqrs` and without it, in `layered`
+without `cqrs`, in `vertical-slice` with `cqrs` and the publisher in
+`shared`, and in that hexagonal module. In `hexagonal` with `cqrs` also a
+second field on the same payload, one that may be null, one in the
+elements of a list, and a second version of a published event, next to
+the first, with one more field in the newest of the two. One more field
+in a public event was built in a hexagonal module, with a wrapper type.
 
 Built with RabbitMQ: in `layered`, the first event of the service (a
 change), which creates the exchange, cold; in `vertical-slice`, a
 second event from a second feature, entered through a listener, which
 moves the publisher to `shared`, cold, and the first event of the
-service from a feature with an endpoint, in a spike.
+service from a feature with an endpoint, in a spike. Together with the
+`messaging-publisher` add-on, in `vertical-slice` with `cqrs`, the
+publisher in `shared` from the first event: two events of one model class,
+from two features with an endpoint. In `hexagonal` with `cqrs`, an event
+and then one more field in it, which every new event carries.
 
-**Not built yet:** RabbitMQ on `hexagonal` and inside a module; with
-RabbitMQ on `layered`, a second event; an integration event published
-from a module; a second version of a published event. One more field in
-a published event: with RabbitMQ, on any base but `hexagonal`, without
-`cqrs`, inside a module, in a public event of a module, in an event with
-more than one version, in the elements of a list, and one that may be
-null. On `layered`: a
-service test that existed before the first event (the example had none,
-so the test was created); an operation whose model method takes the time
-(in the example only the publisher got it). On `layered` and
-`vertical-slice`: a project without `rest-api`. On `vertical-slice`:
-stopping because the project has no `messaging-publisher`, and, with
-RabbitMQ, a second event from the feature that owns the publisher, a
-feature entered through a job and the publisher written in `shared` from
-the first event. Creating
-`MessagingConfiguration` and the first event on a contract document
-without channels ran on `layered`, and with Kafka on `vertical-slice`;
-a `send` channel next to a `receive` one ran on `vertical-slice` only.
+**Not built yet:** RabbitMQ on `hexagonal` without `cqrs` and inside a
+module; with RabbitMQ on `layered`, a second event; an integration event
+published from a layered or a vertical-slice module; a second version of
+a published event on the bases other than `hexagonal` with `cqrs`, and
+with RabbitMQ. One more field in a published event: on `vertical-slice`
+without `cqrs` and on `layered` with it; with RabbitMQ on any base but
+`hexagonal`; and in a layered or a vertical-slice module, also in its
+public events. On `layered`: a service test that existed before
+the first event (the example had none, so the test was created). On
+`layered` and `vertical-slice`: a project without `rest-api`. On
+`vertical-slice`: stopping because the project has no
+`messaging-publisher`, and, with RabbitMQ, a second event from the
+feature that owns the publisher and a feature entered through a job.
+Creating `MessagingConfiguration` and the first event on a contract
+document without channels ran on `layered`, and with Kafka on
+`vertical-slice`; a `send` channel next to a `receive` one ran on
+`vertical-slice` only.
 
 ## Before you start
 
@@ -123,7 +135,10 @@ share the topic but not the key, and have none either. With RabbitMQ
 there is one exchange, but a receiver may read it through several
 queues: do not promise that order there. When a receiver could expect
 it, the contract document says that there is none, in the `description`
-of each channel.
+of each channel. Built on `hexagonal` with `cqrs` and Kafka: two
+aggregates with a topic each, a receiver that, held on the first event,
+read the event of the second operation first, and the `description` of
+both channels.
 
 **Does the event exist already?** Look for the payload record
 (`CouponRedeemedV1`) and for the type string in `asyncapi.yaml`; in
@@ -253,7 +268,9 @@ holds:
                the later ones do.
    ```
 
-   If it may also be null in the new events, its type has `"null"` too.
+   If it may also be null in the new events, its type has `"null"` too. If
+   it is in the elements of a list, it stays out of the `required` of
+   `items`.
 4. The tests: the one that checks that the operation records or publishes
    the event, and the publishing test of section 6, assert the value of
    the field. Keep what they asserted. The payload gets a unit test,
@@ -317,6 +334,59 @@ holds:
    it, and is never edited afterwards. If the class exists, because a
    field was added before, keep its samples and their tests, and add one
    more of each. SnakeYAML comes with `spring-boot-starter`.
+
+   If the field is in the elements of a list, those two tests stay green
+   with it in the `required` of `items`: they read the top level of the
+   schema. Write these two instead, with the same `schema()`, here for
+   `totalCents` in the lines of an `OrderPlaced`.
+   `BEFORE_LINE_TOTAL_CENTS` is a whole payload with one line, as it was
+   sent before, and `event()` builds an event with a line of 2 units at
+   1200:
+
+   ```java
+   @Test
+   void theContractStillDescribesALineSentBeforeTotalCents() throws IOException {
+       assertThat(lineSchema().get("required")).asInstanceOf(InstanceOfAssertFactories.list(String.class))
+               .isNotEmpty()
+               .isSubsetOf(json.readTree(BEFORE_LINE_TOTAL_CENTS).get("lines").get(0).propertyNames());
+   }
+
+   @Test
+   void theContractDescribesEveryFieldOfALine() throws IOException {
+       var line = json.valueToTree(OrderPlacedV1.from(event())).get("lines").get(0);
+
+       assertThat(line.get("totalCents").asLong()).isEqualTo(2400);
+       assertThat(lineSchema().get("properties"))
+               .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+               .containsOnlyKeys(line.propertyNames());
+   }
+
+   @SuppressWarnings("unchecked")
+   private static Map<String, Object> lineSchema() throws IOException {
+       var properties = (Map<String, Map<String, Object>>) schema().get("properties");
+       return (Map<String, Object>) properties.get("lines").get("items");
+   }
+   ```
+
+   If the field may be null in the new events, none of the tests above
+   notices a schema that does not allow it. One more does, here for a
+   `note` of `OrderCancelled`:
+
+   ```java
+   @Test
+   void aNoteNobodyWroteIsSentAsNullAndTheContractSaysSo() throws IOException {
+       var event = new OrderCancelled(OrderId.newId(), new CustomerId(UUID.randomUUID()),
+               CancellationReason.PAYMENT_WINDOW_EXPIRED, null, Instant.now());
+
+       var payload = json.valueToTree(OrderCancelledV1.from(event));
+
+       assertThat(payload.get("note").isNull()).isTrue();
+       assertThat(schema().get("properties")).asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+               .extractingByKey("note", InstanceOfAssertFactories.map(String.class, Object.class))
+               .extractingByKey("type", InstanceOfAssertFactories.list(String.class))
+               .containsExactly("string", "null");
+   }
+   ```
 
 A receiver takes the field as *A field that older events do not carry* in
 [java/messaging.md](java/messaging.md) says. Tell the user, in the
@@ -1264,7 +1334,8 @@ too, go next to the model class, and the handlers and handler tests
 import it from there. Reword the `package-info.java` of that package if
 it lists what the package holds. The events are still written one at a
 time: the first one creates the publisher with its own method, and the
-next one adds its record and its method.
+next one adds its record and its method. This was built with `cqrs` and,
+with Kafka, without it.
 
 A second event from the feature that already owns the publisher moves
 nothing: the record and the method are added in the feature, and the
@@ -1480,7 +1551,31 @@ public record CouponRedeemed(UUID couponId, String code, int percentOff, Instant
 ```
 
 It has no version suffix: publisher and listeners are compiled together,
-so an incompatible change breaks the build instead of a consumer.
+so a listener that no longer fits breaks the build. The events that wait
+in the publication registry when a new release starts were written by the
+one before, though.
+
+**One more field** goes at the end of the record, with a wrapper type
+(`Integer`, never `int`), because it is null in those events:
+
+```java
+/**
+ * Published when a coupon has been redeemed. Part of the module's public API: other modules may listen to it.
+ * {@code minimumItems} is null in an event that a release before this field left pending.
+ */
+public record CouponRedeemed(UUID couponId, String code, int percentOff, Instant redeemedAt, Integer minimumItems) {
+}
+```
+
+Then change the adapter, service or handler that builds it and assert the
+value in the test below; there is no contract to change. A listener that
+reads the field has to say what the null means. With an `int`, one
+pending event stopped the first start of the new release (with
+`republish-outstanding-events-on-restart: true`), and the next starts
+came up without delivering it and without an error; a later release with
+`Integer` did not deliver it either. This was built and measured in a
+hexagonal module, with a test that leaves an event of the old shape
+pending and starts the application.
 
 **In a hexagonal module** the use case tells an outbound port what
 happened, and an adapter in `<outbound adapters>.events` builds the
@@ -1536,7 +1631,8 @@ operation ran, is a second parameter of the port method
 its `Clock`.
 
 A module event has no payload version, no envelope, no contract
-document and no broker: sections 1 and 6 do not apply to it, and the
+document and no broker: sections 1 and 6 do not apply to it, except the
+checks before writing of *One more field in a published event*, and the
 test below is the whole verification. A new `<outbound adapters>.events` package gets a
 `package-info.java`.
 

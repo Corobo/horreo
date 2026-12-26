@@ -19,7 +19,8 @@ where `horreo.toml` already exists and validates.
   because the project would not compile. A `case-service` gets one
   from the default base package. Propose another word to the user, such
   as the plural (`cases`), and once they accept it change the manifest
-  and validate it again; the project name can stay.
+  and validate it again; the project name can stay. With a go-ahead given
+  in advance, take the word you propose and name it in the summary.
 - No Maven installation is needed. The wrapper downloads it on first use,
   which requires network access.
 
