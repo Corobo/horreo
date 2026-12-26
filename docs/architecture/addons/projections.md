@@ -41,15 +41,16 @@ applied first.
 
 Built: `hexagonal` in the example below; `vertical-slice` with Kafka on
 a copy of `java-vertical-slice-inventory`, and in a new project where the
-projection is the first consumer; inside a modular monolith,
-with Kafka, in a layered module and in a vertical-slice module.
-`layered` was built only as the base of a module. In the layered module
-the projection was also fed by a public event of another module,
-through an `@ApplicationModuleListener` next to the projector, with no
-inbox: the upsert alone absorbs a repeated event. Not built yet: a
-`hexagonal` module, RabbitMQ on `layered`, on `vertical-slice` and
-inside a module, a projection fed by a source that nothing reads yet
-(except on `vertical-slice` with Kafka), and module events feeding a
+projection is the first consumer, there with RabbitMQ too; `layered`
+with Kafka, written together with its listener; inside a modular monolith,
+with Kafka, in a layered module and in a vertical-slice module. In the
+layered module the projection was also fed by a public event of another
+module, through an `@ApplicationModuleListener` next to the projector,
+with no inbox: the upsert alone absorbs a repeated event. Not built yet: a
+`hexagonal` module, RabbitMQ on `layered`, inside a module and, on
+`vertical-slice`, in a project that already exists, a projection fed by a
+source that nothing reads yet (except on `vertical-slice` and, with Kafka,
+in a vertical-slice module), and module events feeding a
 vertical-slice module or a project without `messaging-consumer`.
 
 Requires `cqrs` (projections are the query side), `messaging-consumer`
