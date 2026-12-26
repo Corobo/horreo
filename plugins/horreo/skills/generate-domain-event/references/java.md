@@ -52,7 +52,9 @@ without `cqrs`, in `vertical-slice` with `cqrs` and the publisher in
 `shared`, and in that hexagonal module. In `hexagonal` with `cqrs` also a
 second field on the same payload, one that may be null, one in the
 elements of a list, and a second version of a published event, next to
-the first, with one more field in the newest of the two. This skill does
+the first, with one more field in the newest of the two. One that may be
+null and one in the elements of a list were also added cold in
+`vertical-slice` without `cqrs`. This skill does
 not add a field to a public event of a module; section 5 says what was
 seen when it was added by hand.
 
@@ -70,10 +72,14 @@ and then one more field in it, which every new event carries.
 module; with RabbitMQ on `layered`, a second event; an integration event
 published from a layered or a vertical-slice module; a second version of
 a published event on the bases other than `hexagonal` with `cqrs`, and
-with RabbitMQ. One more field in a published event: on `vertical-slice`
-without `cqrs` and on `layered` with it; with RabbitMQ on any base but
-`hexagonal`; and in a layered or a vertical-slice module. On `layered`: a service test that existed before
-the first event (the example had none, so the test was created). On
+with RabbitMQ. One more field in a published event: on `layered` with
+`cqrs`; with RabbitMQ on any base but `hexagonal`; in a layered or a
+vertical-slice module; one that may be null and one in the elements of a
+list, anywhere but on `hexagonal` with `cqrs` and on `vertical-slice`
+without it, both with Kafka; and one in an event with more than one
+version, anywhere but on `hexagonal` with `cqrs` and Kafka. On `layered`:
+a service test that existed before the first event (the example had none,
+so the test was created). On
 `layered` and `vertical-slice`: a project without `rest-api`. On
 `vertical-slice`: stopping because the project has no
 `messaging-publisher`, and, with RabbitMQ, a second event from the
