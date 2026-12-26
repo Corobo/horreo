@@ -307,7 +307,9 @@ passed three runs of three. All of it cost 19.46 USD.
 `generate-endpoint/07-field-in-the-request` and
 `generate-domain-event/08-one-more-field`, on 2026-12-26 with Claude Code
 2.1.358, passed six runs of six each, for 4.52 USD. The prompts name the
-skill, because the descriptions do not mention fields.
+skill, because the descriptions do not mention fields. A review then
+changed the pattern of `says-why`, which accepted a stop for another
+reason, and the first case passed three more runs of three (0.70 USD).
 
 ## Manual cases
 
