@@ -31,10 +31,12 @@ Do not use it when:
 - The data belongs to this service. Its own queries read its own tables
   (the query side of `cqrs`).
 - A command of this service must decide with data that arrives in events
-  of another service. Keep it in a model of this service, changed by a
-  reaction to the event: the model with `generate-aggregate`, the
-  operation that changes it with `generate-use-case` and the reaction
-  with `generate-event-handler`.
+  of another service. That data is then a model of this service, not a
+  read model, even when it only copies what the events say. Write the
+  model with `generate-aggregate`, the operation that changes it with
+  `generate-use-case` and the reaction with `generate-event-handler`.
+  Those skills send read models here; this is not one, so do not come
+  back for it.
 - The add-on is applied and the user wants one more projection, or one
   more source of events for a projection that exists. Follow the
   reference's section on a projection directly; the manifest does not
