@@ -109,7 +109,9 @@ rest under **Not built yet**. The largest gaps:
   `cqrs` and in a `modular-monolith`; events from a module or
   as a second version through `generate-domain-event`; one more field in a
   published event or in the answer of an operation, on the bases other than
-  `hexagonal`, on it without `cqrs`, and inside a module; a listener for
+  `hexagonal`, on it without `cqrs`, and inside a module; a field of an
+  answer that only the view of `cqrs` lacks, which no skill adds to the view
+  yet; a listener for
   a new source on `layered` through `generate-event-handler`; and through `generate-migration`, dropping
   a table, narrowing a type, renaming a table under a rolling release,
   changing stored values while the previous release runs,
