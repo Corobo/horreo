@@ -44,8 +44,9 @@ row.
 Requires `persistence`, because the inbox is a table. A service created
 with nothing to consume yet gets only the shared pieces; the first
 listener comes from `generate-event-handler` (built on `hexagonal` with
-Kafka only). On `vertical-slice` with Kafka it can also come from
-`add-projections`, when it keeps a projection; that was built.
+Kafka only). On `vertical-slice` it can also come from
+`add-projections`, when it keeps a projection; that was built with Kafka
+and with RabbitMQ.
 
 ## More
 
