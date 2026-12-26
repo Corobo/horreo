@@ -695,7 +695,8 @@ projection fed by two event types of the first source it reads. With
 RabbitMQ, in a new project: one projection fed by two event types of a
 source that no feature read, the first of the project, and one fed by a
 single event type of a second source, each with its query. **Not built
-yet:** RabbitMQ in an older project.
+yet:** with RabbitMQ, a project that already exists, and a source that a
+feature already reads.
 
 A projection is written by one feature and read by others, so its table
 access is shared:
@@ -1404,8 +1405,8 @@ that also publishes with RabbitMQ, all in one go), for the exchange
 | `Destinations` | Three constants for the feature and its source: the exchange, the queue `<service>.<feature>` and its `.dlq`; and `DEAD_LETTER_EXCHANGE`, once per project |
 | `MessagingConfiguration` | Five beans: the source exchange, the queue, its binding, the dead-letter queue and its binding; and the dead-letter exchange, once per project |
 | Producer listener | Does not apply |
-| `TestcontainersConfiguration` | The RabbitMQ container, with its dependency; nothing for the source, because the service declares the exchange itself |
-| `asyncapi.yaml` | The channel, with the exchange as its `address` and a description that names the queue, what it is bound with and its dead-letter queue |
+| `TestcontainersConfiguration` and test dependencies | The RabbitMQ container, with its dependency, and `org.awaitility:awaitility` with `test` scope, if the project lacks them; nothing for the source, because the service declares the exchange itself |
+| `asyncapi.yaml` | The channel, with the exchange as its `address` and a description that names the queue, what it is bound with and its dead-letter queue; its operation `receiveOrderEvents`, with `action: receive`; and the `envelope` schema, if the document does not have it |
 | Listener | The one above, with the `on` below |
 | Integration test | The class above, with the changes below |
 
