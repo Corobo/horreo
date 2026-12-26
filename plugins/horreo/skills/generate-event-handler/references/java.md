@@ -132,9 +132,10 @@ the event. Write it as the command of `generate-use-case` that creates
 unless the thing exists, and turn an amount to add or subtract into such
 a thing: a row for each fact (the refund of the order), not a change to a
 total. Its test is in section 8. Built with Kafka in `hexagonal` with
-`cqrs` and without it, in `layered` without `cqrs`, in `vertical-slice`
-with `cqrs`, and in a hexagonal module (without `cqrs`) and a
-vertical-slice one (with it); with RabbitMQ, in `hexagonal` with `cqrs`.
+`cqrs` and without it, in `layered` without `cqrs` (in a listener that
+`add-messaging-consumer` wrote), in `vertical-slice` with `cqrs`, and in a
+hexagonal module (without `cqrs`) and a vertical-slice one (with it); with
+RabbitMQ, in `hexagonal` with `cqrs`.
 In `hexagonal` with `cqrs` and Kafka, also with a listener that handles two
 versions of one event that the publisher sends side by side.
 
@@ -152,9 +153,10 @@ was already delivered) depends on who must know:
   stores it and publishes it, as *Two results of one operation* in
   `generate-domain-event` says, and raises nothing. It needs the
   `messaging-publisher` add-on. Built with Kafka in `hexagonal` with
-  `cqrs` and without it, in `layered` without `cqrs`, in `vertical-slice`
-  with `cqrs` and in a hexagonal module without `cqrs`; with RabbitMQ, in
-  `hexagonal` with `cqrs`. With `cqrs` and Kafka, in `hexagonal` and in
+  `cqrs` and without it, in `layered` without `cqrs` (in a listener that
+  `add-messaging-consumer` wrote), in `vertical-slice` with `cqrs` and in
+  a hexagonal module without `cqrs`; with RabbitMQ, in `hexagonal` with
+  `cqrs`. With `cqrs` and Kafka, in `hexagonal` and in
   `vertical-slice`, the refusal was also read from its topic.
 - **Only a person, who has to act.** The use case raises its exception and
   the dead letters are the right place. With Kafka, an
