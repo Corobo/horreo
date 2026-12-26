@@ -19,16 +19,17 @@ What this skill writes on each base:
 | `modular-monolith` | As the module's base says, inside the module package | As the module's base says | As the module's base says, with the module's table prefix |
 
 Every base was built with the `persistence` add-on; in a
-`modular-monolith`, inside hexagonal and layered modules. The `clean`
-naming of `hexagonal` was built too, applied cold to a new project. An
-aggregate named with a Java keyword was built on `vertical-slice` and on
-`hexagonal` with `cqrs` and the `ports-and-adapters` naming.
+`modular-monolith`, inside hexagonal, layered (also the version of the
+aggregate) and vertical-slice modules. The `clean` naming of `hexagonal`
+was built too, applied cold to a new project. An aggregate named with a
+Java keyword was built on `layered`, on `vertical-slice`, on `hexagonal`
+with `cqrs` and the `ports-and-adapters` naming and without `cqrs` with
+that naming and with `clean`, and inside a layered and a vertical-slice
+module.
 
 **Not built yet:** the output without `persistence` on any base; the
-`onion` naming; modules whose base is `vertical-slice`; the version of
-an aggregate in a layered module; an aggregate named with a Java keyword
-on `layered`, inside a module of a `modular-monolith`, and on
-`hexagonal` without `cqrs` or with the `clean` naming.
+`onion` naming; an aggregate named with a Java keyword inside a hexagonal
+module.
 
 **Event sourcing:** not built yet. A new aggregate is generated as state
 stored and converted with `add-event-sourcing` afterwards.
@@ -158,19 +159,20 @@ aggregate through its public factory or constructor, like any caller.
 (`coupon`); parts are `<root>_<part>` with a foreign key to the root. If
 the name is an SQL reserved word (`order`, `user`, `group`, `case`),
 prefix it (`customer_order`); a Java keyword that is not one (`package`,
-`import`) stays as it is. Columns
-are the snake-case form of the field names: Spring Boot maps
-`percentOff` to `percent_off` on its own, so no `@Column` is needed for
-that. The migration declares `not null` for what is required, a `check`
-for numeric ranges, for comparisons between columns
-(`check (ends_on >= starts_on)`) and for the values of an enum, and
-`unique` where the model promises uniqueness. A `unique` accepts the same
-row twice when one of its columns is null: if one is optional, say so in
-the outline, and when two rows without the value are the same thing write
-`unique nulls not distinct (code, region)`, as `generate-migration` does
-for a table that exists. Rules about the content of a text (not blank,
-a format) stay in the model, unless the user asks for the database to
-hold them too.
+`import`) stays as it is. Columns are the snake-case form of the field
+names: Spring Boot maps `percentOff` to `percent_off` on its own, so no
+`@Column` is needed for that. The migration declares `not null` for what
+is required, a `check` for numeric ranges, for comparisons between
+columns (`check (ends_on >= starts_on)`) and for the values of an enum,
+and `unique` where the model promises uniqueness. A `unique` accepts the
+same row twice when one of its columns is null: if one is optional, say
+so in the outline, and when two rows without the value are the same
+thing write `unique nulls not distinct (code, region)`, as
+`generate-migration` does for a table that exists. In a new table that
+was built on `hexagonal` without `cqrs`, on `layered` with it, on
+`vertical-slice` and in a layered module. Rules about the content of a
+text (not blank, a format) stay in the model, unless the user asks for
+the database to hold them too.
 
 A column that holds the id of another aggregate has **no foreign key**:
 aggregates are stored and removed independently. Foreign keys are for
