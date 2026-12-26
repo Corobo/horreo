@@ -366,8 +366,7 @@ the next run goes on. With Kafka a send ends in 20 seconds at most (10
 to find the topic, 10 for the acknowledgement), so a run ends before its
 lock lapses and two instances do not send at once, while the database
 answers. Seen with two instances and a Kafka that took a second for each
-answer, on `hexagonal`: no run lasted more than 31 seconds and nothing was
-sent twice.
+answer: no run lasted more than 31 seconds and nothing was sent twice.
 
 A send without an acknowledgement in time is repeated by the next run,
 and the first one may still arrive: the producer drops what it had not
@@ -377,8 +376,10 @@ arrived twice. Such a repeat may even arrive after a newer event of its
 aggregate, when another instance sent that one: a consumer with an inbox
 discards it.
 
-**Not built yet** with RabbitMQ: a run that ends before its lock when the
-broker stops answering. With a slow broker the limit of 30 seconds is
+The limit and its test were built on `hexagonal`, with Kafka and with
+RabbitMQ, and so was the relay's own Kafka producer. **Not built yet:**
+either of them on the other bases, and, with RabbitMQ, a run that ends
+before its lock when the broker stops answering. With a slow broker the limit of 30 seconds is
 enough, but with one that was paused a run lasted 139 seconds, until the
 client missed the heartbeats. Another instance may then send the same rows
 too. The timeouts of the client (`spring.rabbitmq.requested-heartbeat`,
@@ -501,8 +502,9 @@ acknowledgement that takes more than 8 seconds counts as a failure.
 They are here and not in `application.yaml` so that the dead letters of
 `messaging-consumer` keep the timeouts of Kafka. What is under `spring.kafka.producer` still applies to this
 producer; what is under `spring.kafka.template` does not. Its cost is one
-more producer in the service: a thread, its own connections to Kafka and
-its own metrics, with the client id `producer-1`.
+more producer in the service: a thread and, with one broker, two more
+connections, under a client id without the name of the service
+(`producer-1`).
 
 The topic is declared in the configuration package, in a class named
 `MessagingConfiguration` (create it, or add to it):
