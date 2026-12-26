@@ -66,8 +66,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   mapping checks for null, and a web test asks for an answer without it.
   Built on `hexagonal` with `cqrs` and without it, on `layered` without
   it, on `vertical-slice` with it and in a layered module without it; the
-  field that may be missing, only on `hexagonal` with `cqrs`. An existing
-  project changes nothing until it adds a field.
+  field that may be missing, only on `hexagonal` with `cqrs` and on
+  `layered` without it. An existing project changes nothing until it adds a
+  field.
 - `add-projections` on `vertical-slice` with Kafka was built for a source
   that no feature reads in a project that already reads another one. The
   reference says what is there already and what is added, also in a
