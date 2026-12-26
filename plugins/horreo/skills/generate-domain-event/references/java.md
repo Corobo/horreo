@@ -41,7 +41,9 @@ through a job, which moves the publisher to `shared`. And in another
 `java-vertical-slice-inventory` with the publisher's pieces added by
 hand: one request with two events of one model class, the first of the
 service, from two features with an endpoint (a creation and a change),
-with the publisher in `shared` from the first event.
+with the publisher in `shared` from the first event. One more field in a
+published event was built in `hexagonal` with `cqrs`: a field of the
+aggregate that every new event carries.
 
 Built with RabbitMQ: in `layered`, the first event of the service (a
 change), which creates the exchange, cold; in `vertical-slice`, a
@@ -51,7 +53,11 @@ service from a feature with an endpoint, in a spike.
 
 **Not built yet:** RabbitMQ on `hexagonal` and inside a module; with
 RabbitMQ on `layered`, a second event; an integration event published
-from a module; a second version of a published event. On `layered`: a
+from a module; a second version of a published event. One more field in
+a published event: with RabbitMQ, on any base but `hexagonal`, without
+`cqrs`, inside a module, in a public event of a module, in an event with
+more than one version, in the elements of a list, and one that may be
+null. On `layered`: a
 service test that existed before the first event (the example had none,
 so the test was created); an operation whose model method takes the time
 (in the example only the publisher got it). On `layered` and
@@ -196,10 +202,124 @@ only if they are missing:
   every listing below that appends to a topic constant, the destination
   is `Destinations.EVENTS`.
 
-**A new version of a published event** is a new payload record
-(`CouponRedeemedV2`) with a new type string (`….coupon-redeemed.v2`),
-published next to `V1` from the same fact until the user says the old one
-can go. Never edit `V1`.
+**A new version of a published event** is for a change that a receiver
+would notice: a field removed or renamed, or one whose type or meaning
+changes. It is a new payload record (`CouponRedeemedV2`) with a new type
+string (`….coupon-redeemed.v2`), published next to `V1` from the same
+fact until the user says the old one can go. `V1` does not change.
+
+**One more field in a published event** does not need a new version: a
+receiver ignores a field it does not know. It is added to the newest
+version of the payload, whose type string and destination stay, and so
+does everything the event carried. Before writing, stop and say why if:
+
+- the payload already has a field with that name;
+- the value does not exist where the event is recorded or published: the
+  model must hold it already, or the operation must already receive it. A
+  value that has to be stored first is a job for `generate-migration`.
+  Never write a value that the code only assumes;
+- the payload's schema says `additionalProperties: false`: it promised
+  that no other field would come.
+
+Then change, here for `savedCents`, a `long` that a redeemed coupon
+holds:
+
+1. In `hexagonal`, the domain event record and the place in the aggregate
+   that records it. The tests that build the event stop compiling: fix
+   them.
+2. The payload record, with the field at the end, and its `from` factory.
+   The publisher or adapter does not change, and neither do `Destinations`
+   and the type string.
+3. The payload schema of `asyncapi.yaml`. The field is **not** in
+   `required`, also when every event carries it from now on: the events
+   sent before do not have it, nor do those that wait in the outbox when
+   the new release starts, and they are all of this version. It stays out
+   for as long as the version lives, and the `description` says which
+   events lack it, and what that means if the user said so:
+
+   ```yaml
+       couponRedeemedV1:
+         type: object
+         required: [couponId, code, percentOff, redeemedAt]
+         properties:
+           # the fields it had
+           savedCents:
+             type: integer
+             format: int64
+             description: >-
+               What the coupon took off the price. Events sent before this field was added do not carry it; all
+               the later ones do.
+   ```
+
+   If it may also be null in the new events, its type has `"null"` too.
+4. The tests: the one that checks that the operation records or publishes
+   the event, and the publishing test of section 6, assert the value of
+   the field. Keep what they asserted. The payload gets a unit test, next
+   to its package in the test sources, that reads the contract:
+
+   ```java
+   package <package of the payload>;
+
+   import static org.assertj.core.api.Assertions.assertThat;
+
+   import java.io.IOException;
+   import java.time.Instant;
+   import java.util.Map;
+   import org.assertj.core.api.InstanceOfAssertFactories;
+   import org.junit.jupiter.api.Test;
+   import org.yaml.snakeyaml.Yaml;
+   import tools.jackson.databind.json.JsonMapper;
+
+   /**
+    * The payload of {@code CouponRedeemed}, version 1, against its schema in the AsyncAPI document.
+    */
+   class CouponRedeemedV1Test {
+
+       /** A payload as it was sent before {@code savedCents} was added. */
+       private static final String BEFORE_SAVED_CENTS = """
+               {"couponId": "7d3f1c1e-0c55-4d0f-8f0e-0f4f3f1f2a10", "code": "WELCOME", "percentOff": 10,
+                "redeemedAt": "2026-01-10T10:00:00Z"}
+               """;
+
+       private final JsonMapper json = JsonMapper.builder().build();
+
+       @Test
+       void theContractStillDescribesAnEventSentBeforeSavedCents() throws IOException {
+           assertThat(schema().get("required")).asInstanceOf(InstanceOfAssertFactories.list(String.class))
+                   .isNotEmpty()
+                   .isSubsetOf(json.readTree(BEFORE_SAVED_CENTS).propertyNames());
+       }
+
+       @Test
+       void theContractDescribesEveryFieldOfThePayload() throws IOException {
+           var event = new CouponRedeemed(CouponId.newId(), "WELCOME", new Discount(10), 250, Instant.now());
+
+           var payload = json.valueToTree(CouponRedeemedV1.from(event));
+
+           assertThat(payload.get("savedCents").asLong()).isEqualTo(250);
+           assertThat(schema().get("properties"))
+                   .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+                   .containsOnlyKeys(payload.propertyNames());
+       }
+
+       private static Map<String, Object> schema() throws IOException {
+           try (var document = CouponRedeemedV1Test.class.getResourceAsStream("/asyncapi.yaml")) {
+               Map<String, Map<String, Map<String, Map<String, Object>>>> contract = new Yaml().load(document);
+               return contract.get("components").get("schemas").get("couponRedeemedV1");
+           }
+       }
+   }
+   ```
+
+   The sample is written with the fields the payload had, before changing
+   it, and is never edited afterwards. If the class exists, because a
+   field was added before, keep its samples and add one more. SnakeYAML
+   comes with `spring-boot-starter`.
+
+A receiver takes the field as *A field that older events do not carry* in
+[java/messaging.md](java/messaging.md) says. Tell the user, in the
+summary, that a receiver that refuses fields it does not know has to
+change before this release goes out.
 
 **Contract document.** In `src/main/resources/asyncapi.yaml`, following
 the document that is there and
@@ -223,8 +343,9 @@ empty maps with the new entries and add `components` with `messages`
 and `schemas`, the `envelope` schema of
 [java/messaging.md](java/messaging.md) included.
 
-In the payload schema every field of the record is `required`, and the
-types are:
+In the payload schema every field of the record is `required`, except one
+added after the event was first published (*One more field in a published
+event*), and the types are:
 
 | Java | Schema |
 |---|---|

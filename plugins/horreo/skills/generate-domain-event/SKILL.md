@@ -21,7 +21,8 @@ are relative to it. Commands run from the project root.
 
 Use it when an operation that already exists must announce what it did:
 to other services through the broker, or to other modules of the same
-modular monolith.
+modular monolith. Also when an event that other services already receive
+must carry one more field.
 
 Do not use it when:
 
@@ -108,9 +109,12 @@ round covers them all.
 | Data | the id, when it happened, and what a receiver cannot know otherwise | Keep it small: every field is a promise to the receivers |
 
 Stop if an event with that name already exists for the aggregate: say
-where it is. Changing what a published event carries is a contract
-change, not a job for this skill; adding a new version is, and the
-reference says how.
+where it is. The exception is an event for other services that must
+carry one more field: the user says the field, its type and where its
+value comes from, and you do what *One more field in a published event*
+in the reference says, and nothing else. A field removed or renamed, or
+one whose type or meaning changes, is a new version of the event, and the
+reference says how to add it.
 
 Show each event back (name, type string, payload fields, destination) and
 get confirmation before writing: once published, others depend on it.
@@ -148,8 +152,8 @@ base.
   aggregate, the operations that record the event, their wiring and their
   tests. Show all of it as one diff and get confirmation.
 - Never change the fields or the meaning of a payload that is already
-  published. Add an optional field, or add a new version next to the
-  old one.
+  published. One more field, as the exception above adds it, leaves them
+  as they are; any other change is a new version next to the old one.
 - The event is handed over inside the transaction of the state change,
   never after it and never directly to the broker.
 - The model does not learn about payloads, envelopes or brokers.
