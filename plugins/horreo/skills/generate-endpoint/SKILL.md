@@ -18,8 +18,8 @@ are relative to it. Commands run from the project root.
 ## When to use / when not to use
 
 Use it when a project with the `rest-api` add-on needs one more
-operation in its API, or when an operation must answer a new error of
-its use case.
+operation in its API, when an operation must answer a new error of its
+use case, or when its answer must carry one more field.
 
 Do not use it when:
 
@@ -84,7 +84,11 @@ operation whose use case raises an exception it does not answer yet: add
 that error, as *A new error of an existing operation* in the reference
 says, and nothing else. Another is a `409` whose body must carry fields
 of its own: do what *An error with fields of its own* says, and nothing
-else.
+else. The last is one more field in the answer: the user says the field,
+its type and where its value comes from, and you do what *One more field
+in the answer of an existing operation* says, and nothing else. A field
+in the request is not an exception: the clients that exist do not send
+it, so say that and stop.
 
 Show the operation back as it will appear in the contract and get
 confirmation before writing: the contract is what clients depend on.
@@ -125,9 +129,9 @@ lists for modules.
   existing files more often than not. Show the diff of each and get
   confirmation before changing it.
 - Never change or remove an existing operation, schema or property to
-  fit the new one: clients depend on them. Add; do not edit. The error
-  responses of the exceptions above are additions, except the `type` of a
-  problem that gains fields.
+  fit the new one: clients depend on them. Add; do not edit. What the
+  exceptions above write are additions, except the `type` of a problem
+  that gains fields.
 - Never edit generated sources. Change the contract and regenerate.
 - One operation at a time. If the request holds several, ask the inputs
   of all in one round and get each operation confirmed. Then follow
