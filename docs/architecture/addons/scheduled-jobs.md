@@ -31,7 +31,7 @@ system is down, the run ends early and the next one goes on. The outbox relay of
 | `hexagonal` | `<inbound adapters>.scheduling`, calling inbound ports |
 | `layered` | `scheduling`, calling a service method; never a repository |
 | `vertical-slice` | A `<Feature>Job` in the feature it runs |
-| `modular-monolith` | The lock and scheduling configuration once in `shared.config`; the job in its module, as the base of the module (built in `layered` and `vertical-slice` modules; in a `hexagonal` module only in a spike; not built yet in a project where `messaging-publisher` has already set ShedLock up in `shared`) |
+| `modular-monolith` | The lock and scheduling configuration once in `shared.config`; the job in its module, as the base of the module (built in a `layered`, a `vertical-slice` and a `hexagonal` module, also next to a `messaging-publisher` applied together with it; not built yet in a project where `messaging-publisher` has already set ShedLock up in `shared`) |
 
 A rule appended to `ArchitectureTest` keeps the scheduling and ShedLock
 APIs inside the jobs.

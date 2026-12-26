@@ -73,10 +73,10 @@ gaps remain (listed in the reference).
    *Finish*. Stop if a saga with the same name exists.
 5. Check the requirements with `has-addon`: `messaging-publisher` (the
    commands go through the outbox) and `messaging-consumer` (the replies
-   come through the inbox). For each one missing, say what the saga needs
-   it for, as in those brackets, and offer its skill,
-   `add-messaging-publisher` or `add-messaging-consumer`, by that name.
-   Stop until both are applied.
+   come through the inbox). For each one missing, the reply says what the
+   saga needs it for, as in those brackets, and asks to run the skill
+   `add-messaging-publisher` or `add-messaging-consumer`, not to apply
+   the add-on. Stop until both are applied.
 6. Read `stack.language`, `architecture.base` and the brokers of both
    add-ons with `horreo_manifest.py get`. If `references/<language>.md`
    does not exist, or it has no section for the base or the broker, say

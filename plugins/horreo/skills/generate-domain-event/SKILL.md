@@ -137,8 +137,10 @@ section for the manifest's base, in this order:
 5. **The contract document.** Add the message and its schema to the
    event contract document the add-on maintains, matching the payload
    exactly.
-6. **Tests**: that the operation records the event, and that the event
-   leaves in the envelope with the right type, key and payload.
+6. **Tests**: that the operation records the event, that the event
+   leaves in the envelope with the right type, key and payload, and, only
+   for one more field in a published event, the unit test of the payload
+   that reads the contract document.
 
 On a modular base (`modular-monolith`), the reference says what a public
 module event is and how it differs: steps 3 and 5 do not apply to it,
