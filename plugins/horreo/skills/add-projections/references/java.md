@@ -694,9 +694,11 @@ in another with that consumer applied with nothing to consume: one
 projection fed by two event types of the first source it reads. With
 RabbitMQ, in a new project: one projection fed by two event types of a
 source that no feature read, the first of the project, and one fed by a
-single event type of a second source, each with its query. **Not built
-yet:** with RabbitMQ, a project that already exists, and a source that a
-feature already reads.
+single event type of a second source, each with its query; the same
+again, cold, in a new project that does not publish and whose consumer
+had been applied with nothing to consume. **Not built yet:** with
+RabbitMQ, a project that already exists, and a source that a feature
+already reads.
 
 A projection is written by one feature and read by others, so its table
 access is shared:
@@ -1094,11 +1096,11 @@ feature.
   }
   ```
 
-  The test compares the whole view: no other test follows the facts from
-  the payload to the table. The helpers that build the envelopes follow
-  the ones the test already has, with an overload if `orderPlaced` lacks
-  the customer id; the `time` of the event sent first is later than the
-  `time` of the one sent after it.
+  The test compares the whole view: no other test sees a fact that the
+  listener drops when it maps the payload. The helpers that build the
+  envelopes follow the ones the test already has, with an overload if
+  `orderPlaced` lacks the customer id; the `time` of the event sent first
+  is later than the `time` of the one sent after it.
 
 **An existing test changes.** The new feature is one more consumer of
 the source, and its listener records in the inbox every event of the
@@ -1176,9 +1178,9 @@ reads the source; if the integration test of that source has a method
 with that name, name this one after the projection. Leave out of that
 listing what belongs to the cancellation.
 
-No other test follows the facts from the payload to the table, so this
-one sends a customer id it knows and compares the whole view, in the
-place of `isPresent()` for the first order:
+No other test sees a fact that the listener drops when it maps the
+payload, so this one sends a customer id it knows and compares the whole
+view, in the place of `isPresent()` for the first order:
 
 ```java
 send(orderId, orderPlaced(eventId, orderId, customerId));
@@ -1397,12 +1399,15 @@ it: older projects), and another one if the test of the producer
 listener was added here.
 
 With RabbitMQ (built on `vertical-slice` with `cqrs`, in a new project
-that also publishes with RabbitMQ, all in one go), for the exchange
+that also publishes with RabbitMQ, all in one go, and cold in another
+that does not publish, whose consumer had been applied with nothing to
+consume: 41 tests, with a second projection fed by one event type of a
+second source, bound with its exact type), for the exchange
 `orders.events` and the same feature:
 
 | Piece | With RabbitMQ |
 |---|---|
-| `Destinations` | Three constants for the feature and its source: the exchange, the queue `<service>.<feature>` and its `.dlq`; and `DEAD_LETTER_EXCHANGE`, once per project |
+| `Destinations` | Create it if the project has none. Three constants for the feature and its source: the exchange, the queue `<service>.<feature>` and its `.dlq`; and `DEAD_LETTER_EXCHANGE`, once per project |
 | `MessagingConfiguration` | Five beans: the source exchange, the queue, its binding, the dead-letter queue and its binding; and the dead-letter exchange, once per project |
 | Producer listener | Does not apply |
 | `TestcontainersConfiguration` and test dependencies | The RabbitMQ container, with its dependency, and `org.awaitility:awaitility` with `test` scope, if the project lacks them; nothing for the source, because the service declares the exchange itself |

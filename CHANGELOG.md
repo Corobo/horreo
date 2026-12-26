@@ -75,11 +75,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   reference says what is there already and what is added, also in a
   project with the consumer of 0.4.0, where it was built too, once also
   for the first source that a project reads. It was built as well with
-  Kafka in a vertical-slice module, and with RabbitMQ in a new project,
-  for which the reference lists the pieces. It also gives the store test
-  of a projection fed by one event that comes once: applied again with
-  other data, the event changes no fact. The test through the broker
-  compares the facts with those of the event.
+  Kafka in a vertical-slice module, and with RabbitMQ in two new projects,
+  one that publishes and one that does not; the reference lists the pieces.
+  It also gives the store test of a projection fed by one event that comes
+  once: applied again with other data, the event changes no fact. The test
+  through the broker compares the facts with those of the event.
 - `generate-domain-event` on `vertical-slice` writes the publisher in
   `shared.<concept>` from the first event when the request already has
   events of one model class from several features. Built with Kafka, with
