@@ -101,6 +101,15 @@ aggregate's state, a calculation), it belongs in the aggregate: add a
 method there, with a unit test in the aggregate's test class, and call
 it. Show that change as a diff.
 
+**Data that has an owner**, only with `auth`. The id of who calls
+arrives like any other input, a plain value of the command or query: the
+use case never reads the token. What belongs to someone else is answered
+as if it did not exist. `add-auth` (*Data that has an owner*, in *Who may
+call each operation*) shows the filter on a loaded aggregate and
+describes the test, which asks with another id. `generate-endpoint` (*The
+caller*, in *With `auth`*) passes the id, and says on which bases that
+was built.
+
 **What a command returns.** Nothing, or the id of what it created. It
 returns a small result of its own only when the user, or the caller being
 written, needs to know what the command did: a listener that has to log
