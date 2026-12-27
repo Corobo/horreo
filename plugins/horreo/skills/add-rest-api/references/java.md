@@ -487,10 +487,9 @@ the uploads, the exception is the same `MultipartException`, the client
 did nothing wrong, and the `500` and its `ERROR` have to stay. Some rarer
 broken bodies stay a `500` too, such as one with a `boundary` of 5000
 characters: most of their causes are general exceptions of Java, which a
-fault of the server can raise as well. Do not map
-`MultipartException` without looking at the cause. A file or a request
-over the size limit is not affected: Spring already answers it `413` with
-a problem detail.
+fault of the server can raise as well. Do not map `MultipartException`
+without looking at the cause. A file or a request over the size limit is
+not affected: Spring already answers it `413` with a problem detail.
 
 `spring-boot-starter-webmvc` brings Tomcat, and both methods were run
 with Spring Boot 4.2.0 and its Tomcat 11.0.27. In an adopted project that
