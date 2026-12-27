@@ -20,7 +20,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   on `layered` one package and the rules, on `vertical-slice` only the
   rule. On `layered` it also says what the listener of a source that
   nothing reads needs, and how to test a projection that no query reads by
-  its id.
+  its id. Its `SKILL.md` covers the add-on applied with no projection and
+  the first one added later: it is not a second application.
 - `add-projections` names two limits: one event changes one row, so a list
   inside an event is not covered; and a change published by an instance
   whose clock is behind counts as older. The code it writes is the same.
