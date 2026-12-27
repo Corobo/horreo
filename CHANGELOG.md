@@ -14,9 +14,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   several services of a repository share one Keycloak realm: the names of
   the realm and of its client, the roles, the users and one audience
   mapper for each service. The skills still write one realm for each
-  project. The names were tried in the tests of one service; two services
-  with one realm in compose were not run. An existing project changes
-  nothing.
+  project. The realm, its client and the mappers were tried in the tests
+  of one service; nothing of it was run in compose. An existing project
+  changes nothing.
 - `add-persistence` says that the error of a broken constraint carries the
   values of the row, that Hibernate writes it in the log, and which
   property of the driver leaves it out of the log of the application. The

@@ -382,10 +382,11 @@ to add to it. The blocks are the ones above, with these names:
 
   The tests of each project import a copy of that same file, not a realm
   of their own: then the test with real tokens fails when the audience of
-  the service is missing. The names were tried in the tests of one
-  service, with the mappers of two: they passed, and without its own
-  mapper the real tokens got a `401`. Two services with one realm in
-  compose were not run.
+  the service is missing. The file, `REALM`, the client and the mappers
+  of two services were tried in the tests of one service: they passed,
+  and without its own mapper the real tokens got a `401`. Those tests do
+  not read the default of `issuer-uri`, and nothing of this was run in
+  compose.
 - **Not built yet:** a shared RabbitMQ. Say so when the manifest needs
   it.
 - Without a root `compose.yaml`, give the whole file: the comment of the
