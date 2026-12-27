@@ -17,8 +17,10 @@ Built, each with `./mvnw -B clean verify` against PostgreSQL:
   another split in two with a longer column; a `unique` replaced by one
   that holds only for some rows, with a statement written by hand that
   relied on it, also one with `on conflict … do update` (without
-  `cqrs`); a `check` replaced by another; a `unique nulls not
-  distinct`.
+  `cqrs`); a `check` replaced by another, also to add a value to a closed
+  list (with `cqrs` and without it); a `unique nulls not distinct`; and,
+  without `cqrs`, an optional column, an index and a `check` of its own
+  with its rule in the model.
 - On `layered`: a required column with its check, and one without a value
   for existing rows (applied to an empty table, refused with a row in
   it); a `unique` and a
@@ -46,7 +48,9 @@ Not all of it went through a cold run of the skill by a fresh agent:
 on `layered` the index, the `check` constraint on its own, the longer
 `varchar`, the required column made optional and the rename and the
 drop in one step, and on `hexagonal` the partial index and the derived
-query in the four releases, ran only in a spike written by hand. The
+query in the four releases, ran only in a spike written by hand. On
+`hexagonal`, the optional column, the index and the value added to a
+closed list did not go through one either; the `check` of its own did. The
 changes of stored values (the rename and the split on `hexagonal`,
 the format and the unit on `layered`) did go through one, on tables with
 rows. So did, on `hexagonal`, the replaced constraints, with the check
@@ -76,8 +80,8 @@ the constraints are not known to have gone through one.
 - Renaming a column and keeping the field, with `@Column(name = …)`;
   a `varchar` turned into `text`.
 - On `hexagonal`: a rename or a drop in one step, a format or a unit
-  changed, and the other kinds the table of section 1 lists for
-  `layered` only.
+  changed, a plain `unique` on its own, and the other kinds the table of
+  section 1 lists for `layered` only.
 - On `vertical-slice`: everything else, including the four releases;
   section 4 says it is done as on `layered`, and that was not run.
 - Inside a module of a `modular-monolith`: everything but the three
@@ -107,11 +111,11 @@ compiler will not point at it.
 
 | Change | Migrations | Also changes | Built on |
 |---|---|---|---|
-| Add an optional column | One | Mapping, model if it holds the value, test | `layered` |
+| Add an optional column | One | Mapping, model if it holds the value, test | `hexagonal`, `layered` |
 | Add a version that detects simultaneous changes | One | Mapping, test | `hexagonal`, `layered` |
 | Add a required column | One, with a value for existing rows, or without one if the user says the table is empty | Mapping, model, test | `hexagonal`, `layered` |
-| Add an index | One | Nothing | `layered` |
-| Add a `unique` or `check` constraint | One; existing rows must already satisfy it | For a `check`, the model if it does not enforce the rule yet. For a `unique`, nothing here (see below), except over the rows of a list: the model refuses the repeat. A test that breaks the constraint | `layered`; a `unique nulls not distinct`, also on `hexagonal`, `vertical-slice` and in a vertical-slice module |
+| Add an index | One | Nothing | `hexagonal`, `layered` |
+| Add a `unique` or `check` constraint | One; existing rows must already satisfy it | For a `check`, the model if it does not enforce the rule yet. For a `unique`, nothing here (see below), except over the rows of a list: the model refuses the repeat. A test that breaks the constraint | `layered`; a `check`, also on `hexagonal`; a `unique nulls not distinct`, also on `hexagonal`, `vertical-slice` and in a vertical-slice module |
 | Replace a `unique` by one that holds only for some rows | One, if the previous release never runs against the new schema | Statements with `on conflict` and finders that relied on the old one, with their tests; migration test | `hexagonal`, `layered`, `vertical-slice`, a vertical-slice module |
 | Replace a `check` by another | One, if the previous release never runs against the new schema; existing rows must satisfy the new one | The model's rule and its test, migration test | `hexagonal`, `layered`, `vertical-slice`, a layered module |
 | Make a `varchar` longer | One | The model's rule and its test | `layered` |
@@ -124,6 +128,10 @@ compiler will not point at it.
 | Drop a table | One, after the code stopped using it | Everything that used it | Not built |
 | Narrow a type | One; destroys what does not fit | Mapping, model | Not built |
 | Change the meaning or the format of stored values | One, with an `update`, if the previous release never runs against the new schema | The constraints and partial indexes that name the values, whatever reads or writes them, migration test | A value of a closed list: `hexagonal`. A format, a unit: `layered`. Otherwise not built |
+
+A new table is not in this list: that of a new aggregate comes from
+`generate-aggregate`, and one that belongs to no aggregate and no add-on
+is written by hand.
 
 For a kind that is not built, say so before writing: the SQL below, where
 there is some, is still the rule, but nobody ran it with the code around
@@ -412,7 +420,9 @@ select * from coupon where not (percent_off between 5 and 100);
 The rule of the model and its message change in the same step, with its
 unit test at the new limits. The request schemas of the contract may still
 carry the old limits (`minimum`, `maximum`): the summary names them. The
-file is `V<n>__change_limits_of_percent_off_of_coupon.sql`.
+file is `V<n>__change_limits_of_percent_off_of_coupon.sql`. When the new
+rule adds a value to a closed list, follow also *A new value of a closed
+list* in section 4.
 
 **Rename a column, in one step.** Only when the previous release never
 runs against the new schema (it is stopped before the new one starts);
@@ -578,7 +588,9 @@ Rules:
   the database to hold too is a regular expression check:
   `check (currency ~ '^[A-Z]{3}$')`. Adding a value to an enum
   means replacing that check: drop the constraint by name and add it
-  again with the new list.
+  again with the new list. The build then passes, but reading a row with
+  the new value through the API can be a `500`: follow *A new value of a
+  closed list* in section 4.
 - A column that holds the id of another aggregate has no foreign key,
   unless the user wants one to an aggregate of the same service or module
   that is never removed; the parts of an aggregate have one to their
@@ -763,6 +775,29 @@ and name in the summary the constant it becomes.
 Showing the new value to the callers of the API is a change of the
 contract: name it in the summary, do not do it. Events already published
 or waiting in the outbox are not changed.
+
+**A new value of a closed list** is not in the contract either, and the
+build does not notice: where `name()` turns it into text, the type
+generated from `openapi.yaml` refuses it when it runs ("Unexpected
+value"). Reading a row with that value answers `500`, and so does a list
+that holds one such row. Look for the same places. There are two ways
+out:
+
+- **Translate it** with the `switch` above, only if the user has said
+  which value of the contract stands for the new one. In `hexagonal`
+  without `cqrs` its place is the controller, where the aggregate becomes
+  the response.
+- **Add it to the `enum` of `openapi.yaml`.** It changes a published
+  contract, so it is not done here. The summary names each schema that
+  lacks it and, if the value was not translated, says that those reads
+  answer `500` until one of the two is done. Say it already when showing
+  the SQL, before writing.
+
+Both were run on `hexagonal`, with `cqrs` and without it. An event has no
+such type: a payload that carries the enum is published with the new
+value, although `asyncapi.yaml` does not list it, and the build passes
+(run once, on `hexagonal` with `cqrs` and Kafka, with an enum that is not
+stored). The summary names that document too.
 
 For a format, the model puts the value in the new form where it is
 assigned, and whatever looks it up passes its argument through the same

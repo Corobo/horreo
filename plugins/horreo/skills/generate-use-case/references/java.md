@@ -45,8 +45,11 @@ filters, in `hexagonal` with `cqrs`, `layered` and `vertical-slice`;
 `cqrs` on `vertical-slice`, in a project generated from scratch: a
 command that creates, one that changes, a query that returns one thing,
 one that returns a list without arguments, and the query for the ids and
-the command for one id of a job; the same two for a job, and a list
-without arguments, in `hexagonal` without `cqrs`; `cqrs` on `layered`: a
+the command for one id of a job; the same two for a job, a list
+without arguments, one with a required argument, a list in pages with
+optional filters, and a removal that no rule refuses, in `hexagonal`
+without `cqrs` (the last three with the `ports-and-adapters` naming);
+`cqrs` on `layered`: a
 command that creates and refuses a duplicate, also a simultaneous one,
 one that creates unless the thing exists, two that change, a query that
 returns one thing, and the ids for a job; with `auth`, in `hexagonal`
@@ -64,14 +67,14 @@ a keyword.
 adapter (no `persistence`); `cqrs` on `layered` and on `vertical-slice`
 for every other kind of use case (removals, lists in pages, a command
 that returns a result of its own; on `layered`, a list of things; on
-`vertical-slice`, a command that refuses a duplicate); removals, a list
-with an argument and a list in pages, in `hexagonal` without `cqrs`;
-removals, and queries that return a list, inside a module of a
+`vertical-slice`, a command that refuses a duplicate); removals, and
+queries that return a list, inside a module of a
 `modular-monolith`, in pages or not; a list that is not paged without
 arguments in `hexagonal` with `cqrs`, and with an argument in `layered`
 and `vertical-slice`; a query that returns one thing inside a hexagonal
 module of a `modular-monolith`; a removal that records a domain event;
-the total of a list in pages; the `onion` naming; a command that creates
+the total of a list in pages; a list in pages over a projection of
+`add-projections`; the `onion` naming; a command that creates
 unless the thing exists, or one that refuses a natural key that exists,
 for an event-sourced aggregate, and either of them for an aggregate with
 child rows in `hexagonal` without `cqrs` and inside a module of a
@@ -430,8 +433,9 @@ never an error.
 filters, `int page` (from 0) and `int size`, and returns a `List`: a page
 with fewer elements than `size` is the last one. `Pageable` and `Page` are
 Spring Data types, which the architecture rules keep out of the services
-and of the application ring, so the finder takes plain numbers. It is a
-method of the Spring Data repository on every base:
+and of the application ring, so the finder takes plain numbers. For what
+is stored through a JPA entity it is a method of the Spring Data
+repository, on every base:
 
 ```java
 /**
@@ -448,6 +452,8 @@ List<Coupon> findPage(Integer percentOff, int limit, long offset);
 
 The listing is for the bases where the model is the entity. In
 `hexagonal` it reads `CouponEntity` and its own field, `c.percentOff`.
+A projection of `add-projections` has no entity, because its adapter uses
+`JdbcClient`: a list of one in pages is not built. Say so and stop.
 
 - **The order ends with the id**, whatever comes first. Without it, rows
   with the same value have no order of their own, and one of them can
@@ -1438,6 +1444,51 @@ returns copies. The use case has a test of the order and one of the empty
 list, and the persistence test checks the order again, against the
 database.
 
+What the list cannot do without is an argument of the port and of the
+finder, in the domain's type (`CouponStatus`, not its name as a
+`String`). For a list by status:
+
+```java
+// in FindCouponsByStatusUseCase
+List<Coupon> find(CouponStatus status);
+
+// in CouponRepository, with a comment that says the order
+List<Coupon> findByStatus(CouponStatus status);
+
+// in CouponJpaRepository
+List<CouponEntity> findByStatusOrderByCodeAsc(CouponStatus status);
+```
+
+The test of the use case and the persistence test each store one coupon
+that does not match.
+
+In pages (section 1), the finder of the repository port takes the page
+and the size, and the adapter turns them into a limit and an offset. The
+optional filters were run with plain types (a text and a `LocalDate`):
+
+```java
+// in FindCouponsUseCase, with a comment that says that a filter that is null is not applied
+List<Coupon> find(Integer percentOff, int page, int size);
+
+// in CouponRepository, with the same comment and the order
+List<Coupon> findPage(Integer percentOff, int page, int size);
+
+// in CouponPersistenceAdapter
+@Override
+public List<Coupon> findPage(Integer percentOff, int page, int size) {
+    return coupons.findPage(percentOff, size, (long) page * size).stream()
+            .map(CouponPersistenceAdapter::toDomain).toList();
+}
+```
+
+`findPage` of `CouponJpaRepository` is the one of section 1, on
+`CouponEntity`. The fake filters, sorts by the same column and then by
+`coupon.id().value().toString()`, does
+`.skip((long) page * size).limit(size)` and returns copies. The use case
+has a test that asks for two pages and for one past the last; the tied
+rows and each filter are tested in the persistence test, as section 1
+says.
+
 The query for the ids of a job returns `List<CouponId>` from a finder of
 the repository port; `add-scheduled-jobs` shows it.
 
@@ -1518,6 +1569,14 @@ public class CouponService {
 - A method that changes state is `@Transactional`; one that only reads
   is `@Transactional(readOnly = true)`; one that calls another service
   is neither (section 1).
+- **A setting** (how long, at most how many) is one more parameter of
+  the constructor,
+  `@Value("${<project prefix>.<setting>:<default>}") Duration longestValidity`,
+  with the default also written in `application.yaml`. `Value` is in
+  `org.springframework.beans.factory.annotation`. The `@DataJpaTest` of
+  the service reads that file; a test that needs another value gives it
+  with `@DataJpaTest(properties = "<project prefix>.<setting>=P2D")`.
+  Built without `cqrs`.
 - **A query** is a method that returns the model object, or a `List` of
   them: `get(id)` for one, raising the not-found exception; `list()` or
   `find…(…)` for many. The finder that gives the list its order is a
@@ -1863,6 +1922,8 @@ record RedeemedCoupon(UUID id, Instant redeemedAt) {
 - The handler takes plain values (ids, strings, numbers) or a record of
   the feature, and returns a record of the feature, a `List` of them, or
   nothing; never the entity, which stays inside the transaction.
+- A setting is one more parameter of the constructor of the handler,
+  with `@Value`, as section 3 says for a service. Built without `cqrs`.
 - A handler that changes state is `@Transactional`; one that only reads
   is `@Transactional(readOnly = true)`; one that calls another service
   is neither (section 1).

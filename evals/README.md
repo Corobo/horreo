@@ -43,6 +43,7 @@ case below that it automates.
 | [generate-migration/09-named-plan-confirms](automated/generate-migration/09-named-plan-confirms) | A layered counterpart of [generate-migration 01](generate-migration/01-required-column.md): the prompt only names a document, which answers every question, so the skill goes ahead and says what it took as confirmed. One result of this case, written again outside the sandbox with Sonnet, was built: it compiles and its tests pass. It had no migration test |
 | [generate-migration/10-named-plan-leaves-a-question](automated/generate-migration/10-named-plan-leaves-a-question) | The same prompt with the same document less one line, the value of the existing rows, which has no default: the skill asks for it and writes nothing |
 | [generate-migration/11-named-plan-destroys](automated/generate-migration/11-named-plan-destroys) | A counterpart of `04-destructive-asks`: the document says yes to losing the prices, the request does not, so the skill still asks for the yes and writes nothing |
+| [generate-migration/12-table-without-aggregate](automated/generate-migration/12-table-without-aggregate) | [generate-migration 12](generate-migration/12-table-without-aggregate.md): it says that the table is written by hand and writes nothing |
 | [generate-http-client/04-layered-loyalty-client](automated/generate-http-client/04-layered-loyalty-client) | A layered counterpart of [generate-http-client 01](generate-http-client/01-hexagonal-read.md): a read in `java-layered-catalog`, with the contract given and the changes approved in the prompt |
 | [generate-http-client/05-call-without-contract](automated/generate-http-client/05-call-without-contract) | [generate-http-client 02](generate-http-client/02-layered-contract-from-a-path.md), its first run: it asks for the contract and writes nothing |
 | [generate-tests/01-untested-use-case](automated/generate-tests/01-untested-use-case) | [generate-tests 01](generate-tests/01-untested-use-case.md) |
@@ -505,7 +506,7 @@ has not run since `9899a6b`.
 | [generate-domain-event](generate-domain-event) | 8 (01 to 08; 09 is an automated case) |
 | [generate-event-handler](generate-event-handler) | 6 (01 to 03 and 05 to 07; 04 is an automated case) |
 | [generate-http-client](generate-http-client) | 4 (01 to 03 and 06; 04 and 05 are automated cases) |
-| [generate-migration](generate-migration) | 7 (01 to 03 and 05 to 08; 04 and 09 to 11 are automated cases) |
+| [generate-migration](generate-migration) | 8 (01 to 03, 05 to 08 and 12; 04 and 09 to 11 are automated cases) |
 | [generate-tests](generate-tests) | 3 |
 | [upgrade-java-spring-boot](upgrade-java-spring-boot) | 3, plus the [legacy project](upgrade-java-spring-boot/legacy-catalog) they start from |
 
