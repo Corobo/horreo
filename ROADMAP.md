@@ -74,8 +74,8 @@ rest under **Not built yet**. The largest gaps:
   `cqrs`, and through `generate-domain-event` anything but an event and
   one more field in it; anything inside a module; a saga.
 - `add-projections` was built on `layered` with Kafka only, and on
-  `vertical-slice` with RabbitMQ only in a new project; on those bases and
-  inside a module it was only applied together with its first projection.
+  `vertical-slice` with RabbitMQ only in a new project; inside a module it
+  was only applied together with its first projection.
 - Inside a modular monolith, modules whose base is `layered` or
   `vertical-slice` were built only for some add-ons. A Kafka consumer
   and a job were built in a module of each of the three bases, and a
@@ -114,8 +114,9 @@ rest under **Not built yet**. The largest gaps:
   in the answer of an operation on `layered` with `cqrs`, on
   `vertical-slice` without it and in a hexagonal or a vertical-slice
   module; a field of an answer that only the view of `cqrs`
-  lacks, which no skill adds to the view yet; a listener for a new
-  source on `layered` through `generate-event-handler`; and through
+  lacks, which no skill adds to the view yet; on `layered`, through
+  `generate-event-handler`, a listener for a new source with RabbitMQ or
+  without `cqrs`; and through
   `generate-migration`, dropping a table, narrowing a type, renaming a
   table under a rolling release, changing stored values or replacing a
   `unique` or a `check` while the previous release runs, the
