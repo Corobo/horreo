@@ -31,8 +31,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   operation yet. Built on `layered` and in a `modular-monolith` with a
   layered module, without other add-ons, where the two cases of the test
   fail without the method, and in the six examples with an API. A path
-  that cannot be decoded (`/products/%FF%FE`) is still answered with the `400` page of Tomcat, in HTML. An existing project does not change;
-  it gets the same by copying the method `unreadableParameters` with its
+  that cannot be decoded (`/products/%FF%FE`) is still answered with the
+  `400` page of Tomcat, in HTML. An existing project does not change; it
+  gets the same by copying the method `unreadableParameters` with its
   two imports (`InvalidParameterException`, `HttpStatusCode`) into its
   `ProblemDetailsHandler`, in a `modular-monolith` only into the one in
   `shared.web`, and `UnreadableParametersTest` into the test package of
