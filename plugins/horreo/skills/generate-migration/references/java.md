@@ -129,7 +129,7 @@ compiler will not point at it.
 | Narrow a type | One; destroys what does not fit | Mapping, model | Not built |
 | Change the meaning or the format of stored values | One, with an `update`, if the previous release never runs against the new schema | The constraints and partial indexes that name the values, whatever reads or writes them, migration test | A value of a closed list: `hexagonal`. A format, a unit: `layered`. Otherwise not built |
 
-A new table is not in this list: that of an aggregate comes from
+A new table is not in this list: that of a new aggregate comes from
 `generate-aggregate`, and one that belongs to no aggregate and no add-on
 is written by hand.
 
