@@ -2,7 +2,7 @@ package io.github.corobo.shop.inventory.features.reservestock;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.corobo.shop.inventory.TestcontainersConfiguration;
+import io.github.corobo.shop.inventory.DatabaseConfiguration;
 import io.github.corobo.shop.inventory.features.reservestock.StockReservation.Outcome;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -14,7 +14,7 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
-@Import(TestcontainersConfiguration.class)
+@Import(DatabaseConfiguration.class)
 class StockReservationRepositoryTest {
 
     @Autowired

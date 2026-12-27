@@ -2,7 +2,7 @@ package io.github.corobo.shop.shipping.infrastructure.adapter.out.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.corobo.shop.shipping.TestcontainersConfiguration;
+import io.github.corobo.shop.shipping.DatabaseConfiguration;
 import io.github.corobo.shop.shipping.application.port.in.query.OrderSummaryView;
 import io.github.corobo.shop.shipping.application.port.out.projection.OrderSummaryChange;
 import java.time.Duration;
@@ -15,7 +15,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, OrderSummaryProjectionAdapter.class})
+@Import({DatabaseConfiguration.class, OrderSummaryProjectionAdapter.class})
 class OrderSummaryProjectionAdapterTest {
 
     private static final Instant PLACED_AT = Instant.now().truncatedTo(ChronoUnit.MICROS);

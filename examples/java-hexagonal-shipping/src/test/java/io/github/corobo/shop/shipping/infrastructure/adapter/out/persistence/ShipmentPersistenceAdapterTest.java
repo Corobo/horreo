@@ -2,7 +2,7 @@ package io.github.corobo.shop.shipping.infrastructure.adapter.out.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.corobo.shop.shipping.TestcontainersConfiguration;
+import io.github.corobo.shop.shipping.DatabaseConfiguration;
 import io.github.corobo.shop.shipping.application.port.out.ShipmentRepository;
 import io.github.corobo.shop.shipping.domain.OrderId;
 import io.github.corobo.shop.shipping.domain.Shipment;
@@ -17,7 +17,7 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, ShipmentPersistenceAdapter.class})
+@Import({DatabaseConfiguration.class, ShipmentPersistenceAdapter.class})
 class ShipmentPersistenceAdapterTest {
 
     @Autowired

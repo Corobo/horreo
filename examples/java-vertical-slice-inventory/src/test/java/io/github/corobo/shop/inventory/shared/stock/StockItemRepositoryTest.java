@@ -2,7 +2,7 @@ package io.github.corobo.shop.inventory.shared.stock;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.corobo.shop.inventory.TestcontainersConfiguration;
+import io.github.corobo.shop.inventory.DatabaseConfiguration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,7 +11,7 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
-@Import(TestcontainersConfiguration.class)
+@Import(DatabaseConfiguration.class)
 class StockItemRepositoryTest {
 
     @Autowired

@@ -2,7 +2,7 @@ package io.github.corobo.shop.inventory.infrastructure.adapter.out.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.corobo.shop.TestcontainersConfiguration;
+import io.github.corobo.shop.DatabaseConfiguration;
 import io.github.corobo.shop.inventory.application.port.out.StockRepository;
 import io.github.corobo.shop.inventory.domain.StockItem;
 import java.util.UUID;
@@ -13,7 +13,7 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, StockPersistenceAdapter.class})
+@Import({DatabaseConfiguration.class, StockPersistenceAdapter.class})
 class StockPersistenceAdapterTest {
 
     @Autowired
