@@ -105,6 +105,12 @@ not `int`), and what its absence means is agreed with the user. The
 record, the mapping and the test are in *A field that older events do
 not carry* in [java/messaging.md](java/messaging.md).
 
+**A field that is `required`** and is missing all the same is refused by
+`EventReader` only if its type is a primitive. One of an object type
+(`UUID`, `String`, `Instant`) reaches the use case as `null`, and the use
+case or the model has to check it: the same section says what happens
+when nothing does.
+
 **A list of values that belongs to the publisher** (an `enum` in its
 AsyncAPI document) may grow. Read such a field as a `String`, and map
 what the reaction needs of it with a `switch` that has a `default`, not

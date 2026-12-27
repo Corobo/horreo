@@ -287,6 +287,11 @@ checks. `"data": null` passes them, because Jackson reads it as a node,
 so `payload` refuses it. A body that is just `null` is no error for
 Jackson either, so `envelope` refuses it.
 
+It does not refuse a payload without a field of an object type (`UUID`,
+`String`, `Instant`), even one that the contract requires: the field is
+`null`, and what the listener calls has to check it. See *A field that
+older events do not carry* in [java/messaging.md](java/messaging.md).
+
 **Payload records.** One per consumed event, with only the fields this
 service needs, named as in [java/messaging.md](java/messaging.md)
 (`OrderPlacedV1`). Unknown fields are ignored by Spring Boot's
