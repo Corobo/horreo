@@ -157,7 +157,10 @@ base.
   published. One more field, as the exception above adds it, leaves them
   as they are; any other change is a new version next to the old one.
 - The event is handed over inside the transaction of the state change,
-  never after it and never directly to the broker.
+  never after it and never directly to the broker. That guarantee counts
+  on the change being stored in the same database as the outbox: with the
+  model in another store, a commit that fails can leave the change made
+  and the event lost.
 - The model does not learn about payloads, envelopes or brokers.
 - One event at a time. If the request holds several, ask the inputs of
   all in one round and get each one confirmed. Then follow every step for
