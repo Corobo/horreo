@@ -141,40 +141,41 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   test, with a real server and no container, also when the API has no
   operation yet. Built on `layered` and in a `modular-monolith` with a
   layered module, without other add-ons, where the two cases of the test
-  fail without the method, and in the six examples with an API. A path
-  that cannot be decoded (`/products/%FF%FE`) is still answered with the
-  `400` page of Tomcat, in HTML. An existing project does not change; it
-  gets the same by copying, from section 4 of the skill's reference, the
-  method `unreadableParameters` with its two imports
-  (`InvalidParameterException`, `HttpStatusCode`) into its
+  about parameters fail without the method, and in the six examples with
+  an API. A path that cannot be decoded (`/products/%FF%FE`) is still
+  answered with the `400` page of Tomcat, in HTML. An existing project
+  does not change; it gets the same by copying, from section 4 of the
+  skill's reference, the method `unreadableParameters` with its two
+  imports (`InvalidParameterException`, `HttpStatusCode`) into its
   `ProblemDetailsHandler`, in a `modular-monolith` only into the one in
   `shared.web`, and `UnreadableParametersTest` into the test package of
-  that class. Tried with Spring Boot 4.2.0, which brings Tomcat 11.0.27:
-  the exception does not exist in Tomcat 10.
+  that class. That test also needs the method of the next entry: without
+  it, it does not compile. Tried with Spring Boot 4.2.0, which brings
+  Tomcat 11.0.27: the exception does not exist in Tomcat 10.
 - `add-rest-api`: three kinds of `multipart` request that Tomcat cannot
   read are answered `400` with a problem detail. They were a `500` with
   the JSON of Spring Boot, and an `ERROR` and its stack trace in the log
   for each request, also in an API that takes no files; with `auth` and
-  `observability`, a `POST` to `/actuator/health` needs no token to
-  cause it. The new method `unreadableMultipart` covers them: no
-  `boundary`, a body that ends without its closing boundary, and a file
-  name with the character U+0000. Other broken bodies, such as one with
-  a `boundary` of 5000 characters, are still a `500`. When the server
-  cannot write in the folder for the uploads, the answer is still a
-  `500` with its `ERROR`, and a file over the size limit is still a
-  `413`. Built on `layered` and in a `modular-monolith` with a layered
-  module, without other add-ons, where the three new cases that send a
-  request in `UnreadableParametersTest` fail without the method, and in
-  the six examples with an API, with Spring Boot 4.2.0 and Tomcat
-  11.0.27. An existing project does not change; it gets the same by
-  copying, from section 4 of the skill's reference, the method with its
-  four imports (`FileUploadException`, `InvalidFileNameException`,
+  `observability`, a `POST` to `/actuator/health` needs no token to cause
+  it. The new method `unreadableMultipart` covers them: no `boundary`, a
+  body that ends without its closing boundary, and a file name with the
+  character U+0000. Other broken bodies, such as one with a `boundary` of
+  5000 characters, are still a `500`. When the server cannot write in the
+  folder for the uploads, the answer is still a `500` with its `ERROR`,
+  and a file over the size limit is still a `413`. Built on `layered` and
+  in a `modular-monolith` with a layered module, without other add-ons,
+  where the three new cases that send a request in
+  `UnreadableParametersTest` fail without the method, and in the six
+  examples with an API, with Spring Boot 4.2.0 and Tomcat 11.0.27. An
+  existing project does not change; it gets the same by copying, from
+  section 4 of the skill's reference, the method with its four imports
+  (`FileUploadException`, `InvalidFileNameException`,
   `MalformedStreamException`, `MultipartException`) into the same
-  `ProblemDetailsHandler` as `unreadableParameters`. The test of section
-  4 needs both methods. In a project that takes files, those three
-  requests are now a `400` that leaves nothing in the log; a correct
-  upload does not change (tried with one operation of the contract, on
-  `layered`).
+  `ProblemDetailsHandler` as `unreadableParameters`. The test is the one
+  of the previous entry, `UnreadableParametersTest`, and needs both
+  methods. In a project that takes files, those three requests are now a
+  `400` that leaves nothing in the log; a correct upload does not change
+  (tried with one operation of the contract, on `layered`).
 - The realm that `add-auth` writes no longer makes Keycloak log a `WARN`
   about `Full scope allowed` for each token: the client has
   `fullScopeAllowed: false` and `scopeMappings` lists the roles it may put
