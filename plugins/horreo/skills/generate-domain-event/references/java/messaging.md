@@ -258,8 +258,11 @@ Built, with events without a field sent through the broker, with the mark
 and without it: with Kafka, in `layered` with `cqrs` (a listener of
 `generate-event-handler` and a projection) and in `vertical-slice` with
 `cqrs` (a projection); with RabbitMQ, in `hexagonal` without `cqrs`, with
-a field inside the elements of a list. In the listener of a saga, with
-Kafka in `hexagonal`, without a broker. **Not built yet:** in a module.
+a field inside the elements of a list.
+In the listener of a saga, with Kafka in `hexagonal`, a reply without the
+id was sent through the broker too. **Not built yet:** in a module; with
+RabbitMQ, in a projection or in a listener of `generate-event-handler`;
+and in a projection on `hexagonal`.
 
 ## A field that older events do not carry
 
