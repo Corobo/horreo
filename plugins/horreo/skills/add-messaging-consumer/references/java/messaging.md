@@ -190,6 +190,11 @@ exactly the fields, also those of a nested record, that are in `required`
 of the payload schema and whose type there has no `"null"`; a primitive
 needs no mark. Any other field stays without it and is read as the next
 section says. A record that this service only publishes has none either.
+In a record that reads several event types, mark only what all of them
+require: the mark refuses an event of any of them that lacks the field.
+When the contract comes without that list (fields named by the user, a
+sample message), mark only the fields it says always come, and name the
+others in the summary.
 
 An event in which a marked field is absent or `null` is an
 `InvalidEventException` that names the field and quotes nothing:
