@@ -199,8 +199,9 @@ destination.
 If this is the project's first listener of all, `add-messaging-consumer`
 was applied with nothing to consume and left some pieces out. Create the
 ones that are missing now; a project that publishes has most of them
-(built with Kafka on `hexagonal` and on `layered`; **not built yet** on
-another base or with RabbitMQ):
+(built with Kafka on `hexagonal` and on `layered` with `cqrs`; **not
+built yet** on another base, on `layered` without `cqrs` or with
+RabbitMQ):
 
 - `Destinations`, a final class with a private constructor, in the
   package that holds `EventEnvelope`;

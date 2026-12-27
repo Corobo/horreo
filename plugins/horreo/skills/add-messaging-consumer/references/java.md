@@ -41,7 +41,8 @@ in one that does not publish, and in each of them, on top of it, the first
 listener, once with `generate-event-handler` and once with a projection of
 `add-projections`. **Not built yet:** adding the pieces left out with
 `generate-event-handler` on `vertical-slice` or with RabbitMQ, and this
-split with RabbitMQ on `layered` or `hexagonal`.
+split on `layered` without `cqrs`, and with RabbitMQ on `layered` or
+`hexagonal`.
 
 Create: the broker starter, the inbox table, `Inbox`, `EventReader`,
 `InvalidEventException`, the envelope, the retry configuration, the
