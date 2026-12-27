@@ -983,8 +983,8 @@ in the base package, goes through the feature's endpoint with
 `MockMvcTester` (`@AutoConfigureMockMvc` on the test class) instead of
 calling a use case. For a feature that has a handler and no endpoint yet,
 the test goes in the feature's package and calls the handler in the place
-of the request. Built with Kafka and `cqrs`, with the first event added by
-`generate-domain-event`; the test passed unchanged once the feature had
+of the request. Built once, with Kafka and `cqrs`, with the first event
+added by `generate-domain-event`; the test passed unchanged once the feature had
 its endpoint. New packages get a `package-info.java`, as the
 packages of the project have.
 
@@ -1221,8 +1221,9 @@ class KafkaMessageSenderTest {
 **Integration**, `<Aggregate>EventsPublishingIntegrationTest` in
 `src/test/java/<base package path>/`, through the whole path: change
 state through an inbound port, a service or (in `vertical-slice`) an
-endpoint, or the handler of a feature without one, then read the message from the broker. Add the broker container to
-`TestcontainersConfiguration` first.
+endpoint, then read the message from the broker. For a feature without
+an endpoint, section 8 says where the test goes and what it calls. Add
+the broker container to `TestcontainersConfiguration` first.
 
 For Kafka:
 
