@@ -35,6 +35,7 @@ case below that it automates.
 | [generate-domain-event/01-hexagonal-second-event](automated/generate-domain-event/01-hexagonal-second-event) | [generate-domain-event 01](generate-domain-event/01-hexagonal-second-event.md), with the event named and confirmed in the prompt (the example already publishes expiry as `OrderCancelled`) |
 | [generate-domain-event/04-no-publisher](automated/generate-domain-event/04-no-publisher) | A negative counterpart of [generate-domain-event 02](generate-domain-event/02-first-event.md): an event for other services in `java-layered-catalog`, which has no `messaging-publisher` |
 | [generate-domain-event/08-one-more-field](automated/generate-domain-event/08-one-more-field) | [generate-domain-event 08](generate-domain-event/08-one-more-field.md), with the field confirmed in the prompt |
+| [generate-domain-event/09-one-more-value](automated/generate-domain-event/09-one-more-value) | A negative counterpart of [generate-domain-event 08](generate-domain-event/08-one-more-field.md): one more value in the closed list of a published event of `java-hexagonal-orders`. It writes nothing and says that the change is made by hand |
 | [generate-event-handler/04-vertical-slice-new-source](automated/generate-event-handler/04-vertical-slice-new-source) | A counterpart of [generate-event-handler 01](generate-event-handler/01-vertical-slice-listener.md): a new Kafka source in `java-vertical-slice-inventory` that calls the existing count stock handler, with the publisher's contract in the prompt |
 | [generate-event-handler/03-no-consumer](automated/generate-event-handler/03-no-consumer) | [generate-event-handler 03](generate-event-handler/03-no-consumer.md) |
 | [generate-migration/02-unique-constraint](automated/generate-migration/02-unique-constraint) | [generate-migration 02](generate-migration/02-unique-constraint.md), with the question about duplicates answered in the prompt |
@@ -501,7 +502,7 @@ has not run since `9899a6b`.
 | [generate-aggregate](generate-aggregate) | 4 |
 | [generate-use-case](generate-use-case) | 7 (01 to 03 and 05 to 08; 04 is an automated case) |
 | [generate-endpoint](generate-endpoint) | 7 |
-| [generate-domain-event](generate-domain-event) | 8 |
+| [generate-domain-event](generate-domain-event) | 8 (01 to 08; 09 is an automated case) |
 | [generate-event-handler](generate-event-handler) | 6 (01 to 03 and 05 to 07; 04 is an automated case) |
 | [generate-http-client](generate-http-client) | 4 (01 to 03 and 06; 04 and 05 are automated cases) |
 | [generate-migration](generate-migration) | 7 (01 to 03 and 05 to 08; 04 and 09 to 11 are automated cases) |
