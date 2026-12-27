@@ -198,8 +198,10 @@ require: the mark refuses an event of any of them that lacks the field.
 say what a field is called, not that it always comes. When the contract
 comes without that list, mark only a field that it states as always
 present in so many words ("always", "required", "mandatory", "must"), and
-name in the summary the others that this service reads. Never add a field
-to `required` in `asyncapi.yaml` in order to mark it.
+name in the summary the others that this service reads. Do not ask what
+the absence of those means: a number or a `boolean` stays a primitive,
+which refuses an event without it, and any other type is read as `null`.
+Never add a field to `required` in `asyncapi.yaml` in order to mark it.
 
 **An event that the project already handles gets no new mark** when
 another reader (a projection, a saga, another handler) is added to its
