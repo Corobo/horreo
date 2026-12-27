@@ -67,8 +67,9 @@ Run the build and make sure it passes:
 
 The event `time` is the producer's clock; events of one aggregate come
 from one producer, so they are comparable as far as the clocks of its
-instances agree. Two events with exactly the same time keep the state of
-the one applied first.
+instances agree: a change published later by an instance whose clock is
+behind counts as older, and its state is ignored. Two events with exactly
+the same time keep the state of the one applied first.
 
 ## When there are no projections yet
 
@@ -89,7 +90,10 @@ together with its first projection.
 
 ## 1. Migration
 
-One table per projection, keyed by the id of what it describes:
+One table per projection, keyed by the id of what it describes. One event
+changes one row: a list inside the event, or several rows from one event,
+is not covered. Agree the second table with the user and write it by
+hand.
 
 ```sql
 create table order_summary (
