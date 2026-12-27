@@ -902,9 +902,11 @@ record OrderReferenceV1(@JsonSetter(nulls = Nulls.FAIL) UUID orderId) {
 }
 ```
 
-`@JsonSetter` refuses an event or a reply without the id. The test of the
-record is in *A field that the contract requires* in
-[java/messaging.md](java/messaging.md).
+`@JsonSetter` refuses an event or a reply without the id. The id has the
+mark whatever the contracts say, because the saga cannot start or go on
+without it; any other field follows *A field that the contract requires*
+in [java/messaging.md](java/messaging.md), where the test of the record is
+too.
 
 ```java
 package <base package>.infrastructure.adapter.in.messaging;

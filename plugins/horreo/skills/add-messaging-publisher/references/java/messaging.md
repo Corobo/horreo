@@ -192,9 +192,24 @@ needs no mark. Any other field stays without it and is read as the next
 section says. A record that this service only publishes has none either.
 In a record that reads several event types, mark only what all of them
 require: the mark refuses an event of any of them that lacks the field.
-When the contract comes without that list (fields named by the user, a
-sample message), mark only the fields it says always come, and name the
-others in the summary.
+
+**A contract that names a field does not require it.** "A payload with
+`orderId` and `reason`", "the event carries `reason`" or a sample message
+say what a field is called, not that it always comes. When the contract
+comes without that list, mark only a field that it states as always
+present in so many words ("always", "required", "mandatory", "must"), and
+name in the summary the others that this service reads. Do not ask what
+the absence of those means: a number or a `boolean` stays a primitive,
+which refuses an event without it, and any other type is read as `null`.
+Never add a field to `required` in `asyncapi.yaml` in order to mark it.
+
+**An event that the project already handles gets no new mark** when
+another reader (a projection, another handler) is added to its `case`: an
+event that is handled today would be refused. The fields that its record
+has keep the marks they have. A field added for the new reader, in that
+record or in another one, has no mark and is a wrapper type and not a
+primitive, which refuses the event too. Name in the summary the fields
+without a mark that the contract requires.
 
 An event in which a marked field is absent or `null` is an
 `InvalidEventException` that names the field and quotes nothing:
@@ -212,8 +227,7 @@ log.
 
 The test goes next to the record, in the same package of the test
 sources, one for each payload record that is read. Its list has every
-field that the contract requires and that may not be `null`, primitives
-too, as a path in the sample:
+field with the mark and every primitive, as a path in the sample:
 
 ```java
 class OrderPlacedV1Test {
@@ -247,8 +261,8 @@ class OrderPlacedV1Test {
 }
 ```
 
-Leave the second test out when the contract requires every field of the
-record. `JsonPointer` is in `tools.jackson.core`, `JsonNode` in
+Leave the second test out when every field of the record has the mark or
+is a primitive. `JsonPointer` is in `tools.jackson.core`, `JsonNode` in
 `tools.jackson.databind`, `JsonMapper` in `tools.jackson.databind.json`,
 `ObjectNode` in `tools.jackson.databind.node` and
 `MismatchedInputException`, which `InvalidNullException` extends, in
@@ -260,9 +274,14 @@ and without it: with Kafka, in `layered` with `cqrs` (a listener of
 `cqrs` (a projection); with RabbitMQ, in `hexagonal` without `cqrs`, with
 a field inside the elements of a list.
 In the listener of a saga, with Kafka in `hexagonal`, a reply without the
-id was sent through the broker too. **Not built yet:** in a module; with
-RabbitMQ, in a projection or in a listener of `generate-event-handler`;
-and in a projection on `hexagonal`.
+id was sent through the broker too. With Kafka in `hexagonal` with
+`cqrs`, a projection was added to two events that a saga already handled:
+without a mark, a reply without the added field moved the saga on and
+left a `null` in the projection; with the mark, or with a primitive, it
+went to the dead letters and the saga stopped. **Not built yet:** in a
+module; with RabbitMQ, in a projection or in a listener of
+`generate-event-handler`; and, on `hexagonal`, in a projection of a new
+event.
 
 ## A field that older events do not carry
 
@@ -602,7 +621,8 @@ its `enum`. In the schema of a published payload
 every field of the record is `required`, except one added after the event
 was first published; in a consumed one, the fields this service reads that
 the publisher's contract requires, except one that older events do not
-carry.
+carry. A contract that only names its fields requires none of them (*A
+field that the contract requires*).
 
 ## Containers for the tests
 
