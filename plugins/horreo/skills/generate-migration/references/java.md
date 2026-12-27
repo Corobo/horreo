@@ -42,9 +42,8 @@ Built, each with `./mvnw -B clean verify` against PostgreSQL:
   rows, with the statement and the finder that relied on it, and a
   `unique nulls not distinct`; in a layered one, a `check` replaced by
   another.
-- The migration test of section 5 on the three bases; with the
-  `ScratchSchema` that takes a `JdbcConnectionDetails`, on `layered` and
-  `vertical-slice`.
+- The migration test of section 5 on the three bases, also with the
+  `ScratchSchema` that takes a `JdbcConnectionDetails`.
 
 Not all of it went through a cold run of the skill by a fresh agent:
 on `layered` the index, the `check` constraint on its own, the longer
