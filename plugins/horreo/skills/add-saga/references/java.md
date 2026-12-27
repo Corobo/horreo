@@ -120,9 +120,12 @@ passes on as it is, and reads `findOverdue`, one more method of
 `OrderFulfilmentSagaRepository` instead of the port `OverdueFulfilments`.
 The listings leave out the imports of the project's own classes
 (`Order`, `OrderId`, `Outbox`, `EventEnvelope`, `Destinations` and so
-on); add them. Where the project already has code of the same kind,
-its habits win over the listings in everything that is not a rule of
-this reference.
+on); add them. `DatabaseConfiguration`, which the `@DataJpaTest`
+imports, is in the base package of the test sources; if the project does
+not have it, the test imports `TestcontainersConfiguration`, from the
+same package, like its other tests. Where the project already has code of
+the same kind, its habits win over the listings in everything that is not
+a rule of this reference.
 
 **Names.** For a saga `<Name>` (`OrderFulfilment`): the state machine
 is `<Name>Saga`, its steps `<short name>Step`, its commands a sealed
@@ -1746,7 +1749,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.OptimisticLockingFailureException;
 
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, OrderFulfilmentSagaJdbcAdapter.class})
+@Import({DatabaseConfiguration.class, OrderFulfilmentSagaJdbcAdapter.class})
 class OrderFulfilmentSagaJdbcAdapterTest {
 
     private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MICROS);

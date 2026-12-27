@@ -3,7 +3,7 @@ package io.github.corobo.shop.checkout.infrastructure.adapter.out.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.github.corobo.shop.checkout.TestcontainersConfiguration;
+import io.github.corobo.shop.checkout.DatabaseConfiguration;
 import io.github.corobo.shop.checkout.application.port.out.CheckoutRepository;
 import io.github.corobo.shop.checkout.domain.Checkout;
 import io.github.corobo.shop.checkout.domain.CheckoutId;
@@ -23,7 +23,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, EventStore.class, CheckoutEventSourcedRepository.class,
+@Import({DatabaseConfiguration.class, EventStore.class, CheckoutEventSourcedRepository.class,
         CheckoutProjector.class})
 class CheckoutEventSourcedRepositoryTest {
 

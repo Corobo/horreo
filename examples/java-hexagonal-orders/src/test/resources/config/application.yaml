@@ -1,3 +1,8 @@
+spring:
+  test:
+    database:
+      replace: none # each @DataJpaTest uses the database of DatabaseConfiguration
+
 # Added to the main application.yaml in every test: no job runs on its own. A test that needs one calls it.
 jobs:
   initial-delay: P1D

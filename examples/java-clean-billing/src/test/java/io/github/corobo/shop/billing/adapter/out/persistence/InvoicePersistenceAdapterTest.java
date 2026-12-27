@@ -2,7 +2,7 @@ package io.github.corobo.shop.billing.adapter.out.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.corobo.shop.billing.TestcontainersConfiguration;
+import io.github.corobo.shop.billing.DatabaseConfiguration;
 import io.github.corobo.shop.billing.entity.Invoice;
 import io.github.corobo.shop.billing.entity.InvoiceId;
 import io.github.corobo.shop.billing.entity.InvoiceStatus;
@@ -16,7 +16,7 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, InvoicePersistenceAdapter.class})
+@Import({DatabaseConfiguration.class, InvoicePersistenceAdapter.class})
 class InvoicePersistenceAdapterTest {
 
     @Autowired

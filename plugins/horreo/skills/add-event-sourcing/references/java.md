@@ -49,9 +49,11 @@ output contain `WARN`, to compare at the end:
 (`infrastructure.adapter.out`, `domain`); with another naming use the
 packages of the same roles. They leave out the imports of the project's
 own classes (`Order`, `OrderEvent`, `OrderRepository` and so on); add
-them. Where
-the project already has code of the same kind, its habits win over the
-listings in everything that is not a rule of this reference.
+them. `DatabaseConfiguration` is in the base package of the test sources;
+if the project does not have it, the `@DataJpaTest` imports
+`TestcontainersConfiguration`, from the same package, like its other
+tests. Where the project already has code of the same kind, its habits
+win over the listings in everything that is not a rule of this reference.
 
 **Jackson.** The codec uses Jackson 3 (`tools.jackson.databind`). It
 comes with the web starter (the `rest-api` add-on). If the project has
@@ -720,7 +722,7 @@ instead of the old adapter:
 
 ```java
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, EventStore.class, OrderEventSourcedRepository.class, OrderProjector.class,
+@Import({DatabaseConfiguration.class, EventStore.class, OrderEventSourcedRepository.class, OrderProjector.class,
         OrderViewsAdapter.class})
 class OrderEventSourcedRepositoryTest {
 ```

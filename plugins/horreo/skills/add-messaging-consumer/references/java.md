@@ -1121,8 +1121,10 @@ records and its identity as a consumer belong to the module.
 
    From now on every `@SpringBootTest` of the project starts the
    listeners; those tests already import that class for the database,
-   and get the broker with it. So does every `@DataJpaTest` that
-   imports it: the build starts one more container per test context.
+   and get the broker with it: one more container per test context. A
+   `@DataJpaTest` imports `DatabaseConfiguration` and starts no broker;
+   in a project without that class, it imports this one and starts one
+   too.
 5. One AsyncAPI document for the application (section 11). The
    description of a channel names the consumer group, or the queue, of
    each module that reads it, and the `summary` of a message says what
@@ -1504,10 +1506,11 @@ void waitsForADatabaseThatCannotBeReached() {
 ```
 
 It takes a few seconds and stops no container, but the spy gives the
-class a Spring context, and containers, of its own. The listeners share
-the `TransactionTemplate`: if several read this event, add four failures
-for each of them. On a project whose `MessagingConfiguration` predates
-this behaviour the test fails; offer the change first, as a diff.
+class a Spring context of its own, with its own broker. The listeners
+share the `TransactionTemplate`: if several read this event, add four
+failures for each of them. On a project whose `MessagingConfiguration`
+predates this behaviour the test fails; offer the change first, as a
+diff.
 `MockitoSpyBean` is in
 `org.springframework.test.context.bean.override.mockito`, `willThrow` in
 `org.mockito.BDDMockito` and `any` in `org.mockito.ArgumentMatchers`.

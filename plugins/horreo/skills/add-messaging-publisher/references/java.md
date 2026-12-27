@@ -922,9 +922,12 @@ class ClockConfiguration {
 ```
 
 The test of a service that publishes is a `@DataJpaTest` that imports
-the service and a fixed `Clock`, with the publisher as a `@MockitoBean`
+`DatabaseConfiguration`, from the base package of the test sources, the
+service and a fixed `Clock`, with the publisher as a `@MockitoBean`
 (a `@DataJpaTest` does not load the outbox); it asserts which publisher
-method was called, and with what. Tests that mock the service itself
+method was called, and with what. In a project without
+`DatabaseConfiguration` it imports `TestcontainersConfiguration`, like
+the other tests of the project. Tests that mock the service itself
 are not affected. New packages get a `package-info.java`, as the
 packages of the project have.
 
@@ -1269,7 +1272,7 @@ class OrderEventsPublishingIntegrationTest {
 
 The consumer reads from the start of the topic, set on the consumer
 itself: a property on `@SpringBootTest` would start one more application
-context, with its own containers. Do not create
+context, with its own broker. Do not create
 `src/test/resources/application.yaml` for it either: a file with that
 name replaces the main one in the tests instead of adding to it.
 

@@ -665,4 +665,6 @@ RabbitMQContainer rabbit() {
 
 `RabbitMQContainer` is `org.testcontainers.rabbitmq.RabbitMQContainer`.
 
+The annotations are `org.springframework.context.annotation.Bean` and
+`org.springframework.boot.testcontainers.service.connection.ServiceConnection`.
 If the class already declares the container, leave it.

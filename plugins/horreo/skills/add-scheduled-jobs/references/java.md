@@ -20,10 +20,11 @@ Run the build and make sure it passes:
 Do section 1, except `spring.task.scheduling.pool.size`, and append the
 architecture rules of the base section. The rest waits for the first job:
 that property, which counts `@Scheduled` methods, the `jobs` properties,
-`src/test/resources/config/application.yaml`, the jobs package and the
-job with its test. Section 2 and the base section say how to write them;
-the lock and the rules are not repeated. On `modular-monolith` follow
-section 6 instead: its rules go in the modules that have jobs.
+also those of `src/test/resources/config/application.yaml`, the jobs
+package and the job with its test. Section 2 and the base section say how
+to write them; the lock and the rules are not repeated. On
+`modular-monolith` follow section 6 instead: its rules go in the modules
+that have jobs.
 
 Built on `hexagonal` with `persistence` and no other add-on: applied with
 no jobs, and then the first job, with a fixed delay. **Not built yet:** on
@@ -151,7 +152,8 @@ with `mock` and `verify` imported statically from `org.mockito.Mockito`.
 **The integration tests.** A job that runs on its own there changes the
 rows of other tests, depending on when it runs. Stop the jobs in all of
 them at once with `src/test/resources/config/application.yaml` (create
-it, or add to it):
+it, or add to it: `add-persistence` puts the database of the tests
+there):
 
 ```yaml
 # Added to the main application.yaml in every test: no job runs on its own. A test that needs one calls it.
@@ -166,7 +168,7 @@ jobs:
 - The folder matters. Spring Boot reads `config/application.yaml` on top
   of the main file. A `src/test/resources/application.yaml` replaces the
   main one, and a property on a test class starts one more application
-  context, with its containers.
+  context, with a broker of its own if the project has one.
 - A test that needs the work of a job injects the job and calls `run()`,
   from the package of the job, as the integration test of section 6
   does. The lock works the same: `run()` goes through its proxy.

@@ -22,8 +22,11 @@ configuration and a repository test.
       `database = "postgresql"` and `migrations = "flyway"`.
 - [ ] `src/main/resources/db/migration/V1__create_product.sql` exists;
       `spring.jpa.hibernate.ddl-auto` is `validate`.
-- [ ] `TestcontainersConfiguration` pins the PostgreSQL image from
-      `versions.md`.
+- [ ] `DatabaseConfiguration` pins the PostgreSQL image from
+      `versions.md`, `TestcontainersConfiguration` imports it, and
+      `ProductRepositoryTest` imports only `DatabaseConfiguration`.
+- [ ] `src/test/resources/config/application.yaml` sets
+      `spring.test.database.replace: none`.
 - [ ] `.mvn/maven.config` disables prefix files, and the build prints no
       warnings.
 - [ ] `./mvnw -B verify` passes, including `ProductRepositoryTest`, which

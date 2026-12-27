@@ -2,7 +2,7 @@ package io.github.corobo.shop.orders.infrastructure.adapter.out.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.corobo.shop.orders.TestcontainersConfiguration;
+import io.github.corobo.shop.orders.DatabaseConfiguration;
 import io.github.corobo.shop.orders.application.port.out.OrderRepository;
 import io.github.corobo.shop.orders.application.port.out.query.OrderViews;
 import io.github.corobo.shop.orders.domain.CancellationReason;
@@ -23,7 +23,7 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, OrderPersistenceAdapter.class, OrderViewsAdapter.class})
+@Import({DatabaseConfiguration.class, OrderPersistenceAdapter.class, OrderViewsAdapter.class})
 class OrderPersistenceAdapterTest {
 
     private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MICROS);

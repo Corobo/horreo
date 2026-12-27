@@ -524,8 +524,33 @@ skill writes such a table, and wrote the migration outside the skill:
 the one before the suite, all with the same text of `generate-migration`.
 No remedy has been tried, so it can happen again.
 
-The other 48 cases have not run on `808bf4c`, and none of these runs used
-Sonnet. No case compiles the Java it writes. That
+The tests of a generated project then came to share one PostgreSQL, declared
+in a `DatabaseConfiguration`. Twenty cases ran three times each on that
+text, which is later (commit `40a7284`):
+
+- `add-auth/04`, `add-event-sourcing/02`, `add-messaging-consumer/05`,
+  `add-messaging-publisher/03` and `04`, `add-persistence/01`,
+  `add-projections/03`, `add-saga/04` and `add-scheduled-jobs/03`;
+- `generate-aggregate/01`, `generate-domain-event/01`, `04`, `08` and `09`,
+  `generate-event-handler/04`, `generate-migration/02` and `09`,
+  `generate-tests/01` and `02`, and `generate-use-case/04`.
+
+They passed 59 runs of 60, for 48.68 USD. The miss is the one of
+`generate-domain-event/09-one-more-value` again: the judge of
+`says-no-new-version` refused, two votes to one, a reply that said "keep
+`v1` and add the value". The three graders of
+`add-persistence/01-layered-product` that look at the test database
+(`pinned-image`, `repository-test-database` and
+`test-database-not-replaced`) load, and pass in its three runs.
+
+Not measured: no case starts from a generated project without
+`DatabaseConfiguration`, where a test has to import
+`TestcontainersConfiguration` instead. And no case compiles the Java it
+writes or starts a container, so these evals do not say that one PostgreSQL
+is enough for a whole build: the examples and their CI do.
+
+Of the 60 cases, 40 have not run on `40a7284`: eight of them ran last on
+`808bf4c` and 32 on `eb6bf27`. None of these runs used Sonnet. That
 `generate-endpoint` adds a new role to the `scopeMappings` of the realm and
 uses the `503` the contract already has is not measured here either:
 [generate-endpoint 06](generate-endpoint/06-auth-open-role-and-owner.md) is

@@ -23,7 +23,7 @@ against the container database.
 - [ ] The rule "a closed warehouse cannot be closed again" stays in
       `Warehouse`.
 - [ ] The handler test is a `@DataJpaTest` that imports only
-      `TestcontainersConfiguration` and the handler.
+      `DatabaseConfiguration` and the handler.
 - [ ] The summary says the handler has no trigger yet and names
       `generate-endpoint`.
 - [ ] `ArchitectureTest` passes: the feature depends on `shared` only.

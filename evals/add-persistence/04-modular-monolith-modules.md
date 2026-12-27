@@ -21,8 +21,8 @@ module.
 ## Checklist
 
 - [ ] `horreo_manifest.py has-addon persistence` exits 0.
-- [ ] One `TestcontainersConfiguration`, in the base package of the test
-      sources.
+- [ ] One `DatabaseConfiguration` and one `TestcontainersConfiguration`,
+      in the base package of the test sources.
 - [ ] `pom.xml` declares `spring-modulith-starter-jdbc` without a
       version; the first migration creates `event_publication`.
 - [ ] Every other table starts with the name of its module.

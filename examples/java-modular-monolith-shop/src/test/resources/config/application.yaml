@@ -1,0 +1,4 @@
+spring:
+  test:
+    database:
+      replace: none # each @DataJpaTest uses the database of DatabaseConfiguration

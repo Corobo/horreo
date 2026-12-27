@@ -5,21 +5,16 @@ import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.kafka.config.TopicBuilder;
 import org.testcontainers.kafka.KafkaContainer;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
- * Containers for the integration tests. Spring Boot connects to them through {@code @ServiceConnection}.
+ * What the tests that start the whole application need: the database and the containers of other add-ons.
  */
 @TestConfiguration(proxyBeanMethods = false)
+@Import(DatabaseConfiguration.class)
 public class TestcontainersConfiguration {
-
-    @Bean
-    @ServiceConnection
-    PostgreSQLContainer postgres() {
-        return new PostgreSQLContainer("postgres:18.7-alpine");
-    }
 
     @Bean
     @ServiceConnection

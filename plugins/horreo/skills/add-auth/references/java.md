@@ -868,9 +868,9 @@ another: *A project's own versions* in
 library is not needed: the realm import does the setup. The timeout is
 longer than the 60 seconds of Testcontainers, which Keycloak may need on
 a loaded machine; the test goes on as soon as the realm answers. The
-`@Qualifier` matters: the PostgreSQL container of
-`TestcontainersConfiguration` is a `GenericContainer` too, so tests never
-inject the container itself; they inject `AccessTokens`.
+`@Qualifier` matters: a container of `TestcontainersConfiguration`, such
+as a broker, is a `GenericContainer` too, so tests never inject the
+container itself; they inject `AccessTokens`.
 
 Create `AccessTokens.java` in the same package. The class and `bearer`
 are `public`, like `KeycloakTestConfiguration`, because an end-to-end
@@ -970,7 +970,7 @@ the same way. If the existing test has something of its own (properties,
 a `@DynamicPropertySource`, a `@MockitoBean`, a `webEnvironment` with a
 real port), do not write a second class: put these tests in the
 existing one, with the client it already uses. A second class would start
-another application with every container again, Keycloak included.
+another application, with a Keycloak of its own.
 
 ```java
 @Test

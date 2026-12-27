@@ -2,7 +2,7 @@ package io.github.corobo.shop.payments.infrastructure.adapter.out.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.corobo.shop.TestcontainersConfiguration;
+import io.github.corobo.shop.DatabaseConfiguration;
 import io.github.corobo.shop.payments.application.port.out.PaymentRepository;
 import io.github.corobo.shop.payments.domain.Payment;
 import java.time.Instant;
@@ -15,7 +15,7 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, PaymentPersistenceAdapter.class})
+@Import({DatabaseConfiguration.class, PaymentPersistenceAdapter.class})
 class PaymentPersistenceAdapterTest {
 
     @Autowired
