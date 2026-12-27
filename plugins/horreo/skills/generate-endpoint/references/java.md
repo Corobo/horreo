@@ -57,8 +57,8 @@ read of one resource, a list without parameters and an action. The same
 base and naming without `cqrs` and without `auth`: a list with a required
 query parameter, a list in pages with optional filters, and a removal
 that no rule refuses. On `layered` with `cqrs` and `auth`: a creation
-that answers with what the read returns and has two `409`, each with its
-`type`, one of them with a field of its own; a read of one resource, with
+that answers with what the read returns and has two `409`, one of them
+with a `type` and a field of its own; a read of one resource, with
 any valid token; a `PUT` that only the owner of the resource can use; a
 removal with a role, that no rule refuses; and a list in pages with a
 required filter, open to everybody. For an aggregate named with a Java
@@ -700,9 +700,6 @@ ProblemDetail couponAlreadyRedeemed(CouponAlreadyRedeemedException exception) {
   contract, and the operation may answer `409` for another reason too (a
   change at the same moment). The client looks at `type`.
 - If the project's problems already have types, follow their form.
-- When the user wants a `type` for another `409` of the same operation
-  that has no fields, its method sets it too, and the description of the
-  schema names both types. The operation keeps the one response.
 - A field that may have no value is set only when it has one
   (`if (exception.redeemedAt() != null)`): `setProperty` with `null` sends
   it as `null`, which the schema does not allow. That happens when the

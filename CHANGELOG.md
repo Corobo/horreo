@@ -16,7 +16,7 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `ports-and-adapters` naming, without `auth`. An existing project does
   not change.
 - `generate-endpoint` on `layered` with `cqrs` and `auth`: a creation
-  whose two `409` have a `type`, one of them with a field of its own; a
+  with two `409`, one of them with a `type` and a field of its own; a
   read of one resource; a `PUT` that only the owner can use; a removal
   with a role; and an open list in pages with a required filter. The
   reference says how a controller calls the command service and the query
