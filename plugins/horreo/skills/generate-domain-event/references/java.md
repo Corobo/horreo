@@ -414,7 +414,11 @@ If a
 shared part of the document describes only what was there so far (an
 envelope `subject` described as "the order id", an `info.description`
 that speaks only of events the service consumes), reword it to cover
-the new event.
+the new event. Read the `summary` and every `description` of the other
+messages, their schemas and their channels too, and correct what the new
+event makes false, such as "a redemption is not announced" once
+`CouponRedeemed` is. Only that text changes: the fields and the types of
+those messages stay.
 
 When the add-on was applied before any event existed, the document has
 `channels: {}` and `operations: {}` and no `components`: replace the
