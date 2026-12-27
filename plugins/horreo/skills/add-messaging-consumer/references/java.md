@@ -506,8 +506,10 @@ What happens to a record that fails:
   and the record ends in the dead letters. When the database is back
   within the timeout, that is all there is to see: the next attempt waits
   for its connection, opens the transaction and the event is handled.
-  Seen with Kafka in one verification, with restarts of a second or two
-  and with 20 seconds without the database.
+  When the outage outlasts the timeout, the count starts again after it.
+  Seen with Kafka on `vertical-slice`, in one verification, with restarts
+  of a second or two and with 20 seconds without the database, and the
+  longer outage with 40 and 75 seconds.
 - **The disk of the database is full.** The transaction opens and a
   write fails with the SQLSTATE `53100`. The listener waits in the same
   way. If it is the insert into the inbox that fails, the application
@@ -539,7 +541,8 @@ dead letters for the same reason: an event too slow for a time limit of
 the database can look exactly like it. It does when the limit cuts the
 session while a statement of `JdbcClient` runs, or while the session is
 idle. In the flush of Hibernate, and with `statement_timeout`, another
-SQLSTATE arrives (seen with Kafka in one verification).
+SQLSTATE arrives (seen with Kafka on `vertical-slice`, in one
+verification).
 
 A connection pool that is used up and wrong credentials raise
 `CannotCreateTransactionException` too, and the events wait for
