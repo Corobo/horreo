@@ -962,7 +962,11 @@ With RabbitMQ the destination is `Destinations.EVENTS`.
 Handlers are package-private, so the integration test of section 11,
 in the base package, goes through the feature's endpoint with
 `MockMvcTester` (`@AutoConfigureMockMvc` on the test class) instead of
-calling a use case. New packages get a `package-info.java`, as the
+calling a use case. For a feature that has a handler and no endpoint yet,
+the test goes in the feature's package and calls the handler in the place
+of the request. Built with Kafka and `cqrs`, with the first event added by
+`generate-domain-event`; the test passed unchanged once the feature had
+its endpoint. New packages get a `package-info.java`, as the
 packages of the project have.
 
 `ShedLock`'s `SchedulingConfiguration` goes in
@@ -1198,7 +1202,7 @@ class KafkaMessageSenderTest {
 **Integration**, `<Aggregate>EventsPublishingIntegrationTest` in
 `src/test/java/<base package path>/`, through the whole path: change
 state through an inbound port, a service or (in `vertical-slice`) an
-endpoint, then read the message from the broker. Add the broker container to
+endpoint, or the handler of a feature without one, then read the message from the broker. Add the broker container to
 `TestcontainersConfiguration` first.
 
 For Kafka:
