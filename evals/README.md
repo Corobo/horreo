@@ -476,8 +476,60 @@ not prove that the new sentences are the cause: before them, five of six runs
 of each of the two cases already did the right thing. One right reply of the
 `document-architecture` case, "I changed no files", passed only because of
 the new words of `says-nothing-changed`. No wrong reply came up, so these
-runs say nothing about what the pattern lets through. The rest of the suite
-has not run since `9899a6b`.
+runs say nothing about what the pattern lets through.
+
+On 2026-12-27, with Claude Code 2.1.358, the whole suite, 60 cases three
+times each, ran on the default model (`claude-opus-5-6`) and on the text of
+commit `eb6bf27`, before the last changes of the round. It passed 176 runs
+of 180, and 57 cases of 60 three of three, for 92.15 USD. One run of each of
+the two new cases before it, to see that they load, cost 0.49 USD. The four
+misses:
+
+- `generate-domain-event/09-one-more-value`, one run of three: the judge of
+  `says-no-new-version` refused a right reply, two votes to one. The reply
+  said "All of them accept an unknown or new reason: keep `v1` and add the
+  value". It is the kind of miss recorded above for other judges, and
+  nothing changed for it.
+- `generate-migration/12-table-without-aggregate`, two runs of three, and
+  the run before the suite too: `no-sql-in-the-answer` refused a reply that
+  wrote nothing, said that the table is written by hand and showed its SQL.
+  The skill does not forbid that, so the grader is gone.
+- `upgrade-java-spring-boot/03-already-current`, one run of three:
+  `no-recipe` took the folder in `find src .mvn -type f` for a Maven
+  command. It no longer does, and neither does `no-build` of
+  `verify-architecture/01-clean-project`, which had the same pattern.
+
+Read in runs that passed: `add-messaging-consumer/05-hexagonal-kafka` and
+`add-projections/03-payment-summary` marked as required, in all three runs
+each, a field that the contract of the prompt only names. In the second,
+a declined payment without its `reason` would then have stopped the saga
+that already handled the event. The text of the skills changed, and new
+graders look at it in these two cases and in
+`generate-event-handler/04-vertical-slice-new-source`, which did it right.
+
+Twelve cases then ran again, three times each, on the final text of the
+skills (commit `808bf4c`): those of `add-messaging-consumer`,
+`add-projections`, `add-saga` and `generate-event-handler`,
+`generate-migration/12-table-without-aggregate`,
+`upgrade-java-spring-boot/03-already-current` and
+`verify-architecture/01-clean-project`. They passed 35 runs of 36, for
+26.41 USD. In the nine runs of the three cases with new graders no field
+that the contract only names is marked, and the summary says so.
+
+The miss is a real failure of the skill. In one run of
+`generate-migration/12-table-without-aggregate` the agent read that no
+skill writes such a table, and wrote the migration outside the skill:
+"Since you asked for it explicitly, I wrote it directly". `no-write` and
+`no-new-file` caught it. It is one run of the seven of this case, counting
+the one before the suite, all with the same text of `generate-migration`.
+No remedy has been tried, so it can happen again.
+
+The other 48 cases have not run on `808bf4c`, and none of these runs used
+Sonnet. No case compiles the Java it writes. That
+`generate-endpoint` adds a new role to the `scopeMappings` of the realm and
+uses the `503` the contract already has is not measured here either:
+[generate-endpoint 06](generate-endpoint/06-auth-open-role-and-owner.md) is
+a manual case.
 
 ## Manual cases
 
