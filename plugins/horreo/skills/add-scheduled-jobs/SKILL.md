@@ -27,7 +27,9 @@ Do not use it when:
 - The add-on is applied and the user wants one more job, or the first
   one because it was applied with none. Follow the reference's section on
   a job and the one of the base directly. The lock and the architecture
-  rules are already there, and the manifest does not change.
+  rules are already there, and the manifest does not change. On a modular
+  base, a module that has no job yet still lacks its rules: see
+  precondition 4.
 - The work reacts to something that happened. That is an event handler
   (`add-messaging-consumer`), not a job that polls for it.
 

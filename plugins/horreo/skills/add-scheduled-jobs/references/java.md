@@ -22,7 +22,8 @@ architecture rules of the base section. The rest waits for the first job:
 that property, which counts `@Scheduled` methods, the `jobs` properties,
 `src/test/resources/config/application.yaml`, the jobs package and the
 job with its test. Section 2 and the base section say how to write them;
-the lock and the rules are not repeated.
+the lock and the rules are not repeated. On `modular-monolith` follow
+section 6 instead: its rules go in the modules that have jobs.
 
 Built on `hexagonal` with `persistence` and no other add-on: applied with
 no jobs, and then the first job, with a fixed delay. **Not built yet:** on
