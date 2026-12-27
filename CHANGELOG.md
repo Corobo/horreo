@@ -26,9 +26,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `layers_are_only_accessed_from_the_layer_above` fails. The repository
   returns the model object or a record of its own package, and the query
   service maps it to the view. On `vertical-slice` a repository may return
-  the view only when it is in the same feature; one in `shared.<concept>`
-  returns the entity or a record of its own, and the handler maps it. A
-  project whose build passes has nothing to change.
+  a view declared in a feature only when it is in that same feature; one
+  in `shared.<concept>` returns the entity or a record of its own, and the
+  handler maps it. A project whose build passes has nothing to change.
 - `add-scheduled-jobs` both sent one more job to its reference and stopped
   because the add-on was applied. One more job, or the first one of a
   project that has none, is not a second application: it follows the

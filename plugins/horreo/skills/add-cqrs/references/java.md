@@ -237,7 +237,8 @@ The split is made visible, and enforced, in the name of each handler:
   record that says what it did.
 - A query handler returns a `…View` record of JDK types, declared in the
   feature. A repository of the same feature may return the view directly
-  instead of loading entities. One in `shared.<concept>` may not:
+  instead of loading entities. One in `shared.<concept>` may not return a
+  view declared in a feature:
   `shared_code_does_not_depend_on_features` fails. It returns the entity,
   or a record of its own package, and the handler maps it to the view.
 - A feature that used to answer a command with the changed data is
