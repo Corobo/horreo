@@ -224,8 +224,7 @@ log.
 
 The test goes next to the record, in the same package of the test
 sources, one for each payload record that is read. Its list has every
-field that the contract requires and that may not be `null`, primitives
-too, as a path in the sample:
+field with the mark and every primitive, as a path in the sample:
 
 ```java
 class OrderPlacedV1Test {
@@ -259,8 +258,8 @@ class OrderPlacedV1Test {
 }
 ```
 
-Leave the second test out when the contract requires every field of the
-record. `JsonPointer` is in `tools.jackson.core`, `JsonNode` in
+Leave the second test out when every field of the record has the mark or
+is a primitive. `JsonPointer` is in `tools.jackson.core`, `JsonNode` in
 `tools.jackson.databind`, `JsonMapper` in `tools.jackson.databind.json`,
 `ObjectNode` in `tools.jackson.databind.node` and
 `MismatchedInputException`, which `InvalidNullException` extends, in
