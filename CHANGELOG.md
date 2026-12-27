@@ -62,9 +62,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   out. Look at each `setProperty` of `ProblemDetailsHandler` whose value
   may be missing.
 - `generate-endpoint` says that the generated method takes the required
-  parameters first, then the body, and the optional ones last. It said
-  that they follow the order of the contract with the body at the end, and with parameters of the same type a method written
-  that way compiles with the values swapped.
+  parameters first, then a required body, and the optional parameters
+  last. It said that they follow the order of the contract with the body
+  at the end, and with parameters of the same type a method written that
+  way compiles with the values swapped.
 
 ## [0.6.0] - 2026-12-26
 
