@@ -288,11 +288,12 @@ Two things depend on the repository:
   repository does not ignore the build output: render
   `<skill>/assets/java/base/.gitignore` to `.gitignore` too.
 
-**Complete the parent.** Run its build once before changing it, to have
-something to compare with. Read it and prepare, as one diff, only what is
+**Complete the parent.** Read it and prepare, as one diff, only what is
 missing from this list; what it inherits from a parent POM on disk is not
 missing. Keep the versions it already has, even when they
-are not the ones of the table, and say which ones differ.
+are not the ones of the table, and say which ones differ. Unless the
+only change in the parent is the project's line in `<modules>`, run its
+build once before changing it, to have something to compare with.
 
 1. The project in `<modules>`, as the path from the parent's folder.
 2. ArchUnit, in `<properties>` and `<dependencyManagement>`:
@@ -367,9 +368,22 @@ project.
 **Build** from the project folder with `<wrapper> -B verify`, and once
 from the parent's folder with
 `<its wrapper> -B verify -pl <module path> -am`: both must pass, with no
-new warnings. If the parent already had other modules, build them as well
-after changing it (`-B verify` from its folder). Never run
-`mvn install`: the child finds its parent through `<relativePath>`.
+new warnings. Never run `mvn install`: the child finds its parent through
+`<relativePath>`.
+
+If the parent already had other modules, what else to run depends on what
+changed in it:
+
+- **Only the project's line in `<modules>`:** `<its wrapper> -B validate`
+  from the parent's folder. It reads the POM of every module, and fails
+  when two have the same coordinates or a folder of the list does not
+  exist. The other modules do not inherit that line: the effective POM of
+  one was compared before and after adding it, and nothing changed.
+  `validate` compiles nothing, so a module that was already broken goes
+  unnoticed.
+- **Anything else**, such as a property, a managed dependency or a plugin:
+  the other modules inherit it. Build them as well, with `-B verify` from
+  the parent's folder.
 
 ## Without Python
 

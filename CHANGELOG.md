@@ -8,6 +8,21 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Added
+
+- `add-auth` and `add-container-setup` say what to change by hand when
+  several services of a repository share one Keycloak realm: the names of
+  the realm and of its client, the roles, the users and one audience
+  mapper for each service. The skills still write one realm for each
+  project. The realm, its client and the mappers were tried in the tests
+  of one service; nothing of it was run in compose. An existing project
+  changes nothing.
+- `add-persistence` says that the error of a broken constraint carries the
+  values of the row, that Hibernate writes it in the log, and which
+  property of the driver leaves it out of the log of the application. The
+  log of PostgreSQL keeps it. The configuration that the skill writes is
+  the same: a project that stores personal data adds the property by hand.
+
 ### Changed
 
 - `add-scheduled-jobs` says what to create when the add-on is applied
@@ -45,6 +60,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `400`, as if it were the client's fault. Text only. An existing project
   that changed such a class should put `IllegalArgumentException` back in
   it.
+- `scaffold-project` no longer asks for a build of every module when the
+  only change in the parent POM is the line of the new one: it builds the
+  new module and runs `validate` from the parent's folder. Any other
+  change of the parent keeps both builds, before and after. An existing
+  project changes nothing.
+- `add-auth` uses the response that the contract already has for the
+  `503` of a token that cannot be checked, whatever its name, and does not
+  add a second one. An existing project changes nothing.
 
 ### Fixed
 
@@ -87,6 +110,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `shared.web`, and `UnreadableParametersTest` into the test package of
   that class. Tried with Spring Boot 4.2.0, which brings Tomcat 11.0.27:
   the exception does not exist in Tomcat 10.
+- The realm that `add-auth` writes no longer makes Keycloak log a `WARN`
+  about `Full scope allowed` for each token: the client has
+  `fullScopeAllowed: false` and `scopeMappings` lists the roles it may put
+  in a token. Run on the modular monolith example. In a new project, a
+  role added to the realm later goes in `scopeMappings` too, or its
+  operations answer `403`. An existing project keeps working with its
+  warnings; to remove them, add both to its realm file, with all its roles.
 
 ## [0.6.0] - 2026-12-26
 

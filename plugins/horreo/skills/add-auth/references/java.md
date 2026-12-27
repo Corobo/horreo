@@ -323,13 +323,21 @@ Spring Security 7 adds a `resource_metadata` parameter to the
 
 Create `src/test/resources/keycloak/<project>-realm.json`. It is the one
 realm of the project: the end-to-end tests import it into their
-container and compose mounts the same folder.
+container and compose mounts the same folder. A realm shared by several
+services is set up by hand: *One realm for several services* in
+[java/compose.md](java/compose.md) says which names change.
 
 - Realm `<project>`, with one realm role per role the user chose.
 - A public client `<project>-cli` with direct access grants, so tests and
   `curl` can get a token with a username and password. It exists only
   for local use. Its mapper puts the audience of section 2 in the access
   tokens.
+- `scopeMappings` lists the realm roles that client may put in a token:
+  every one of the realm. A role that is missing there is not in the
+  token, even if the user has it, and its operations answer `403`. A role
+  added later goes there too. With `fullScopeAllowed` at its default the
+  list is not needed, but Keycloak has deprecated it and writes a `WARN`
+  for each token.
 - A user `user` with no role, and one user per role, named after the
   role. Each password is the username.
 
@@ -351,6 +359,7 @@ container and compose mounts the same folder.
       "publicClient": true,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": true,
+      "fullScopeAllowed": false,
       "protocolMappers": [
         {
           "name": "audience",
@@ -360,6 +369,9 @@ container and compose mounts the same folder.
         }
       ]
     }
+  ],
+  "scopeMappings": [
+    { "client": "<project>-cli", "roles": ["inventory-manager"] }
   ],
   "users": [
     {
@@ -387,8 +399,8 @@ container and compose mounts the same folder.
 
 Keycloak refuses the password grant to a user whose profile is
 incomplete: keep the email, the first and last name and
-`emailVerified`. With no roles, leave `roles.realm` empty and keep only
-`user`.
+`emailVerified`. With no roles, leave `roles.realm` and the `roles` of
+`scopeMappings` empty and keep only `user`.
 
 ## 5. Who may call each operation
 
@@ -532,7 +544,9 @@ security:
 
 add the scheme and the responses to `components` (`Forbidden` only in a
 document with an operation that needs a role; keep `ServiceUnavailable`
-as it is if the document has it):
+as it is if the document has it, and if the `503` of a token that cannot
+be checked is already there under another name or with another text, use
+that response in the operations and do not add a second):
 
 ```yaml
 components:

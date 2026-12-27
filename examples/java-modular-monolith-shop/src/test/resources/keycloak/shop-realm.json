@@ -15,6 +15,7 @@
       "publicClient": true,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": true,
+      "fullScopeAllowed": false,
       "protocolMappers": [
         {
           "name": "audience",
@@ -24,6 +25,9 @@
         }
       ]
     }
+  ],
+  "scopeMappings": [
+    { "client": "shop-cli", "roles": ["inventory-manager"] }
   ],
   "users": [
     {
