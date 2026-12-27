@@ -187,6 +187,16 @@ With `int`, Jackson refuses an event in which the field is absent or
 `fail-on-null-for-primitives: false`: it would read the absence as a
 zero.
 
+Only a primitive is refused that way. A field of an object type, such as
+`UUID`, `String` or `Instant`, that the contract requires and an event
+does not bring is read as `null`, without an error, and the listener
+passes it on. What receives it has to check it: the value object, the
+model or the use case. When nothing did, the outcome depended on the
+work: some events failed while a row was being looked up or stored and
+ended in the dead letters after their retries; others counted as handled,
+with the `null` stored or with an `update` that matched no row, and no
+line in the log. Seen with Kafka on `vertical-slice`, in one verification.
+
 What the absence means is part of the mapping: take it from the contract
 or ask the user, and never let it become a zero that nobody chose. Give
 it a name where the listener maps the payload:
@@ -259,8 +269,11 @@ the key and the first 100 characters of every record that cannot be
 sent. That template sends the dead letters, and the relay of the outbox
 gives the same listener to its own, so replace the listener once per
 project, whichever messaging add-on comes first, in
-`MessagingConfiguration` (create the class if there is none; if the bean
-is there, leave it):
+`MessagingConfiguration` (create the class if there is none). Look for a
+bean of the type `ProducerListener`, not for the name: a listener that is
+there under another name stays, and no second one is added. If it logs
+the key or the value of a record, tell the user. If there is none, add
+this bean:
 
 ```java
 /** Logs the topic and the error of a record that cannot be sent, without its key and its value. */
