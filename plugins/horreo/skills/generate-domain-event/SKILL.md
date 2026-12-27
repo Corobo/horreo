@@ -117,10 +117,10 @@ one whose type or meaning changes, is a new version of the event, and the
 reference says how to add it.
 
 Two other changes to a published event are made by hand, not by this
-skill, and neither needs a new version by itself:
+skill:
 
-- **One more value in a closed list**, such as a new reason. It stays in
-  the same version if the services that receive the event accept it:
+- **One more value in a closed list**, such as a new reason. It does not
+  need a new version if the services that receive the event accept it:
   their contracts have to be read first.
 - **A second operation that publishes the event**, with the same fields.
 
