@@ -1001,13 +1001,17 @@ it as section 4 says. If the table has no such test, write one as
 
 ```java
 @DataJpaTest
-@Import(TestcontainersConfiguration.class)
+@Import(DatabaseConfiguration.class)
 class CouponRepositoryTest {
 ```
 
 with `DataJpaTest` from
 `org.springframework.boot.data.jpa.test.autoconfigure` and, in
-`hexagonal`, the adapter added to `@Import`.
+`hexagonal`, the adapter added to `@Import`. `DatabaseConfiguration` is in
+the base package of the test sources; if the project does not have it,
+this test and the one of the migration (below) import
+`TestcontainersConfiguration`, from the same package, like its other
+tests.
 
 Inside a `@DataJpaTest`, `findById` right after a save returns the
 instance just saved. To prove that a value was stored, inject
@@ -1086,7 +1090,10 @@ were, applies the new one and reads them. Do not add test data to a
 migration instead.
 
 The test needs a helper, written once in the root test package (next to
-`TestcontainersConfiguration`) if the project does not have it:
+`DatabaseConfiguration` or, in a project without it,
+`TestcontainersConfiguration`) if the project does not have it. If the
+project has one that takes a `PostgreSQLContainer`, leave it as it is,
+and the new test injects the container as the tests next to it do.
 
 ```java
 package <base package>;
@@ -1094,8 +1101,8 @@ package <base package>;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.flywaydb.core.Flyway;
 import org.postgresql.ds.PGSimpleDataSource;
+import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * A schema of its own in the test database, migrated up to a chosen version. A test puts rows in it as they
@@ -1109,7 +1116,7 @@ public final class ScratchSchema implements AutoCloseable {
 
     private final PGSimpleDataSource dataSource = new PGSimpleDataSource();
 
-    public ScratchSchema(PostgreSQLContainer postgres) {
+    public ScratchSchema(JdbcConnectionDetails postgres) {
         dataSource.setUrl(postgres.getJdbcUrl());
         dataSource.setUser(postgres.getUsername());
         dataSource.setPassword(postgres.getPassword());
@@ -1152,15 +1159,15 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.context.annotation.Import;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @DataJpaTest
-@Import(TestcontainersConfiguration.class)
+@Import(DatabaseConfiguration.class)
 class RenameCouponCodeMigrationTest {
 
     @Autowired
-    PostgreSQLContainer postgres;
+    JdbcConnectionDetails postgres;
 
     @Test
     void existingCouponsKeepTheirCodeUnderTheNewName() {
