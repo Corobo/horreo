@@ -37,6 +37,10 @@ Built:
   feature with its own queue, on a source the project did not read yet);
 - in `layered` with RabbitMQ, cold, a second event of a source the
   listener already read;
+- in `layered` with Kafka and `cqrs`, the first listener of a project that
+  had nothing to consume before, in a project that publishes and in one
+  that does not; and, in one that publishes, a listener for a second
+  source next to the one of a projection;
 - with Kafka, an event of another service in a hexagonal module (without
   `cqrs`) and in a vertical-slice module (with it), in listeners written
   together with the add-on `messaging-consumer`; and, cold, two features
@@ -44,7 +48,8 @@ Built:
 - a listener of another module's public event in a hexagonal module.
 
 **Not built yet:** in `hexagonal` without `cqrs`, anything with RabbitMQ;
-in `layered`, a listener for a new source, and anything with Kafka
+in `layered`, a listener for a new source with RabbitMQ and, with Kafka, a
+second event of a source and anything without `cqrs`
 (`add-messaging-consumer` built the first listener there); in
 `vertical-slice` with RabbitMQ, a second feature on a source another
 feature already reads; an event from another service in a layered module,
@@ -191,9 +196,10 @@ Skip this section if the project already listens to the source's
 destination.
 
 If this is the project's first listener of all, `add-messaging-consumer`
-was applied with nothing to consume and left some pieces out. Create
-them now (built with Kafka on `hexagonal`; **not built yet** on another
-base or with RabbitMQ):
+was applied with nothing to consume and left some pieces out. Create the
+ones that are missing now; a project that publishes has most of them
+(built with Kafka on `hexagonal` and on `layered`; **not built yet** on
+another base or with RabbitMQ):
 
 - `Destinations`, a final class with a private constructor, in the
   package that holds `EventEnvelope`;
@@ -556,8 +562,10 @@ case ORDER_CANCELLED -> {
 }
 ```
 
-It calls one service method per event and never a repository. The
-service method's `@Transactional` joins the listener's transaction.
+With Kafka the listener method is the one of section 3, with one group for
+the service; a second source is a listener of its own, as *Next to a
+listener that exists* says. It calls one service method per event and
+never a repository. The service method's `@Transactional` joins the listener's transaction.
 With RabbitMQ the listener method is the `@RabbitListener` one shown at
 the end of section 3, which is the same on this base. A second event of
 a source the listener already reads is the type constant, the payload
