@@ -330,6 +330,12 @@ container and compose mounts the same folder.
   `curl` can get a token with a username and password. It exists only
   for local use. Its mapper puts the audience of section 2 in the access
   tokens.
+- `scopeMappings` lists the realm roles that client may put in a token:
+  every one of the realm. A role that is missing there is not in the
+  token, even if the user has it, and its operations answer `403`. A role
+  added later goes there too. With `fullScopeAllowed` at its default the
+  list is not needed, but Keycloak has deprecated it and writes a `WARN`
+  for each token.
 - A user `user` with no role, and one user per role, named after the
   role. Each password is the username.
 
@@ -351,6 +357,7 @@ container and compose mounts the same folder.
       "publicClient": true,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": true,
+      "fullScopeAllowed": false,
       "protocolMappers": [
         {
           "name": "audience",
@@ -360,6 +367,9 @@ container and compose mounts the same folder.
         }
       ]
     }
+  ],
+  "scopeMappings": [
+    { "client": "<project>-cli", "roles": ["inventory-manager"] }
   ],
   "users": [
     {
@@ -387,8 +397,8 @@ container and compose mounts the same folder.
 
 Keycloak refuses the password grant to a user whose profile is
 incomplete: keep the email, the first and last name and
-`emailVerified`. With no roles, leave `roles.realm` empty and keep only
-`user`.
+`emailVerified`. With no roles, leave `roles.realm` and the `roles` of
+`scopeMappings` empty and keep only `user`.
 
 ## 5. Who may call each operation
 
