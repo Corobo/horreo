@@ -478,18 +478,20 @@ cause where a path is open (with `observability`,
 request before it looks for the operation, so a broken one fails also on
 an operation that takes JSON and on a path that has no operation. Without
 `unreadableMultipart` the answer is a `500` with an `ERROR` and its stack
-trace, and an open path needs no token. The method answers `400` to the
-three causes that were run: no `boundary` in the `Content-Type`, a body
-that ends without its closing boundary, and a file name with the
-character U+0000. It throws any other one again, and Spring goes on as if
-the method were not there: when the server cannot write in the folder for
-the uploads, the exception is the same `MultipartException`, the client
-did nothing wrong, and the `500` and its `ERROR` have to stay. Some rarer
-broken bodies stay a `500` too, such as one with a `boundary` of 5000
-characters: most of their causes are general exceptions of Java, which a
-fault of the server can raise as well. Do not map `MultipartException`
-without looking at the cause. A file or a request over the size limit is
-not affected: Spring already answers it `413` with a problem detail.
+trace, and an open path needs no token. The method answers `400` to three
+causes: no `boundary` in the `Content-Type`, a body that ends without its
+closing boundary, and a file name with the character U+0000. It throws
+any other one again, and Spring goes on as if the method were not there:
+when the server cannot write in the folder for the uploads, the exception
+is the same `MultipartException`, the client did nothing wrong, and the
+`500` and its `ERROR` have to stay. Other broken bodies stay a `500` too.
+Four were run: a `boundary` of 5000 characters, a `multipart/mixed` part
+without a `boundary`, one whose `boundary` has another length, and a
+`filename*` with a wrong escape (`%ZZ`). The causes of three of them are
+general exceptions of Java, which a fault of the server can raise as
+well. Do not map `MultipartException` without looking at the cause. A
+file or a request over the size limit is not affected: Spring already
+answers it `413` with a problem detail.
 
 `spring-boot-starter-webmvc` brings Tomcat, and both methods were run
 with Spring Boot 4.2.0 and its Tomcat 11.0.27. In an adopted project that
