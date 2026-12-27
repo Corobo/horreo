@@ -74,7 +74,11 @@ class PurgeNotificationsJob {
 - `lockAtMostFor` is longer than the slowest expected run. For a job
   that calls another service, that is at least the timeout of the call
   multiplied by the calls of one run, plus the time of its own queries,
-  so limit how many calls a run makes.
+  so limit how many calls a run makes. When one call may take minutes,
+  that is not enough: the lock can come to hours, and if an instance dies
+  in the middle of a run, no instance runs the job until it expires.
+  Bounding how long a run lasts is then up to the project; the jobs of
+  this section do not.
 - The lock prevents two runs at once, not two runs: it is free again when
   a run ends, and another instance whose timer fires a moment later runs
   the job too. That is harmless when the work checks what is left to do.
