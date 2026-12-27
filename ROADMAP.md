@@ -104,7 +104,11 @@ rest under **Not built yet**. The largest gaps:
   them to a project that already had the add-on.
 - Generators: a read of one thing inside a hexagonal module, lists and
   removals inside any module, the total of a paged list and an event for
-  a removal, through `generate-use-case` and `generate-endpoint`;
+  a removal, through `generate-use-case` and `generate-endpoint`; on
+  `layered` with `cqrs`, a list that is not in pages, and through
+  `generate-endpoint` also an action and anything without `auth`; an
+  error with fields of its own on `layered` without `cqrs`, on
+  `vertical-slice` and inside a module;
   operations with `auth` through `generate-endpoint` in a hexagonal
   module, an open one in a layered module, and one that reads the caller
   in a vertical-slice module; events from a layered or a vertical-slice
