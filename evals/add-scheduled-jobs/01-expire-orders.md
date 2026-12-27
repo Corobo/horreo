@@ -8,8 +8,10 @@ whose use case cancels every expired order in one transaction. The
 example has the job already, so make this state from it:
 
 - remove `ExpirePendingOrdersJob`, its test, its key in
-  `application.yaml`, `src/test/resources/config/` and the add-on in
-  `horreo.toml`, and set `spring.task.scheduling.pool.size` to 2;
+  `application.yaml`, the `jobs` key of
+  `src/test/resources/config/application.yaml` with its comment (the
+  database of the tests stays there) and the add-on in `horreo.toml`, and
+  set `spring.task.scheduling.pool.size` to 2;
 - replace `FindExpiredOrdersQuery`, `ExpireOrderUseCase`, their classes,
   finder and tests by `ExpirePendingOrdersUseCase`, its class, its finder
   in `OrderRepository` and its tests, as the example had them in the tag
