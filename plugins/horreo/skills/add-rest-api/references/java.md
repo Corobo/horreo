@@ -287,7 +287,7 @@ there are application exceptions.
 Spring answers most malformed requests and failed validation with
 problem details once there is an exception handler extending
 `ResponseEntityExceptionHandler`. Create it in the package given by the
-base section, map each application exception to a status, and add the two
+base section, map each application exception to a status, and add two
 kinds of request that Spring leaves out: a parameter that breaks a
 constraint and parameters that the server cannot read:
 
@@ -454,8 +454,8 @@ each request writes an `ERROR` with a stack trace, which anybody can
 cause where a path is open (with `observability`,
 `/actuator/health?x=%FF%FE`). The exception carries the status, `400` or
 `413`. `spring-boot-starter-webmvc` brings Tomcat; in an adopted project
-that replaced it by another server, leave out the method, its import and
-the test, and say so.
+that replaced it by another server, leave out the method, its two
+imports and the test, and say so.
 
 A path that cannot be decoded (`/products/%FF%FE`) is still answered with
 Tomcat's own `400`, a page of HTML: Tomcat refuses it before the handler.
