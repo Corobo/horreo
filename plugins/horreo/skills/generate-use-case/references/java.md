@@ -52,7 +52,9 @@ without `cqrs` (the last three with the `ports-and-adapters` naming);
 `cqrs` on `layered`: a
 command that creates and refuses a duplicate, also a simultaneous one,
 one that creates unless the thing exists, two that change, a query that
-returns one thing, and the ids for a job; with `auth`, in `hexagonal`
+returns one thing, the ids for a job, a removal that no rule refuses, a
+list in pages with a required filter, and, with `auth`, a command that
+refuses the thing of somebody else; with `auth`, in `hexagonal`
 with `cqrs`, a query of one thing over a view and a list, both by owner
 (also cold), and a command that refuses the thing of somebody else; for
 an aggregate named with a Java keyword, a command that changes it, a
@@ -65,9 +67,11 @@ a keyword.
 
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered` and on `vertical-slice`
-for every other kind of use case (removals, lists in pages, a command
-that returns a result of its own; on `layered`, a list of things; on
-`vertical-slice`, a command that refuses a duplicate); removals, and
+for every other kind of use case (a command that returns a result of its
+own; on `layered`, a list that is not in pages, one in pages with
+optional filters, and a removal that a rule refuses; on `vertical-slice`,
+removals, lists in pages, and a command that refuses a duplicate);
+removals, and
 queries that return a list, inside a module of a
 `modular-monolith`, in pages or not; a list that is not paged without
 arguments in `hexagonal` with `cqrs`, and with an argument in `layered`
@@ -290,7 +294,9 @@ of `jakarta.validation`).
 - Raise the exception and nothing else. PostgreSQL refuses every later
   statement of that transaction, and Spring rolls it back even if a
   caller catches the exception: there is nothing to read, retry or save
-  in it.
+  in it. If the exception of the check says which row is in the way (its
+  id), here that value is `null`, and the comment of the exception says
+  so.
 - Keep the check. It answers the ordinary duplicate without a failed
   statement, which Hibernate logs as a `WARN`.
 - Where the model is the JPA entity, a use case that changes the value
@@ -1578,7 +1584,9 @@ public class CouponService {
   with `@DataJpaTest(properties = "<project prefix>.<setting>=P2D")`.
   Built without `cqrs`.
 - **A query** is a method that returns the model object, or a `List` of
-  them: `get(id)` for one, raising the not-found exception; `list()` or
+  them (with `cqrs`, the view, which a private method of the query service
+  builds from the object):
+  `get(id)` for one, raising the not-found exception; `list()` or
   `find…(…)` for many. The finder that gives the list its order is a
   derived query added to the repository interface
   (`List<Coupon> findAllByOrderByCodeAsc();`); cover it through the
