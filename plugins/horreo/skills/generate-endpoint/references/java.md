@@ -40,7 +40,8 @@ answered as an array (`GET /coupons`) and removals
 that a rule refuses with `409` was built on `vertical-slice` only. A
 list in pages with optional filters, on `hexagonal` with `cqrs`,
 `layered` and `vertical-slice`; an error with fields of its own on
-`hexagonal`. Mapping a broken constraint of a path parameter to `400`
+`hexagonal`, and on `layered` with `cqrs` and `auth`. Mapping a
+broken constraint of a path parameter to `400`
 (section 2) was built on `vertical-slice`, on a hexagonal module of a
 `modular-monolith` and on `hexagonal` with the `clean` naming. An
 operation without a response body answering a request that accepts only
@@ -55,8 +56,14 @@ default naming: a creation that answers with what the read returns, a
 read of one resource, a list without parameters and an action. The same
 base and naming without `cqrs` and without `auth`: a list with a required
 query parameter, a list in pages with optional filters, and a removal
-that no rule refuses. For an aggregate named with a Java keyword, an
-action and a read of one resource on `hexagonal` with `cqrs` and the default naming; and those
+that no rule refuses. On `layered` with `cqrs` and `auth`: a creation
+that answers with what the read returns and has two `409`, each with its
+`type`, one of them with a field of its own; a read of one resource, with
+any valid token; a `PUT` that only the owner of the resource can use; a
+removal with a role, that no rule refuses; and a list in pages with a
+required filter, open to everybody. For an aggregate named with a Java
+keyword, an action and a read of one resource on `hexagonal` with `cqrs`
+and the default naming; and those
 two and a creation on `hexagonal` without `cqrs`, with the default and
 the `clean` naming, on `layered`, on `vertical-slice` with `cqrs` (there
 also a list without parameters), and in a layered and a vertical-slice
@@ -72,10 +79,13 @@ one more field on any base but `hexagonal` with `cqrs` and a layered
 module; inside a module of a `modular-monolith`, lists, in
 pages or not, removals, and in a hexagonal one a read of one resource;
 the total of a list in pages; a removal answered `204` when the resource
-does not exist; `cqrs` on `layered`, and removals and lists in pages
-with it on `vertical-slice`; the `onion` naming; `cqrs` in a module
+does not exist; `cqrs` on `layered` without `auth`, and with it any
+operation but the five of the list above; a list in pages with a required filter on
+any other base; removals and lists in pages with `cqrs` on
+`vertical-slice`; the `onion` naming; `cqrs` in a module
 whose base is `vertical-slice`; creating the first error handler of a
-module; an error with fields of its own on the other bases; mapping a
+module; an error with fields of its own on `layered` without `cqrs`, on
+`vertical-slice` and inside a module; mapping a
 broken constraint of a path parameter to `400` on `layered`, and of a
 query parameter inside a module; an aggregate named with a Java keyword
 inside a hexagonal module, and in a project whose base is
@@ -690,13 +700,26 @@ ProblemDetail couponAlreadyRedeemed(CouponAlreadyRedeemedException exception) {
   contract, and the operation may answer `409` for another reason too (a
   change at the same moment). The client looks at `type`.
 - If the project's problems already have types, follow their form.
+- When the user wants a `type` for another `409` of the same operation
+  that has no fields, its method sets it too, and the description of the
+  schema names both types. The operation keeps the one response.
+- A field that may have no value is set only when it has one
+  (`if (exception.redeemedAt() != null)`): `setProperty` with `null` sends
+  it as `null`, which the schema does not allow. That happens when the
+  field says something about a stored row, such as its id, and the
+  exception comes from the constraint that refused a simultaneous
+  duplicate: `generate-use-case` cannot read the row there. One more web
+  test raises the exception without the value and ends in
+  `.bodyJson().doesNotHavePath("$.redeemedAt")`.
 - A list of objects declares its element as a schema, and the handler maps
   each one to the generated record: `setProperty` writes what it is given,
   and a domain object would become part of the API.
 - On an operation that clients already use, the `type` of the problem
   changes and the rest is added. Say it when showing the diff.
 - Its web test asserts the type and the fields, which are members of the
-  problem itself: `.bodyJson().extractingPath("$.redeemedAt")`.
+  problem itself: `.bodyJson().extractingPath("$.redeemedAt")`. It does
+  not read the contract: with the field missing from the schema, it
+  still passed. Compare the two when you show the diff.
 
 How schema types arrive in Java:
 
@@ -732,7 +755,9 @@ The interface is written under
 `target/generated-sources/openapi/src/main/java/`, in the API package of
 the base. Open it and copy the exact signature of the new method: its
 name is the `operationId`, path and query parameters come first in the
-order of the contract, and the body last. The generated method carries
+order of the contract, except that a required one goes before those that
+are not, and the body last. Two parameters of the same type in the wrong
+order compile, and their values are swapped. The generated method carries
 annotations (`@Valid`, `@NotNull`, `@RequestParam`) on its parameters
 and inside its return type (`ResponseEntity<List<@Valid CouponResponse>>`):
 the implementation repeats the types and the names, not the annotations.
@@ -743,7 +768,8 @@ command again; the generator only runs as part of the build.
 
 ## With `auth`
 
-Built on `hexagonal`, on `layered` without `cqrs`, and on
+Built on `hexagonal`, on `layered` without `cqrs` and, with it, for the
+operations that the list at the top names, and on
 `vertical-slice` with `persistence`, with `cqrs` and without it. In a
 `modular-monolith` without `cqrs`: a layered module, with roles and data
 with an owner through `Caller`, and a vertical-slice one, with roles and
@@ -876,7 +902,11 @@ it). In every base:
   `.header(HttpHeaders.AUTHORIZATION, user)`, from the tokens the test
   class already gets with `AccessTokens`; a new class imports
   `KeycloakTestConfiguration` as the existing ones do. For data with an
-  owner, a second user of the realm reads it and gets `404`. The first
+  owner, a second user of the realm reads it, or sends the change, and
+  gets `404`; if the realm has only `user`, add a second one without a
+  role. The web test does not notice that the owner is not checked,
+  because its use case is a mock: only this test and the one of the use
+  case with another id do. The first
   operation with a role, and each open one, also get a test in
   `ApiSecurityIntegrationTest`: a real token without the role is answered
   `403`; an open operation answers a request without a token, and answers
@@ -1109,7 +1139,8 @@ list is mapped element by element with the method that maps one, in the
 order the query returns; the controller does not sort or filter. In
 pages it is `findCoupons.find(percentOff, page, size)`, in a method whose
 parameters follow the order of the contract
-(`findCoupons(Integer page, Integer size, Integer percentOff)`). The
+(`findCoupons(Integer page, Integer size, Integer percentOff)`); a
+`percentOff` that is required comes first (section 3). The
 removal passes the id on and lets the use case's not-found exception
 through.
 
@@ -1262,7 +1293,9 @@ class CouponControllerTest {
   A mock that was not stubbed returns an empty list, which is what the
   second test relies on. `queryParam` takes strings.
 - A list in pages is tested with no parameter, which proves the defaults,
-  with every parameter, and with each limit broken:
+  with every parameter, and with each limit broken. If it has a required
+  filter, all of these send it, and one more leaves it out and expects
+  `400`:
 
   ```java
   @Test
@@ -1430,7 +1463,8 @@ controller of the tag if it exists.
 An operation that answers with the changed resource returns
 `ResponseEntity.ok(toResponse(coupons.redeem(id)))` instead.
 
-- The controller calls one service and never a repository.
+- The controller calls one service (with `cqrs`, the two of the
+  resource, as below) and never a repository.
 - A read of one resource and a removal pass the id to the service and
   let its not-found exception through; a list is mapped element by
   element, in the order the service returns.
@@ -1440,6 +1474,24 @@ An operation that answers with the changed resource returns
   section 4. The exceptions the service raises (not found, a duplicate)
   are in `exception`; those the model raises for its own rules are in
   `model`.
+
+**With `cqrs`** the controller has two fields, a `CouponCommandService`
+and a `CouponQueryService`, and `toResponse` takes the `CouponView`. A
+command returns nothing or an id, so an operation that answers with the
+resource calls the command and then the query:
+
+```java
+@Override
+public ResponseEntity<CouponResponse> issueCoupon(IssueCouponRequest request) {
+    var id = commands.issue(request.code(), request.percentOff(), request.expiresAt().toInstant());
+    return ResponseEntity.created(URI.create("/coupons/" + id)).body(toResponse(queries.get(id)));
+}
+```
+
+If the query service cannot read one yet, offer `generate-use-case`. The
+web test has a `@MockitoBean` for each service and stubs both: the
+command with the id of a view, and `queries.get(view.id())` with that
+view. Where the tests below build a model object, it builds the view.
 
 **Web test**, `<Resource>ControllerTest` in the `controller` test
 package: `@WebMvcTest(<Resource>Controller.class)` with the service as a
