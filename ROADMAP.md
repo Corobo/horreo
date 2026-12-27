@@ -128,14 +128,14 @@ rest under **Not built yet**. The largest gaps:
   four-release rename on `vertical-slice`, and inside a module anything
   but a `unique` or a `check` replaced and a `unique nulls not
   distinct`, each in one module base.
-- On `vertical-slice`, each test class of a handler starts its own
-  application context and its own PostgreSQL container. In a project with
-  twelve features the test phase took 38.9 s that way, 16.2 s with only
-  the container shared and 13.4 s with one context shared (medians of
-  three runs on one machine). Planned: one container shared by the test
-  run, in `add-persistence`. It needs a higher connection limit in
-  PostgreSQL: with the default one, the eleventh or twelfth context
-  failed.
+- In the tests, each whole application that a class starts with a
+  configuration of its own (a spy, `@AutoConfigureMockMvc`) has a broker
+  of its own; PostgreSQL is one for the whole build. With Kafka, three of
+  them took up to 1.6 GB and nine up to 4.0 GB. Sharing the broker is not
+  planned: with three it saved no time, and it depends on Spring pausing
+  the contexts it is not using.
+- On `vertical-slice`, each test class of a handler still starts an
+  application context of its own.
 - `upgrade-java-spring-boot`: projects with Spring Security, Spring
   Cloud or messaging, starting from Java 11 or from Java 8 with
   `maven.compiler.release`, with a parent POM of the company's own, and
