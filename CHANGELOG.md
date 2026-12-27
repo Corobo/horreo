@@ -42,6 +42,25 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Changed
 
+- `add-persistence` starts one PostgreSQL for all the tests of a build,
+  with a database of its own for each application context, instead of one
+  container for each. A new class, `DatabaseConfiguration`, has it, and
+  every `@DataJpaTest` that the skills write imports that class: such a
+  test no longer starts the broker, which it does not use.
+  `TestcontainersConfiguration` imports it and keeps the broker and the
+  other containers for the tests that start the whole application. The
+  file `src/test/resources/config/application.yaml` sets
+  `spring.test.database.replace: none`. In a `vertical-slice` project with
+  `cqrs`, Kafka and 55 tests, the containers of the tests went from 6.0
+  to 1.6 GB and the build took about half the time (three builds of each
+  on one machine). The seven examples use it, with the same tests. The
+  `ScratchSchema` that `generate-migration` writes takes a
+  `JdbcConnectionDetails` instead of the container. An existing project
+  keeps working and nothing migrates it: in a project without
+  `DatabaseConfiguration` the generators import
+  `TestcontainersConfiguration` in their tests, as before. To move one by
+  hand, follow *A project from before `DatabaseConfiguration`* in section
+  4 of the skill's reference.
 - `add-scheduled-jobs` says what to create when the add-on is applied
   with no jobs yet (the lock, its table and the architecture rules) and
   what waits for the first one. Built on `hexagonal` with `persistence`:
