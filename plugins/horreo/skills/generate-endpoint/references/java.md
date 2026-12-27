@@ -707,7 +707,8 @@ ProblemDetail couponAlreadyRedeemed(CouponAlreadyRedeemedException exception) {
   exception comes from the constraint that refused a simultaneous
   duplicate: `generate-use-case` cannot read the row there. One more web
   test raises the exception without the value and ends in
-  `.bodyJson().doesNotHavePath("$.redeemedAt")`.
+  `.bodyJson().doesNotHavePath("$.redeemedAt")`, and the description of
+  the schema says when the field is missing.
 - A list of objects declares its element as a schema, and the handler maps
   each one to the generated record: `setProperty` writes what it is given,
   and a domain object would become part of the API.
