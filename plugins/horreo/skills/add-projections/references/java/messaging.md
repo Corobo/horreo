@@ -164,6 +164,106 @@ A payload is a record of JDK types (strings, numbers, `Instant`,
 is a compatible change; removing or renaming a field, or changing its
 meaning, is a new major version with a new type.
 
+## A field that the contract requires
+
+A consumer refuses an event without a field that its contract requires,
+as it refuses one that it cannot read. Jackson does so by itself only for
+a primitive. A field of an object type (`UUID`, `String`, `Instant`, a
+list, a nested record) it reads as `null`, without an error, so the
+payload record of a consumer marks each of them:
+
+```java
+/**
+ * The part of {@code order-placed.v1} this service reads. {@code discountPercent} is null when there is none.
+ */
+record OrderPlacedV1(@JsonSetter(nulls = Nulls.FAIL) UUID orderId, @JsonSetter(nulls = Nulls.FAIL) List<Line> lines,
+        Integer discountPercent) {
+
+    record Line(@JsonSetter(nulls = Nulls.FAIL) String sku, int quantity) {
+    }
+}
+```
+
+`JsonSetter` and `Nulls` are in `com.fasterxml.jackson.annotation`, which
+Jackson 3 still uses and brings: there is no dependency to add. Mark
+exactly the fields, also those of a nested record, that are in `required`
+of the payload schema and whose type there has no `"null"`; a primitive
+needs no mark. Any other field stays without it and is read as the next
+section says. A record that this service only publishes has none either.
+In a record that reads several event types, mark only what all of them
+require: the mark refuses an event of any of them that lacks the field.
+When the contract comes without that list (fields named by the user, a
+sample message), mark only the fields it says always come, and name the
+others in the summary.
+
+An event in which a marked field is absent or `null` is an
+`InvalidEventException` that names the field and quotes nothing:
+`Invalid payload for <type>: InvalidNullException at lines.[1].sku`. No
+row stays in the inbox and the use case is not called. With Kafka it goes
+to the dead letters at the first attempt; with RabbitMQ after the
+retries, like every event that cannot be read. An element of a list that
+is itself `null` is not refused this way.
+
+Without the mark the outcome depended on the work: some events failed in a
+value object, or while a row was being looked up or stored, and ended in
+the dead letters after their retries; others counted as handled, with the
+`null` stored or with an `update` that matched no row, and no line in the
+log.
+
+The test goes next to the record, in the same package of the test
+sources, one for each payload record that is read. Its list has every
+field that the contract requires and that may not be `null`, primitives
+too, as a path in the sample:
+
+```java
+class OrderPlacedV1Test {
+
+    private static final String COMPLETE = """
+            {"orderId": "7f1c0c3e-56a5-4b8e-9a3c-1b2d3e4f5a6b", "lines": [{"sku": "SKU-1", "quantity": 2}],
+             "discountPercent": 10}
+            """;
+
+    private final JsonMapper json = JsonMapper.builder().build();
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/orderId", "/lines", "/lines/0/sku", "/lines/0/quantity"})
+    void refusesAnEventWithoutAFieldThatTheContractRequires(String field) {
+        assertThatThrownBy(() -> json.treeToValue(without(field), OrderPlacedV1.class))
+                .isInstanceOf(MismatchedInputException.class)
+                .hasMessageContaining(JsonPointer.compile(field).last().getMatchingProperty());
+    }
+
+    @Test
+    void readsAnEventWithoutAFieldThatTheContractDoesNotRequire() {
+        assertThat(json.treeToValue(without("/discountPercent"), OrderPlacedV1.class).discountPercent()).isNull();
+    }
+
+    private JsonNode without(String field) {
+        var event = json.readTree(COMPLETE);
+        var path = JsonPointer.compile(field);
+        ((ObjectNode) event.at(path.head())).remove(path.last().getMatchingProperty());
+        return event;
+    }
+}
+```
+
+Leave the second test out when the contract requires every field of the
+record. `JsonPointer` is in `tools.jackson.core`, `JsonNode` in
+`tools.jackson.databind`, `JsonMapper` in `tools.jackson.databind.json`,
+`ObjectNode` in `tools.jackson.databind.node` and
+`MismatchedInputException`, which `InvalidNullException` extends, in
+`tools.jackson.databind.exc`.
+
+Built, with events without a field sent through the broker, with the mark
+and without it: with Kafka, in `layered` with `cqrs` (a listener of
+`generate-event-handler` and a projection) and in `vertical-slice` with
+`cqrs` (a projection); with RabbitMQ, in `hexagonal` without `cqrs`, with
+a field inside the elements of a list.
+In the listener of a saga, with Kafka in `hexagonal`, a reply without the
+id was sent through the broker too. **Not built yet:** in a module; with
+RabbitMQ, in a projection or in a listener of `generate-event-handler`;
+and in a projection on `hexagonal`.
+
 ## A field that older events do not carry
 
 A field that the publisher added later is missing from the events sent
@@ -178,7 +278,7 @@ type, never a primitive:
 /**
  * The part of {@code order-cancelled.v1} this service reads. {@code refundPercent} is null in older events.
  */
-record OrderCancelledV1(UUID orderId, Integer refundPercent) {
+record OrderCancelledV1(@JsonSetter(nulls = Nulls.FAIL) UUID orderId, Integer refundPercent) {
 }
 ```
 
@@ -187,16 +287,6 @@ With `int`, Jackson refuses an event in which the field is absent or
 `InvalidEventException`. Do not make it accept them with
 `fail-on-null-for-primitives: false`: it would read the absence as a
 zero.
-
-Only a primitive is refused that way. A field of an object type, such as
-`UUID`, `String` or `Instant`, that the contract requires and an event
-does not bring is read as `null`, without an error, and the listener
-passes it on. What receives it has to check it: the value object, the
-model or the use case. When nothing did, the outcome depended on the
-work: some events failed while a row was being looked up or stored and
-ended in the dead letters after their retries; others counted as handled,
-with the `null` stored or with an `update` that matched no row, and no
-line in the log. Seen with Kafka on `vertical-slice`, in one verification.
 
 What the absence means is part of the mapping: take it from the contract
 or ask the user, and never let it become a zero that nobody chose. Give
@@ -211,7 +301,7 @@ In the payload schema of `asyncapi.yaml` the field stays out of
 `required`, and its `description` says what the absence means.
 
 A field that always comes but may be `null` is read and mapped in the same
-way. Its schema keeps it in `required`, with `"null"` in its type.
+way, without the mark of the section above. Its schema keeps it in `required`, with `"null"` in its type.
 
 The consuming test sends one more event, a sample message without the
 field (with `null` in it, if the field always comes), through the broker,

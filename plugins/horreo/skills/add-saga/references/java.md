@@ -887,15 +887,22 @@ nothing, since it has already ended:
 ```java
 package <base package>.infrastructure.adapter.in.messaging;
 
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import java.util.UUID;
 
 /**
  * The part of each event the fulfilment listener reads: the order it is about. The events of the order and every reply
  * of the inventory and payment services carry it as {@code orderId}; their other fields are ignored.
  */
-record OrderReferenceV1(UUID orderId) {
+record OrderReferenceV1(@JsonSetter(nulls = Nulls.FAIL) UUID orderId) {
 }
 ```
+
+`@JsonSetter` refuses an event or a reply without the id. The test of the
+record is in *A field that the contract requires* in
+[java/messaging.md](java/messaging.md).
+
 ```java
 package <base package>.infrastructure.adapter.in.messaging;
 
@@ -969,11 +976,7 @@ class OrderFulfilmentListener {
     }
 
     private OrderId orderId(EventEnvelope envelope) {
-        var reference = reader.payload(envelope, OrderReferenceV1.class);
-        if (reference.orderId() == null) {
-            throw new InvalidEventException("No order id in " + envelope.type());
-        }
-        return new OrderId(reference.orderId());
+        return new OrderId(reader.payload(envelope, OrderReferenceV1.class).orderId());
     }
 }
 ```
