@@ -207,7 +207,8 @@ log.
 
 The test goes next to the record, in the same package of the test
 sources, one for each payload record that is read. Its list has every
-field that the contract requires, as a path in the sample:
+field that the contract requires and that may not be `null`, primitives
+too, as a path in the sample:
 
 ```java
 class OrderPlacedV1Test {

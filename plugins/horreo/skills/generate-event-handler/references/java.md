@@ -104,13 +104,13 @@ record OrderCancelledV1(@JsonSetter(nulls = Nulls.FAIL) UUID orderId) {
 }
 ```
 
-**A field that is `required` in the contract** and is not a primitive
-carries `@JsonSetter(nulls = Nulls.FAIL)`, also inside a nested record and
-also when the records the project already has do not carry it: an event
-without the field, or with `null` in it, is refused when it is read and
-ends in the dead letters. Which fields, the imports and the test of the
-record are in *A field that the contract requires* in
-[java/messaging.md](java/messaging.md).
+**A field that is `required` in the contract**, may not be `null` there
+and is not a primitive carries `@JsonSetter(nulls = Nulls.FAIL)`, also
+inside a nested record and also when the records the project already has
+do not carry it: an event without the field, or with `null` in it, is
+refused when it is read and ends in the dead letters. Which fields, the
+imports and the test of the record are in *A field that the contract
+requires* in [java/messaging.md](java/messaging.md).
 
 **A field that is not `required` in the contract**, because older events
 do not carry it, **or that may be `null`**, is a wrapper type (`Integer`,

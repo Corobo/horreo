@@ -299,9 +299,10 @@ because its record marks the field, as the next paragraph says.
 
 **Payload records.** One per consumed event, with only the fields this
 service needs, named as in [java/messaging.md](java/messaging.md)
-(`OrderPlacedV1`). A field of an object type that the contract requires
-carries `@JsonSetter(nulls = Nulls.FAIL)`, so that an event without it is
-an `InvalidEventException` and not a `null` in the use case: which fields,
+(`OrderPlacedV1`). A field of an object type that the contract requires,
+and that may not be `null` there, carries
+`@JsonSetter(nulls = Nulls.FAIL)`, so that an event without it is an
+`InvalidEventException` and not a `null` in the use case: which fields,
 the listing and the test of the record are in *A field that the contract
 requires* in [java/messaging.md](java/messaging.md). Unknown fields are
 ignored by Spring Boot's `JsonMapper`, so the producer can add fields
