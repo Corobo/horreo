@@ -27,6 +27,9 @@ Do not use it when:
 - The project has no `persistence` add-on. Offer `add-persistence`.
 - A new business concept needs its table. Use `generate-aggregate`, which
   writes the model, the mapping and the migration together.
+- The table belongs to no aggregate and no add-on, such as a list of ids
+  to remember. No skill writes it: say so and stop. The user writes that
+  table, and the code that uses it, by hand.
 - The table belongs to an add-on (the outbox, the inbox, the lock table,
   the event publication registry). Those are owned by their add-ons; say
   so and stop unless the user insists.
@@ -148,6 +151,8 @@ rewrites a large table.
 The manifest is not changed. Summarise in three to five lines: the
 migration file and what it does, the classes changed, what existing rows
 get (or that the migration fails if there are any), the test that covers it, and what was left for the user to decide
-or do next. For a release of a change in several, the last of those
+or do next. When a closed list gained a value, that includes each
+contract document (`openapi.yaml`, `asyncapi.yaml`) whose `enum` lacks
+it. For a release of a change in several, the last of those
 lines says which release it was, what the next one does and when it may
 go out.
