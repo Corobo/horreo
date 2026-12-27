@@ -600,7 +600,8 @@ Rules:
   some of them, the `enum` of the contract lists those and nothing
   refuses the others: they are answered `200`, and the build passes. Add
   a `pattern` with the same values, which is checked as the constrained
-  parameters above are. Here the model also has `CANCELLED`:
+  parameters above are. For a model that gained `CANCELLED`, which this
+  operation does not accept:
 
   ```yaml
   schema: { type: string, enum: [ISSUED, REDEEMED], pattern: "^(ISSUED|REDEEMED)$" }

@@ -1444,8 +1444,8 @@ returns copies. The use case has a test of the order and one of the empty
 list, and the persistence test checks the order again, against the
 database.
 
-What narrows the list is an argument of the port and of the finder, in
-domain types where the domain has one (`CouponStatus`, not its name as a
+What the list cannot do without is an argument of the port and of the
+finder, in the domain's type (`CouponStatus`, not its name as a
 `String`). For a list by status:
 
 ```java
@@ -1463,7 +1463,8 @@ The test of the use case and the persistence test each store one coupon
 that does not match.
 
 In pages (section 1), the finder of the repository port takes the page
-and the size, and the adapter turns them into a limit and an offset:
+and the size, and the adapter turns them into a limit and an offset. The
+optional filters were run with plain types (a text and a `LocalDate`):
 
 ```java
 // in FindCouponsUseCase, with a comment that says that a filter that is null is not applied
