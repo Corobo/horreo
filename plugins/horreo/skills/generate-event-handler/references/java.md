@@ -202,10 +202,9 @@ base or with RabbitMQ):
   [java/messaging.md](java/messaging.md);
 - `org.awaitility:awaitility` with `test` scope (Spring Boot manages its
   version);
-- with Kafka, if no class of the project declares the bean
-  `kafkaProducerListener`, that bean and its test, from *The contents of
-  a message stay out of the log* in
-  [java/messaging.md](java/messaging.md);
+- with Kafka, in a project without a bean of the type `ProducerListener`,
+  the bean `kafkaProducerListener` and its test, from *The contents of a
+  message stay out of the log* in [java/messaging.md](java/messaging.md);
 - if `MessagingConfiguration` names `CannotCreateTransactionException`
   (older projects do not: leave this out), in the consuming test, a case
   for a database that cannot be reached: a

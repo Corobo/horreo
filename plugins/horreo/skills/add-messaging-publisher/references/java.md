@@ -585,9 +585,10 @@ topics are often created by the platform instead; then this bean is
 harmless.
 
 The same class needs the bean `kafkaProducerListener`, with its
-`MessagingConfigurationTest`, unless the consumer left it there: without
-it, the log shows the key and the start of the body of an event that
-cannot be sent. Both are in [java/messaging.md](java/messaging.md) (*The
+`MessagingConfigurationTest`, unless the project has a bean of the type
+`ProducerListener`, which the consumer may have left there: without it,
+the log shows the key and the start of the body of an event that cannot
+be sent. Both are in [java/messaging.md](java/messaging.md) (*The
 contents of a message stay out of the log*).
 
 ### RabbitMQ sender

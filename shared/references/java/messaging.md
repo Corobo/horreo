@@ -269,8 +269,10 @@ the key and the first 100 characters of every record that cannot be
 sent. That template sends the dead letters, and the relay of the outbox
 gives the same listener to its own, so replace the listener once per
 project, whichever messaging add-on comes first, in
-`MessagingConfiguration` (create the class if there is none; if the bean
-is there, leave it):
+`MessagingConfiguration` (create the class if there is none). Look for a
+bean of the type `ProducerListener`, not for the name: a listener that is
+there under another name stays, and no second one is added. If it logs
+the key or the value of a record, tell the user.
 
 ```java
 /** Logs the topic and the error of a record that cannot be sent, without its key and its value. */

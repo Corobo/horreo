@@ -479,8 +479,9 @@ package's `InvalidEventException`: make it public if the packages
 differ.
 
 The same class needs the bean `kafkaProducerListener`, with its
-`MessagingConfigurationTest`, unless the publisher left it there: the
-dead letters are sent with the template of Spring Boot, which logs what
+`MessagingConfigurationTest`, unless the project has a bean of the type
+`ProducerListener`, which the publisher may have left there: the dead
+letters are sent with the template of Spring Boot, which logs what
 it cannot send. Both are in [java/messaging.md](java/messaging.md) (*The
 contents of a message stay out of the log*).
 

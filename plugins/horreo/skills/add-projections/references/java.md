@@ -1254,10 +1254,10 @@ With Kafka, for the topic `orders.order-events` read by
   }
   ```
 
-- **The producer listener**, the bean `kafkaProducerListener` of the same
-  class with its test, from *The contents of a message stay out of the
-  log* in [java/messaging.md](java/messaging.md). Only older projects
-  lack it.
+- **The producer listener**, in a project without a bean of the type
+  `ProducerListener` (an older one): the bean `kafkaProducerListener` of
+  the same class with its test, from *The contents of a message stay out
+  of the log* in [java/messaging.md](java/messaging.md).
 - **The test dependencies**: `testcontainers-kafka`, with its container
   in `TestcontainersConfiguration`, as *Containers for the tests* in
   [java/messaging.md](java/messaging.md) shows, and
