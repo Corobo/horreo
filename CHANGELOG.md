@@ -24,15 +24,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   as `?text=%FF%FE` or a form over the size limit, is answered with a
   problem detail that keeps its status (`400` or `413`). It was the JSON
   of Spring Boot, with an `ERROR` and its stack trace in the log for each
-  request, which anybody could cause on an open path: with `auth`,
-  `/actuator/health?x=%FF%FE` needs no token. `ProblemDetailsHandler` has
-  one more method and the project one more test, with a real server and no
-  container, also when the API has no operation yet. Built on `layered` and
-  in a `modular-monolith` with a layered module, without other add-ons,
-  where the two cases of the test fail without the method, and in the six
-  examples with an API. A
-  path that cannot be decoded (`/products/%FF%FE`) is still answered with
-  the `400` page of Tomcat, in HTML. An existing project does not change;
+  request, which anybody could cause on an open path: with `auth` and
+  `observability`, `/actuator/health?x=%FF%FE` needs no token.
+  `ProblemDetailsHandler` has one more method and the project one more
+  test, with a real server and no container, also when the API has no
+  operation yet. Built on `layered` and in a `modular-monolith` with a
+  layered module, without other add-ons, where the two cases of the test
+  fail without the method, and in the six examples with an API. A path
+  that cannot be decoded (`/products/%FF%FE`) is still answered with the `400` page of Tomcat, in HTML. An existing project does not change;
   it gets the same by copying the method `unreadableParameters` with its
   two imports (`InvalidParameterException`, `HttpStatusCode`) into its
   `ProblemDetailsHandler`, in a `modular-monolith` only into the one in

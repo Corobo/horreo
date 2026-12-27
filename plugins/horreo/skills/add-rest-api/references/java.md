@@ -451,10 +451,11 @@ a request the first time something reads one, and raises its own
 `?text=%FF%FE`, which is not UTF-8, or a form over the size limit.
 Without `unreadableParameters` the answer is not a problem detail and
 each request writes an `ERROR` with a stack trace, which anybody can
-cause where a path is open (`/actuator/health?x=%FF%FE`). The exception
-carries the status, `400` or `413`. `spring-boot-starter-webmvc` brings
-Tomcat; in an adopted project that replaced it by another server, leave
-out the method, its import and the test, and say so.
+cause where a path is open (with `observability`,
+`/actuator/health?x=%FF%FE`). The exception carries the status, `400` or
+`413`. `spring-boot-starter-webmvc` brings Tomcat; in an adopted project
+that replaced it by another server, leave out the method, its import and
+the test, and say so.
 
 A path that cannot be decoded (`/products/%FF%FE`) is still answered with
 Tomcat's own `400`, a page of HTML: Tomcat refuses it before the handler.
