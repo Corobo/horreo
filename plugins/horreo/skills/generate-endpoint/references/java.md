@@ -610,7 +610,9 @@ Rules:
 
   and one more web test, which sends a value of the model that the
   contract does not list and expects `400` as a problem. Without the
-  `pattern` that test fails. Built on `hexagonal` without `cqrs`, for a
+  `pattern` that test fails. The `pattern` also refuses a value that does
+  not exist, before `of` sees it, so the web test of that value no longer
+  covers `of`. Built on `hexagonal` without `cqrs`, for a
   required query parameter.
 - **Every error** the operation can answer has a response entry that
   refers to a shared response. If `components.responses` lacks one that

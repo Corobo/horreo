@@ -49,8 +49,8 @@ on `layered` the index, the `check` constraint on its own, the longer
 `varchar`, the required column made optional and the rename and the
 drop in one step, and on `hexagonal` the partial index and the derived
 query in the four releases, ran only in a spike written by hand. On
-`hexagonal`, the optional column, the index, the `check` of its own and
-the value added to a closed list did not go through one either. The
+`hexagonal`, the optional column, the index and the value added to a
+closed list did not go through one either; the `check` of its own did. The
 changes of stored values (the rename and the split on `hexagonal`,
 the format and the unit on `layered`) did go through one, on tables with
 rows. So did, on `hexagonal`, the replaced constraints, with the check
