@@ -778,12 +778,12 @@ it). In every base:
   covers the new operation. In a project whose `SecurityConfiguration` has
   no filter that answers `503` (it was generated before), leave that one
   out.
-- **A role.** The method carries
-  `@PreAuthorize("hasRole('<role>')")`, next to `@Override`. If the role
-  is new, add it, with a user that has it, to the realm file in
-  `src/test/resources/keycloak/`, and, if that file has `scopeMappings`,
-  to the `roles` of its entry: without it the token does not carry the role and the operation answers `403`. `PreAuthorize` is in
-  `org.springframework.security.access.prepost`.
+- **A role.** The method carries `@PreAuthorize("hasRole('<role>')")`,
+  next to `@Override`. If the role is new, add it, with a user that has
+  it, to the realm file in `src/test/resources/keycloak/`, and, if that
+  file has `scopeMappings`, to the `roles` of its entry: without it the
+  token does not carry the role and the operation answers `403`.
+  `PreAuthorize` is in `org.springframework.security.access.prepost`.
 - **Open to everybody.** The operation has `security: []` in the
   contract, and one line of its own in `SecurityConfiguration`, before
   `anyRequest()`:

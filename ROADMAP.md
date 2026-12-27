@@ -102,24 +102,24 @@ rest under **Not built yet**. The largest gaps:
   them to a project that already had the add-on.
 - Generators: a read of one thing inside a hexagonal module, lists and
   removals inside any module, the total of a paged list and an event for
-  a removal, through `generate-use-case` and `generate-endpoint`; operations with `auth` through
-  `generate-endpoint` in a hexagonal module, an open one in a layered
-  module, and one that reads the caller in a vertical-slice module;
-  events from a layered or a vertical-slice module, and a second version
-  of one anywhere but on `hexagonal` with `cqrs`, through
-  `generate-domain-event`; one more field in a published event on
-  `layered` with `cqrs` and in a layered or a vertical-slice module, and
-  in the answer of an operation on `layered` with `cqrs`, on
+  a removal, through `generate-use-case` and `generate-endpoint`;
+  operations with `auth` through `generate-endpoint` in a hexagonal
+  module, an open one in a layered module, and one that reads the caller
+  in a vertical-slice module; events from a layered or a vertical-slice
+  module, and a second version of one anywhere but on `hexagonal` with
+  `cqrs`, through `generate-domain-event`; one more field in a published
+  event on `layered` with `cqrs` and in a layered or a vertical-slice
+  module, and in the answer of an operation on `layered` with `cqrs`, on
   `vertical-slice` without it and in a hexagonal or a vertical-slice
-  module; a field of an answer that only the view of `cqrs`
-  lacks, which no skill adds to the view yet; a listener for a new
-  source on `layered` through `generate-event-handler`; and through
+  module; a field of an answer that only the view of `cqrs` lacks, which
+  no skill adds to the view yet; a listener for a new source on
+  `layered` through `generate-event-handler`; and through
   `generate-migration`, dropping a table, narrowing a type, renaming a
   table under a rolling release, changing stored values or replacing a
   `unique` or a `check` while the previous release runs, the
   four-release rename on `vertical-slice`, and inside a module anything
-  but a `unique` or a `check` replaced and a
-  `unique nulls not distinct`, each in one module base.
+  but a `unique` or a `check` replaced and a `unique nulls not
+  distinct`, each in one module base.
 - On `vertical-slice`, each test class of a handler starts its own
   application context and its own PostgreSQL container. In a project with
   twelve features the test phase took 38.9 s that way, 16.2 s with only
