@@ -8,6 +8,48 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Added
+
+- `generate-use-case` and `generate-endpoint` on `hexagonal` without
+  `cqrs`: a list with a required argument, a list in pages with optional
+  filters, and a removal that no rule refuses. They were built with the
+  `ports-and-adapters` naming, without `auth`. An existing project does
+  not change.
+- `generate-migration` on `hexagonal` without `cqrs`: an optional column,
+  an index and a `check` of its own.
+- `generate-use-case` says how a service of `layered` and a handler of
+  `vertical-slice` take a value of the configuration, as it did for
+  `hexagonal`. Both were built without `cqrs`.
+
+### Changed
+
+- `generate-migration` says that it does not write a table that belongs to
+  no aggregate and no add-on, such as a list of ids to remember: that
+  table is written by hand. Before, it sometimes wrote it and sometimes
+  refused.
+- `generate-use-case` says that a list in pages over a projection of
+  `add-projections` is not built. It said that such a list worked on every
+  base, whatever was listed.
+- `generate-endpoint` adds a new role also to the `scopeMappings` of the
+  realm file, when it has them, and uses the `503` that the contract
+  already has for a token that cannot be checked, whatever its name.
+
+### Fixed
+
+- `generate-migration` says what a new value of a stored enum does outside
+  the database. The build passed, and reading a row with that value
+  through the API answered `500`, and so did a list with one such row,
+  because the `enum` of `openapi.yaml` did not have it. The skill now asks
+  whether to translate the value to one the contract has or to leave the
+  contract to the user, and its summary names the documents that lack it,
+  `asyncapi.yaml` too. A project that added a value to a stored enum
+  should compare the enum with both documents.
+- `generate-endpoint` says what to do when a query parameter accepts only
+  some values of an enum of the model. The operation accepted the others
+  too, with a green build; a `pattern` next to the `enum` refuses them, and
+  a web test sends one. Look for `enum` parameters in the contract that
+  list fewer values than the model.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
