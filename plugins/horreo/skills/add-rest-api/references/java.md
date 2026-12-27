@@ -484,7 +484,10 @@ that ends without its closing boundary, and a file name with the
 character U+0000. It throws any other one again, and Spring goes on as if
 the method were not there: when the server cannot write in the folder for
 the uploads, the exception is the same `MultipartException`, the client
-did nothing wrong, and the `500` and its `ERROR` have to stay. Do not map
+did nothing wrong, and the `500` and its `ERROR` have to stay. Some rarer
+broken bodies stay a `500` too, such as one with a `boundary` of 5000
+characters: most of their causes are general exceptions of Java, which a
+fault of the server can raise as well. Do not map
 `MultipartException` without looking at the cause. A file or a request
 over the size limit is not affected: Spring already answers it `413` with
 a problem detail.
