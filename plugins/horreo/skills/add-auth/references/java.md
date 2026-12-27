@@ -542,7 +542,9 @@ security:
 
 add the scheme and the responses to `components` (`Forbidden` only in a
 document with an operation that needs a role; keep `ServiceUnavailable`
-as it is if the document has it):
+as it is if the document has it, and if the `503` of a token that cannot
+be checked is already there under another name or with another text, use
+that response in the operations and do not add a second):
 
 ```yaml
 components:
