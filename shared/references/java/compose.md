@@ -361,6 +361,31 @@ to add to it. The blocks are the ones above, with these names:
   applications of the others. To start using a realm file that changed,
   recreate the container:
   `docker compose up -d --force-recreate --wait keycloak`.
+- **One realm for several services**, for a client that calls them with
+  the same token, is set up by hand: `add-auth` writes one realm for each
+  project. With `<shared>` as the name of that realm, these change:
+  - **The realm:** the name of the file, `<shared>-realm.json`, and its
+    `realm` field; in each project, the default of `issuer-uri` in
+    `application.yaml` and `REALM` in `KeycloakTestConfiguration`; in
+    `compose.yaml`, the two addresses with `/realms/` of each
+    application. The file is mounted once, not once for each project.
+  - **The client:** `AccessTokens` asks for `REALM + "-cli"`, so its
+    `clientId` is `<shared>-cli`, also in `scopeMappings`.
+  - **The roles and the users:** those of every service, the roles in
+    `scopeMappings` too. The tests ask `AccessTokens` for a user by name,
+    and the password is the username.
+  - **The audience:** each service keeps its own. The client has one
+    *Audience* mapper for each service, each with another `name`:
+    Keycloak does not start with two equal ones. A service without its
+    mapper answers `401` to every token of the realm.
+
+  The tests of each project import a copy of that same file, not a realm
+  of their own: then the test with real tokens fails when the audience of
+  the service is missing. The file, `REALM`, the client and the mappers
+  of two services were tried in the tests of one service: they passed,
+  and without its own mapper the real tokens got a `401`. Those tests do
+  not read the default of `issuer-uri`, and nothing of this was run in
+  compose.
 - **Not built yet:** a shared RabbitMQ. Say so when the manifest needs
   it.
 - Without a root `compose.yaml`, give the whole file: the comment of the

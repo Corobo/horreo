@@ -95,6 +95,18 @@ match the migrations. The connection settings (`spring.datasource.*`) are
 not written here: in tests they come from the container, and in each
 environment from its own configuration.
 
+**Personal data in the log.** When a row breaks a constraint, PostgreSQL
+puts its values in the error (`Detail: Failing row contains (…)` for a
+`check`, `Detail: Key (…)=(…) already exists.` for a `unique`), and
+Hibernate writes that error in the log of the application. The listing
+leaves it so, because the detail helps to find the cause. In a project
+that stores personal data, set by hand the property of the driver that
+leaves it out, `spring.datasource.hikari.data-source-properties.logServerErrorDetail: false`,
+in the same file. With it, a rejected `check` and a rejected `unique` left
+no value of the row in the log of the application, stack trace included,
+and the name of the constraint was still there. PostgreSQL still wrote both
+rows in its own log, which this property does not change.
+
 Create the folder `src/main/resources/db/migration/`. If there is
 nothing to persist yet, it stays empty and git does not keep it. The
 build still passes; Flyway logs "No migrations found" at startup until the

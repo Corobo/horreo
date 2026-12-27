@@ -35,9 +35,14 @@ new `vertical-slice` projects, one of them cold, with a projection of
 `add-projections` as the first listener. With RabbitMQ, in one new
 `vertical-slice` project, cold, also with a projection as the first
 listener; before it, only `ArchitectureTest` and `EventReaderTest` were
-run, and the application was not started. **Not built yet:** adding the
-pieces left out with `generate-event-handler` on another base or with
-RabbitMQ.
+run, and the application was not started. With Kafka, on `layered` with
+`cqrs` too: in a new project that already published (with `rest-api`) and
+in one that does not publish, and in each of them, on top of it, the first
+listener, once with `generate-event-handler` and once with a projection of
+`add-projections`. **Not built yet:** adding the pieces left out with
+`generate-event-handler` on `vertical-slice` or with RabbitMQ, and this
+split on `layered` without `cqrs`, and with RabbitMQ on `layered` or
+`hexagonal`.
 
 Create: the broker starter, the inbox table, `Inbox`, `EventReader`,
 `InvalidEventException`, the envelope, the retry configuration, the
@@ -50,9 +55,11 @@ Leave out: the listener, the payload records, `Destinations` (there is
 no destination to name yet), the dead-letter destination, the broker's
 Testcontainers module, Awaitility, the broker container in
 `TestcontainersConfiguration` and the integration test. Nothing would use
-them. `generate-event-handler` adds them with the first listener and its
-test; so does `add-projections` on `vertical-slice`, when the first
-listener is the one of a projection.
+them. In a project that already publishes, `Destinations`, the module, the
+container and Awaitility are there: leave them as they are.
+`generate-event-handler` adds what is missing with the first listener and
+its test; so does `add-projections` on `vertical-slice` and `layered`,
+when the first listener is the one of a projection.
 
 For RabbitMQ, add the retry settings and the `MessageRecoverer` bean
 now; they apply as soon as the first listener exists. For Kafka, add the
@@ -287,11 +294,20 @@ checks. `"data": null` passes them, because Jackson reads it as a node,
 so `payload` refuses it. A body that is just `null` is no error for
 Jackson either, so `envelope` refuses it.
 
+A payload without a field that the contract requires is refused here too,
+because its record marks the field, as the next paragraph says.
+
 **Payload records.** One per consumed event, with only the fields this
 service needs, named as in [java/messaging.md](java/messaging.md)
-(`OrderPlacedV1`). Unknown fields are ignored by Spring Boot's
-`JsonMapper`, so the producer can add fields without breaking the
-consumer. A field whose list of values the producer may extend is a
+(`OrderPlacedV1`). A field of an object type that the contract requires,
+and that may not be `null` there, carries
+`@JsonSetter(nulls = Nulls.FAIL)`, so that an event without it is an
+`InvalidEventException` and not a `null` in the use case: which fields,
+the listing and the test of the record are in *A field that the contract
+requires* in [java/messaging.md](java/messaging.md). A field that the
+contract only names ("a payload with `orderId`") is not one of them.
+Unknown fields are ignored by Spring Boot's `JsonMapper`, so the producer
+can add fields without breaking the consumer. A field whose list of values the producer may extend is a
 `String`, not an enum: a value this service does not know is not an
 invalid event, unless the work cannot go on without understanding it. A
 field that the contract does not require, because older events do not
@@ -474,22 +490,31 @@ package's `InvalidEventException`: make it public if the packages
 differ.
 
 The same class needs the bean `kafkaProducerListener`, with its
-`MessagingConfigurationTest`, unless the publisher left it there: the
-dead letters are sent with the template of Spring Boot, which logs what
+`MessagingConfigurationTest`, unless the project has a bean of the type
+`ProducerListener`, which the publisher may have left there: the dead
+letters are sent with the template of Spring Boot, which logs what
 it cannot send. Both are in [java/messaging.md](java/messaging.md) (*The
 contents of a message stay out of the log*).
 
 What happens to a record that fails:
 
 - **The database cannot be reached.** The listener opens a transaction
-  for every record, so such an outage shows as
-  `CannotCreateTransactionException`, at the latest on the first retry
-  of a record it caught halfway (with `retries: 0` there is none, and
-  that record ends in the dead letters). The listener stays on that
+  for every record, so an outage longer than Hikari's
+  `connection-timeout` (30 s) shows as
+  `CannotCreateTransactionException`. The listener stays on that
   record, and its other partitions wait too, until the database is back.
-  Each attempt lasts up to Hikari's `connection-timeout` (30 s) plus the
-  pause of 1 s; keep that sum below Kafka's `max.poll.interval.ms`
-  (5 min), or the consumer leaves its group on every attempt.
+  Each attempt lasts up to that timeout plus the pause of 1 s; keep the
+  sum below Kafka's `max.poll.interval.ms` (5 min), or the consumer
+  leaves its group on every attempt.
+  A record caught halfway fails first with another exception, and that
+  cut spends one of its attempts. With `retries: 0` it was the only one,
+  and the record ends in the dead letters. When the database is back
+  within the timeout, that is all there is to see: the next attempt waits
+  for its connection, opens the transaction and the event is handled.
+  When the outage outlasts the timeout, the count starts again after it.
+  Seen with Kafka on `vertical-slice`, in one verification, with restarts
+  of a second or two and with 20 seconds without the database, and the
+  longer outage with 40 and 75 seconds.
 - **The disk of the database is full.** The transaction opens and a
   write fails with the SQLSTATE `53100`. The listener waits in the same
   way. If it is the insert into the inbox that fails, the application
@@ -518,7 +543,11 @@ them, and it would hold the listener for ever: `54000` (a limit of
 PostgreSQL) or `53200` (out of memory, also raised for too many locks).
 A session cut in the middle of the work on every attempt ends in the
 dead letters for the same reason: an event too slow for a time limit of
-the database looks exactly like it.
+the database can look exactly like it. It does when the limit cuts the
+session while a statement of `JdbcClient` runs, or while the session is
+idle. In the flush of Hibernate, and with `statement_timeout`, another
+SQLSTATE arrives (seen with Kafka on `vertical-slice`, in one
+verification).
 
 A connection pool that is used up and wrong credentials raise
 `CannotCreateTransactionException` too, and the events wait for
@@ -766,7 +795,10 @@ case PRICE_UPDATED -> {
 The service's `@Transactional` method joins the listener's transaction.
 If it also publishes through the outbox, its event is stored in that
 same transaction, so a redelivery that the inbox skips publishes
-nothing. A new `messaging.listener` package gets a `package-info.java`.
+nothing. Each package this skill creates here gets a `package-info.java`:
+`messaging.listener`, and `messaging` too when the project does not
+publish. When it publishes, `add-messaging-publisher` wrote the one of
+`messaging`.
 
 ### Architecture rules for `layered`
 
@@ -869,6 +901,10 @@ Each feature is a consumer of its own:
 
 Two features that react to the same event each process it once: the
 inbox key includes the consumer.
+
+Each package this skill creates here gets a `package-info.java`:
+`shared.messaging`, when the project does not publish. When it publishes,
+`add-messaging-publisher` wrote the one of `shared.messaging`.
 
 ### Architecture rules for `vertical-slice`
 
@@ -1389,6 +1425,10 @@ void rejectsANullBody() {
 In `saysWhatItCannotReadWithoutQuotingTheEvent`, `orderId` stands for
 any field of the payload record that is not a text (`"a-secret"` is a
 valid text).
+
+Each payload record gets its own test next to it, `OrderPlacedV1Test`,
+from *A field that the contract requires* in
+[java/messaging.md](java/messaging.md).
 
 **Integration**, `<Source>EventsConsumingIntegrationTest` (one per
 source, in `vertical-slice` too) in `src/test/java/<base package path>/`,

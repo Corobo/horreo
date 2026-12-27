@@ -166,5 +166,6 @@ compensations, the commands and topics the participants must provide,
 the deadlines (or that a participant that never answers leaves the saga
 waiting, if they were left out), what happens when the aggregate is
 cancelled meanwhile, that the saga does not wait for the answer to a
-compensation, which the participant must make succeed, and that the
-add-on is experimental.
+compensation, which the participant must make succeed, the fields other
+than the saga's id that the contract does not say always come, if it has
+no list of required fields, and that the add-on is experimental.

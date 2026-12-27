@@ -178,8 +178,9 @@ project has none, stop and say that `add-messaging-consumer` describes it.
   `messaging.consumer.retries: 2` in `application.yaml`.
 - `InvalidEventException` is public, for `MessagingConfiguration`. In a
   project where its constructor still takes a cause, pass `null`.
-- The bean `kafkaProducerListener` of `MessagingConfiguration` and its
-  test, from *The contents of a message stay out of the log* in
+- In a project without a bean of the type `ProducerListener`, the bean
+  `kafkaProducerListener` of `MessagingConfiguration` and its test, from
+  *The contents of a message stay out of the log* in
   [java/messaging.md](java/messaging.md). The test leaves one `ERROR`
   line in the build.
 - For the tests: `testcontainers-kafka` and `awaitility` (test scope)
@@ -886,15 +887,24 @@ nothing, since it has already ended:
 ```java
 package <base package>.infrastructure.adapter.in.messaging;
 
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import java.util.UUID;
 
 /**
  * The part of each event the fulfilment listener reads: the order it is about. The events of the order and every reply
  * of the inventory and payment services carry it as {@code orderId}; their other fields are ignored.
  */
-record OrderReferenceV1(UUID orderId) {
+record OrderReferenceV1(@JsonSetter(nulls = Nulls.FAIL) UUID orderId) {
 }
 ```
+
+`@JsonSetter` refuses an event or a reply without the id. The id has the
+mark whatever the contracts say, because the saga cannot start or go on
+without it; any other field follows *A field that the contract requires*
+in [java/messaging.md](java/messaging.md), where the test of the record is
+too.
+
 ```java
 package <base package>.infrastructure.adapter.in.messaging;
 
@@ -968,11 +978,7 @@ class OrderFulfilmentListener {
     }
 
     private OrderId orderId(EventEnvelope envelope) {
-        var reference = reader.payload(envelope, OrderReferenceV1.class);
-        if (reference.orderId() == null) {
-            throw new InvalidEventException("No order id in " + envelope.type());
-        }
-        return new OrderId(reference.orderId());
+        return new OrderId(reader.payload(envelope, OrderReferenceV1.class).orderId());
     }
 }
 ```

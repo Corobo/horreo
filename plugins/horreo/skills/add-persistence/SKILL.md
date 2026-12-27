@@ -26,7 +26,9 @@ Do not use it when:
 - There is no `horreo.toml`. Offer `scaffold-project` for a new project or
   `adopt-project` for an existing one.
 - The project only needs a new table or repository and `persistence` is
-  already applied. Use `generate-migration` or `generate-aggregate`.
+  already applied. Use `generate-aggregate` for a new concept of the
+  model and `generate-migration` to change a table that exists. A table
+  that belongs to no aggregate and no add-on is written by hand.
 
 ## Preconditions
 

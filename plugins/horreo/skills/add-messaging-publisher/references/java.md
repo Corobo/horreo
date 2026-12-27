@@ -47,7 +47,8 @@ bean.
 
 The state without events, with the limit of the relay and the test of the
 Kafka sender, was built on `layered` without `cqrs`, with Kafka, and then
-the first event on top of it.
+the first event on top of it. Also on `layered` with `cqrs` and
+`rest-api`, with Kafka; there no event was added afterwards.
 
 ## 1. Dependencies
 
@@ -96,6 +97,24 @@ and then `V3__create_outbox_event.sql`.
 If ShedLock was already set up, set or raise `spring.task.scheduling.pool.size`
 in `application.yaml` to the number of `@Scheduled` methods of the
 application: the relay adds two.
+
+If `scheduled-jobs` is applied, `ArchitectureTest` has the rule
+`scheduling_is_only_used_by_jobs`, and the relay is scheduled without
+being a job. Add its package to the ones the rule leaves out, as
+`add-scheduled-jobs` writes the rule when this add-on comes first, and
+show the diff:
+
+| Base | The rule leaves out |
+|---|---|
+| `hexagonal` | `SCHEDULING_ADAPTER, MESSAGING_OUT, CONFIG` |
+| `layered` | `SCHEDULING, MESSAGING, CONFIG` |
+| `vertical-slice` | Nothing changes: the rule has `MESSAGING` from the start |
+
+`MESSAGING_OUT` and `MESSAGING` are the constants of sections 6 and 7.
+Built with Kafka, with no events yet, on `layered` with `cqrs` and on
+`hexagonal` without it, each with one job: without the change the rule
+failed. On `vertical-slice` with `cqrs` and Kafka it passed unchanged, in
+a project with the rule and no job.
 
 ## 3. Outbox table
 
@@ -585,9 +604,10 @@ topics are often created by the platform instead; then this bean is
 harmless.
 
 The same class needs the bean `kafkaProducerListener`, with its
-`MessagingConfigurationTest`, unless the consumer left it there: without
-it, the log shows the key and the start of the body of an event that
-cannot be sent. Both are in [java/messaging.md](java/messaging.md) (*The
+`MessagingConfigurationTest`, unless the project has a bean of the type
+`ProducerListener`, which the consumer may have left there: without it,
+the log shows the key and the start of the body of an event that cannot
+be sent. Both are in [java/messaging.md](java/messaging.md) (*The
 contents of a message stay out of the log*).
 
 ### RabbitMQ sender
@@ -961,7 +981,11 @@ With RabbitMQ the destination is `Destinations.EVENTS`.
 Handlers are package-private, so the integration test of section 11,
 in the base package, goes through the feature's endpoint with
 `MockMvcTester` (`@AutoConfigureMockMvc` on the test class) instead of
-calling a use case. New packages get a `package-info.java`, as the
+calling a use case. For a feature that has a handler and no endpoint yet,
+the test goes in the feature's package and calls the handler in the place
+of the request. Built once, with Kafka and `cqrs`, with the first event
+added by `generate-domain-event`; the test passed unchanged once the feature had
+its endpoint. New packages get a `package-info.java`, as the
 packages of the project have.
 
 `ShedLock`'s `SchedulingConfiguration` goes in
@@ -1197,8 +1221,9 @@ class KafkaMessageSenderTest {
 **Integration**, `<Aggregate>EventsPublishingIntegrationTest` in
 `src/test/java/<base package path>/`, through the whole path: change
 state through an inbound port, a service or (in `vertical-slice`) an
-endpoint, then read the message from the broker. Add the broker container to
-`TestcontainersConfiguration` first.
+endpoint, then read the message from the broker. For a feature without
+an endpoint, section 8 says where the test goes and what it calls. Add
+the broker container to `TestcontainersConfiguration` first.
 
 For Kafka:
 

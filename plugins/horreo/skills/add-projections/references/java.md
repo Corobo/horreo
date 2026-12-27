@@ -67,16 +67,28 @@ Run the build and make sure it passes:
 
 The event `time` is the producer's clock; events of one aggregate come
 from one producer, so they are comparable as far as the clocks of its
-instances agree. Two events with exactly the same time keep the state of
-the one applied first.
+instances agree: a change published later by an instance whose clock is
+behind counts as older, and its state is ignored. Two events with exactly
+the same time keep the state of the one applied first.
 
 ## When there are no projections yet
 
 On a new project, create only the packages of the base section with
 their `package-info.java` files and the architecture rules. The first
-projection is added later with this reference's sections 1 to 3.
-**Not built yet** on `layered`, on `vertical-slice` and inside a module:
-there the add-on was only applied together with its first projection.
+projection is added later with sections 1 to 3 and the section of the
+base.
+
+- On `layered`, `service.projection` is the only new package: the others
+  come from the base and from `cqrs`. Built with Kafka and `cqrs`, and
+  then the first projection on top of it.
+- On `vertical-slice`, every package is named after a projection or a
+  feature, so there is none to create yet, only the architecture rule.
+  Built with Kafka and `cqrs`, in a project with nothing to consume, and
+  then the first projection on top of it, generated from these listings by
+  a script, not by an agent.
+
+**Not built yet** inside a module: there the add-on was only applied
+together with its first projection.
 
 ## 1. Migration
 
@@ -97,6 +109,10 @@ A fact that is a text is a `varchar` wide enough for what the
 producer's contract allows, or `text` when the contract gives no
 length. `status` gets no `check`: its values are the producer's, and a
 new one must reach the table without a migration.
+
+One event changes one row. A list inside the event, or several rows from
+one event, is not covered: agree the second table with the user and write
+it by hand.
 
 ## 2. The store and its upsert
 
@@ -192,7 +208,13 @@ feed a projection and trigger a command: call both in the same `case`.
 Add the payload records of new events next to the existing ones, add to
 existing payload records the fields the projection needs (only fields the
 producer's contract has), and bind the new types if the subscription does
-not already cover them.
+not already cover them. In the record of a new event, a field that the
+contract requires is marked, and the record gets its test, as *A field
+that the contract requires* in [java/messaging.md](java/messaging.md)
+says: without the mark, an event that lacks it leaves a `null` in the
+projection. An event that the listener already handles gets no new mark:
+a field added for the projection is a wrapper type, also in the fact,
+because an event without it must still do the work it did before.
 
 ## 4. Base `hexagonal`
 
@@ -263,7 +285,13 @@ Built with Kafka: inside a layered module of a `modular-monolith`
 (section 7), cold, one projection fed by two event types of a source the
 module's listener already read; and in a project whose base is `layered`,
 one projection fed by two event types, written together with the
-listener. **Not built yet:** RabbitMQ.
+listener. Then, with Kafka and `cqrs`, in new projects where the add-on
+had been applied before any projection, each fed by two event types: from
+a source that nothing read, with the first listener of the project (once
+in a project that publishes, with a query by id, and once in one that
+does not, without that query, and again cold) and with a listener next
+to the one of another source; and from a source a listener already read,
+without a query by id. **Not built yet:** RabbitMQ.
 
 | Piece | Package |
 |---|---|
@@ -507,6 +535,21 @@ case ORDER_CANCELLED -> {
 }
 ```
 
+**When no listener reads the source yet**, write one, and before it what
+*A source that no feature reads yet*, at the end of section 6, lists for
+Kafka; its table also says what is missing when the project has no
+listener at all. On this base:
+
+| There | On `layered` |
+|---|---|
+| `Destinations`, in `shared.messaging` | In `messaging` |
+| `MessagingConfiguration`, in `shared.messaging` | In `config` |
+| A feature reads the source | A listener of the service reads it |
+| `TrackOrderSummaryListener`, with its payload records in the feature | The same class (its listing is in section 6) named after the source, `OrderEventsListener`, with its payload records in `messaging.listener`. Its last constructor parameter is `OrderSummaryProjector` |
+| `CONSUMER` is the feature, `track-order-summary` | The source and `-listener`, `order-events-listener`, in the listener and in the test |
+| The group `"${spring.application.name}." + CONSUMER` | `"${spring.application.name}"`, one for all the listeners of the service. If another listener has another form, follow it |
+| The test reads the store with `findById` | It reads the query service with `find`; the store without a query by id, as *Tests* says |
+
 A new event type also gets its constant in the listener, its payload
 record in `messaging.listener`, with the fields the module reads, and
 its message in `asyncapi.yaml` (in the channel, in the `receive`
@@ -611,7 +654,7 @@ event).
   keeps.
 
 - The query service has no test of its own: the integration test
-  reads through it.
+  reads through it. Without a query by id, it has one: below.
 - Through the broker, one more test in the integration test of the
   source (`<Source>EventsConsumingIntegrationTest`), with the query
   service injected as `orderSummaries`. It sends the newer event first
@@ -653,6 +696,14 @@ event).
   constant of the listener, copied into the test. Events of one order
   are sent with the same record key or routing, so they arrive in the
   order they were sent.
+- **Without a query by id**, keep `findById` in the store: the test
+  through the broker injects the store as `orderSummaries`, reads with
+  `findById` and compares an `OrderSummaryRow`. A query that returns
+  several rows is one more method of the store, with the order and the
+  test that section 6 gives it. Nothing then reads through the query
+  service, so it gets a test with a Mockito mock of the store, like
+  `FindOrderSummaryQueryHandlerTest` of section 6, that compares the whole
+  view.
 
 ### Architecture rules for `layered`
 
@@ -825,26 +876,36 @@ even when another feature has a record of the same event:
 ```java
 package <base package>.features.trackordersummary;
 
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import java.util.UUID;
 
 /**
  * What this feature reads from the payload of {@code io.github.corobo.shop.orders.order-placed.v1}.
  */
-record OrderPlacedV1(UUID orderId, UUID customerId, long totalCents) {
+record OrderPlacedV1(@JsonSetter(nulls = Nulls.FAIL) UUID orderId, @JsonSetter(nulls = Nulls.FAIL) UUID customerId,
+        long totalCents) {
 }
 ```
 
 ```java
 package <base package>.features.trackordersummary;
 
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import java.util.UUID;
 
 /**
  * What this feature reads from the payload of {@code io.github.corobo.shop.orders.order-cancelled.v1}.
  */
-record OrderCancelledV1(UUID orderId) {
+record OrderCancelledV1(@JsonSetter(nulls = Nulls.FAIL) UUID orderId) {
 }
 ```
+
+`@JsonSetter` refuses an event without a field that its contract
+requires; without it the projection would store the `null`. Which fields
+carry it, and the test of each record, are in *A field that the contract
+requires* in [java/messaging.md](java/messaging.md).
 
 The facts are records of JDK types in the feature, one per event type,
 each with the time the event happened:
@@ -1254,10 +1315,10 @@ With Kafka, for the topic `orders.order-events` read by
   }
   ```
 
-- **The producer listener**, the bean `kafkaProducerListener` of the same
-  class with its test, from *The contents of a message stay out of the
-  log* in [java/messaging.md](java/messaging.md). Only older projects
-  lack it.
+- **The producer listener**, in a project without a bean of the type
+  `ProducerListener` (an older one): the bean `kafkaProducerListener` of
+  the same class with its test, from *The contents of a message stay out
+  of the log* in [java/messaging.md](java/messaging.md).
 - **The test dependencies**: `testcontainers-kafka`, with its container
   in `TestcontainersConfiguration`, as *Containers for the tests* in
   [java/messaging.md](java/messaging.md) shows, and

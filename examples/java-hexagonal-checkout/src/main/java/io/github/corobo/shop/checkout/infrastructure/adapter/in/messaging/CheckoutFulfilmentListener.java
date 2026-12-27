@@ -74,10 +74,6 @@ class CheckoutFulfilmentListener {
     }
 
     private CheckoutId checkoutId(EventEnvelope envelope) {
-        var reference = reader.payload(envelope, CheckoutReferenceV1.class);
-        if (reference.checkoutId() == null) {
-            throw new InvalidEventException("No checkout id in " + envelope.type());
-        }
-        return new CheckoutId(reference.checkoutId());
+        return new CheckoutId(reader.payload(envelope, CheckoutReferenceV1.class).checkoutId());
     }
 }

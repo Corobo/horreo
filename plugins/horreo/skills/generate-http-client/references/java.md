@@ -827,8 +827,8 @@ exchanged, renewed or kept.
   service secured the same way accepts only one that carries its own.
   With one of the two, the token is accepted here and refused there with
   a 401. In a real deployment the identity provider has to issue both; in
-  Keycloak, one *Audience* mapper for each service. The realm file of
-  this project has the mapper of this project only, and stays as it is:
+  Keycloak, one *Audience* mapper for each service. The realm file that
+  `add-auth` writes has the mapper of this project only, and stays as it is:
   the stub checks nothing. So no test here can see it: say it in the
   summary.
 

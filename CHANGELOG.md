@@ -8,6 +8,248 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Added
+
+- `add-auth` and `add-container-setup` say what to change by hand when
+  several services of a repository share one Keycloak realm: the names of
+  the realm and of its client, the roles, the users and one audience
+  mapper for each service. The skills still write one realm for each
+  project. The realm, its client and the mappers were tried in the tests
+  of one service; nothing of it was run in compose. An existing project
+  changes nothing.
+- `add-persistence` says that the error of a broken constraint carries the
+  values of the row, that Hibernate writes it in the log, and which
+  property of the driver leaves it out of the log of the application. The
+  log of PostgreSQL keeps it. The configuration that the skill writes is
+  the same: a project that stores personal data adds the property by hand.
+- `generate-use-case` and `generate-endpoint` on `hexagonal` without
+  `cqrs`: a list with a required argument, a list in pages with optional
+  filters, and a removal that no rule refuses. They were built with the
+  `ports-and-adapters` naming, without `auth`. An existing project does
+  not change.
+- `generate-migration` on `hexagonal` without `cqrs`: an optional column,
+  an index and a `check` of its own.
+- `generate-use-case` says how a service of `layered` and a handler of
+  `vertical-slice` take a value of the configuration, as it did for
+  `hexagonal`. Both were built without `cqrs`.
+- `generate-endpoint` on `layered` with `cqrs` and `auth`: a creation
+  with two `409`, one of them with a `type` and a field of its own; a
+  read of one resource; a `PUT` that only the owner can use; a removal
+  with a role; and an open list in pages with a required filter. The
+  reference says how a controller calls the command service and the query
+  service. The use cases behind them were built through
+  `generate-use-case`. An existing project does not change.
+
+### Changed
+
+- `add-scheduled-jobs` says what to create when the add-on is applied
+  with no jobs yet (the lock, its table and the architecture rules) and
+  what waits for the first one. Built on `hexagonal` with `persistence`:
+  with no jobs, and then the first. An existing project does not change.
+- `add-scheduled-jobs` names a limit of the formula for `lockAtMostFor`:
+  when one call to another system may take minutes, the lock can come to
+  hours, and an instance that dies in the middle of a run leaves the job
+  stopped until it expires. The jobs it writes do not change.
+- `generate-domain-event` still stops at an event that exists, except to
+  add one more field, and now says what to do with two other changes: one
+  more value in a closed list and a second operation that publishes the
+  same event are made by hand. One more value does not need a new version
+  if the services that receive the event accept it. The skill used to call
+  any other change a new version, while `add-saga` adds its reasons
+  without one.
+- `generate-domain-event` says that the guarantee of the outbox counts on
+  the change being stored in the same database: with the model in another
+  store, a commit that fails can lose the event. A project whose model is
+  not in the database of the outbox should check it.
+- `generate-domain-event` on `vertical-slice` says where the publishing
+  test goes when the feature has a handler and no entry point yet: in the
+  package of the feature, calling the handler. Built with Kafka and
+  `cqrs`; the test passed unchanged once the feature had its endpoint. An
+  existing project changes nothing.
+- `generate-domain-event` also looks in the `summary` and the
+  descriptions of the other messages of `asyncapi.yaml` for what a new
+  event makes false. A project that has added events should read those
+  sentences once.
+- `add-rest-api` and the page about invalid values that it shares with
+  `generate-aggregate` and `generate-endpoint` say that a class of the
+  model whose value comes only from the configuration of the service does
+  not raise `InvalidValueException`: a wrong setting would be answered
+  `400`, as if it were the client's fault. Text only. An existing project
+  that changed such a class should put `IllegalArgumentException` back in
+  it.
+- `scaffold-project` no longer asks for a build of every module when the
+  only change in the parent POM is the line of the new one: it builds the
+  new module and runs `validate` from the parent's folder. Any other
+  change of the parent keeps both builds, before and after. An existing
+  project changes nothing.
+- `add-auth` uses the response that the contract already has for the
+  `503` of a token that cannot be checked, whatever its name, and does not
+  add a second one. An existing project changes nothing.
+- `generate-migration` says that it does not write a table that belongs to
+  no aggregate and no add-on, such as a list of ids to remember: that
+  table is written by hand. Before, it sometimes wrote it and sometimes
+  refused.
+- `generate-use-case` says that a list in pages over a projection of
+  `add-projections` is not built. It said that such a list worked on every
+  base, whatever was listed.
+- `generate-endpoint` adds a new role also to the `scopeMappings` of the
+  realm file, when it has them, and uses the `503` that the contract
+  already has for a token that cannot be checked, whatever its name.
+- `add-messaging-consumer`, `generate-event-handler` and `add-projections`
+  take a `layered` project with `cqrs` and Kafka from nothing to consume
+  to its first listener, whether or not it publishes: the add-on applied
+  empty, then the listener, written by `generate-event-handler` or by the
+  first projection. `add-messaging-publisher` with no events yet was built
+  there too. An existing project changes nothing.
+- `add-projections` says what to create when there is no projection yet:
+  on `layered` one package and the rules, on `vertical-slice` only the
+  rule. On `layered` it also says what the listener of a source that
+  nothing reads needs, and how to test a projection that no query reads by
+  its id. Its `SKILL.md` covers the add-on applied with no projection and
+  the first one added later: it is not a second application.
+- `add-projections` names two limits: one event changes one row, so a list
+  inside an event is not covered; and a change published by an instance
+  whose clock is behind counts as older. The code it writes is the same.
+- `add-messaging-publisher` on `vertical-slice` says where the test of the
+  first event goes when the feature has no endpoint yet.
+
+### Fixed
+
+- `add-cqrs` said that on `layered` a repository may return the views of
+  `service.query`. It may not: the base's
+  `layers_are_only_accessed_from_the_layer_above` fails. The repository
+  returns the model object or a record of its own package, and the query
+  service maps it to the view. On `vertical-slice` a repository may return
+  a view declared in a feature only when it is in that same feature; one
+  in `shared.<concept>` returns the entity or a record of its own, and the
+  handler maps it. A project whose build passes has nothing to change.
+- `add-scheduled-jobs` both sent one more job to its reference and stopped
+  because the add-on was applied. One more job, or the first one of a
+  project that has none, is not a second application: it follows the
+  reference, and the manifest does not change.
+- `generate-domain-event` no longer says that on `layered` the model never
+  changes for an event: when an operation publishes only sometimes, the
+  model says whether it changed something, as on `vertical-slice`. That
+  was not built on `layered`.
+- `add-rest-api`: a request with parameters that Tomcat cannot read, such
+  as `?text=%FF%FE` or a form over the size limit, is answered with a
+  problem detail that keeps its status (`400` or `413`). It was the JSON
+  of Spring Boot, with an `ERROR` and its stack trace in the log for each
+  request, which anybody could cause on an open path: with `auth` and
+  `observability`, `/actuator/health?x=%FF%FE` needs no token.
+  `ProblemDetailsHandler` has one more method and the project one more
+  test, with a real server and no container, also when the API has no
+  operation yet. Built on `layered` and in a `modular-monolith` with a
+  layered module, without other add-ons, where the two cases of the test
+  about parameters fail without the method, and in the six examples with
+  an API. A path that cannot be decoded (`/products/%FF%FE`) is still
+  answered with the `400` page of Tomcat, in HTML. An existing project
+  does not change; it gets the same by copying, from section 4 of the
+  skill's reference, the method `unreadableParameters` with its two
+  imports (`InvalidParameterException`, `HttpStatusCode`) into its
+  `ProblemDetailsHandler`, in a `modular-monolith` only into the one in
+  `shared.web`, and `UnreadableParametersTest` into the test package of
+  that class. That test also needs the method of the next entry: without
+  it, it does not compile. Tried with Spring Boot 4.2.0, which brings
+  Tomcat 11.0.27: the exception does not exist in Tomcat 10.
+- `add-rest-api`: three kinds of `multipart` request that Tomcat cannot
+  read are answered `400` with a problem detail. They were a `500` with
+  the JSON of Spring Boot, and an `ERROR` and its stack trace in the log
+  for each request, also in an API that takes no files; with `auth` and
+  `observability`, a `POST` to `/actuator/health` needs no token to cause
+  it. The new method `unreadableMultipart` covers them: no `boundary`, a
+  body that ends without its closing boundary, and a file name with the
+  character U+0000. Other broken bodies, such as one with a `boundary` of
+  5000 characters, are still a `500`. When the server cannot write in the
+  folder for the uploads, the answer is still a `500` with its `ERROR`,
+  and a file over the size limit is still a `413`. Built on `layered` and
+  in a `modular-monolith` with a layered module, without other add-ons,
+  where the three new cases that send a request in
+  `UnreadableParametersTest` fail without the method, and in the six
+  examples with an API, with Spring Boot 4.2.0 and Tomcat 11.0.27. An
+  existing project does not change; it gets the same by copying, from
+  section 4 of the skill's reference, the method with its four imports
+  (`FileUploadException`, `InvalidFileNameException`,
+  `MalformedStreamException`, `MultipartException`) into the same
+  `ProblemDetailsHandler` as `unreadableParameters`. The test is the one
+  of the previous entry, `UnreadableParametersTest`, and needs both
+  methods. In a project that takes files, those three requests are now a
+  `400` that leaves nothing in the log; a correct upload does not change
+  (tried with one operation of the contract, on `layered`).
+- The realm that `add-auth` writes no longer makes Keycloak log a `WARN`
+  about `Full scope allowed` for each token: the client has
+  `fullScopeAllowed: false` and `scopeMappings` lists the roles it may put
+  in a token. Run on the modular monolith example. In a new project, a
+  role added to the realm later goes in `scopeMappings` too, or its
+  operations answer `403`. An existing project keeps working with its
+  warnings; to remove them, add both to its realm file, with all its roles.
+- `generate-migration` says what a new value of a stored enum does
+  outside the database. The build passed, and reading a row with that
+  value through the API answered `500`, and so did a list with one such
+  row, because the `enum` of `openapi.yaml` did not have it. The skill
+  now translates the value if the user has said which one of the
+  contract stands for it, and otherwise its summary names the documents
+  that lack it, `asyncapi.yaml` too, and says that those reads fail. A
+  project that added a value to a stored enum should compare the enum
+  with both documents.
+- `generate-endpoint` says what to do when a query parameter accepts only
+  some values of an enum of the model. The operation accepted the others
+  too, with a green build; a `pattern` next to the `enum` refuses them, and
+  a web test sends one. Look for `enum` parameters in the contract that
+  list fewer values than the model.
+- `add-messaging-publisher`, with Kafka, applied after `scheduled-jobs`
+  left the build red on `hexagonal` and `layered`: the outbox relay broke
+  the rule `scheduling_is_only_used_by_jobs`. The skill now adds the
+  relay's package to that rule.
+- `generate-domain-event`, `generate-event-handler`,
+  `add-messaging-publisher`, `add-messaging-consumer`, `add-projections`
+  and `add-saga` look for the producer listener of Kafka by its type and
+  not by the name `kafkaProducerListener`, so a project that has one under
+  another name does not get a second one.
+- `add-messaging-consumer` said that every outage of the database shows as
+  `CannotCreateTransactionException`: one shorter than the timeout of the
+  connection pool does not, and spends an attempt of the event it caught
+  halfway. It also said that an event too slow for a time limit of the
+  database always looks like a cut session. The error handler does not
+  change.
+- `add-messaging-consumer` asks for the `package-info.java` of
+  `messaging` on `layered`, and of `shared.messaging` on `vertical-slice`,
+  in a project that does not publish.
+- `generate-endpoint` no longer sends as `null` a field of an error that
+  has no value, which its schema does not allow: the handler leaves it
+  out. Look at each `setProperty` of `ProblemDetailsHandler` whose value
+  may be missing.
+- `generate-endpoint` says that the generated method takes the required
+  parameters first, then a required body, and the optional parameters
+  last. It said that they follow the order of the contract with the body
+  at the end, and with parameters of the same type a method written that
+  way compiles with the values swapped.
+- `add-messaging-consumer`, `generate-event-handler`, `add-projections`
+  and `add-saga` refuse an event without a field that its contract
+  requires, also when the field is of an object type (`UUID`, `String`,
+  `Instant`, a list, a nested record) and also when it comes as `null`.
+  Until now only a primitive was refused, and the id that a saga reads:
+  any other field was read as `null`, and the event could count as handled
+  with nothing done or with the `null` stored, and no line in the log. The
+  payload record marks each such field with `@JsonSetter(nulls =
+  Nulls.FAIL)`, and gets a test. The event ends in the dead letters as an
+  `InvalidEventException` that names the field: at the first attempt with
+  Kafka, after the retries with RabbitMQ. A field that the contract does
+  not require, or that may be `null`, is read as before. A contract that
+  only names its fields requires none of them: they are not marked, and the
+  summary names them. An event that the project already handles gets no new
+  mark when a projection or another reader is added to it: a field added
+  for it may be missing, and the summary says so. An existing
+  project does not change by itself: copy the annotation and the test from
+  *A field that the contract requires* in `java/messaging.md` to each
+  payload record that a listener reads, and mark only what the contract
+  has in `required` and does not allow to be `null`. Look first at what
+  the publisher really sends: an event without the field that is handled
+  today goes to the dead letters afterwards. A sample event in a test may
+  lack one too. The listener of `add-saga` no longer checks the id by
+  hand, because `OrderReferenceV1` has the annotation: an event without
+  the id ends as before, and only the message of the exception changes.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

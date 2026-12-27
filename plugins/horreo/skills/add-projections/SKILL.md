@@ -39,10 +39,12 @@ Do not use it when:
   back for it. The model may lack what was announced before its reaction
   existed, for example an event that an existing listener ignored: tell
   the user, who decides how to load it.
-- The add-on is applied and the user wants one more projection, or one
-  more source of events for a projection that exists. Follow the
-  reference's section on a projection directly; the manifest does not
-  change.
+- The add-on is applied and the user wants one more projection, the first
+  one because it was applied with none, or one more source of events for
+  a projection that exists. Follow the reference's sections 1 to 3 and
+  the one of the base directly. The architecture rules are already there,
+  and the manifest does not change. On a modular base, a module that has
+  no projection yet still lacks its rules: see precondition 4.
 
 ## Preconditions
 
@@ -64,9 +66,9 @@ Do not use it when:
    python3 <skill>/scripts/horreo_manifest.py has-addon projections
    ```
 
-   Exit code 0 means it is applied. One more projection, or one more
-   source for a projection that exists, is not a second application:
-   see *When not to use* above.
+   Exit code 0 means it is applied. One more projection, the first one
+   of a project that has none, or one more source for a projection that
+   exists, is not a second application: see *When not to use* above.
 
    On a modular base (`modular-monolith`) an applied add-on only means
    that its project-wide part is done. Ask which modules still lack the
@@ -133,8 +135,12 @@ events out of order and twice, through the store and through the broker,
 and check the read model. If no container runtime is available, say so
 and report the integration tests as not run.
 
+With no projections yet (see the language reference), there is no store
+and none of those tests: the build must pass with the architecture tests
+green. Say that those tests come with the first projection.
+
 The work is finished only when the build passes, including those tests
-and the architecture tests.
+when there is a projection, and the architecture tests.
 
 ## Finish
 
@@ -145,6 +151,7 @@ python3 <skill>/scripts/horreo_manifest.py add-addon projections
 ```
 
 Summarise in three to five lines: the projections, the events that feed
-each one, how order and duplicates are handled, the queries available,
-and a suggested next step (for example `add-rest-api` to expose the
-queries).
+each one, how order and duplicates are handled, the queries available, the
+fields that the contract does not say always come, if it has no list of
+required fields, or that it requires and have no mark, and a suggested
+next step (for example `add-rest-api` to expose the queries).

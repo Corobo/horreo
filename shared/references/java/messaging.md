@@ -163,6 +163,125 @@ A payload is a record of JDK types (strings, numbers, `Instant`,
 is a compatible change; removing or renaming a field, or changing its
 meaning, is a new major version with a new type.
 
+## A field that the contract requires
+
+A consumer refuses an event without a field that its contract requires,
+as it refuses one that it cannot read. Jackson does so by itself only for
+a primitive. A field of an object type (`UUID`, `String`, `Instant`, a
+list, a nested record) it reads as `null`, without an error, so the
+payload record of a consumer marks each of them:
+
+```java
+/**
+ * The part of {@code order-placed.v1} this service reads. {@code discountPercent} is null when there is none.
+ */
+record OrderPlacedV1(@JsonSetter(nulls = Nulls.FAIL) UUID orderId, @JsonSetter(nulls = Nulls.FAIL) List<Line> lines,
+        Integer discountPercent) {
+
+    record Line(@JsonSetter(nulls = Nulls.FAIL) String sku, int quantity) {
+    }
+}
+```
+
+`JsonSetter` and `Nulls` are in `com.fasterxml.jackson.annotation`, which
+Jackson 3 still uses and brings: there is no dependency to add. Mark
+exactly the fields, also those of a nested record, that are in `required`
+of the payload schema and whose type there has no `"null"`; a primitive
+needs no mark. Any other field stays without it and is read as the next
+section says. A record that this service only publishes has none either.
+In a record that reads several event types, mark only what all of them
+require: the mark refuses an event of any of them that lacks the field.
+
+**A contract that names a field does not require it.** "A payload with
+`orderId` and `reason`", "the event carries `reason`" or a sample message
+say what a field is called, not that it always comes. When the contract
+comes without that list, mark only a field that it states as always
+present in so many words ("always", "required", "mandatory", "must"), and
+name in the summary the others that this service reads. Do not ask what
+the absence of those means: a number or a `boolean` stays a primitive,
+which refuses an event without it, and any other type is read as `null`.
+Never add a field to `required` in `asyncapi.yaml` in order to mark it.
+
+**An event that the project already handles gets no new mark** when
+another reader (a projection, another handler) is added to its `case`: an
+event that is handled today would be refused. The fields that its record
+has keep the marks they have. A field added for the new reader, in that
+record or in another one, has no mark and is a wrapper type and not a
+primitive, which refuses the event too. Name in the summary the fields
+without a mark that the contract requires.
+
+An event in which a marked field is absent or `null` is an
+`InvalidEventException` that names the field and quotes nothing:
+`Invalid payload for <type>: InvalidNullException at lines.[1].sku`. No
+row stays in the inbox and the use case is not called. With Kafka it goes
+to the dead letters at the first attempt; with RabbitMQ after the
+retries, like every event that cannot be read. An element of a list that
+is itself `null` is not refused this way.
+
+Without the mark the outcome depended on the work: some events failed in a
+value object, or while a row was being looked up or stored, and ended in
+the dead letters after their retries; others counted as handled, with the
+`null` stored or with an `update` that matched no row, and no line in the
+log.
+
+The test goes next to the record, in the same package of the test
+sources, one for each payload record that is read. Its list has every
+field with the mark and every primitive, as a path in the sample:
+
+```java
+class OrderPlacedV1Test {
+
+    private static final String COMPLETE = """
+            {"orderId": "7f1c0c3e-56a5-4b8e-9a3c-1b2d3e4f5a6b", "lines": [{"sku": "SKU-1", "quantity": 2}],
+             "discountPercent": 10}
+            """;
+
+    private final JsonMapper json = JsonMapper.builder().build();
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/orderId", "/lines", "/lines/0/sku", "/lines/0/quantity"})
+    void refusesAnEventWithoutAFieldThatTheContractRequires(String field) {
+        assertThatThrownBy(() -> json.treeToValue(without(field), OrderPlacedV1.class))
+                .isInstanceOf(MismatchedInputException.class)
+                .hasMessageContaining(JsonPointer.compile(field).last().getMatchingProperty());
+    }
+
+    @Test
+    void readsAnEventWithoutAFieldThatTheContractDoesNotRequire() {
+        assertThat(json.treeToValue(without("/discountPercent"), OrderPlacedV1.class).discountPercent()).isNull();
+    }
+
+    private JsonNode without(String field) {
+        var event = json.readTree(COMPLETE);
+        var path = JsonPointer.compile(field);
+        ((ObjectNode) event.at(path.head())).remove(path.last().getMatchingProperty());
+        return event;
+    }
+}
+```
+
+Leave the second test out when every field of the record has the mark or
+is a primitive. `JsonPointer` is in `tools.jackson.core`, `JsonNode` in
+`tools.jackson.databind`, `JsonMapper` in `tools.jackson.databind.json`,
+`ObjectNode` in `tools.jackson.databind.node` and
+`MismatchedInputException`, which `InvalidNullException` extends, in
+`tools.jackson.databind.exc`.
+
+Built, with events without a field sent through the broker, with the mark
+and without it: with Kafka, in `layered` with `cqrs` (a listener of
+`generate-event-handler` and a projection) and in `vertical-slice` with
+`cqrs` (a projection); with RabbitMQ, in `hexagonal` without `cqrs`, with
+a field inside the elements of a list.
+In the listener of a saga, with Kafka in `hexagonal`, a reply without the
+id was sent through the broker too. With Kafka in `hexagonal` with
+`cqrs`, a projection was added to two events that a saga already handled:
+without a mark, a reply without the added field moved the saga on and
+left a `null` in the projection; with the mark, or with a primitive, it
+went to the dead letters and the saga stopped. **Not built yet:** in a
+module; with RabbitMQ, in a projection or in a listener of
+`generate-event-handler`; and, on `hexagonal`, in a projection of a new
+event.
+
 ## A field that older events do not carry
 
 A field that the publisher added later is missing from the events sent
@@ -177,7 +296,7 @@ type, never a primitive:
 /**
  * The part of {@code order-cancelled.v1} this service reads. {@code refundPercent} is null in older events.
  */
-record OrderCancelledV1(UUID orderId, Integer refundPercent) {
+record OrderCancelledV1(@JsonSetter(nulls = Nulls.FAIL) UUID orderId, Integer refundPercent) {
 }
 ```
 
@@ -200,7 +319,7 @@ In the payload schema of `asyncapi.yaml` the field stays out of
 `required`, and its `description` says what the absence means.
 
 A field that always comes but may be `null` is read and mapped in the same
-way. Its schema keeps it in `required`, with `"null"` in its type.
+way, without the mark of the section above. Its schema keeps it in `required`, with `"null"` in its type.
 
 The consuming test sends one more event, a sample message without the
 field (with `null` in it, if the field always comes), through the broker,
@@ -259,8 +378,11 @@ the key and the first 100 characters of every record that cannot be
 sent. That template sends the dead letters, and the relay of the outbox
 gives the same listener to its own, so replace the listener once per
 project, whichever messaging add-on comes first, in
-`MessagingConfiguration` (create the class if there is none; if the bean
-is there, leave it):
+`MessagingConfiguration` (create the class if there is none). Look for a
+bean of the type `ProducerListener`, not for the name: a listener that is
+there under another name stays, and no second one is added. If it logs
+the key or the value of a record, tell the user. If there is none, add
+this bean:
 
 ```java
 /** Logs the topic and the error of a record that cannot be sent, without its key and its value. */
@@ -498,7 +620,8 @@ its `enum`. In the schema of a published payload
 every field of the record is `required`, except one added after the event
 was first published; in a consumed one, the fields this service reads that
 the publisher's contract requires, except one that older events do not
-carry.
+carry. A contract that only names its fields requires none of them (*A
+field that the contract requires*).
 
 ## Containers for the tests
 

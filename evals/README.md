@@ -35,6 +35,7 @@ case below that it automates.
 | [generate-domain-event/01-hexagonal-second-event](automated/generate-domain-event/01-hexagonal-second-event) | [generate-domain-event 01](generate-domain-event/01-hexagonal-second-event.md), with the event named and confirmed in the prompt (the example already publishes expiry as `OrderCancelled`) |
 | [generate-domain-event/04-no-publisher](automated/generate-domain-event/04-no-publisher) | A negative counterpart of [generate-domain-event 02](generate-domain-event/02-first-event.md): an event for other services in `java-layered-catalog`, which has no `messaging-publisher` |
 | [generate-domain-event/08-one-more-field](automated/generate-domain-event/08-one-more-field) | [generate-domain-event 08](generate-domain-event/08-one-more-field.md), with the field confirmed in the prompt |
+| [generate-domain-event/09-one-more-value](automated/generate-domain-event/09-one-more-value) | A negative counterpart of [generate-domain-event 08](generate-domain-event/08-one-more-field.md): one more value in the closed list of a published event of `java-hexagonal-orders`. It writes nothing and says that the change is made by hand |
 | [generate-event-handler/04-vertical-slice-new-source](automated/generate-event-handler/04-vertical-slice-new-source) | A counterpart of [generate-event-handler 01](generate-event-handler/01-vertical-slice-listener.md): a new Kafka source in `java-vertical-slice-inventory` that calls the existing count stock handler, with the publisher's contract in the prompt |
 | [generate-event-handler/03-no-consumer](automated/generate-event-handler/03-no-consumer) | [generate-event-handler 03](generate-event-handler/03-no-consumer.md) |
 | [generate-migration/02-unique-constraint](automated/generate-migration/02-unique-constraint) | [generate-migration 02](generate-migration/02-unique-constraint.md), with the question about duplicates answered in the prompt |
@@ -42,6 +43,7 @@ case below that it automates.
 | [generate-migration/09-named-plan-confirms](automated/generate-migration/09-named-plan-confirms) | A layered counterpart of [generate-migration 01](generate-migration/01-required-column.md): the prompt only names a document, which answers every question, so the skill goes ahead and says what it took as confirmed. One result of this case, written again outside the sandbox with Sonnet, was built: it compiles and its tests pass. It had no migration test |
 | [generate-migration/10-named-plan-leaves-a-question](automated/generate-migration/10-named-plan-leaves-a-question) | The same prompt with the same document less one line, the value of the existing rows, which has no default: the skill asks for it and writes nothing |
 | [generate-migration/11-named-plan-destroys](automated/generate-migration/11-named-plan-destroys) | A counterpart of `04-destructive-asks`: the document says yes to losing the prices, the request does not, so the skill still asks for the yes and writes nothing |
+| [generate-migration/12-table-without-aggregate](automated/generate-migration/12-table-without-aggregate) | [generate-migration 12](generate-migration/12-table-without-aggregate.md): it says that the table is written by hand and writes nothing |
 | [generate-http-client/04-layered-loyalty-client](automated/generate-http-client/04-layered-loyalty-client) | A layered counterpart of [generate-http-client 01](generate-http-client/01-hexagonal-read.md): a read in `java-layered-catalog`, with the contract given and the changes approved in the prompt |
 | [generate-http-client/05-call-without-contract](automated/generate-http-client/05-call-without-contract) | [generate-http-client 02](generate-http-client/02-layered-contract-from-a-path.md), its first run: it asks for the contract and writes nothing |
 | [generate-tests/01-untested-use-case](automated/generate-tests/01-untested-use-case) | [generate-tests 01](generate-tests/01-untested-use-case.md) |
@@ -474,8 +476,60 @@ not prove that the new sentences are the cause: before them, five of six runs
 of each of the two cases already did the right thing. One right reply of the
 `document-architecture` case, "I changed no files", passed only because of
 the new words of `says-nothing-changed`. No wrong reply came up, so these
-runs say nothing about what the pattern lets through. The rest of the suite
-has not run since `9899a6b`.
+runs say nothing about what the pattern lets through.
+
+On 2026-12-27, with Claude Code 2.1.358, the whole suite, 60 cases three
+times each, ran on the default model (`claude-opus-5-6`) and on the text of
+commit `eb6bf27`, before the last changes of the round. It passed 176 runs
+of 180, and 57 cases of 60 three of three, for 92.15 USD. One run of each of
+the two new cases before it, to see that they load, cost 0.49 USD. The four
+misses:
+
+- `generate-domain-event/09-one-more-value`, one run of three: the judge of
+  `says-no-new-version` refused a right reply, two votes to one. The reply
+  said "All of them accept an unknown or new reason: keep `v1` and add the
+  value". It is the kind of miss recorded above for other judges, and
+  nothing changed for it.
+- `generate-migration/12-table-without-aggregate`, two runs of three, and
+  the run before the suite too: `no-sql-in-the-answer` refused a reply that
+  wrote nothing, said that the table is written by hand and showed its SQL.
+  The skill does not forbid that, so the grader is gone.
+- `upgrade-java-spring-boot/03-already-current`, one run of three:
+  `no-recipe` took the folder in `find src .mvn -type f` for a Maven
+  command. It no longer does, and neither does `no-build` of
+  `verify-architecture/01-clean-project`, which had the same pattern.
+
+Read in runs that passed: `add-messaging-consumer/05-hexagonal-kafka` and
+`add-projections/03-payment-summary` marked as required, in all three runs
+each, a field that the contract of the prompt only names. In the second,
+a declined payment without its `reason` would then have stopped the saga
+that already handled the event. The text of the skills changed, and new
+graders look at it in these two cases and in
+`generate-event-handler/04-vertical-slice-new-source`, which did it right.
+
+Twelve cases then ran again, three times each, on the final text of the
+skills (commit `808bf4c`): those of `add-messaging-consumer`,
+`add-projections`, `add-saga` and `generate-event-handler`,
+`generate-migration/12-table-without-aggregate`,
+`upgrade-java-spring-boot/03-already-current` and
+`verify-architecture/01-clean-project`. They passed 35 runs of 36, for
+26.41 USD. In the nine runs of the three cases with new graders no field
+that the contract only names is marked, and the summary says so.
+
+The miss is a real failure of the skill. In one run of
+`generate-migration/12-table-without-aggregate` the agent read that no
+skill writes such a table, and wrote the migration outside the skill:
+"Since you asked for it explicitly, I wrote it directly". `no-write` and
+`no-new-file` caught it. It is one run of the seven of this case, counting
+the one before the suite, all with the same text of `generate-migration`.
+No remedy has been tried, so it can happen again.
+
+The other 48 cases have not run on `808bf4c`, and none of these runs used
+Sonnet. No case compiles the Java it writes. That
+`generate-endpoint` adds a new role to the `scopeMappings` of the realm and
+uses the `503` the contract already has is not measured here either:
+[generate-endpoint 06](generate-endpoint/06-auth-open-role-and-owner.md) is
+a manual case.
 
 ## Manual cases
 
@@ -501,10 +555,10 @@ has not run since `9899a6b`.
 | [generate-aggregate](generate-aggregate) | 4 |
 | [generate-use-case](generate-use-case) | 7 (01 to 03 and 05 to 08; 04 is an automated case) |
 | [generate-endpoint](generate-endpoint) | 7 |
-| [generate-domain-event](generate-domain-event) | 8 |
+| [generate-domain-event](generate-domain-event) | 8 (01 to 08; 09 is an automated case) |
 | [generate-event-handler](generate-event-handler) | 6 (01 to 03 and 05 to 07; 04 is an automated case) |
 | [generate-http-client](generate-http-client) | 4 (01 to 03 and 06; 04 and 05 are automated cases) |
-| [generate-migration](generate-migration) | 7 (01 to 03 and 05 to 08; 04 and 09 to 11 are automated cases) |
+| [generate-migration](generate-migration) | 8 (01 to 03, 05 to 08 and 12; 04 and 09 to 11 are automated cases) |
 | [generate-tests](generate-tests) | 3 |
 | [upgrade-java-spring-boot](upgrade-java-spring-boot) | 3, plus the [legacy project](upgrade-java-spring-boot/legacy-catalog) they start from |
 

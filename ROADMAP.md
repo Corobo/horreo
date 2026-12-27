@@ -66,16 +66,19 @@ Each skill's `references/java.md` says what was built and lists the
 rest under **Not built yet**. The largest gaps:
 
 - RabbitMQ was built for the publisher and the consumer on `hexagonal`
-  (with `cqrs`), `layered` and `vertical-slice`. With RabbitMQ, a run of
-  the outbox relay can outlast its lock when the broker stops answering,
-  and another instance may send the same events. Still not built with
-  RabbitMQ: on `layered`, a second published event and a consumer in a
-  project that does not publish; on `hexagonal`, anything without
-  `cqrs`, and through `generate-domain-event` anything but an event and
-  one more field in it; anything inside a module; a saga.
+  (with `cqrs`; without it, only the consumer together with its first
+  listener, from the listings by a script and not by an agent), `layered`
+  and `vertical-slice`. With RabbitMQ, a run of the outbox relay can
+  outlast its lock when the broker stops answering, and another instance
+  may send the same events. Still not built with RabbitMQ: on `layered`, a
+  second published event and a consumer in a project that does not
+  publish; on `hexagonal`, without `cqrs`, the publisher and anything
+  through the generators, and with it, through `generate-domain-event`,
+  anything but an event and one more field in it; anything inside a
+  module; a saga.
 - `add-projections` was built on `layered` with Kafka only, and on
-  `vertical-slice` with RabbitMQ only in a new project; on those bases and
-  inside a module it was only applied together with its first projection.
+  `vertical-slice` with RabbitMQ only in a new project; inside a module it
+  was only applied together with its first projection.
 - Inside a modular monolith, modules whose base is `layered` or
   `vertical-slice` were built only for some add-ons. A Kafka consumer
   and a job were built in a module of each of the three bases, and a
@@ -100,28 +103,31 @@ rest under **Not built yet**. The largest gaps:
   in an endpoint of a vertical-slice one. In hexagonal modules the
   audience, the `503` and `SecurityErrorsTest` were built only by adding
   them to a project that already had the add-on.
-- Generators: in `hexagonal` without `cqrs`, removals, lists with a
-  parameter and lists in pages through `generate-use-case` and
-  `generate-endpoint`; a read of one thing inside a hexagonal module,
-  lists and removals inside any module, the total of a paged list and an
-  event for a removal through both; operations with `auth` through
-  `generate-endpoint` in a hexagonal module, an open one in a layered
-  module, and one that reads the caller in a vertical-slice module;
-  events from a layered or a vertical-slice module, and a second version
-  of one anywhere but on `hexagonal` with `cqrs`, through
-  `generate-domain-event`; one more field in a published event on
-  `layered` with `cqrs` and in a layered or a vertical-slice module, and
-  in the answer of an operation on `layered` with `cqrs`, on
+- Generators: a read of one thing inside a hexagonal module, lists and
+  removals inside any module, the total of a paged list and an event for
+  a removal, through `generate-use-case` and `generate-endpoint`; on
+  `layered` with `cqrs`, a list that is not in pages, and through
+  `generate-endpoint` also an action and anything without `auth`; an
+  error with fields of its own on `layered` without `cqrs`, on
+  `vertical-slice` and inside a module;
+  operations with `auth` through `generate-endpoint` in a hexagonal
+  module, an open one in a layered module, and one that reads the caller
+  in a vertical-slice module; events from a layered or a vertical-slice
+  module, and a second version of one anywhere but on `hexagonal` with
+  `cqrs`, through `generate-domain-event`; one more field in a published
+  event on `layered` with `cqrs` and in a layered or a vertical-slice
+  module, and in the answer of an operation on `layered` with `cqrs`, on
   `vertical-slice` without it and in a hexagonal or a vertical-slice
-  module; a field of an answer that only the view of `cqrs`
-  lacks, which no skill adds to the view yet; a listener for a new
-  source on `layered` through `generate-event-handler`; and through
+  module; a field of an answer that only the view of `cqrs` lacks, which
+  no skill adds to the view yet; on `layered`, through
+  `generate-event-handler`, a listener for a new source with RabbitMQ or
+  without `cqrs`; and through
   `generate-migration`, dropping a table, narrowing a type, renaming a
   table under a rolling release, changing stored values or replacing a
   `unique` or a `check` while the previous release runs, the
   four-release rename on `vertical-slice`, and inside a module anything
-  but a `unique` or a `check` replaced and a
-  `unique nulls not distinct`, each in one module base.
+  but a `unique` or a `check` replaced and a `unique nulls not
+  distinct`, each in one module base.
 - On `vertical-slice`, each test class of a handler starts its own
   application context and its own PostgreSQL container. In a project with
   twelve features the test phase took 38.9 s that way, 16.2 s with only

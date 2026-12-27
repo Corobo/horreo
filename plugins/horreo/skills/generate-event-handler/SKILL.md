@@ -166,5 +166,6 @@ modules) and the architecture tests.
 The manifest is not changed. Summarise in three to five lines: the event
 and the use case it triggers, the listener and the destination it reads
 from, what happens to failures (retries, dead-letter destination), the
-tests added, and anything the user must arrange outside the project,
-such as the publisher's topic existing in each environment.
+tests added, the fields that the contract does not say always come, if it
+has no list of required fields, and anything the user must arrange
+outside the project, such as the publisher's topic existing in each environment.

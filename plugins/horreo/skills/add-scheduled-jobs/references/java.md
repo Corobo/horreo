@@ -15,6 +15,20 @@ Run the build and make sure it passes:
 ./mvnw -B verify
 ```
 
+## When there are no jobs yet
+
+Do section 1, except `spring.task.scheduling.pool.size`, and append the
+architecture rules of the base section. The rest waits for the first job:
+that property, which counts `@Scheduled` methods, the `jobs` properties,
+`src/test/resources/config/application.yaml`, the jobs package and the
+job with its test. Section 2 and the base section say how to write them;
+the lock and the rules are not repeated. On `modular-monolith` follow
+section 6 instead: its rules go in the modules that have jobs.
+
+Built on `hexagonal` with `persistence` and no other add-on: applied with
+no jobs, and then the first job, with a fixed delay. **Not built yet:** on
+the other bases, and next to `messaging-publisher`.
+
 ## 1. Lock and scheduling
 
 Follow [java/shedlock.md](java/shedlock.md). If the `messaging-publisher`
@@ -61,7 +75,11 @@ class PurgeNotificationsJob {
 - `lockAtMostFor` is longer than the slowest expected run. For a job
   that calls another service, that is at least the timeout of the call
   multiplied by the calls of one run, plus the time of its own queries,
-  so limit how many calls a run makes.
+  so limit how many calls a run makes. When one call may take minutes,
+  that is not enough: the lock can come to hours, and if an instance dies
+  in the middle of a run, no instance runs the job until it expires.
+  Bounding how long a run lasts is then up to the project; the jobs of
+  this section do not.
 - The lock prevents two runs at once, not two runs: it is free again when
   a run ends, and another instance whose timer fires a moment later runs
   the job too. That is harmless when the work checks what is left to do.
