@@ -36,8 +36,10 @@ public class InvalidValueException extends IllegalArgumentException {
   value (`Currency.getInstance`, `URI.create`, the `valueOf` of an
   enum), the value object or the enum catches that exception and raises
   this one with the rule as its message.
-- **State read back is not a value somebody sent.** A check on it (a
-  history without its first event) raises any other exception.
+- **State read back is not a value somebody sent**, and neither is a
+  setting of the service. A check on either (a history without its first
+  event, a class of the model whose value comes only from the
+  configuration) raises any other exception.
 
 **A project generated before this class existed** maps
 `IllegalArgumentException` in its `ProblemDetailsHandler`. Keep its way:
@@ -46,8 +48,8 @@ not added, so that the project says it in one way. A project without that
 handler takes this class, and `add-rest-api` changes the rest of the
 model when it is applied. If the user asks for the change, do it all at
 once: add the class, raise it wherever the model raised
-`IllegalArgumentException` for a value, and map it instead in the
-handler. A place left behind would be a `500`.
+`IllegalArgumentException` for a value that somebody sends, and map it
+instead in the handler. A place left behind would be a `500`.
 
 - In a `modular-monolith`, add the class to each module, map it in the
   module's own handler and take `IllegalArgumentException` out of the one
