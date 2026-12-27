@@ -83,8 +83,9 @@ base.
   then the first projection on top of it.
 - On `vertical-slice`, every package is named after a projection or a
   feature, so there is none to create yet, only the architecture rule.
-  Built with Kafka and `cqrs`, in a project with nothing to consume; no
-  projection was added afterwards.
+  Built with Kafka and `cqrs`, in a project with nothing to consume, and
+  then the first projection on top of it, generated from these listings by
+  a script, not by an agent.
 
 **Not built yet** inside a module: there the add-on was only applied
 together with its first projection.

@@ -78,9 +78,7 @@ rest under **Not built yet**. The largest gaps:
   module; a saga.
 - `add-projections` was built on `layered` with Kafka only, and on
   `vertical-slice` with RabbitMQ only in a new project; inside a module it
-  was only applied together with its first projection, and on
-  `vertical-slice` no projection was added to a project where it had been
-  applied empty.
+  was only applied together with its first projection.
 - Inside a modular monolith, modules whose base is `layered` or
   `vertical-slice` were built only for some add-ons. A Kafka consumer
   and a job were built in a module of each of the three bases, and a
