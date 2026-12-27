@@ -105,8 +105,11 @@ output contain `WARN`, to compare at the end:
 ## 1. Conventions for every base
 
 **Listings.** The listings below leave out the imports of the project's
-own classes; add them. Where the project already has code of the same
-kind, match its style in what the listings leave open.
+own classes; add them. `DatabaseConfiguration`, which each `@DataJpaTest`
+imports, is in the base package of the test sources; if the project does
+not have it, they import `TestcontainersConfiguration`, from the same
+package, like its other tests. Where the project already has code of the
+same kind, match its style in what the listings leave open.
 
 **Names.** A use case is a verb and a noun: `RedeemCoupon`,
 `FindOpenRefunds`. Everything it brings carries that name. If the
@@ -1741,7 +1744,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, CouponService.class, CouponServiceTest.FixedClock.class})
+@Import({DatabaseConfiguration.class, CouponService.class, CouponServiceTest.FixedClock.class})
 class CouponServiceTest {
 
     private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MICROS);
@@ -1962,7 +1965,7 @@ record RedeemedCoupon(UUID id, Instant redeemedAt) {
 
 ```java
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, RedeemCouponHandler.class, RedeemCouponHandlerTest.FixedClock.class})
+@Import({DatabaseConfiguration.class, RedeemCouponHandler.class, RedeemCouponHandlerTest.FixedClock.class})
 class RedeemCouponHandlerTest {
 
     private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MICROS);
@@ -2116,7 +2119,7 @@ public void checkCanBeDeleted() {
 
 ```java
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, DeleteCouponHandler.class})
+@Import({DatabaseConfiguration.class, DeleteCouponHandler.class})
 class DeleteCouponHandlerTest {
 
     private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MICROS);
@@ -2202,8 +2205,9 @@ them all; a hexagonal module without a `naming` uses
   [java/layouts.md](java/layouts.md) says for the module's base (in a
   hexagonal module, an inbound adapter in `<inbound adapters>.api` that
   calls the inbound port). Add it only if the user asked for that.
-- **Tests** import `TestcontainersConfiguration` from the base package.
-  A `<Name>ConcurrencyIntegrationTest` goes in the module's test
+- **Tests** import `DatabaseConfiguration`, or
+  `TestcontainersConfiguration` in a `@SpringBootTest`, from the base
+  package. A `<Name>ConcurrencyIntegrationTest` goes in the module's test
   package, and the table it reads and cleans has the module's prefix.
 
 ## 6. Build

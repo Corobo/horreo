@@ -183,15 +183,17 @@ each sending port. Do not repeat the aggregate's rules here.
 
 ## 4. Tests against PostgreSQL
 
-All of them import `TestcontainersConfiguration`, the class in the base
-package of the test sources that starts the containers, and run in a
-transaction that is rolled back after each test.
+All of them import `DatabaseConfiguration`, the class in the base package
+of the test sources that gives them a database, and run in a transaction
+that is rolled back after each test. If the project does not have that
+class, they import `TestcontainersConfiguration`, from the same package,
+like its other tests.
 
 **A persistence adapter (`hexagonal`)**, through its port:
 
 ```java
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, CouponPersistenceAdapter.class})
+@Import({DatabaseConfiguration.class, CouponPersistenceAdapter.class})
 class CouponPersistenceAdapterTest {
 
     private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MICROS);
@@ -235,7 +237,7 @@ repository:
 
 ```java
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, CouponService.class, CouponServiceTest.FixedClock.class})
+@Import({DatabaseConfiguration.class, CouponService.class, CouponServiceTest.FixedClock.class})
 class CouponServiceTest {
 
     private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MICROS);
@@ -276,7 +278,7 @@ enough; do not repeat the model's rules.
 
 ```java
 @DataJpaTest
-@Import(TestcontainersConfiguration.class)
+@Import(DatabaseConfiguration.class)
 class CouponRepositoryTest {
 
     @Autowired
@@ -425,7 +427,7 @@ With Kafka the consumer must read from the start of the topic: pass
 `Properties` with `auto.offset.reset` as `earliest` to it
 (`createConsumer(group, null, null, properties)`). As a property of
 `@SpringBootTest` it would start one more application context, with its
-containers.
+own broker.
 
 Never create `src/test/resources/application.yaml`: it replaces the main
 one in every test. Put those that every test needs in

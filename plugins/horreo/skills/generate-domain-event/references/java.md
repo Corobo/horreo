@@ -111,8 +111,11 @@ the first one's shape exactly.
 ## 1. Conventions for every base
 
 **Listings.** The listings below leave out the imports of the project's
-own classes; add them. Where the project already has an event, match its
-style in what the listings leave open.
+own classes; add them. `DatabaseConfiguration`, which a `@DataJpaTest`
+imports, is in the base package of the test sources; if the project does
+not have it, the test imports `TestcontainersConfiguration`, from the
+same package, like its other tests. Where the project already has an
+event, match its style in what the listings leave open.
 
 **Names**, from [java/messaging.md](java/messaging.md), for an event
 `CouponRedeemed` of `coupons-service` with base package
@@ -970,7 +973,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, CouponService.class, CouponServiceTest.FixedClock.class})
+@Import({DatabaseConfiguration.class, CouponService.class, CouponServiceTest.FixedClock.class})
 class CouponServiceTest {
 
     private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MICROS);
@@ -1797,7 +1800,7 @@ class CouponEventsPublishingIntegrationTest {
 - Filtering by key keeps the test independent of what other tests wrote
   to the topic.
 - The offset is set on the consumer: a property on `@SpringBootTest`
-  would start one more application context, with its own containers. A
+  would start one more application context, with its own broker. A
   test that exists and has that property keeps it, unless the user wants
   it changed.
 - Do not create `src/test/resources/application.yaml`: it would replace

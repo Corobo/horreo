@@ -12,7 +12,10 @@ called there, with what was built on that base and what was not; the
 `layered` and `vertical-slice` sections have their own full listings.
 
 The listings leave out the imports of the project's own classes, and
-the test listings every import. `DataJpaTest` is
+the test listings every import. `DatabaseConfiguration` is in the base
+package of the test sources; if the project does not have it, the
+`@DataJpaTest` imports `TestcontainersConfiguration`, from the same
+package, like its other tests. `DataJpaTest` is
 `org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest`;
 `JdbcClient` can be injected in such a test. Where a section names "the
 consumer's reference", that is the reference of
@@ -595,7 +598,7 @@ event).
 
   ```java
   @DataJpaTest
-  @Import({TestcontainersConfiguration.class, OrderSummaryStore.class})
+  @Import({DatabaseConfiguration.class, OrderSummaryStore.class})
   class OrderSummaryStoreTest {
 
       private static final Instant PLACED_AT = Instant.now().truncatedTo(ChronoUnit.MICROS);
@@ -1606,7 +1609,8 @@ of `<base package>`, with these differences:
 | Integration test | One more test in the module's `<Source>EventsConsumingIntegrationTest`, in the module's package of the test sources; it counts the inbox rows of the module's `CONSUMER` | The same; the test already names the consumer of another feature in a constant, so the new test names its own (`"shipping-track-order-summary"`) |
 
 The other tests go in the module's packages of the test sources and
-import `TestcontainersConfiguration` from the base package. The
+import `DatabaseConfiguration`, or `TestcontainersConfiguration` in a
+`@SpringBootTest`, from the base package. The
 application has one `asyncapi.yaml`: the description of the channel
 names the consumer group of a new feature next to the others, and the
 `summary` of each message says what the module's projection keeps of

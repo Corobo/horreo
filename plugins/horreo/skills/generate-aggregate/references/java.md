@@ -47,12 +47,15 @@ output contain `WARN`, to compare at the end:
 
 **Listings.** The listings below leave out the imports of the project's
 own classes (`Coupon`, `CouponRepository` and so on); add them.
-`TestcontainersConfiguration` is in the base package of the test
-sources, so every integration test in another package imports it. Where the project already has code of the same
-kind, its habits win over the listings in everything that is not a rule
-of this reference: documentation comments, explicit `@Column` names,
-the name of an order column, the visibility of mapping classes. Two
-styles in one package are worse than either.
+`DatabaseConfiguration` is in the base package of the test sources, so
+every `@DataJpaTest` in another package imports it. If the project does
+not have that class, its `@DataJpaTest` import
+`TestcontainersConfiguration`, from the same package, like its other
+tests. Where the project already has code of the same kind, its habits
+win over the listings in everything that is not a rule of this reference:
+documentation comments, explicit `@Column` names, the name of an order
+column, the visibility of mapping classes. Two styles in one package are
+worse than either.
 
 **Out of scope.** No domain events are written here, even if the user
 mentions them: `generate-domain-event` adds them to the aggregate later.
@@ -713,7 +716,7 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
-@Import({TestcontainersConfiguration.class, CouponPersistenceAdapter.class})
+@Import({DatabaseConfiguration.class, CouponPersistenceAdapter.class})
 class CouponPersistenceAdapterTest {
 
     private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MICROS);
@@ -766,8 +769,9 @@ the test passes whatever the mapping and the migration say. Call both
 after every `save` whose result the test reads back, also before a
 finder.
 
-`TestcontainersConfiguration` is the class `add-persistence` created in
-the base package of the test sources. If the aggregate has a field that
+`DatabaseConfiguration` is the class `add-persistence` created in the
+base package of the test sources (section 1 says what to import in a
+project without it). If the aggregate has a field that
 collects pending domain events, add `.ignoringFields("<field>")` to the
 comparison.
 
@@ -955,7 +959,7 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
-@Import(TestcontainersConfiguration.class)
+@Import(DatabaseConfiguration.class)
 class CouponRepositoryTest {
 
     private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MICROS);
@@ -1056,7 +1060,7 @@ in place of `<base package>`. A hexagonal module without a `naming` uses
   new class names against the module too.
 - **One migration history** for the project, in
   `src/main/resources/db/migration/`.
-- **`TestcontainersConfiguration` is in the base package** of the test
+- **`DatabaseConfiguration` is in the base package** of the test
   sources; the module's tests import it from there.
 
 ## 6. Build
