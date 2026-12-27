@@ -3,7 +3,9 @@ package io.github.corobo.shop.inventory.shared.web;
 import io.github.corobo.shop.inventory.shared.stock.StockItemNotFoundException;
 import io.github.corobo.shop.inventory.shared.validation.InvalidValueException;
 import jakarta.validation.ConstraintViolationException;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -28,6 +30,14 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ConstraintViolationException.class)
     ProblemDetail invalidParameter(ConstraintViolationException exception) {
         return problem(HttpStatus.BAD_REQUEST, "Invalid request", exception);
+    }
+
+    @ExceptionHandler(InvalidParameterException.class)
+    ProblemDetail unreadableParameters(InvalidParameterException exception) {
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(exception.getErrorCode()),
+                "The parameters of the request cannot be read");
+        problem.setTitle("Invalid request");
+        return problem;
     }
 
     private static ProblemDetail problem(HttpStatus status, String title, Exception exception) {
