@@ -30,27 +30,27 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
-- `add-messaging-consumer`, `generate-event-handler`, `add-projections` and
-  `add-saga` refuse an event without a field that its contract requires,
-  also when the field is of an object type (`UUID`, `String`, `Instant`, a
-  list, a nested record) and also when it comes as `null`. Until now only a
-  primitive was refused, and the id that a saga reads: any other field was
-  read as `null`, and the event could count as handled with nothing done
-  or with the `null` stored, and no line in the log. The payload
-  record marks each such
-  field with `@JsonSetter(nulls = Nulls.FAIL)`, and gets a test. The event
-  ends in the dead letters as an `InvalidEventException` that names the
-  field: at the first attempt with Kafka, after the retries with RabbitMQ.
-  A field that the contract does not require, or that may be `null`, is
-  read as before. An existing project does not change by itself: copy the
-  annotation and the test from *A field that the contract requires* in
-  `java/messaging.md` to each payload record that a listener reads, and
-  mark only what the contract has in `required` and does not allow to be
-  `null`. Look first at what the publisher really sends: an event without the field that is handled today
-  goes to the dead letters afterwards. A sample event in a test may lack
-  one too. The listener of `add-saga` no longer checks the id by hand,
-  because `OrderReferenceV1` has the annotation: an event without the id
-  ends as before, and only the message of the exception changes.
+- `add-messaging-consumer`, `generate-event-handler`, `add-projections`
+  and `add-saga` refuse an event without a field that its contract
+  requires, also when the field is of an object type (`UUID`, `String`,
+  `Instant`, a list, a nested record) and also when it comes as `null`.
+  Until now only a primitive was refused, and the id that a saga reads:
+  any other field was read as `null`, and the event could count as handled
+  with nothing done or with the `null` stored, and no line in the log. The
+  payload record marks each such field with `@JsonSetter(nulls =
+  Nulls.FAIL)`, and gets a test. The event ends in the dead letters as an
+  `InvalidEventException` that names the field: at the first attempt with
+  Kafka, after the retries with RabbitMQ. A field that the contract does
+  not require, or that may be `null`, is read as before. An existing
+  project does not change by itself: copy the annotation and the test from
+  *A field that the contract requires* in `java/messaging.md` to each
+  payload record that a listener reads, and mark only what the contract
+  has in `required` and does not allow to be `null`. Look first at what
+  the publisher really sends: an event without the field that is handled
+  today goes to the dead letters afterwards. A sample event in a test may
+  lack one too. The listener of `add-saga` no longer checks the id by
+  hand, because `OrderReferenceV1` has the annotation: an event without
+  the id ends as before, and only the message of the exception changes.
 - `add-messaging-publisher`, with Kafka, applied after `scheduled-jobs`
   left the build red on `hexagonal` and `layered`: the outbox relay broke
   the rule `scheduling_is_only_used_by_jobs`. The skill now adds the
