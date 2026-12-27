@@ -216,9 +216,12 @@ do they share a broker: only the pause that Spring puts on the contexts
 it is not using would keep their listeners from taking the events of a
 test.
 
-Built on the four bases, without a broker, with Kafka and with RabbitMQ,
-and next to the Keycloak of `add-auth`: whatever the number of contexts,
-each build started one PostgreSQL. **Not built yet:** more than 21
+Built from this section in a new `layered` project without a broker, and
+with one broker or the other added to it afterwards. The examples of the
+repository were moved to it: `layered` and `hexagonal` without a broker,
+`hexagonal` with Kafka and with RabbitMQ, `vertical-slice` with Kafka, and
+a `modular-monolith` of hexagonal modules with the Keycloak of `add-auth`.
+Each build started one PostgreSQL. **Not built yet:** more than 21
 contexts with a database in one build, several test JVMs at once
 (`forkCount`), and Testcontainers without Ryuk, the container that removes
 PostgreSQL when the build ends.
