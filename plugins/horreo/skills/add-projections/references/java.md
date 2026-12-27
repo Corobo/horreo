@@ -90,10 +90,7 @@ together with its first projection.
 
 ## 1. Migration
 
-One table per projection, keyed by the id of what it describes. One event
-changes one row: a list inside the event, or several rows from one event,
-is not covered. Agree the second table with the user and write it by
-hand.
+One table per projection, keyed by the id of what it describes:
 
 ```sql
 create table order_summary (
@@ -110,6 +107,10 @@ A fact that is a text is a `varchar` wide enough for what the
 producer's contract allows, or `text` when the contract gives no
 length. `status` gets no `check`: its values are the producer's, and a
 new one must reach the table without a migration.
+
+One event changes one row. A list inside the event, or several rows from
+one event, is not covered: agree the second table with the user and write
+it by hand.
 
 ## 2. The store and its upsert
 
