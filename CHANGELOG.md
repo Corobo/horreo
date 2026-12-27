@@ -36,10 +36,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ### Fixed
 
-- `add-messaging-publisher` applied after `scheduled-jobs` left the build
-  red on `hexagonal` and `layered`: the outbox relay broke the rule
-  `scheduling_is_only_used_by_jobs`. The skill now adds the relay's
-  package to that rule.
+- `add-messaging-publisher`, with Kafka, applied after `scheduled-jobs`
+  left the build red on `hexagonal` and `layered`: the outbox relay broke
+  the rule `scheduling_is_only_used_by_jobs`. The skill now adds the
+  relay's package to that rule.
 - The messaging skills, `add-projections` and `add-saga` look for the
   producer listener of Kafka by its type and not by the name
   `kafkaProducerListener`, so a project that has one under another name
