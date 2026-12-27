@@ -15,6 +15,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   filters, and a removal that no rule refuses. They were built with the
   `ports-and-adapters` naming, without `auth`. An existing project does
   not change.
+- `generate-endpoint` on `layered` with `cqrs` and `auth`: a creation
+  whose two `409` have a `type`, one of them with a field of its own; a
+  read of one resource; a `PUT` that only the owner can use; a removal
+  with a role; and an open list in pages with a required filter. The
+  reference says how a controller calls the command service and the query
+  service. The use cases behind them were built through
+  `generate-use-case`. An existing project does not change.
 - `generate-migration` on `hexagonal` without `cqrs`: an optional column,
   an index and a `check` of its own.
 - `generate-use-case` says how a service of `layered` and a handler of
@@ -50,6 +57,14 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   too, with a green build; a `pattern` next to the `enum` refuses them, and
   a web test sends one. Look for `enum` parameters in the contract that
   list fewer values than the model.
+- `generate-endpoint` no longer sends as `null` a field of an error that
+  has no value, which its schema does not allow: the handler leaves it
+  out. Look at each `setProperty` of `ProblemDetailsHandler` whose value
+  may be missing.
+- `generate-endpoint` says that the generated method takes the required
+  parameters before the optional ones. It said that they follow the order
+  of the contract, and with parameters of the same type a method written
+  that way compiles with the values swapped.
 
 ## [0.6.0] - 2026-12-26
 
