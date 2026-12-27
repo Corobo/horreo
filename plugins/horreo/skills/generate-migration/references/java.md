@@ -781,15 +781,16 @@ build does not notice: where `name()` turns it into text, the type
 generated from `openapi.yaml` refuses it when it runs ("Unexpected
 value"). Reading a row with that value answers `500`, and so does a list
 that holds one such row. Look for the same places. There are two ways
-out; ask the user which one:
+out:
 
-- **Translate it** to a value the contract has, which the user names, with
-  the `switch` above. In `hexagonal` without `cqrs` its place is the
-  controller, where the aggregate becomes the response.
+- **Translate it** with the `switch` above, only if the user has said
+  which value of the contract stands for the new one. In `hexagonal`
+  without `cqrs` its place is the controller, where the aggregate becomes
+  the response.
 - **Add it to the `enum` of `openapi.yaml`.** It changes a published
-  contract, so it is not done here: the summary names each schema that
-  lacks the value, and says that those reads answer `500` until it has
-  it.
+  contract, so it is not done here. If the value was not translated, the
+  summary names each schema that lacks it, and says that those reads
+  answer `500` until one of the two is done.
 
 Both were run on `hexagonal`, with `cqrs` and without it. An event has no
 such type: a payload that carries the enum is published with the new

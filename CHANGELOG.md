@@ -39,10 +39,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-migration` says what a new value of a stored enum does outside
   the database. The build passed, and reading a row with that value
   through the API answered `500`, and so did a list with one such row,
-  because the `enum` of `openapi.yaml` did not have it. The skill now asks
-  whether to translate the value to one the contract has or to leave the
-  contract to the user, and its summary names the documents that lack it,
-  `asyncapi.yaml` too. A project that added a value to a stored enum
+  because the `enum` of `openapi.yaml` did not have it. The skill now
+  translates the value if the user has said which one of the contract
+  stands for it, and otherwise its summary names the documents that lack
+  it, `asyncapi.yaml` too, and says that those reads fail. A project that added a value to a stored enum
   should compare the enum with both documents.
 - `generate-endpoint` says what to do when a query parameter accepts only
   some values of an enum of the model. The operation accepted the others
