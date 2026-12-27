@@ -922,9 +922,12 @@ class ClockConfiguration {
 ```
 
 The test of a service that publishes is a `@DataJpaTest` that imports
-the service and a fixed `Clock`, with the publisher as a `@MockitoBean`
+`DatabaseConfiguration`, from the base package of the test sources, the
+service and a fixed `Clock`, with the publisher as a `@MockitoBean`
 (a `@DataJpaTest` does not load the outbox); it asserts which publisher
-method was called, and with what. Tests that mock the service itself
+method was called, and with what. In a project without
+`DatabaseConfiguration` it imports `TestcontainersConfiguration`, like
+the other tests of the project. Tests that mock the service itself
 are not affected. New packages get a `package-info.java`, as the
 packages of the project have.
 
