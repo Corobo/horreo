@@ -277,12 +277,12 @@ Built with Kafka: inside a layered module of a `modular-monolith`
 module's listener already read; and in a project whose base is `layered`,
 one projection fed by two event types, written together with the
 listener. Then, with Kafka and `cqrs`, in new projects where the add-on
-had been applied before any projection: one projection fed by two event
-types of a source that nothing read, whose listener was the first of the
-project (once in a project that publishes and once in one that does not)
-or stood next to the listener of another source; and one without a query
-by id, once fed by a new listener and once by one that existed. **Not
-built yet:** RabbitMQ.
+had been applied before any projection, each fed by two event types: from
+a source that nothing read, with the first listener of the project (once
+in a project that publishes, with a query by id, and once in one that
+does not, without that query) and with a listener next to the one of
+another source; and from a source a listener already read, without a
+query by id. **Not built yet:** RabbitMQ.
 
 | Piece | Package |
 |---|---|
