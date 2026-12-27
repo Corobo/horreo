@@ -768,7 +768,9 @@ it). In every base:
   document does not have yet, written like its other shared responses,
   with these descriptions: "The request has no valid bearer token.",
   "The token does not grant this operation." and "A service this one
-  depends on does not answer.". The global `security` requirement already
+  depends on does not answer.". If the `503` of a token that cannot be
+  checked is already there under another name or with another text, use
+  that response and do not add a second. The global `security` requirement already
   covers the new operation. In a project whose `SecurityConfiguration` has
   no filter that answers `503` (it was generated before), leave that one
   out.
