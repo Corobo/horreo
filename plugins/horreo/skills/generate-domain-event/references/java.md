@@ -36,9 +36,9 @@ with `cqrs` generated from scratch: the first event of the service, for a
 feature whose handler test existed before it and whose model method takes
 the time; a second event from that feature, published only sometimes
 together with the first; and an event from a second feature, entered
-through a job, which moves the publisher to `shared`. In one more project
-with `cqrs`, without `rest-api`: the first event of the service, from a
-feature with a handler and no entry point. And in another
+through a job, which moves the publisher to `shared`. In one more
+`vertical-slice` project with `cqrs`, without `rest-api`: the first event
+of the service, from a feature with a handler and no entry point. And in another
 `vertical-slice` project with `cqrs`, made from the shared code of
 `java-vertical-slice-inventory` with the publisher's pieces added by
 hand: one request with two events of one model class, the first of the
@@ -202,9 +202,8 @@ only if they are missing:
   its test, from *The contents of a message stay out of the log* in
   [java/messaging.md](java/messaging.md). Look for the type, not for the
   name: a listener that is there under another name stays, and no second
-  one is added. If it does not leave the contents out
-  (`setIncludeContents(false)`), tell the user. The test leaves one
-  `ERROR` line in the build.
+  one is added. If it logs the key or the value of a record, tell the
+  user. The test leaves one `ERROR` line in the build.
 - With RabbitMQ, the service's exchange is shared by all its events, so
   this is done once, for the first event of the service. If
   `Destinations` has no constant for the exchange the service publishes
@@ -234,8 +233,8 @@ would notice: a field removed or renamed, or one whose type or meaning
 changes. It is a new payload record (`CouponRedeemedV2`) with a new type
 string (`….coupon-redeemed.v2`), published next to `V1` from the same
 fact until the user says the old one can go. `V1` does not change. One
-more value in a closed list is not such a change by itself (*Contract
-document*, below).
+more value in a closed list needs no new version if the services that
+receive the event accept it (*Contract document*, below).
 
 **One more field in a published event** does not need a new version: a
 receiver ignores a field it does not know. It is added to the newest
@@ -814,8 +813,8 @@ public class CouponEvents {
 
 The first event also needs the destination of section 1. If
 `<base package>.config` has no `MessagingConfiguration` yet, create it
-for the topic bean, and with Kafka add to it the bean
-`kafkaProducerListener`, with its test, as section 1 says:
+for the topic bean and, with Kafka and only if section 1 asks for it, the
+bean `kafkaProducerListener` with its test:
 
 ```java
 package <base package>.config;

@@ -38,7 +38,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   one under another name does not get a second one.
 - `generate-domain-event` no longer says that on `layered` the model never
   changes for an event: when an operation publishes only sometimes, the
-  model says whether it changed something, as on `vertical-slice`.
+  model says whether it changed something, as on `vertical-slice`. That
+  was not built on `layered`.
 
 ## [0.6.0] - 2026-12-26
 
