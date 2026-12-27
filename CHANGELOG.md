@@ -8,6 +8,51 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Changed
+
+- `add-messaging-consumer`, `generate-event-handler` and `add-projections`
+  take a `layered` project with `cqrs` and Kafka from nothing to consume
+  to its first listener, whether or not it publishes: the add-on applied
+  empty, then the listener, written by `generate-event-handler` or by the
+  first projection. `add-messaging-publisher` with no events yet was built
+  there too. An existing project changes nothing.
+- `add-projections` says what to create when there is no projection yet:
+  on `layered` one package and the rules, on `vertical-slice` only the
+  rule. On `layered` it also says what the listener of a source that
+  nothing reads needs, and how to test a projection that no query reads by
+  its id.
+- `add-projections` names two limits: one event changes one row, so a list
+  inside an event is not covered; and a change published by an instance
+  whose clock is behind counts as older. The code it writes is the same.
+- `add-messaging-consumer`, `generate-event-handler` and
+  `java/messaging.md` say that `EventReader` does not refuse an event
+  without a required field of an object type (`UUID`, `String`,
+  `Instant`): it is read as `null`, and what the listener calls has to
+  check it. In an existing project, look at what each use case called by
+  a listener does with a `null`: the event may count as handled without
+  any effect.
+- `add-messaging-publisher` on `vertical-slice` says where the test of the
+  first event goes when the feature has no endpoint yet.
+
+### Fixed
+
+- `add-messaging-publisher` applied after `scheduled-jobs` left the build
+  red on `hexagonal` and `layered`: the outbox relay broke the rule
+  `scheduling_is_only_used_by_jobs`. The skill now adds the relay's
+  package to that rule.
+- The messaging skills, `add-projections` and `add-saga` look for the
+  producer listener of Kafka by its type and not by the name
+  `kafkaProducerListener`, so a project that has one under another name
+  does not get a second one.
+- `add-messaging-consumer` said that every outage of the database shows as
+  `CannotCreateTransactionException`: one shorter than the timeout of the
+  connection pool does not, and spends an attempt of the event it caught
+  halfway. It also said that an event too slow for a time limit of the
+  database always looks like a cut session. The error handler does not
+  change.
+- `add-messaging-consumer` on `layered` asks for the `package-info.java`
+  of `messaging` in a project that does not publish.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
