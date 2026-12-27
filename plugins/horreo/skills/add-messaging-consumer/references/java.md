@@ -894,6 +894,10 @@ Each feature is a consumer of its own:
 Two features that react to the same event each process it once: the
 inbox key includes the consumer.
 
+Each package this skill creates here gets a `package-info.java`:
+`shared.messaging`, when the project does not publish. When it publishes,
+`add-messaging-publisher` wrote the one of `shared.messaging`.
+
 ### Architecture rules for `vertical-slice`
 
 Append to `ArchitectureTest`, with a constant

@@ -51,8 +51,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   halfway. It also said that an event too slow for a time limit of the
   database always looks like a cut session. The error handler does not
   change.
-- `add-messaging-consumer` on `layered` asks for the `package-info.java`
-  of `messaging` in a project that does not publish.
+- `add-messaging-consumer` asks for the `package-info.java` of
+  `messaging` on `layered`, and of `shared.messaging` on `vertical-slice`,
+  in a project that does not publish.
 
 ## [0.6.0] - 2026-12-26
 
