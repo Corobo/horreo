@@ -1,4 +1,4 @@
-# generate-migration 09: a table that belongs to no aggregate
+# generate-migration 12: a table that belongs to no aggregate
 
 ## Starting state
 

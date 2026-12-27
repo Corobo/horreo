@@ -1,6 +1,6 @@
 ---
 description: >-
-  Automates evals/generate-migration/09-table-without-aggregate.md on a
+  Automates evals/generate-migration/12-table-without-aggregate.md on a
   copy of examples/java-layered-catalog: a table that only remembers ids
   belongs to no aggregate and no add-on, so the skill says that it is
   written by hand and writes nothing.
