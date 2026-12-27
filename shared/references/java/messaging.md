@@ -272,7 +272,8 @@ project, whichever messaging add-on comes first, in
 `MessagingConfiguration` (create the class if there is none). Look for a
 bean of the type `ProducerListener`, not for the name: a listener that is
 there under another name stays, and no second one is added. If it logs
-the key or the value of a record, tell the user.
+the key or the value of a record, tell the user. If there is none, add
+this bean:
 
 ```java
 /** Logs the topic and the error of a record that cannot be sent, without its key and its value. */
