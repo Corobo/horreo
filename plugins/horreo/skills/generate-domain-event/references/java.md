@@ -36,7 +36,9 @@ with `cqrs` generated from scratch: the first event of the service, for a
 feature whose handler test existed before it and whose model method takes
 the time; a second event from that feature, published only sometimes
 together with the first; and an event from a second feature, entered
-through a job, which moves the publisher to `shared`. And in another
+through a job, which moves the publisher to `shared`. In one more project
+with `cqrs`, without `rest-api`: the first event of the service, from a
+feature with a handler and no entry point. And in another
 `vertical-slice` project with `cqrs`, made from the shared code of
 `java-vertical-slice-inventory` with the publisher's pieces added by
 hand: one request with two events of one model class, the first of the
@@ -79,8 +81,9 @@ list, anywhere but on `hexagonal` with `cqrs` and on `vertical-slice`
 without it, both with Kafka; and one in an event with more than one
 version, anywhere but on `hexagonal` with `cqrs` and Kafka. On `layered`:
 a service test that existed before the first event (the example had none,
-so the test was created), and an event published only sometimes. On `layered` and `vertical-slice`: a project
-without `rest-api`. On `vertical-slice`: stopping because the project has no
+so the test was created), an event published only sometimes, and a
+project without `rest-api`. On `vertical-slice`: a project without
+`rest-api` with RabbitMQ or without `cqrs`, stopping because the project has no
 `messaging-publisher`, and, with RabbitMQ, a second event from the
 feature that owns the publisher and a feature entered through a job.
 Creating `MessagingConfiguration` and the first event on a contract
@@ -1489,6 +1492,13 @@ class CouponEventsPublishingIntegrationTest {
   Save the object through the repository, call `job.run()` in the place
   of the request, and keep only the records of its key: the job also
   works on the rows that other tests left.
+- A feature that has a handler and no entry point yet, because
+  `generate-endpoint` comes later, is driven by calling the handler. The
+  handler is package-private too, so the test is the one of a job, in the
+  same package and with the same name, with the handler injected and
+  called in the place of the request. Built once, with Kafka and `cqrs`:
+  the test passed before `rest-api` was applied, after it, and unchanged
+  once the feature had its endpoint. Leave it where it is then.
 - When the set-up itself publishes an event of the same model object
   (the stock was counted through its endpoint before it is reserved), or
   the operation publishes two, assert the whole sequence in order:
@@ -1713,8 +1723,9 @@ in place of `<base package>`, and:
 `<Aggregate>EventsPublishingIntegrationTest`, in the base package of the
 test sources (the module's test package in a `modular-monolith`). It
 performs the operation through its use case or service (in
-`vertical-slice`, through the entry point of the feature, which for a
-job means a class of its own: section 4) and reads the broker. The
+`vertical-slice`, through the entry point of the feature, or its handler
+while it has none; for the handler, as for a job, that means a class of
+its own: section 4) and reads the broker. The
 listing is the `hexagonal` one; sections 3 and 4 give what differs on the
 other bases. If the test exists, add a test method, or extend the flow
 when the new event follows another one of the same aggregate.
