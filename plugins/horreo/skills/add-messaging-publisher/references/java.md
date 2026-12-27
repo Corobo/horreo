@@ -1269,7 +1269,7 @@ class OrderEventsPublishingIntegrationTest {
 
 The consumer reads from the start of the topic, set on the consumer
 itself: a property on `@SpringBootTest` would start one more application
-context, with its own containers. Do not create
+context, with its own broker. Do not create
 `src/test/resources/application.yaml` for it either: a file with that
 name replaces the main one in the tests instead of adding to it.
 
