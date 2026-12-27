@@ -8,6 +8,38 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Changed
+
+- `generate-domain-event` still stops at an event that exists, except to
+  add one more field, and now says what to do with two other changes: one
+  more value in a closed list and a second operation that publishes the
+  same event are made by hand. One more value does not need a new version
+  if the services that receive the event accept it. The skill used to call
+  any other change a new version, while `add-saga` adds its reasons
+  without one.
+- `generate-domain-event` says that the guarantee of the outbox counts on
+  the change being stored in the same database: with the model in another
+  store, a commit that fails can lose the event. A project whose model is
+  not in the database of the outbox should check it.
+- `generate-domain-event` on `vertical-slice` says where the publishing
+  test goes when the feature has a handler and no entry point yet: in the
+  package of the feature, calling the handler. Built with Kafka and
+  `cqrs`; the test passed unchanged once the feature had its endpoint. An
+  existing project changes nothing.
+- `generate-domain-event` also looks in the `summary` and the
+  descriptions of the other messages of `asyncapi.yaml` for what a new
+  event makes false. A project that has added events should read those
+  sentences once.
+
+### Fixed
+
+- `generate-domain-event` looks for the producer listener of Kafka by its
+  type and not by the name `kafkaProducerListener`, so a project that has
+  one under another name does not get a second one.
+- `generate-domain-event` no longer says that on `layered` the model never
+  changes for an event: when an operation publishes only sometimes, the
+  model says whether it changed something, as on `vertical-slice`.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
