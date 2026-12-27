@@ -8,6 +8,32 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+### Changed
+
+- `add-scheduled-jobs` says what to create when the add-on is applied
+  with no jobs yet (the lock, its table and the architecture rules) and
+  what waits for the first one. Built on `hexagonal` with `persistence`:
+  with no jobs, and then the first. An existing project does not change.
+- `add-scheduled-jobs` names a limit of the formula for `lockAtMostFor`:
+  when one call to another system may take minutes, the lock can come to
+  hours, and an instance that dies in the middle of a run leaves the job
+  stopped until it expires. The jobs it writes do not change.
+
+### Fixed
+
+- `add-cqrs` said that on `layered` a repository may return the views of
+  `service.query`. It may not: the base's
+  `layers_are_only_accessed_from_the_layer_above` fails. The repository
+  returns the model object or a record of its own package, and the query
+  service maps it to the view. On `vertical-slice` a repository may return
+  a view declared in a feature only when it is in that same feature; one
+  in `shared.<concept>` returns the entity or a record of its own, and the
+  handler maps it. A project whose build passes has nothing to change.
+- `add-scheduled-jobs` both sent one more job to its reference and stopped
+  because the add-on was applied. One more job, or the first one of a
+  project that has none, is not a second application: it follows the
+  reference, and the manifest does not change.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

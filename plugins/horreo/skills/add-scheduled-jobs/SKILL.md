@@ -24,8 +24,12 @@ Use it the first time a horreo project needs work that runs on a timer.
 Do not use it when:
 
 - There is no `horreo.toml`. Offer `scaffold-project` or `adopt-project`.
-- The add-on is applied and the user wants one more job. Follow the
-  reference's section on adding a job directly; nothing else changes.
+- The add-on is applied and the user wants one more job, or the first
+  one because it was applied with none. Follow the reference's section on
+  a job and the one of the base directly. The lock and the architecture
+  rules are already there, and the manifest does not change. On a modular
+  base, a module that has no job yet still lacks its rules: see
+  precondition 4.
 - The work reacts to something that happened. That is an event handler
   (`add-messaging-consumer`), not a job that polls for it.
 
@@ -49,7 +53,9 @@ Do not use it when:
    python3 <skill>/scripts/horreo_manifest.py has-addon scheduled-jobs
    ```
 
-   Exit code 0 means it is applied.
+   Exit code 0 means it is applied. One more job, or the first one of a
+   project that has none, is not a second application: see *When not to
+   use* above.
 
    On a modular base (`modular-monolith`) an applied add-on only means
    that its project-wide part is done. Ask which modules still lack the
@@ -92,7 +98,7 @@ Load `references/<language>.md` and follow, in order:
    call.
 3. For each job: the job class, its configurable schedule, its test, and
    the entry that keeps it from running on its own in the integration
-   tests.
+   tests. With no jobs yet, the reference says what waits for the first.
 4. The architecture rules of the section, appended to the existing
    architecture test.
 
