@@ -100,11 +100,9 @@ rest under **Not built yet**. The largest gaps:
   in an endpoint of a vertical-slice one. In hexagonal modules the
   audience, the `503` and `SecurityErrorsTest` were built only by adding
   them to a project that already had the add-on.
-- Generators: in `hexagonal` without `cqrs`, removals, lists with a
-  parameter and lists in pages through `generate-use-case` and
-  `generate-endpoint`; a read of one thing inside a hexagonal module,
-  lists and removals inside any module, the total of a paged list and an
-  event for a removal through both; operations with `auth` through
+- Generators: a read of one thing inside a hexagonal module, lists and
+  removals inside any module, the total of a paged list and an event for
+  a removal, through `generate-use-case` and `generate-endpoint`; operations with `auth` through
   `generate-endpoint` in a hexagonal module, an open one in a layered
   module, and one that reads the caller in a vertical-slice module;
   events from a layered or a vertical-slice module, and a second version
