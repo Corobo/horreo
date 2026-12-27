@@ -66,13 +66,16 @@ Each skill's `references/java.md` says what was built and lists the
 rest under **Not built yet**. The largest gaps:
 
 - RabbitMQ was built for the publisher and the consumer on `hexagonal`
-  (with `cqrs`), `layered` and `vertical-slice`. With RabbitMQ, a run of
-  the outbox relay can outlast its lock when the broker stops answering,
-  and another instance may send the same events. Still not built with
-  RabbitMQ: on `layered`, a second published event and a consumer in a
-  project that does not publish; on `hexagonal`, anything without
-  `cqrs`, and through `generate-domain-event` anything but an event and
-  one more field in it; anything inside a module; a saga.
+  (with `cqrs`; without it, only the consumer together with its first
+  listener, from the listings by a script and not by an agent), `layered`
+  and `vertical-slice`. With RabbitMQ, a run of the outbox relay can
+  outlast its lock when the broker stops answering, and another instance
+  may send the same events. Still not built with RabbitMQ: on `layered`, a
+  second published event and a consumer in a project that does not
+  publish; on `hexagonal`, without `cqrs`, the publisher and anything
+  through the generators, and with it, through `generate-domain-event`,
+  anything but an event and one more field in it; anything inside a
+  module; a saga.
 - `add-projections` was built on `layered` with Kafka only, and on
   `vertical-slice` with RabbitMQ only in a new project; inside a module it
   was only applied together with its first projection, and on
