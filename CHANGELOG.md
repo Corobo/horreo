@@ -127,9 +127,6 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   because the add-on was applied. One more job, or the first one of a
   project that has none, is not a second application: it follows the
   reference, and the manifest does not change.
-- `generate-domain-event` looks for the producer listener of Kafka by its
-  type and not by the name `kafkaProducerListener`, so a project that has
-  one under another name does not get a second one.
 - `generate-domain-event` no longer says that on `layered` the model never
   changes for an event: when an operation publishes only sometimes, the
   model says whether it changed something, as on `vertical-slice`. That
@@ -203,10 +200,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   left the build red on `hexagonal` and `layered`: the outbox relay broke
   the rule `scheduling_is_only_used_by_jobs`. The skill now adds the
   relay's package to that rule.
-- The messaging skills, `add-projections` and `add-saga` look for the
-  producer listener of Kafka by its type and not by the name
-  `kafkaProducerListener`, so a project that has one under another name
-  does not get a second one.
+- `generate-domain-event`, `generate-event-handler`,
+  `add-messaging-publisher`, `add-messaging-consumer`, `add-projections`
+  and `add-saga` look for the producer listener of Kafka by its type and
+  not by the name `kafkaProducerListener`, so a project that has one under
+  another name does not get a second one.
 - `add-messaging-consumer` said that every outage of the database shows as
   `CannotCreateTransactionException`: one shorter than the timeout of the
   connection pool does not, and spends an attempt of the event it caught
