@@ -98,6 +98,24 @@ If ShedLock was already set up, set or raise `spring.task.scheduling.pool.size`
 in `application.yaml` to the number of `@Scheduled` methods of the
 application: the relay adds two.
 
+If `scheduled-jobs` is applied, `ArchitectureTest` has the rule
+`scheduling_is_only_used_by_jobs`, and the relay is scheduled without
+being a job. Add its package to the ones the rule leaves out, as
+`add-scheduled-jobs` writes the rule when this add-on comes first, and
+show the diff:
+
+| Base | The rule leaves out |
+|---|---|
+| `hexagonal` | `SCHEDULING_ADAPTER, MESSAGING_OUT, CONFIG` |
+| `layered` | `SCHEDULING, MESSAGING, CONFIG` |
+| `vertical-slice` | Nothing changes: the rule has `MESSAGING` from the start |
+
+`MESSAGING_OUT` and `MESSAGING` are the constants of sections 6 and 7.
+Built with Kafka, with no events yet, on `layered` with `cqrs` and on
+`hexagonal` without it, each with one job: without the change the rule
+failed. On `vertical-slice` with `cqrs` and Kafka it passed unchanged, in
+a project with the rule and no job.
+
 ## 3. Outbox table
 
 A new migration, numbered as [java/migrations.md](java/migrations.md)
