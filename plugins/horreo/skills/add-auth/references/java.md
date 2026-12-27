@@ -323,7 +323,9 @@ Spring Security 7 adds a `resource_metadata` parameter to the
 
 Create `src/test/resources/keycloak/<project>-realm.json`. It is the one
 realm of the project: the end-to-end tests import it into their
-container and compose mounts the same folder.
+container and compose mounts the same folder. A realm shared by several
+services is set up by hand: *One realm for several services* in
+[java/compose.md](java/compose.md) says which names change.
 
 - Realm `<project>`, with one realm role per role the user chose.
 - A public client `<project>-cli` with direct access grants, so tests and
