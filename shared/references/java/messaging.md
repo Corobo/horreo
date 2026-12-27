@@ -273,9 +273,14 @@ and without it: with Kafka, in `layered` with `cqrs` (a listener of
 `cqrs` (a projection); with RabbitMQ, in `hexagonal` without `cqrs`, with
 a field inside the elements of a list.
 In the listener of a saga, with Kafka in `hexagonal`, a reply without the
-id was sent through the broker too. **Not built yet:** in a module; with
-RabbitMQ, in a projection or in a listener of `generate-event-handler`;
-and in a projection on `hexagonal`.
+id was sent through the broker too. With Kafka in `hexagonal` with
+`cqrs`, a projection was added to two events that a saga already handled:
+without a mark, a reply without the added field moved the saga on and
+left a `null` in the projection; with the mark, or with a primitive, it
+went to the dead letters and the saga stopped. **Not built yet:** in a
+module; with RabbitMQ, in a projection or in a listener of
+`generate-event-handler`; and, on `hexagonal`, in a projection of a new
+event.
 
 ## A field that older events do not carry
 
