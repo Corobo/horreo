@@ -35,9 +35,13 @@ new `vertical-slice` projects, one of them cold, with a projection of
 `add-projections` as the first listener. With RabbitMQ, in one new
 `vertical-slice` project, cold, also with a projection as the first
 listener; before it, only `ArchitectureTest` and `EventReaderTest` were
-run, and the application was not started. **Not built yet:** adding the
-pieces left out with `generate-event-handler` on another base or with
-RabbitMQ.
+run, and the application was not started. With Kafka, on `layered` with
+`cqrs` too: in a new project that already published (with `rest-api`) and
+in one that does not publish, and in each of them, on top of it, the first
+listener, once with `generate-event-handler` and once with a projection of
+`add-projections`. **Not built yet:** adding the pieces left out with
+`generate-event-handler` on `vertical-slice` or with RabbitMQ, and this
+split with RabbitMQ on `layered` or `hexagonal`.
 
 Create: the broker starter, the inbox table, `Inbox`, `EventReader`,
 `InvalidEventException`, the envelope, the retry configuration, the
@@ -50,9 +54,11 @@ Leave out: the listener, the payload records, `Destinations` (there is
 no destination to name yet), the dead-letter destination, the broker's
 Testcontainers module, Awaitility, the broker container in
 `TestcontainersConfiguration` and the integration test. Nothing would use
-them. `generate-event-handler` adds them with the first listener and its
-test; so does `add-projections` on `vertical-slice`, when the first
-listener is the one of a projection.
+them. In a project that already publishes, `Destinations`, the module, the
+container and Awaitility are there: leave them as they are.
+`generate-event-handler` adds what is missing with the first listener and
+its test; so does `add-projections` on `vertical-slice` and `layered`,
+when the first listener is the one of a projection.
 
 For RabbitMQ, add the retry settings and the `MessageRecoverer` bean
 now; they apply as soon as the first listener exists. For Kafka, add the
@@ -781,7 +787,10 @@ case PRICE_UPDATED -> {
 The service's `@Transactional` method joins the listener's transaction.
 If it also publishes through the outbox, its event is stored in that
 same transaction, so a redelivery that the inbox skips publishes
-nothing. A new `messaging.listener` package gets a `package-info.java`.
+nothing. Each package this skill creates here gets a `package-info.java`:
+`messaging.listener`, and `messaging` too when the project does not
+publish. When it publishes, `add-messaging-publisher` wrote the one of
+`messaging`.
 
 ### Architecture rules for `layered`
 
