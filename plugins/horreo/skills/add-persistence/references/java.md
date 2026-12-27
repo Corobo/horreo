@@ -114,34 +114,114 @@ first migration is added. Say so in the summary.
 
 ## 4. Test database
 
-Create `src/test/java/<base package path>/TestcontainersConfiguration.java`:
+Create `src/test/java/<base package path>/DatabaseConfiguration.java`:
 
 ```java
 package <base package>;
 
+import java.sql.SQLException;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
- * Containers for the integration tests. Spring Boot connects to them through {@code @ServiceConnection}.
+ * The database of the integration tests: one PostgreSQL for the whole build and, in it, a database of its own for
+ * each application context.
  */
 @TestConfiguration(proxyBeanMethods = false)
-public class TestcontainersConfiguration {
+public class DatabaseConfiguration {
+
+    /**
+     * Not a bean, or Spring Boot would stop it with the first context that closes. It takes 400 connections because
+     * each context keeps its pool open.
+     */
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.7-alpine")
+            .withCommand("postgres", "-c", "fsync=off", "-c", "max_connections=400");
+
+    private static final AtomicInteger DATABASES = new AtomicInteger();
 
     @Bean
-    @ServiceConnection
-    PostgreSQLContainer postgres() {
-        return new PostgreSQLContainer("postgres:18.7-alpine");
+    JdbcConnectionDetails postgres() throws SQLException {
+        POSTGRES.start();
+        var database = "test_" + DATABASES.incrementAndGet();
+        try (var connection = POSTGRES.createConnection(""); var statement = connection.createStatement()) {
+            statement.execute("create database " + database);
+        }
+        return new JdbcConnectionDetails() {
+
+            @Override
+            public String getJdbcUrl() {
+                return "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + database;
+            }
+
+            @Override
+            public String getUsername() {
+                return POSTGRES.getUsername();
+            }
+
+            @Override
+            public String getPassword() {
+                return POSTGRES.getPassword();
+            }
+        };
     }
 }
 ```
 
 The tag of the listing is the default one. Use the project's if it has
 another: *A project's own versions* in
-[java/versions.md](java/versions.md). Other add-ons add their containers to
-this same class.
+[java/versions.md](java/versions.md).
+
+Create `src/test/java/<base package path>/TestcontainersConfiguration.java`:
+
+```java
+package <base package>;
+
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Import;
+
+/**
+ * What the tests that start the whole application need: the database and the containers of other add-ons.
+ */
+@TestConfiguration(proxyBeanMethods = false)
+@Import(DatabaseConfiguration.class)
+public class TestcontainersConfiguration {
+}
+```
+
+Other add-ons add their containers, such as a broker, to this second
+class. A `@DataJpaTest` imports `DatabaseConfiguration`, so it does not
+start them; a `@SpringBootTest` and `TestApplication` import
+`TestcontainersConfiguration`.
+
+Create `src/test/resources/config/application.yaml`, or add this to it
+if it exists (`add-scheduled-jobs` uses the same file):
+
+```yaml
+spring:
+  test:
+    database:
+      replace: none # each @DataJpaTest uses the database of DatabaseConfiguration
+```
+
+Without it every `@DataJpaTest` fails with "Failed to replace DataSource
+with an embedded database". The folder matters: a
+`src/test/resources/application.yaml` would replace the main one.
+
+The contexts do not share one database, because some tests commit: a test
+of another context that asserts a whole table would find their rows. Nor
+do they share a broker: only the pause that Spring puts on the contexts
+it is not using would keep their listeners from taking the events of a
+test.
+
+Built on the four bases, without a broker, with Kafka and with RabbitMQ,
+and next to the Keycloak of `add-auth`: whatever the number of contexts,
+each build started one PostgreSQL. **Not built yet:** more than 21
+contexts with a database in one build, several test JVMs at once
+(`forkCount`), and Testcontainers without Ryuk, the container that removes
+PostgreSQL when the build ends.
 
 Create `src/test/java/<base package path>/TestApplication.java`, which
 runs the application locally against the same containers
@@ -171,6 +251,30 @@ class ApplicationTests {
 ```
 
 with `import org.springframework.context.annotation.Import;`.
+
+**A project from before `DatabaseConfiguration`** keeps working as it
+is, and nothing here is changed in it unless the user asks: its
+`TestcontainersConfiguration` declares PostgreSQL as a bean, and every
+context that imports it, a `@DataJpaTest` too, starts one, and a broker if
+there is one. To move it, when its tests run out of memory for example:
+
+1. Create `DatabaseConfiguration`, with the project's tag, and add the
+   property of `src/test/resources/config/application.yaml`.
+2. In `TestcontainersConfiguration`, remove the bean of PostgreSQL and
+   add `@Import(DatabaseConfiguration.class)`. The other beans stay.
+3. In each `@DataJpaTest`, import `DatabaseConfiguration` instead of
+   `TestcontainersConfiguration`. The `@SpringBootTest` do not change.
+4. A test or a helper that takes the `PostgreSQLContainer` (the
+   `ScratchSchema` of `generate-migration`) takes a
+   `JdbcConnectionDetails` instead: it has the same `getJdbcUrl()`,
+   `getUsername()` and `getPassword()`.
+
+A project that still runs out of memory can put
+`spring.test.context.cache.maxSize=4` in
+`src/test/resources/spring.properties`: fewer contexts stay open, and the
+build takes longer. The move was built on the seven examples of the
+repository and on a `vertical-slice` project with Kafka and a
+`ScratchSchema`, each with the same tests before and after.
 
 `./mvnw spring-boot:run` no longer starts without a database. If the
 project's `README.md` has the `Run` section that `scaffold-project`
@@ -232,7 +336,7 @@ For each model class to persist:
 
    ```java
    @DataJpaTest
-   @Import(TestcontainersConfiguration.class)
+   @Import(DatabaseConfiguration.class)
    class ProductRepositoryTest {
 
        @Autowired
@@ -359,7 +463,7 @@ For each aggregate, in `<outbound adapters>.persistence`:
 
    ```java
    @DataJpaTest
-   @Import({TestcontainersConfiguration.class, OrderPersistenceAdapter.class})
+   @Import({DatabaseConfiguration.class, OrderPersistenceAdapter.class})
    class OrderPersistenceAdapterTest {
 
        @Autowired
@@ -524,9 +628,9 @@ project; the mappings and repositories belong to each module. See
 
 **Once for the project:**
 
-1. Sections 1 to 4 as they are. `TestcontainersConfiguration` and
-   `TestApplication` go in the base package of the test sources; the
-   tests of every module import the same class.
+1. Sections 1 to 4 as they are. `DatabaseConfiguration`,
+   `TestcontainersConfiguration` and `TestApplication` go in the base
+   package of the test sources, once for all the modules.
 2. The event publication registry of Spring Modulith, which stores the
    events published between modules in the publisher's transaction and
    marks them complete when their listener succeeds. Add the dependency
@@ -625,7 +729,9 @@ module's base (5, 6 or 7) with `<base package>.<module>` in place of
 - **Entity and repository names are unique in the project.** JPA and
   Spring Data name them by class, whatever the package.
 - Tests go in the module's test package and import
-  `TestcontainersConfiguration` from the base package.
+  `DatabaseConfiguration` from the base package. In a project without
+  that class, they import `TestcontainersConfiguration`, as the tests of
+  its other modules do.
 
 ### Architecture rules for `modular-monolith`
 
