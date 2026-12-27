@@ -1,6 +1,7 @@
 package io.github.corobo.shop.catalog.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.net.URI;
@@ -20,6 +21,7 @@ import org.springframework.boot.webmvc.autoconfigure.DispatcherServletAutoConfig
 import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
 import org.springframework.boot.webmvc.autoconfigure.error.ErrorMvcAutoConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.function.RouterFunction;
 import org.springframework.web.servlet.function.RouterFunctions;
 import org.springframework.web.servlet.function.ServerRequest;
@@ -70,6 +72,13 @@ class UnreadableParametersTest {
     void aFileNameWithTheCharacterZeroIsAProblem() throws Exception {
         assertIsAnUnreadableMultipart(send(multipart("multipart/form-data; boundary=x",
                 "--x\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a\0b\"\r\n\r\ntext\r\n--x--\r\n")));
+    }
+
+    @Test
+    void aMultipartThatTheServerCannotStoreIsNotTheFaultOfTheClient() {
+        var failure = new MultipartException("Failed to parse", new IOException("No space left on device"));
+
+        assertThatThrownBy(() -> new ProblemDetailsHandler().unreadableMultipart(failure)).isSameAs(failure);
     }
 
     private static void assertIsAnUnreadableMultipart(HttpResponse<String> answer) {
