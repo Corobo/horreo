@@ -17,7 +17,7 @@ services:
 | Base | The fact | Handed over by | Mapped and published in |
 |---|---|---|---|
 | `hexagonal` | A domain event record, recorded by the aggregate | The use case, through an outbound port | An adapter in `<outbound adapters>.messaging` |
-| `layered` | No separate type: the model class does not change | The service, calling a publisher component | `<Aggregate>Events` in `messaging.outbox` |
+| `layered` | No separate type: the model class changes only to answer a question (sections 3 and 4) | The service, calling a publisher component | `<Aggregate>Events` in `messaging.outbox` |
 | `vertical-slice` | No separate type: the model class changes only to answer a question (section 4) | The handler, calling a publisher component | `<Aggregate>Events` in the feature, or in `shared.<concept>` when two features publish (section 4) |
 | `modular-monolith` | As the module's base says | As the module's base says | As the module's base says, with the shared outbox |
 
@@ -79,7 +79,7 @@ list, anywhere but on `hexagonal` with `cqrs` and on `vertical-slice`
 without it, both with Kafka; and one in an event with more than one
 version, anywhere but on `hexagonal` with `cqrs` and Kafka. On `layered`:
 a service test that existed before the first event (the example had none,
-so the test was created). On `layered` and `vertical-slice`: a project
+so the test was created), and an event published only sometimes. On `layered` and `vertical-slice`: a project
 without `rest-api`. On `vertical-slice`: stopping because the project has no
 `messaging-publisher`, and, with RabbitMQ, a second event from the
 feature that owns the publisher and a feature entered through a job.
@@ -724,7 +724,9 @@ the tests and in `asyncapi.yaml` follow it.
 
 There is no separate domain event: the service that performs the
 operation says what happened to a publisher component, inside its
-`@Transactional` method. The model class does not change.
+`@Transactional` method. The model class changes only when it has to
+say whether it changed anything or whether a second event is true
+(*Handing over*, below).
 
 | Piece | Package |
 |---|---|
@@ -888,7 +890,10 @@ public Coupon issue(String code, int percentOff, Instant expiresAt) {
 
 A method that creates unless the thing exists publishes only when its
 `insertIfAbsent(…)` returned `1`: a repeat stores nothing, and must not
-announce it.
+announce it. The same holds for any operation that publishes only
+sometimes: the model says whether it changed something, or whether a
+second event is true, and the service calls the publisher only then, as
+section 4 says for a handler (*Handing over* and *The second feature*).
 
 **First event of the model class.** Add the publisher to the service's
 constructor, and a `java.time.Clock` if the service has none (show the
