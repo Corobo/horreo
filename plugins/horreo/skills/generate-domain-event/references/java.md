@@ -17,7 +17,7 @@ services:
 | Base | The fact | Handed over by | Mapped and published in |
 |---|---|---|---|
 | `hexagonal` | A domain event record, recorded by the aggregate | The use case, through an outbound port | An adapter in `<outbound adapters>.messaging` |
-| `layered` | No separate type: the model class does not change | The service, calling a publisher component | `<Aggregate>Events` in `messaging.outbox` |
+| `layered` | No separate type: the model class changes only to answer a question (sections 3 and 4) | The service, calling a publisher component | `<Aggregate>Events` in `messaging.outbox` |
 | `vertical-slice` | No separate type: the model class changes only to answer a question (section 4) | The handler, calling a publisher component | `<Aggregate>Events` in the feature, or in `shared.<concept>` when two features publish (section 4) |
 | `modular-monolith` | As the module's base says | As the module's base says | As the module's base says, with the shared outbox |
 
@@ -36,7 +36,9 @@ with `cqrs` generated from scratch: the first event of the service, for a
 feature whose handler test existed before it and whose model method takes
 the time; a second event from that feature, published only sometimes
 together with the first; and an event from a second feature, entered
-through a job, which moves the publisher to `shared`. And in another
+through a job, which moves the publisher to `shared`. In one more
+`vertical-slice` project with `cqrs`, without `rest-api`: the first event
+of the service, from a feature with a handler and no entry point. And in another
 `vertical-slice` project with `cqrs`, made from the shared code of
 `java-vertical-slice-inventory` with the publisher's pieces added by
 hand: one request with two events of one model class, the first of the
@@ -79,9 +81,10 @@ list, anywhere but on `hexagonal` with `cqrs` and on `vertical-slice`
 without it, both with Kafka; and one in an event with more than one
 version, anywhere but on `hexagonal` with `cqrs` and Kafka. On `layered`:
 a service test that existed before the first event (the example had none,
-so the test was created). On `layered` and `vertical-slice`: a project
-without `rest-api`. On `vertical-slice`: stopping because the project has no
-`messaging-publisher`, and, with RabbitMQ, a second event from the
+so the test was created), an event published only sometimes, and a
+project without `rest-api`. On `vertical-slice`: a project without
+`rest-api` with RabbitMQ or without `cqrs`, stopping because the project
+has no `messaging-publisher`, and, with RabbitMQ, a second event from the
 feature that owns the publisher and a feature entered through a job.
 Creating `MessagingConfiguration` and the first event on a contract
 document without channels ran on `layered`, and with Kafka on
@@ -194,11 +197,13 @@ only if they are missing:
 
   `NewTopic` is `org.apache.kafka.clients.admin.NewTopic` and
   `TopicBuilder` is `org.springframework.kafka.config.TopicBuilder`.
-- With Kafka, in a project without the bean `kafkaProducerListener` (an
-  older one), that bean in the same class and its test, from *The
-  contents of a message stay out of the log* in
-  [java/messaging.md](java/messaging.md). The test leaves one `ERROR`
-  line in the build.
+- With Kafka, in a project without a bean of the type `ProducerListener`
+  (an older one), the bean `kafkaProducerListener` in the same class and
+  its test, from *The contents of a message stay out of the log* in
+  [java/messaging.md](java/messaging.md). Look for the type, not for the
+  name: a listener that is there under another name stays, and no second
+  one is added. If it logs the key or the value of a record, tell the
+  user. The test leaves one `ERROR` line in the build.
 - With RabbitMQ, the service's exchange is shared by all its events, so
   this is done once, for the first event of the service. If
   `Destinations` has no constant for the exchange the service publishes
@@ -227,7 +232,9 @@ only if they are missing:
 would notice: a field removed or renamed, or one whose type or meaning
 changes. It is a new payload record (`CouponRedeemedV2`) with a new type
 string (`….coupon-redeemed.v2`), published next to `V1` from the same
-fact until the user says the old one can go. `V1` does not change.
+fact until the user says the old one can go. `V1` does not change. One
+more value in a closed list needs no new version if the services that
+receive the event accept it (*Contract document*, below).
 
 **One more field in a published event** does not need a new version: a
 receiver ignores a field it does not know. It is added to the newest
@@ -414,7 +421,11 @@ If a
 shared part of the document describes only what was there so far (an
 envelope `subject` described as "the order id", an `info.description`
 that speaks only of events the service consumes), reword it to cover
-the new event.
+the new event. Read the `summary` and every `description` of the other
+messages, their schemas and their channels too, and correct what the new
+event makes false, such as "a redemption is not announced" once
+`CouponRedeemed` is. Only that text changes: the fields and the types of
+those messages stay.
 
 When the add-on was applied before any event existed, the document has
 `channels: {}` and `operations: {}` and no `components`: replace the
@@ -441,7 +452,10 @@ event*), and the types are:
 
 A closed set of values is part of the contract: list the enum's
 constants as they are written in Java, so a receiver knows every value
-it can get.
+it can get. A value added to the enum later goes in this list too, in the
+same version of the event, once the contracts of the services that receive
+it have been read and they accept it. This skill does not make that
+change: it is made by hand.
 
 ```yaml
         reason:
@@ -724,7 +738,9 @@ the tests and in `asyncapi.yaml` follow it.
 
 There is no separate domain event: the service that performs the
 operation says what happened to a publisher component, inside its
-`@Transactional` method. The model class does not change.
+`@Transactional` method. The model class changes only when it has to
+say whether it changed anything or whether a second event is true
+(*Handing over*, below).
 
 | Piece | Package |
 |---|---|
@@ -797,8 +813,8 @@ public class CouponEvents {
 
 The first event also needs the destination of section 1. If
 `<base package>.config` has no `MessagingConfiguration` yet, create it
-for the topic bean, and with Kafka add to it the bean
-`kafkaProducerListener`, with its test, as section 1 says:
+for the topic bean and, with Kafka and only if section 1 asks for it, the
+bean `kafkaProducerListener` with its test:
 
 ```java
 package <base package>.config;
@@ -888,7 +904,10 @@ public Coupon issue(String code, int percentOff, Instant expiresAt) {
 
 A method that creates unless the thing exists publishes only when its
 `insertIfAbsent(…)` returned `1`: a repeat stores nothing, and must not
-announce it.
+announce it. The same holds for any operation that publishes only
+sometimes: the model says whether it changed something, or whether a
+second event is true, and the service calls the publisher only then, as
+section 4 says for a handler (*Handing over* and *The second feature*).
 
 **First event of the model class.** Add the publisher to the service's
 constructor, and a `java.time.Clock` if the service has none (show the
@@ -1471,6 +1490,13 @@ class CouponEventsPublishingIntegrationTest {
   Save the object through the repository, call `job.run()` in the place
   of the request, and keep only the records of its key: the job also
   works on the rows that other tests left.
+- A feature that has a handler and no entry point yet, because
+  `generate-endpoint` comes later, is driven by calling the handler. The
+  handler is package-private too, so the test is the one of a job, in the
+  same package and with the same name, with the handler injected and
+  called in the place of the request. Built once, with Kafka and `cqrs`:
+  the test passed before `rest-api` was applied, after it, and unchanged
+  once the feature had its endpoint. Leave it where it is then.
 - When the set-up itself publishes an event of the same model object
   (the stock was counted through its endpoint before it is reserved), or
   the operation publishes two, assert the whole sequence in order:
@@ -1695,8 +1721,9 @@ in place of `<base package>`, and:
 `<Aggregate>EventsPublishingIntegrationTest`, in the base package of the
 test sources (the module's test package in a `modular-monolith`). It
 performs the operation through its use case or service (in
-`vertical-slice`, through the entry point of the feature, which for a
-job means a class of its own: section 4) and reads the broker. The
+`vertical-slice`, through the entry point of the feature, or its handler
+while it has none; for the handler, as for a job, that means a class of
+its own: section 4) and reads the broker. The
 listing is the `hexagonal` one; sections 3 and 4 give what differs on the
 other bases. If the test exists, add a test method, or extend the flow
 when the new event follows another one of the same aggregate.
