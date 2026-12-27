@@ -194,11 +194,15 @@ only if they are missing:
 
   `NewTopic` is `org.apache.kafka.clients.admin.NewTopic` and
   `TopicBuilder` is `org.springframework.kafka.config.TopicBuilder`.
-- With Kafka, in a project without the bean `kafkaProducerListener` (an
-  older one), that bean in the same class and its test, from *The
+- With Kafka, in a project without a bean of the type `ProducerListener`
+  (an older one), the bean `kafkaProducerListener` in the same class and
+  its test, from *The
   contents of a message stay out of the log* in
-  [java/messaging.md](java/messaging.md). The test leaves one `ERROR`
-  line in the build.
+  [java/messaging.md](java/messaging.md). Look for the type, not for the
+  name: a listener that is there under another name stays, and no second
+  one is added. If it does not leave the contents out
+  (`setIncludeContents(false)`), tell the user. The test leaves one
+  `ERROR` line in the build.
 - With RabbitMQ, the service's exchange is shared by all its events, so
   this is done once, for the first event of the service. If
   `Destinations` has no constant for the exchange the service publishes
