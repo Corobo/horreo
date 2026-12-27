@@ -75,7 +75,8 @@ the same time keep the state of the one applied first.
 
 On a new project, create only the packages of the base section with
 their `package-info.java` files and the architecture rules. The first
-projection is added later with this reference's sections 1 to 3.
+projection is added later with sections 1 to 3 and the section of the
+base.
 
 - On `layered`, `service.projection` is the only new package: the others
   come from the base and from `cqrs`. Built with Kafka and `cqrs`, and
@@ -281,9 +282,9 @@ listener. Then, with Kafka and `cqrs`, in new projects where the add-on
 had been applied before any projection, each fed by two event types: from
 a source that nothing read, with the first listener of the project (once
 in a project that publishes, with a query by id, and once in one that
-does not, without that query) and with a listener next to the one of
-another source; and from a source a listener already read, without a
-query by id. **Not built yet:** RabbitMQ.
+does not, without that query, and again cold) and with a listener next
+to the one of another source; and from a source a listener already read,
+without a query by id. **Not built yet:** RabbitMQ.
 
 | Piece | Package |
 |---|---|
