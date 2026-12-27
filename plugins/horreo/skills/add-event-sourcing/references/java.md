@@ -52,8 +52,8 @@ own classes (`Order`, `OrderEvent`, `OrderRepository` and so on); add
 them. `DatabaseConfiguration` is in the base package of the test sources;
 if the project does not have it, the `@DataJpaTest` imports
 `TestcontainersConfiguration`, from the same package, like its other
-tests. Where the project already has code of the same kind, its habits win over the
-listings in everything that is not a rule of this reference.
+tests. Where the project already has code of the same kind, its habits
+win over the listings in everything that is not a rule of this reference.
 
 **Jackson.** The codec uses Jackson 3 (`tools.jackson.databind`). It
 comes with the web starter (the `rest-api` add-on). If the project has
