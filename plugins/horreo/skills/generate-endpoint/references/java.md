@@ -575,8 +575,9 @@ Rules:
   that cannot be converted is already answered `400`. The operation lists
   `'400'` all the same, and needs no web test for it. A plain string
   without constraints gives no `'400'`, unless it is a required query
-  parameter, which can be missing. (The only text it refuses is one with
-  the character U+0000, which needs no entry.)
+  parameter, which can be missing. (A text with the character U+0000 and
+  one that cannot be decoded, such as `%FF%FE`, are answered `400` too,
+  and need no entry.)
 - **An inline `enum` arrives as a `String`** and nothing has checked it.
   `valueOf` raises a plain `IllegalArgumentException` for a value that
   does not exist, which is a `500`. Convert it with a method of the
