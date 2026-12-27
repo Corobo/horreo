@@ -193,10 +193,10 @@ Only a primitive is refused that way. A field of an object type, such as
 does not bring is read as `null`, without an error, and the listener
 passes it on. What receives it has to check it: the value object, the
 model or the use case. When nothing did, the outcome depended on the
-work: some events failed in the database and ended in the dead letters
-after their retries; others counted as handled, with the `null` stored or
-with an `update` that matched no row, and no line in the log. Seen with
-Kafka on `vertical-slice`, in one verification.
+work: some events failed while a row was being looked up or stored and
+ended in the dead letters after their retries; others counted as handled,
+with the `null` stored or with an `update` that matched no row, and no
+line in the log. Seen with Kafka on `vertical-slice`, in one verification.
 
 What the absence means is part of the mapping: take it from the contract
 or ask the user, and never let it become a zero that nobody chose. Give
