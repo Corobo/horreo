@@ -200,13 +200,13 @@ present in so many words ("always", "required", "mandatory", "must"), and
 name in the summary the others that this service reads. Never add a field
 to `required` in `asyncapi.yaml` in order to mark it.
 
-**An event that the project already reads** gets no new marks on the
-fields its record has when another reader (a projection, a saga, another
-handler) uses it: an event that is handled today would be refused. Name
-in the summary those that the contract requires and have no mark. A field added for the new reader, in that
-record or in another one read in the same `case`, is marked only when the
-contract requires it; otherwise it is a wrapper type and not a primitive,
-because a primitive refuses the event too.
+**An event that the project already handles gets no new mark** when
+another reader (a projection, a saga, another handler) is added to its
+`case`: an event that is handled today would be refused. The fields that
+its record has keep the marks they have. A field added for the new
+reader, in that record or in another one, has no mark and is a wrapper
+type and not a primitive, which refuses the event too. Name in the
+summary the fields without a mark that the contract requires.
 
 An event in which a marked field is absent or `null` is an
 `InvalidEventException` that names the field and quotes nothing:
@@ -260,11 +260,11 @@ class OrderPlacedV1Test {
 ```
 
 Leave the second test out when the contract requires every field of the
-record, and the first one when it requires none. `JsonPointer` is in
-`tools.jackson.core`, `JsonNode` in `tools.jackson.databind`,
-`JsonMapper` in `tools.jackson.databind.json`, `ObjectNode` in
-`tools.jackson.databind.node` and `MismatchedInputException`, which
-`InvalidNullException` extends, in `tools.jackson.databind.exc`.
+record. `JsonPointer` is in `tools.jackson.core`, `JsonNode` in
+`tools.jackson.databind`, `JsonMapper` in `tools.jackson.databind.json`,
+`ObjectNode` in `tools.jackson.databind.node` and
+`MismatchedInputException`, which `InvalidNullException` extends, in
+`tools.jackson.databind.exc`.
 
 Built, with events without a field sent through the broker, with the mark
 and without it: with Kafka, in `layered` with `cqrs` (a listener of

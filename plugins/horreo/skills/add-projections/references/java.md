@@ -208,15 +208,13 @@ feed a projection and trigger a command: call both in the same `case`.
 Add the payload records of new events next to the existing ones, add to
 existing payload records the fields the projection needs (only fields the
 producer's contract has), and bind the new types if the subscription does
-not already cover them. A field of a new record, or one added to an
-existing record, that the contract requires is marked, and the record gets
-its test, as *A field that the contract requires* in
-[java/messaging.md](java/messaging.md) says: without the mark, an event
-that lacks it leaves a `null` in the projection. In an event that the
-listener already reads, the fields that were there keep the marks they
-have, and one added for the projection that the contract only names has no
-mark and is a wrapper type, also in the fact: an event without it must
-still do the work it did before.
+not already cover them. In the record of a new event, a field that the
+contract requires is marked, and the record gets its test, as *A field
+that the contract requires* in [java/messaging.md](java/messaging.md)
+says: without the mark, an event that lacks it leaves a `null` in the
+projection. An event that the listener already handles gets no new mark:
+a field added for the projection is a wrapper type, also in the fact,
+because an event without it must still do the work it did before.
 
 ## 4. Base `hexagonal`
 

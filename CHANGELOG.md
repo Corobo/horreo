@@ -237,9 +237,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   Kafka, after the retries with RabbitMQ. A field that the contract does
   not require, or that may be `null`, is read as before. A contract that
   only names its fields requires none of them: they are not marked, and the
-  summary names them. In an event that the project already reads, the
-  fields that its record has get no mark because a projection or a saga
-  reads it too. An existing
+  summary names them. An event that the project already handles gets no new
+  mark when a projection or another reader is added to it. An existing
   project does not change by itself: copy the annotation and the test from
   *A field that the contract requires* in `java/messaging.md` to each
   payload record that a listener reads, and mark only what the contract
