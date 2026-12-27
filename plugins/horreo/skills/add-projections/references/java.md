@@ -75,8 +75,17 @@ the one applied first.
 On a new project, create only the packages of the base section with
 their `package-info.java` files and the architecture rules. The first
 projection is added later with this reference's sections 1 to 3.
-**Not built yet** on `layered`, on `vertical-slice` and inside a module:
-there the add-on was only applied together with its first projection.
+
+- On `layered`, `service.projection` is the only new package: the others
+  come from the base and from `cqrs`. Built with Kafka and `cqrs`, and
+  then the first projection on top of it.
+- On `vertical-slice`, every package is named after a projection or a
+  feature, so there is none to create yet, only the architecture rule.
+  Built with Kafka and `cqrs`, in a project with nothing to consume; no
+  projection was added afterwards.
+
+**Not built yet** inside a module: there the add-on was only applied
+together with its first projection.
 
 ## 1. Migration
 
@@ -263,7 +272,13 @@ Built with Kafka: inside a layered module of a `modular-monolith`
 (section 7), cold, one projection fed by two event types of a source the
 module's listener already read; and in a project whose base is `layered`,
 one projection fed by two event types, written together with the
-listener. **Not built yet:** RabbitMQ.
+listener. Then, with Kafka and `cqrs`, in new projects where the add-on
+had been applied before any projection: one projection fed by two event
+types of a source that nothing read, whose listener was the first of the
+project (once in a project that publishes and once in one that does not)
+or stood next to the listener of another source; and one without a query
+by id, once fed by a new listener and once by one that existed. **Not
+built yet:** RabbitMQ.
 
 | Piece | Package |
 |---|---|
@@ -507,6 +522,21 @@ case ORDER_CANCELLED -> {
 }
 ```
 
+**When no listener reads the source yet**, write one, and before it what
+*A source that no feature reads yet*, at the end of section 6, lists for
+Kafka; its table also says what is missing when the project has no
+listener at all. On this base:
+
+| There | On `layered` |
+|---|---|
+| `Destinations`, in `shared.messaging` | In `messaging` |
+| `MessagingConfiguration`, in `shared.messaging` | In `config` |
+| A feature reads the source | A listener of the service reads it |
+| `TrackOrderSummaryListener`, with its payload records in the feature | The same class (its listing is in section 6) named after the source, `OrderEventsListener`, with its payload records in `messaging.listener`. Its last constructor parameter is `OrderSummaryProjector` |
+| `CONSUMER` is the feature, `track-order-summary` | The source and `-listener`, `order-events-listener`, in the listener and in the test |
+| The group `"${spring.application.name}." + CONSUMER` | `"${spring.application.name}"`, one for all the listeners of the service. If another listener has another form, follow it |
+| The test reads the store with `findById` | It reads the query service with `find`; the store without a query by id, as *Tests* says |
+
 A new event type also gets its constant in the listener, its payload
 record in `messaging.listener`, with the fields the module reads, and
 its message in `asyncapi.yaml` (in the channel, in the `receive`
@@ -611,7 +641,7 @@ event).
   keeps.
 
 - The query service has no test of its own: the integration test
-  reads through it.
+  reads through it. Without a query by id, it has one: below.
 - Through the broker, one more test in the integration test of the
   source (`<Source>EventsConsumingIntegrationTest`), with the query
   service injected as `orderSummaries`. It sends the newer event first
@@ -653,6 +683,14 @@ event).
   constant of the listener, copied into the test. Events of one order
   are sent with the same record key or routing, so they arrive in the
   order they were sent.
+- **Without a query by id**, keep `findById` in the store: the test
+  through the broker injects the store as `orderSummaries`, reads with
+  `findById` and compares an `OrderSummaryRow`. A query that returns
+  several rows is one more method of the store, with the order and the
+  test that section 6 gives it. Nothing then reads through the query
+  service, so it gets a test with a Mockito mock of the store, like
+  `FindOrderSummaryQueryHandlerTest` of section 6, that compares the whole
+  view.
 
 ### Architecture rules for `layered`
 
