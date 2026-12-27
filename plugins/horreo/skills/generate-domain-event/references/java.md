@@ -231,7 +231,9 @@ only if they are missing:
 would notice: a field removed or renamed, or one whose type or meaning
 changes. It is a new payload record (`CouponRedeemedV2`) with a new type
 string (`….coupon-redeemed.v2`), published next to `V1` from the same
-fact until the user says the old one can go. `V1` does not change.
+fact until the user says the old one can go. `V1` does not change. One
+more value in a closed list is not such a change by itself (*Contract
+document*, below).
 
 **One more field in a published event** does not need a new version: a
 receiver ignores a field it does not know. It is added to the newest
@@ -449,7 +451,10 @@ event*), and the types are:
 
 A closed set of values is part of the contract: list the enum's
 constants as they are written in Java, so a receiver knows every value
-it can get.
+it can get. A value added to the enum later goes in this list too, in the
+same version of the event, once the contracts of the services that receive
+it have been read and they accept it. This skill does not make that
+change: it is made by hand.
 
 ```yaml
         reason:

@@ -116,6 +116,17 @@ in the reference says, and nothing else. A field removed or renamed, or
 one whose type or meaning changes, is a new version of the event, and the
 reference says how to add it.
 
+Two other changes to a published event are made by hand, not by this
+skill, and neither needs a new version by itself:
+
+- **One more value in a closed list**, such as a new reason. It stays in
+  the same version if the services that receive the event accept it:
+  their contracts have to be read first.
+- **A second operation that publishes the event**, with the same fields.
+
+For either one, write nothing: say where the event is, that the change is
+made by hand and, for a new value, what decides whether the version stays.
+
 Show each event back (name, type string, payload fields, destination) and
 get confirmation before writing: once published, others depend on it.
 
@@ -155,7 +166,9 @@ base.
   tests. Show all of it as one diff and get confirmation.
 - Never change the fields or the meaning of a payload that is already
   published. One more field, as the exception above adds it, leaves them
-  as they are; any other change is a new version next to the old one.
+  as they are; a field removed, renamed or changed is a new version next
+  to the old one. One more value in a closed list is not, by itself, but
+  it is made by hand (*Inputs to ask the user*).
 - The event is handed over inside the transaction of the state change,
   never after it and never directly to the broker. That guarantee counts
   on the change being stored in the same database as the outbox: with the
