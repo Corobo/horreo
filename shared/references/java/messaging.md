@@ -203,12 +203,12 @@ which refuses an event without it, and any other type is read as `null`.
 Never add a field to `required` in `asyncapi.yaml` in order to mark it.
 
 **An event that the project already handles gets no new mark** when
-another reader (a projection, a saga, another handler) is added to its
-`case`: an event that is handled today would be refused. The fields that
-its record has keep the marks they have. A field added for the new
-reader, in that record or in another one, has no mark and is a wrapper
-type and not a primitive, which refuses the event too. Name in the
-summary the fields without a mark that the contract requires.
+another reader (a projection, another handler) is added to its `case`: an
+event that is handled today would be refused. The fields that its record
+has keep the marks they have. A field added for the new reader, in that
+record or in another one, has no mark and is a wrapper type and not a
+primitive, which refuses the event too. Name in the summary the fields
+without a mark that the contract requires.
 
 An event in which a marked field is absent or `null` is an
 `InvalidEventException` that names the field and quotes nothing:

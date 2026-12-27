@@ -238,7 +238,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   not require, or that may be `null`, is read as before. A contract that
   only names its fields requires none of them: they are not marked, and the
   summary names them. An event that the project already handles gets no new
-  mark when a projection or another reader is added to it. An existing
+  mark when a projection or another reader is added to it: a field added
+  for it may be missing, and the summary says so. An existing
   project does not change by itself: copy the annotation and the test from
   *A field that the contract requires* in `java/messaging.md` to each
   payload record that a listener reads, and mark only what the contract
