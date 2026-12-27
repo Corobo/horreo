@@ -279,28 +279,33 @@ Rules for the document:
 If nothing is exposed yet, write `info`, `tags: []`, `paths: {}` and the
 `components` block; the build then generates no interface, and the
 `ProblemDetailsHandler` maps only `InvalidValueException`,
-`ConstraintViolationException` and `InvalidParameterException` until
-there are application exceptions.
+`ConstraintViolationException`, `InvalidParameterException` and
+`MultipartException` until there are application exceptions.
 
 ## 4. Errors as problem details
 
 Spring answers most malformed requests and failed validation with
 problem details once there is an exception handler extending
 `ResponseEntityExceptionHandler`. Create it in the package given by the
-base section, map each application exception to a status, and add two
+base section, map each application exception to a status, and add three
 kinds of request that Spring leaves out: a parameter that breaks a
-constraint and parameters that the server cannot read:
+constraint, parameters that the server cannot read and a multipart body
+that it cannot read:
 
 ```java
 package <handler package>;
 
 import jakarta.validation.ConstraintViolationException;
 import org.apache.tomcat.util.http.InvalidParameterException;
+import org.apache.tomcat.util.http.fileupload.FileUploadException;
+import org.apache.tomcat.util.http.fileupload.InvalidFileNameException;
+import org.apache.tomcat.util.http.fileupload.MultipartStream.MalformedStreamException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -328,6 +333,19 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
     ProblemDetail unreadableParameters(InvalidParameterException exception) {
         var problem = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(exception.getErrorCode()),
                 "The parameters of the request cannot be read");
+        problem.setTitle("Invalid request");
+        return problem;
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    ProblemDetail unreadableMultipart(MultipartException exception) {
+        var cause = exception.getMostSpecificCause();
+        if (!(cause instanceof FileUploadException || cause instanceof MalformedStreamException
+                || cause instanceof InvalidFileNameException)) {
+            throw exception;
+        }
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+                "The multipart body of the request cannot be read");
         problem.setTitle("Invalid request");
         return problem;
     }
@@ -365,15 +383,16 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
   the exception unresolved. Its detail names the operation, the
   parameter and the constraint, for example
   `getStock.sku: size must be between 1 and 64`.
-- Always write `unreadableParameters` too, with its test below, whether
-  or not the contract has a parameter.
+- Always write `unreadableParameters` and `unreadableMultipart` too, with
+  their test below, whether or not the contract has a parameter or takes
+  files.
 - Name each method after its exception (`orderNotFound`), so that the
   names stay unique when more exceptions are mapped.
 - Never map `Exception` or `RuntimeException`: an unexpected error stays a
   500 without internal details in the body.
 - The detail is the exception message, so messages must be safe to show to
-  a client. `unreadableParameters` writes its own, because the message of
-  that exception is Tomcat's and talks about the server.
+  a client. `unreadableParameters` and `unreadableMultipart` write their
+  own, because the messages of those exceptions talk about the server.
 
 Jackson cuts the decimals of a number to fit an integer: a price of
 `12.99` in a field that the contract declares `integer` is stored as
@@ -453,9 +472,31 @@ Without `unreadableParameters` the answer is not a problem detail and
 each request writes an `ERROR` with a stack trace, which anybody can
 cause where a path is open (with `observability`,
 `/actuator/health?x=%FF%FE`). The exception carries the status, `400` or
-`413`. `spring-boot-starter-webmvc` brings Tomcat; in an adopted project
-that replaced it by another server, leave out the method, its two
-imports and the test, and say so.
+`413`.
+
+**A multipart body that cannot be read.** Spring reads a `multipart`
+request before it looks for the operation, so a broken one fails also on
+an operation that takes JSON and on a path that has no operation. Without
+`unreadableMultipart` the answer is a `500` with an `ERROR` and its stack
+trace, and an open path needs no token. The method answers `400` to three
+causes: no `boundary` in the `Content-Type`, a body that ends without its
+closing boundary, and a file name with the character U+0000. It throws
+any other one again, and Spring goes on as if the method were not there:
+when the server cannot write in the folder for the uploads, the exception
+is the same `MultipartException`, the client did nothing wrong, and the
+`500` and its `ERROR` have to stay. Other broken bodies stay a `500` too.
+Four were run: a `boundary` of 5000 characters, a `multipart/mixed` part
+without a `boundary`, one whose `boundary` has another length, and a
+`filename*` with a wrong escape (`%ZZ`). The causes of three of them are
+general exceptions of Java, which a fault of the server can raise as
+well. Do not map `MultipartException` without looking at the cause. A
+file or a request over the size limit is not affected: Spring already
+answers it `413` with a problem detail.
+
+`spring-boot-starter-webmvc` brings Tomcat, and both methods were run
+with Spring Boot 4.2.0 and its Tomcat 11.0.27. In an adopted project that
+replaced it by another server, leave out the two methods, their imports
+and the test, and say so.
 
 A path that cannot be decoded (`/products/%FF%FE`) is still answered with
 Tomcat's own `400`, a page of HTML: Tomcat refuses it before the handler.
@@ -469,6 +510,7 @@ and nothing else: no controller of the project, no container.
 package <handler package>;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.net.URI;
@@ -479,6 +521,7 @@ import java.net.http.HttpResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.servlet.autoconfigure.MultipartAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -487,18 +530,20 @@ import org.springframework.boot.webmvc.autoconfigure.DispatcherServletAutoConfig
 import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
 import org.springframework.boot.webmvc.autoconfigure.error.ErrorMvcAutoConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.function.RouterFunction;
 import org.springframework.web.servlet.function.RouterFunctions;
 import org.springframework.web.servlet.function.ServerRequest;
 import org.springframework.web.servlet.function.ServerResponse;
 
 /**
- * What a real server answers when it cannot read the parameters of a request.
+ * What a real server answers when it cannot read the parameters or the multipart body of a request.
  */
 @SpringBootTest(classes = {ProblemDetailsHandler.class, UnreadableParametersTest.Echo.class},
         webEnvironment = WebEnvironment.RANDOM_PORT, properties = "server.tomcat.max-http-form-post-size=20B")
 @ImportAutoConfiguration({JacksonAutoConfiguration.class, TomcatServletWebServerAutoConfiguration.class,
-        DispatcherServletAutoConfiguration.class, WebMvcAutoConfiguration.class, ErrorMvcAutoConfiguration.class})
+        MultipartAutoConfiguration.class, DispatcherServletAutoConfiguration.class, WebMvcAutoConfiguration.class,
+        ErrorMvcAutoConfiguration.class})
 class UnreadableParametersTest {
 
     @LocalServerPort
@@ -509,7 +554,7 @@ class UnreadableParametersTest {
         var answer = send(request("/echo?text=%FF%FE"));
 
         assertThat(answer.statusCode()).isEqualTo(400);
-        assertIsTheProblem(answer);
+        assertIsTheProblem(answer, "The parameters of the request cannot be read");
     }
 
     @Test
@@ -518,12 +563,45 @@ class UnreadableParametersTest {
                 .POST(BodyPublishers.ofString("text=more than twenty bytes")));
 
         assertThat(answer.statusCode()).isEqualTo(413);
-        assertIsTheProblem(answer);
+        assertIsTheProblem(answer, "The parameters of the request cannot be read");
     }
 
-    private static void assertIsTheProblem(HttpResponse<String> answer) {
+    @Test
+    void aMultipartWithoutABoundaryIsAProblem() throws Exception {
+        assertIsAnUnreadableMultipart(send(multipart("multipart/form-data", "text")));
+    }
+
+    @Test
+    void aMultipartThatIsCutIsAProblem() throws Exception {
+        assertIsAnUnreadableMultipart(send(multipart("multipart/form-data; boundary=x",
+                "--x\r\nContent-Disposition: form-data; name=\"text\"\r\n\r\ncut")));
+    }
+
+    @Test
+    void aFileNameWithTheCharacterZeroIsAProblem() throws Exception {
+        assertIsAnUnreadableMultipart(send(multipart("multipart/form-data; boundary=x",
+                "--x\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a\0b\"\r\n\r\ntext\r\n--x--\r\n")));
+    }
+
+    @Test
+    void aMultipartThatTheServerCannotStoreIsNotTheFaultOfTheClient() {
+        var failure = new MultipartException("Failed to parse", new IOException("No space left on device"));
+
+        assertThatThrownBy(() -> new ProblemDetailsHandler().unreadableMultipart(failure)).isSameAs(failure);
+    }
+
+    private static void assertIsAnUnreadableMultipart(HttpResponse<String> answer) {
+        assertThat(answer.statusCode()).isEqualTo(400);
+        assertIsTheProblem(answer, "The multipart body of the request cannot be read");
+    }
+
+    private static void assertIsTheProblem(HttpResponse<String> answer, String detail) {
         assertThat(answer.headers().firstValue("Content-Type")).hasValue("application/problem+json");
-        assertThat(answer.body()).contains("\"detail\":\"The parameters of the request cannot be read\"");
+        assertThat(answer.body()).contains("\"detail\":\"" + detail + "\"");
+    }
+
+    private HttpRequest.Builder multipart(String contentType, String body) {
+        return request("/echo").header("Content-Type", contentType).POST(BodyPublishers.ofString(body));
     }
 
     private HttpRequest.Builder request(String path) {
@@ -910,11 +988,11 @@ has one web layer. See [java/layouts.md](java/layouts.md).
    shown there.
 3. A `ProblemDetailsHandler` as in section 4, in
    `<base package>.shared.web`, mapping only
-   `ConstraintViolationException` and `InvalidParameterException`, with
-   `RequestText` next to it and `UnreadableParametersTest` in the same
-   package of the test sources. The handler also turns malformed
-   requests, failed validation and unknown paths into problem details for
-   every module.
+   `ConstraintViolationException`, `InvalidParameterException` and
+   `MultipartException`, with `RequestText` next to it and
+   `UnreadableParametersTest` in the same package of the test sources.
+   The handler also turns malformed requests, failed validation and
+   unknown paths into problem details for every module.
 4. The `spring.jackson` setting at the end of section 4, in
    `application.yaml`.
 
