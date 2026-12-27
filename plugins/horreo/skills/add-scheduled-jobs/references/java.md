@@ -15,6 +15,19 @@ Run the build and make sure it passes:
 ./mvnw -B verify
 ```
 
+## When there are no jobs yet
+
+Do section 1, except `spring.task.scheduling.pool.size`, and append the
+architecture rules of the base section. The rest waits for the first job:
+that property, which counts `@Scheduled` methods, the `jobs` properties,
+`src/test/resources/config/application.yaml`, the jobs package and the
+job with its test. Section 2 and the base section say how to write them;
+the lock and the rules are not repeated.
+
+Built on `hexagonal` with `persistence` and no other add-on: applied with
+no jobs, and then the first job, with a fixed delay. **Not built yet:** on
+the other bases, and next to `messaging-publisher`.
+
 ## 1. Lock and scheduling
 
 Follow [java/shedlock.md](java/shedlock.md). If the `messaging-publisher`
