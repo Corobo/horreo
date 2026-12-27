@@ -171,9 +171,12 @@ static final ArchRule query_ports_expose_only_views_and_jdk_types =
 | Query services | `<base package>.service.query` |
 
 Read models (`…View` records) live in `service.query` next to the
-services that return them. Query services may use repository methods
-that return the views directly (Spring Data interface or class-based
-projections) instead of loading entities.
+services that return them. A repository never takes or returns one: the
+base's rule `layers_are_only_accessed_from_the_layer_above` fails, because
+a repository does not depend on a service. A query that does not need the
+whole model object uses a repository method that returns a record of
+`repository` with only what it needs (`ProductRow`), and the query service
+maps that record, or the model object, to the view.
 
 Create a `package-info.java` in each:
 
@@ -233,8 +236,10 @@ The split is made visible, and enforced, in the name of each handler:
   arguments, and returns nothing, the id of what it created, or a small
   record that says what it did.
 - A query handler returns a `…View` record of JDK types, declared in the
-  feature. It may read through a repository method that returns the view
-  directly instead of loading entities.
+  feature. A repository of the same feature may return the view directly
+  instead of loading entities. One in `shared.<concept>` may not:
+  `shared_code_does_not_depend_on_features` fails. It returns the entity,
+  or a record of its own package, and the handler maps it to the view.
 - A feature that used to answer a command with the changed data is
   split: the endpoint calls the command handler and builds its response
   from what the command returns, or a second query feature reads it.
