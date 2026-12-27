@@ -192,9 +192,22 @@ needs no mark. Any other field stays without it and is read as the next
 section says. A record that this service only publishes has none either.
 In a record that reads several event types, mark only what all of them
 require: the mark refuses an event of any of them that lacks the field.
-When the contract comes without that list (fields named by the user, a
-sample message), mark only the fields it says always come, and name the
-others in the summary.
+
+**A contract that names a field does not require it.** "A payload with
+`orderId` and `reason`", "the event carries `reason`" or a sample message
+say what a field is called, not that it always comes. When the contract
+comes without that list, mark only a field that it states as always
+present in so many words ("always", "required", "mandatory", "must"), and
+name in the summary the others that this service reads. Never add a field
+to `required` in `asyncapi.yaml` in order to mark it.
+
+**An event that the project already reads** gets no new marks on the
+fields its record has when another reader (a projection, a saga, another
+handler) uses it: an event that is handled today would be refused. Name
+in the summary those that the contract requires and have no mark. A field added for the new reader, in that
+record or in another one read in the same `case`, is marked only when the
+contract requires it; otherwise it is a wrapper type and not a primitive,
+because a primitive refuses the event too.
 
 An event in which a marked field is absent or `null` is an
 `InvalidEventException` that names the field and quotes nothing:
@@ -248,11 +261,11 @@ class OrderPlacedV1Test {
 ```
 
 Leave the second test out when the contract requires every field of the
-record. `JsonPointer` is in `tools.jackson.core`, `JsonNode` in
-`tools.jackson.databind`, `JsonMapper` in `tools.jackson.databind.json`,
-`ObjectNode` in `tools.jackson.databind.node` and
-`MismatchedInputException`, which `InvalidNullException` extends, in
-`tools.jackson.databind.exc`.
+record, and the first one when it requires none. `JsonPointer` is in
+`tools.jackson.core`, `JsonNode` in `tools.jackson.databind`,
+`JsonMapper` in `tools.jackson.databind.json`, `ObjectNode` in
+`tools.jackson.databind.node` and `MismatchedInputException`, which
+`InvalidNullException` extends, in `tools.jackson.databind.exc`.
 
 Built, with events without a field sent through the broker, with the mark
 and without it: with Kafka, in `layered` with `cqrs` (a listener of
@@ -602,7 +615,8 @@ its `enum`. In the schema of a published payload
 every field of the record is `required`, except one added after the event
 was first published; in a consumed one, the fields this service reads that
 the publisher's contract requires, except one that older events do not
-carry.
+carry. A contract that only names its fields requires none of them (*A
+field that the contract requires*).
 
 ## Containers for the tests
 

@@ -304,9 +304,10 @@ and that may not be `null` there, carries
 `@JsonSetter(nulls = Nulls.FAIL)`, so that an event without it is an
 `InvalidEventException` and not a `null` in the use case: which fields,
 the listing and the test of the record are in *A field that the contract
-requires* in [java/messaging.md](java/messaging.md). Unknown fields are
-ignored by Spring Boot's `JsonMapper`, so the producer can add fields
-without breaking the consumer. A field whose list of values the producer may extend is a
+requires* in [java/messaging.md](java/messaging.md). A field that the
+contract only names ("a payload with `orderId`") is not one of them.
+Unknown fields are ignored by Spring Boot's `JsonMapper`, so the producer
+can add fields without breaking the consumer. A field whose list of values the producer may extend is a
 `String`, not an enum: a value this service does not know is not an
 invalid event, unless the work cannot go on without understanding it. A
 field that the contract does not require, because older events do not

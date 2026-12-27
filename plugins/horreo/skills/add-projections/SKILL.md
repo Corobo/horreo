@@ -151,6 +151,7 @@ python3 <skill>/scripts/horreo_manifest.py add-addon projections
 ```
 
 Summarise in three to five lines: the projections, the events that feed
-each one, how order and duplicates are handled, the queries available,
-and a suggested next step (for example `add-rest-api` to expose the
-queries).
+each one, how order and duplicates are handled, the queries available, the
+fields that the contract does not say always come, if it has no list of
+required fields, and a suggested next step (for example `add-rest-api` to
+expose the queries).

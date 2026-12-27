@@ -155,5 +155,6 @@ python3 <skill>/scripts/horreo_manifest.py add-addon messaging-consumer --set br
 
 Summarise in three to five lines: the events handled and what each one
 triggers, where they are read from and where failures end up, how
-duplicates are detected, and a suggested next step (for example
-`add-projections` to keep a read model from these events).
+duplicates are detected, the fields that the contract does not say always
+come, if it has no list of required fields, and a suggested next step (for
+example `add-projections` to keep a read model from these events).
