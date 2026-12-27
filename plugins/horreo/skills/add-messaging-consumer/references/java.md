@@ -482,14 +482,20 @@ contents of a message stay out of the log*).
 What happens to a record that fails:
 
 - **The database cannot be reached.** The listener opens a transaction
-  for every record, so such an outage shows as
-  `CannotCreateTransactionException`, at the latest on the first retry
-  of a record it caught halfway (with `retries: 0` there is none, and
-  that record ends in the dead letters). The listener stays on that
+  for every record, so an outage longer than Hikari's
+  `connection-timeout` (30 s) shows as
+  `CannotCreateTransactionException`. The listener stays on that
   record, and its other partitions wait too, until the database is back.
-  Each attempt lasts up to Hikari's `connection-timeout` (30 s) plus the
-  pause of 1 s; keep that sum below Kafka's `max.poll.interval.ms`
-  (5 min), or the consumer leaves its group on every attempt.
+  Each attempt lasts up to that timeout plus the pause of 1 s; keep the
+  sum below Kafka's `max.poll.interval.ms` (5 min), or the consumer
+  leaves its group on every attempt.
+  A record caught halfway fails first with another exception, and that
+  cut spends one of its attempts. With `retries: 0` it was the only one,
+  and the record ends in the dead letters. When the database is back
+  within the timeout, that is all there is to see: the next attempt waits
+  for its connection, opens the transaction and the event is handled.
+  Seen with Kafka in one verification, with restarts of a second or two
+  and with 20 seconds without the database.
 - **The disk of the database is full.** The transaction opens and a
   write fails with the SQLSTATE `53100`. The listener waits in the same
   way. If it is the insert into the inbox that fails, the application
@@ -518,7 +524,10 @@ them, and it would hold the listener for ever: `54000` (a limit of
 PostgreSQL) or `53200` (out of memory, also raised for too many locks).
 A session cut in the middle of the work on every attempt ends in the
 dead letters for the same reason: an event too slow for a time limit of
-the database looks exactly like it.
+the database can look exactly like it. It does when the limit cuts the
+session while a statement of `JdbcClient` runs, or while the session is
+idle. In the flush of Hibernate, and with `statement_timeout`, another
+SQLSTATE arrives (seen with Kafka in one verification).
 
 A connection pool that is used up and wrong credentials raise
 `CannotCreateTransactionException` too, and the events wait for
