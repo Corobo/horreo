@@ -83,8 +83,8 @@ version, anywhere but on `hexagonal` with `cqrs` and Kafka. On `layered`:
 a service test that existed before the first event (the example had none,
 so the test was created), an event published only sometimes, and a
 project without `rest-api`. On `vertical-slice`: a project without
-`rest-api` with RabbitMQ or without `cqrs`, stopping because the project has no
-`messaging-publisher`, and, with RabbitMQ, a second event from the
+`rest-api` with RabbitMQ or without `cqrs`, stopping because the project
+has no `messaging-publisher`, and, with RabbitMQ, a second event from the
 feature that owns the publisher and a feature entered through a job.
 Creating `MessagingConfiguration` and the first event on a contract
 document without channels ran on `layered`, and with Kafka on
@@ -199,8 +199,7 @@ only if they are missing:
   `TopicBuilder` is `org.springframework.kafka.config.TopicBuilder`.
 - With Kafka, in a project without a bean of the type `ProducerListener`
   (an older one), the bean `kafkaProducerListener` in the same class and
-  its test, from *The
-  contents of a message stay out of the log* in
+  its test, from *The contents of a message stay out of the log* in
   [java/messaging.md](java/messaging.md). Look for the type, not for the
   name: a listener that is there under another name stays, and no second
   one is added. If it does not leave the contents out
