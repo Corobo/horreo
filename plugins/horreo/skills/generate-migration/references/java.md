@@ -788,9 +788,10 @@ out:
   without `cqrs` its place is the controller, where the aggregate becomes
   the response.
 - **Add it to the `enum` of `openapi.yaml`.** It changes a published
-  contract, so it is not done here. If the value was not translated, the
-  summary names each schema that lacks it, and says that those reads
-  answer `500` until one of the two is done.
+  contract, so it is not done here. The summary names each schema that
+  lacks it and, if the value was not translated, says that those reads
+  answer `500` until one of the two is done. Say it already when showing
+  the SQL, before writing.
 
 Both were run on `hexagonal`, with `cqrs` and without it. An event has no
 such type: a payload that carries the enum is published with the new
