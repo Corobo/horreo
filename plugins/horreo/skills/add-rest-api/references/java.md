@@ -988,10 +988,10 @@ has one web layer. See [java/layouts.md](java/layouts.md).
 3. A `ProblemDetailsHandler` as in section 4, in
    `<base package>.shared.web`, mapping only
    `ConstraintViolationException`, `InvalidParameterException` and
-   `MultipartException`, with `RequestText` next to it and `UnreadableParametersTest` in the same
-   package of the test sources. The handler also turns malformed
-   requests, failed validation and unknown paths into problem details for
-   every module.
+   `MultipartException`, with `RequestText` next to it and
+   `UnreadableParametersTest` in the same package of the test sources.
+   The handler also turns malformed requests, failed validation and
+   unknown paths into problem details for every module.
 4. The `spring.jackson` setting at the end of section 4, in
    `application.yaml`.
 
