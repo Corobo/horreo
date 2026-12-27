@@ -4,8 +4,10 @@ import io.github.corobo.shop.checkout.domain.CheckoutAlreadyCancelledException;
 import io.github.corobo.shop.checkout.domain.CheckoutNotFoundException;
 import io.github.corobo.shop.checkout.domain.InvalidValueException;
 import jakarta.validation.ConstraintViolationException;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -43,6 +45,14 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ConstraintViolationException.class)
     ProblemDetail invalidParameter(ConstraintViolationException exception) {
         return problem(HttpStatus.BAD_REQUEST, "Invalid request", exception);
+    }
+
+    @ExceptionHandler(InvalidParameterException.class)
+    ProblemDetail unreadableParameters(InvalidParameterException exception) {
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(exception.getErrorCode()),
+                "The parameters of the request cannot be read");
+        problem.setTitle("Invalid request");
+        return problem;
     }
 
     private static ProblemDetail problem(HttpStatus status, String title, Exception exception) {

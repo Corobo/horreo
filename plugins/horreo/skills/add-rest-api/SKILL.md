@@ -117,8 +117,9 @@ match the controllers fails to compile.
 
 With no operation yet (see the language reference) there are no web
 tests: the build must pass with the generator running on the empty
-contract and the architecture tests green. Say that the tests come with
-the first operation, through `generate-endpoint`.
+contract and the tests of the error handling and of the architecture
+green. Say that the web tests come with the first operation, through
+`generate-endpoint`.
 
 The work is finished only when the build passes, including the web tests
 when there are operations, and the architecture tests.

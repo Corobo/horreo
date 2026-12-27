@@ -38,6 +38,13 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   descriptions of the other messages of `asyncapi.yaml` for what a new
   event makes false. A project that has added events should read those
   sentences once.
+- `add-rest-api` and the page about invalid values that it shares with
+  `generate-aggregate` and `generate-endpoint` say that a class of the
+  model whose value comes only from the configuration of the service does
+  not raise `InvalidValueException`: a wrong setting would be answered
+  `400`, as if it were the client's fault. Text only. An existing project
+  that changed such a class should put `IllegalArgumentException` back in
+  it.
 
 ### Fixed
 
@@ -60,6 +67,26 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   changes for an event: when an operation publishes only sometimes, the
   model says whether it changed something, as on `vertical-slice`. That
   was not built on `layered`.
+- `add-rest-api`: a request with parameters that Tomcat cannot read, such
+  as `?text=%FF%FE` or a form over the size limit, is answered with a
+  problem detail that keeps its status (`400` or `413`). It was the JSON
+  of Spring Boot, with an `ERROR` and its stack trace in the log for each
+  request, which anybody could cause on an open path: with `auth` and
+  `observability`, `/actuator/health?x=%FF%FE` needs no token.
+  `ProblemDetailsHandler` has one more method and the project one more
+  test, with a real server and no container, also when the API has no
+  operation yet. Built on `layered` and in a `modular-monolith` with a
+  layered module, without other add-ons, where the two cases of the test
+  fail without the method, and in the six examples with an API. A path
+  that cannot be decoded (`/products/%FF%FE`) is still answered with the
+  `400` page of Tomcat, in HTML. An existing project does not change; it
+  gets the same by copying, from section 4 of the skill's reference, the
+  method `unreadableParameters` with its two imports
+  (`InvalidParameterException`, `HttpStatusCode`) into its
+  `ProblemDetailsHandler`, in a `modular-monolith` only into the one in
+  `shared.web`, and `UnreadableParametersTest` into the test package of
+  that class. Tried with Spring Boot 4.2.0, which brings Tomcat 11.0.27:
+  the exception does not exist in Tomcat 10.
 
 ## [0.6.0] - 2026-12-26
 

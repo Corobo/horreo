@@ -28,8 +28,9 @@ section without its controller. In step 3 the contract has no
 operations: write `info`, `tags: []`, `paths: {}` and the `components`
 block, as that step says.
 
-The generator accepts it and generates nothing, without warnings. There
-is no controller, no web test and no end-to-end test yet:
+The generator accepts it and generates nothing, without warnings. The
+test of step 4, `UnreadableParametersTest`, needs no operation. There is
+no controller, no web test and no end-to-end test yet:
 `generate-endpoint` adds the first operation with its controller, its web
 test and, with `persistence`, the end-to-end test. The three tests that
 section 5 writes once in the project come with the first operation that
@@ -277,21 +278,26 @@ Rules for the document:
 
 If nothing is exposed yet, write `info`, `tags: []`, `paths: {}` and the
 `components` block; the build then generates no interface, and the
-`ProblemDetailsHandler` maps only `InvalidValueException` and
-`ConstraintViolationException` until there are application exceptions.
+`ProblemDetailsHandler` maps only `InvalidValueException`,
+`ConstraintViolationException` and `InvalidParameterException` until
+there are application exceptions.
 
 ## 4. Errors as problem details
 
-Spring answers malformed requests and failed validation with problem
-details once there is an exception handler extending
+Spring answers most malformed requests and failed validation with
+problem details once there is an exception handler extending
 `ResponseEntityExceptionHandler`. Create it in the package given by the
-base section, and map each application exception to a status:
+base section, map each application exception to a status, and add two
+kinds of request that Spring leaves out: a parameter that breaks a
+constraint and parameters that the server cannot read:
 
 ```java
 package <handler package>;
 
 import jakarta.validation.ConstraintViolationException;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -318,6 +324,14 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.BAD_REQUEST, "Invalid request", exception);
     }
 
+    @ExceptionHandler(InvalidParameterException.class)
+    ProblemDetail unreadableParameters(InvalidParameterException exception) {
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(exception.getErrorCode()),
+                "The parameters of the request cannot be read");
+        problem.setTitle("Invalid request");
+        return problem;
+    }
+
     private static ProblemDetail problem(HttpStatus status, String title, Exception exception) {
         var problem = ProblemDetail.forStatusAndDetail(status, exception.getMessage());
         problem.setTitle(title);
@@ -337,7 +351,8 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
   `IllegalArgumentException` for its invalid values, change those to the
   new class in this same step: unmapped, they would be a 500. Search
   the model for `new IllegalArgumentException` afterwards; only checks on
-  state read back may remain.
+  state read back, or on a value that comes from the configuration of the
+  service, may remain.
 - Never map `IllegalArgumentException` itself. The JDK and the libraries
   raise it too, for example for a wrong address in the configuration, and
   the client would get the blame and the address.
@@ -350,12 +365,15 @@ class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
   the exception unresolved. Its detail names the operation, the
   parameter and the constraint, for example
   `getStock.sku: size must be between 1 and 64`.
+- Always write `unreadableParameters` too, with its test below, whether
+  or not the contract has a parameter.
 - Name each method after its exception (`orderNotFound`), so that the
   names stay unique when more exceptions are mapped.
 - Never map `Exception` or `RuntimeException`: an unexpected error stays a
   500 without internal details in the body.
 - The detail is the exception message, so messages must be safe to show to
-  a client.
+  a client. `unreadableParameters` writes its own, because the message of
+  that exception is Tomcat's and talks about the server.
 
 Jackson cuts the decimals of a number to fit an integer: a price of
 `12.99` in a field that the contract declares `integer` is stored as
@@ -426,6 +444,112 @@ before the application sees it. The first one is used by everything the
 application's `JsonMapper` reads, the messages of a consumer included.
 It does not look at the keys of a free-form object
 (`additionalProperties`): check those in the model if they are stored.
+
+**Parameters that cannot be read.** Tomcat decodes all the parameters of
+a request the first time something reads one, and raises its own
+`InvalidParameterException` when it cannot: a query such as
+`?text=%FF%FE`, which is not UTF-8, or a form over the size limit.
+Without `unreadableParameters` the answer is not a problem detail and
+each request writes an `ERROR` with a stack trace, which anybody can
+cause where a path is open (with `observability`,
+`/actuator/health?x=%FF%FE`). The exception carries the status, `400` or
+`413`. `spring-boot-starter-webmvc` brings Tomcat; in an adopted project
+that replaced it by another server, leave out the method, its two
+imports and the test, and say so.
+
+A path that cannot be decoded (`/products/%FF%FE`) is still answered with
+Tomcat's own `400`, a page of HTML: Tomcat refuses it before the handler.
+
+`MockMvc` does not go through the server, so no web test sees this.
+Create `UnreadableParametersTest` in the test package of
+`<handler package>`, once in the project, with a real server, the handler
+and nothing else: no controller of the project, no container.
+
+```java
+package <handler package>;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.BodyPublishers;
+import java.net.http.HttpResponse;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.boot.tomcat.autoconfigure.servlet.TomcatServletWebServerAutoConfiguration;
+import org.springframework.boot.webmvc.autoconfigure.DispatcherServletAutoConfiguration;
+import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
+import org.springframework.boot.webmvc.autoconfigure.error.ErrorMvcAutoConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.web.servlet.function.RouterFunction;
+import org.springframework.web.servlet.function.RouterFunctions;
+import org.springframework.web.servlet.function.ServerRequest;
+import org.springframework.web.servlet.function.ServerResponse;
+
+/**
+ * What a real server answers when it cannot read the parameters of a request.
+ */
+@SpringBootTest(classes = {ProblemDetailsHandler.class, UnreadableParametersTest.Echo.class},
+        webEnvironment = WebEnvironment.RANDOM_PORT, properties = "server.tomcat.max-http-form-post-size=20B")
+@ImportAutoConfiguration({JacksonAutoConfiguration.class, TomcatServletWebServerAutoConfiguration.class,
+        DispatcherServletAutoConfiguration.class, WebMvcAutoConfiguration.class, ErrorMvcAutoConfiguration.class})
+class UnreadableParametersTest {
+
+    @LocalServerPort
+    int port;
+
+    @Test
+    void aQueryThatIsNotUtf8IsAProblem() throws Exception {
+        var answer = send(request("/echo?text=%FF%FE"));
+
+        assertThat(answer.statusCode()).isEqualTo(400);
+        assertIsTheProblem(answer);
+    }
+
+    @Test
+    void aFormThatIsTooLargeKeepsItsStatus() throws Exception {
+        var answer = send(request("/echo").header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(BodyPublishers.ofString("text=more than twenty bytes")));
+
+        assertThat(answer.statusCode()).isEqualTo(413);
+        assertIsTheProblem(answer);
+    }
+
+    private static void assertIsTheProblem(HttpResponse<String> answer) {
+        assertThat(answer.headers().firstValue("Content-Type")).hasValue("application/problem+json");
+        assertThat(answer.body()).contains("\"detail\":\"The parameters of the request cannot be read\"");
+    }
+
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(URI.create("http://localhost:" + port + path));
+    }
+
+    private static HttpResponse<String> send(HttpRequest.Builder request) throws IOException, InterruptedException {
+        try (var client = HttpClient.newHttpClient()) {
+            return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        }
+    }
+
+    /** Reads one parameter. Without a stereotype, so that only this test has it. */
+    static class Echo {
+
+        @Bean
+        RouterFunction<ServerResponse> echo() {
+            return RouterFunctions.route().GET("/echo", Echo::text).POST("/echo", Echo::text).build();
+        }
+
+        private static ServerResponse text(ServerRequest request) {
+            return ServerResponse.ok().body(request.param("text").orElse(""));
+        }
+    }
+}
+```
 
 ## 5. Base `layered`
 
@@ -786,10 +910,11 @@ has one web layer. See [java/layouts.md](java/layouts.md).
    shown there.
 3. A `ProblemDetailsHandler` as in section 4, in
    `<base package>.shared.web`, mapping only
-   `ConstraintViolationException`, and `RequestText` next to it. The
-   handler also turns malformed requests,
-   failed validation and unknown paths into problem details for every
-   module.
+   `ConstraintViolationException` and `InvalidParameterException`, with
+   `RequestText` next to it and `UnreadableParametersTest` in the same
+   package of the test sources. The handler also turns malformed
+   requests, failed validation and unknown paths into problem details for
+   every module.
 4. The `spring.jackson` setting at the end of section 4, in
    `application.yaml`.
 
@@ -874,8 +999,9 @@ the details belong in the focused tests.
 ```
 
 Expected: the generator runs without warnings, the controllers compile
-against the generated interfaces, and the web tests, `ApplicationTests`
-and `ArchitectureTest` pass.
+against the generated interfaces, and the web tests,
+`UnreadableParametersTest`, `ApplicationTests` and `ArchitectureTest`
+pass.
 
 To try the API, run the application (with `./mvnw spring-boot:test-run`
 if the `persistence` add-on provided a `TestApplication`) and call it, for
