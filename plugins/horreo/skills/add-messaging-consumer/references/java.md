@@ -294,16 +294,18 @@ checks. `"data": null` passes them, because Jackson reads it as a node,
 so `payload` refuses it. A body that is just `null` is no error for
 Jackson either, so `envelope` refuses it.
 
-It does not refuse a payload without a field of an object type (`UUID`,
-`String`, `Instant`), even one that the contract requires: the field is
-`null`, and what the listener calls has to check it. See *A field that
-older events do not carry* in [java/messaging.md](java/messaging.md).
+A payload without a field that the contract requires is refused here too,
+because its record marks the field, as the next paragraph says.
 
 **Payload records.** One per consumed event, with only the fields this
 service needs, named as in [java/messaging.md](java/messaging.md)
-(`OrderPlacedV1`). Unknown fields are ignored by Spring Boot's
-`JsonMapper`, so the producer can add fields without breaking the
-consumer. A field whose list of values the producer may extend is a
+(`OrderPlacedV1`). A field of an object type that the contract requires
+carries `@JsonSetter(nulls = Nulls.FAIL)`, so that an event without it is
+an `InvalidEventException` and not a `null` in the use case: which fields,
+the listing and the test of the record are in *A field that the contract
+requires* in [java/messaging.md](java/messaging.md). Unknown fields are
+ignored by Spring Boot's `JsonMapper`, so the producer can add fields
+without breaking the consumer. A field whose list of values the producer may extend is a
 `String`, not an enum: a value this service does not know is not an
 invalid event, unless the work cannot go on without understanding it. A
 field that the contract does not require, because older events do not
@@ -1421,6 +1423,10 @@ void rejectsANullBody() {
 In `saysWhatItCannotReadWithoutQuotingTheEvent`, `orderId` stands for
 any field of the payload record that is not a text (`"a-secret"` is a
 valid text).
+
+Each payload record gets its own test next to it, `OrderPlacedV1Test`,
+from *A field that the contract requires* in
+[java/messaging.md](java/messaging.md).
 
 **Integration**, `<Source>EventsConsumingIntegrationTest` (one per
 source, in `vertical-slice` too) in `src/test/java/<base package path>/`,

@@ -100,22 +100,23 @@ without breaking this consumer:
 /**
  * The part of {@code order-cancelled.v1} this service reads.
  */
-record OrderCancelledV1(UUID orderId) {
+record OrderCancelledV1(@JsonSetter(nulls = Nulls.FAIL) UUID orderId) {
 }
 ```
+
+**A field that is `required` in the contract** and is not a primitive
+carries `@JsonSetter(nulls = Nulls.FAIL)`, also inside a nested record and
+also when the records the project already has do not carry it: an event
+without the field, or with `null` in it, is refused when it is read and
+ends in the dead letters. Which fields, the imports and the test of the
+record are in *A field that the contract requires* in
+[java/messaging.md](java/messaging.md).
 
 **A field that is not `required` in the contract**, because older events
 do not carry it, **or that may be `null`**, is a wrapper type (`Integer`,
 not `int`), and what its absence means is agreed with the user. The
 record, the mapping and the test are in *A field that older events do
 not carry* in [java/messaging.md](java/messaging.md).
-
-**A field that is `required`** and is missing all the same is refused by
-`EventReader` only if its type is a primitive. One of an object type
-(`UUID`, `String`, `Instant`) reaches the use case as `null`. Checking it
-is the work of the use case or the model, and this skill does not write
-that check: if they have none, say so in the summary. The same section
-says what happens when nothing checks it.
 
 **A list of values that belongs to the publisher** (an `enum` in its
 AsyncAPI document) may grow. Read such a field as a `String`, and map
@@ -530,7 +531,7 @@ Kafka:
 | `MessagingConfiguration` | One more `NewTopic` bean, for the dead letters |
 | `TestcontainersConfiguration` | One more `NewTopic` bean, for the topic |
 | `asyncapi.yaml` | One more channel, with its `receive` operation |
-| `<Source>EventsListener`, its payload records, `<Source>EventsConsumingIntegrationTest` | New |
+| `<Source>EventsListener`, its payload records with their tests, `<Source>EventsConsumingIntegrationTest` | New |
 
 With RabbitMQ, the rows that differ:
 
@@ -919,6 +920,9 @@ Write the arrange comments and `couponIsFree` out as code.
   send the event, wait for what the use case stored, and assert that the
   event has its inbox row and that `outbox_event` has one row with the
   type of the refusal for that subject.
+- **Every new payload record** gets its own test next to it, without a
+  broker: an event without a field that the contract requires is refused
+  (section 1).
 - **A field that older events do not carry** (section 1) gets the test of
   [java/messaging.md](java/messaging.md).
 - **A field with a list of values of the publisher** (section 1) gets a

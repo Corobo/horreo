@@ -207,7 +207,10 @@ feed a projection and trigger a command: call both in the same `case`.
 Add the payload records of new events next to the existing ones, add to
 existing payload records the fields the projection needs (only fields the
 producer's contract has), and bind the new types if the subscription does
-not already cover them.
+not already cover them. A field that the contract requires is marked in
+the record, which gets its test, as *A field that the contract requires*
+in [java/messaging.md](java/messaging.md) says: without the mark, an event
+that lacks it leaves a `null` in the projection.
 
 ## 4. Base `hexagonal`
 
@@ -869,26 +872,36 @@ even when another feature has a record of the same event:
 ```java
 package <base package>.features.trackordersummary;
 
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import java.util.UUID;
 
 /**
  * What this feature reads from the payload of {@code io.github.corobo.shop.orders.order-placed.v1}.
  */
-record OrderPlacedV1(UUID orderId, UUID customerId, long totalCents) {
+record OrderPlacedV1(@JsonSetter(nulls = Nulls.FAIL) UUID orderId, @JsonSetter(nulls = Nulls.FAIL) UUID customerId,
+        long totalCents) {
 }
 ```
 
 ```java
 package <base package>.features.trackordersummary;
 
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import java.util.UUID;
 
 /**
  * What this feature reads from the payload of {@code io.github.corobo.shop.orders.order-cancelled.v1}.
  */
-record OrderCancelledV1(UUID orderId) {
+record OrderCancelledV1(@JsonSetter(nulls = Nulls.FAIL) UUID orderId) {
 }
 ```
+
+`@JsonSetter` refuses an event without a field that its contract
+requires; without it the projection would store the `null`. Which fields
+carry it, and the test of each record, are in *A field that the contract
+requires* in [java/messaging.md](java/messaging.md).
 
 The facts are records of JDK types in the feature, one per event type,
 each with the time the event happened:
