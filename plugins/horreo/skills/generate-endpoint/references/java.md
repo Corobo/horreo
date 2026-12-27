@@ -80,8 +80,8 @@ module; inside a module of a `modular-monolith`, lists, in
 pages or not, removals, and in a hexagonal one a read of one resource;
 the total of a list in pages; a removal answered `204` when the resource
 does not exist; `cqrs` on `layered` without `auth`, and with it any
-operation but the five of the list above; a list in pages with a required filter on
-any other base; removals and lists in pages with `cqrs` on
+operation but the five of the list above; a list in pages with a required filter
+anywhere else; removals and lists in pages with `cqrs` on
 `vertical-slice`; the `onion` naming; `cqrs` in a module
 whose base is `vertical-slice`; creating the first error handler of a
 module; an error with fields of its own on `layered` without `cqrs`, on
@@ -754,10 +754,10 @@ operation to read it exists yet.
 The interface is written under
 `target/generated-sources/openapi/src/main/java/`, in the API package of
 the base. Open it and copy the exact signature of the new method: its
-name is the `operationId`, path and query parameters come first in the
-order of the contract, except that a required one goes before those that
-are not, and the body last. Two parameters of the same type in the wrong
-order compile, and their values are swapped. The generated method carries
+name is the `operationId`, and the required parameters come first, in the
+order of the contract, then a required body, and the optional parameters
+last. Two parameters of the same type in the wrong order compile, and
+their values are swapped. The generated method carries
 annotations (`@Valid`, `@NotNull`, `@RequestParam`) on its parameters
 and inside its return type (`ResponseEntity<List<@Valid CouponResponse>>`):
 the implementation repeats the types and the names, not the annotations.
