@@ -283,7 +283,9 @@ id was sent through the broker too. With Kafka in `hexagonal` with
 without a mark, a reply without the added field moved the saga on and
 left a `null` in the projection; with the mark, or with a primitive, it
 went to the dead letters and the saga stopped. **Not built yet:** in a
-module; and, on `hexagonal` with Kafka, in a projection of a new event.
+module; with RabbitMQ, in `vertical-slice` and in a listener of
+`generate-event-handler` on `layered`; and, on `hexagonal` with Kafka, in
+a projection of a new event.
 
 ## A field that older events do not carry
 

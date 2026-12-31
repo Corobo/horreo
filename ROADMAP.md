@@ -71,14 +71,14 @@ rest under **Not built yet**. The largest gaps:
   and `vertical-slice`. With RabbitMQ, a run of the outbox relay can
   outlast its lock when the broker stops answering, and another instance
   may send the same events. Still not built with RabbitMQ: on `layered`, a
-  second published event; on `hexagonal`, without `cqrs`, the publisher and anything
-  through the generators, and with it, through `generate-domain-event`,
+  second published event; on `hexagonal`, without `cqrs`, the publisher
+  and anything through the generators, and with it, through `generate-domain-event`,
   anything but an event and one more field in it; anything inside a
   module; a saga.
-- `add-projections` was built with RabbitMQ only as the first listener of
-  a project on `layered` and `hexagonal`, both with `cqrs`, and only in
-  a new project on `vertical-slice`; inside a module it
-  was only applied together with its first projection.
+- `add-projections` was built with RabbitMQ, on `layered`, only as the
+  first listener of a project and, on `vertical-slice`, only in a new
+  project; inside a module it was only applied together with its first
+  projection.
 - Inside a modular monolith, modules whose base is `layered` or
   `vertical-slice` were built only for some add-ons. A Kafka consumer
   and a job were built in a module of each of the three bases, and a

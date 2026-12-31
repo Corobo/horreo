@@ -591,8 +591,9 @@ bean for the new type.
 An event that already feeds a projection has its `case`: call the service
 in it, before the projector. When the service refuses the event, the
 projection does not get it either, and the event ends in the dead
-letters: tell the user. The tests that send this event may need what the
-service works on to be there first (seen: the test of the projection
+letters: tell the user. The events that arrived before have their inbox
+row, so they do not get the reaction. The tests that send this event may
+need what the service works on to be there first (seen: the test of the projection
 failed until it created the product).
 
 ## 5. Base `vertical-slice`
