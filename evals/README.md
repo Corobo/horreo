@@ -564,10 +564,17 @@ got new ones and ran again on the same text of the skills:
   `test-listeners-not-paused`: the three runs write
   `spring.test.context.cache.pause=never`, for 3.88 USD.
 - `add-rest-api/04-hexagonal-read-model`, with `form-filter-off` and
-  `broken-form-test`: five runs of six, for 6.13 USD. The miss wrote neither
-  the property nor its test case, and the two graders caught it. Its trace
-  was not kept, so the cause is not known, and the skill has not changed for
-  it: it can happen again.
+  `broken-form-test`: 16 runs of 18, for 18.37 USD. The trace of the first
+  miss was not kept. The second one, kept, was right: the prompt approved
+  the changes to `pom.xml` and `ArchitectureTest` only, so the agent left
+  `application.yaml` as it was, left the test case out and said both in its
+  summary. The 14 passing runs with a kept trace took "go ahead" as
+  covering that file. The prompt now names `application.yaml` and `README.md` too, and six runs of six
+  pass, for 6.15 USD. No skill changed. Of the other cases that
+  approve files by name, only `add-scheduled-jobs/03-layered-first-lock`
+  lacked one that a grader expects to change, the `application.yaml` of the
+  tests, and now names it: three runs of three, for 2.12 USD. None names `horreo.toml`, which every add-on
+  changes.
 
 These cases do not measure other changes of that text, among them a
 reaction to an event that only feeds a projection, the first listener of a projection on
