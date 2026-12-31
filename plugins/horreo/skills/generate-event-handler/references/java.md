@@ -30,7 +30,8 @@ Built:
   of a project that had nothing to consume before; with `cqrs` and
   without it, a second event of its source and a listener for a second
   source next to it; with `cqrs`, a model kept by two events of another
-  service, and a command that decides with it;
+  service, a command that decides with it, and, cold, the reaction to an
+  event that only fed a projection;
 - in `hexagonal` with RabbitMQ and `cqrs`, a listener for a new source, a
   second event of it and a listener for a second source, also cold;
 - in `vertical-slice`, with Kafka and, cold, with RabbitMQ (a second
@@ -398,6 +399,12 @@ Package names depend on the manifest's `naming`; use the table in
 - **The project's first listener:** the listing below.
 - **A second event of a source it already reads:** *Next to a listener
   that exists*, after the listing. Section 2 adds nothing.
+- **An event that until now only feeds a projection:** the listener, its
+  `case` and the payload record exist. Add the inbound port and its call,
+  as the last point after the listing says, and the fields that the
+  record lacks. The events that arrived before have their inbox row, so
+  they do not get the reaction. The tests that send this event may need
+  what the use case works on to be there first.
 - **A second source:** section 2, the listing below, and *Next to a
   listener that exists*.
 
@@ -483,8 +490,11 @@ where `Message` is `org.springframework.amqp.core.Message` and
 - The use case bean is transactional and joins the transaction the
   listener opened.
 - With the `projections` add-on, an event that also feeds a read model
-  calls the projector's port in the same `case`, as the project's
-  existing projection does.
+  calls the projector's port in the same `case`, after the use case.
+  Tell the user what sharing the transaction means: when the use case
+  refuses the event, the projection does not get it either, and the event
+  ends in the dead letters (seen: the refund of an order that was already
+  cancelled left its payment as it was).
 
 ### Next to a listener that exists
 

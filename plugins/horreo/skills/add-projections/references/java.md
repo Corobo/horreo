@@ -242,6 +242,30 @@ Register the handler and the query in the configuration package's
 `UseCaseConfiguration`: the projection with
 `UseCaseTransactions.readWrite`, the query with `readOnly`.
 
+**When no listener reads the source yet**, write one, and before it what
+*A source that no feature reads yet*, at the end of section 6, lists for
+Kafka; its table also says what is missing when the project has no
+listener at all. On this base:
+
+| There | On `hexagonal` |
+|---|---|
+| `Destinations`, in `shared.messaging` | In `<adapters>.messaging`, next to `EventEnvelope`: [java/messaging.md](java/messaging.md) says which package that is |
+| `MessagingConfiguration`, in `shared.messaging` | In the configuration package |
+| A feature reads the source | A listener of the service reads it |
+| `TrackOrderSummaryListener`, with its payload records in the feature | The same class (its listing is in section 6) named after the source, `OrderEventsListener`, with its payload records in `<inbound adapters>.messaging`. Its last constructor parameter is the port `OrderSummaryProjection` |
+| `CONSUMER` is the feature, `track-order-summary` | The source and `-listener`, `order-events-listener`, in the listener and in the test |
+| The group `"${spring.application.name}." + CONSUMER` | `"${spring.application.name}"`, one for all the listeners of the service. If another listener has another form, follow it |
+| The test reads the store with `findById` | It reads the query port with `find` |
+
+A project that already publishes with Kafka has `Destinations`, the test
+dependencies and the container: add only the constants and the beans of
+the new topic, whatever the table of section 6 says. Reword the
+`info.description` of `asyncapi.yaml`, and the `package-info.java` of the
+packages that gain the sub-packages above, if what they say stops being
+true. Built with Kafka, cold, in a project that already published and
+where `messaging-consumer` had been applied with nothing to consume. Not
+built: the same with RabbitMQ.
+
 **Tests.**
 
 - The projector, with an in-memory store that records the changes.
@@ -250,7 +274,7 @@ Register the handler and the query in the configuration package's
   placement again, and check the row is cancelled with the facts filled
   in.
 - Through the broker, in the consumer's integration test: publish the
-  events out of order and query the projection port.
+  events out of order and read the row through the query port.
 
 ### Architecture rules for `hexagonal`
 

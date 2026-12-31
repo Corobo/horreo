@@ -247,6 +247,10 @@ class LoyaltyHttpAdapter implements Memberships {
   `?country={country}`), never joined to the string: the template
   encodes them, except `..`, `.` and an empty value, which change the
   path. If a free text goes there, refuse those three before the call.
+  The template is also the `uri` tag of the metrics of the client: with
+  the values joined to the string each address is a new one, and after a
+  hundred Spring Boot stops measuring the addresses that come later, with
+  one `WARN`. With `uri(address -> …)`, below, the tag is `none`.
   A parameter that may be absent takes the builder, `uri(address -> …)`,
   with `path`, `queryParamIfPresent("country", country)` and
   `build(customerId)`.
