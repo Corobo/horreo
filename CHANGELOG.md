@@ -168,8 +168,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   imports (`InvalidParameterException`, `HttpStatusCode`) into its
   `ProblemDetailsHandler`, in a `modular-monolith` only into the one in
   `shared.web`, and `UnreadableParametersTest` into the test package of
-  that class. That test also needs the method of the next entry: without
-  it, it does not compile. Tried with Spring Boot 4.2.0, which brings
+  that class. That test also needs the method of the next entry (without
+  it, it does not compile) and, for its case of a form in a `PUT`, the
+  property `spring.mvc.formcontent.filter.enabled: false`, which has its
+  own entry below. Tried with Spring Boot 4.2.0, which brings
   Tomcat 11.0.27: the exception does not exist in Tomcat 10.
 - `add-rest-api`: three kinds of `multipart` request that Tomcat cannot
   read are answered `400` with a problem detail. They were a `500` with
@@ -192,7 +194,7 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `MalformedStreamException`, `MultipartException`) into the same
   `ProblemDetailsHandler` as `unreadableParameters`. The test is the one
   of the previous entry, `UnreadableParametersTest`, and needs both
-  methods. In a project that takes files, those three requests are now a
+  methods and that property. In a project that takes files, those three requests are now a
   `400` that leaves nothing in the log; a correct upload does not change
   (tried with one operation of the contract, on `layered`).
 - The realm that `add-auth` writes no longer makes Keycloak log a `WARN`

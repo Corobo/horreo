@@ -40,8 +40,10 @@ What happens when a checkout is placed:
 The inventory and payments services do not exist in this repository:
 the tests play their part by reading the command topics and publishing
 the replies. The add-ons are experimental; their known gaps (no
-snapshots or upcasting, no timeouts, a checkout cancelled over HTTP
-while the saga runs) are in the [roadmap](../../ROADMAP.md).
+snapshots or upcasting, for example) are in the
+[roadmap](../../ROADMAP.md). This saga was generated before `add-saga`
+had deadlines and cancellations, so it has no timeouts and does not
+notice a checkout cancelled over HTTP while it runs.
 
 ## Build and test
 
