@@ -268,6 +268,38 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   lack one too. The listener of `add-saga` no longer checks the id by
   hand, because `OrderReferenceV1` has the annotation: an event without
   the id ends as before, and only the message of the exception changes.
+- `add-rest-api`: a `PUT`, a `PATCH` or a `DELETE` with a form that cannot
+  be decoded (`a=%zz`) was a `500` with an `ERROR` and its stack trace, on
+  any path and, with `auth`, without a token. Spring Boot reads that form
+  in a filter, before the security and before `ProblemDetailsHandler`. The
+  skill now turns the filter off
+  (`spring.mvc.formcontent.filter.enabled: false`), unless the contract
+  has one of those operations that takes a form: without the filter, a
+  correct form in a `PUT` went from `200` to `400`. The request now gets
+  what any other of the wrong type gets: `401` without a token, `415` with
+  one. `UnreadableParametersTest` has one more case, which fails with the
+  filter on, and the six examples with an API have both. An existing
+  project does not change; if no `PUT`, `PATCH` or `DELETE` of it takes a
+  form, copy the property to its `application.yaml` and the case, with the
+  `PUT` route of `Echo`, to its test.
+- `add-messaging-consumer`, with Kafka, writes
+  `spring.test.context.cache.pause=never` in
+  `src/test/resources/spring.properties`. Spring stops the listeners of a
+  test context while another one is in use. A listener stopped while it
+  joins its group can get no partition for 45 seconds after it starts
+  again, and a test that waits 30 fails now and then. Seen with three
+  listeners in one group: 6 of 69 contexts waited between 35 and 45
+  seconds, and none of 72 with the property. The two examples that consume
+  from Kafka have it. An existing project does not change; it gets the
+  same by adding that line to that file.
+- `generate-event-handler` stopped at an event that only feeds a
+  projection, as if it were already handled, while its reference said how
+  to go on. It now goes on. An existing project changes nothing.
+- `generate-http-client` gives a second reason to put the values in the
+  template of the address and not to join them to it: the template is the
+  `uri` tag of the metrics, and after a hundred different ones Spring Boot
+  stops measuring the new ones. The code it writes already used the
+  template. In an existing project, look for a `uri(…)` with a `+` in it.
 
 ## [0.6.0] - 2026-12-26
 
