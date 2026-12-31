@@ -82,7 +82,8 @@ vertical-slice module; one that may be null and one in the elements of a
 list, anywhere but on `hexagonal` with `cqrs` and on `vertical-slice`
 without it, both with Kafka; and one in an event with more than one
 version, anywhere but on `hexagonal` with `cqrs` and Kafka. On `layered`:
-an event published only sometimes, and a project without `rest-api`. On `vertical-slice`: a project without
+an event published only sometimes, a creation with `cqrs`, and a project
+without `rest-api`. On `vertical-slice`: a project without
 `rest-api` with RabbitMQ or without `cqrs`, stopping because the project
 has no `messaging-publisher`, and, with RabbitMQ, a second event from the
 feature that owns the publisher and a feature entered through a job.
@@ -951,7 +952,7 @@ its tests and add the `@MockitoBean` field and the test methods. If the
 service takes its `Clock` with this event, add `NOW`, the nested
 `FixedClock` and its entry in `@Import` too: a `@DataJpaTest` has no
 clock, and without either bean the context no longer starts and every
-test of the class fails. Otherwise create it:
+test of the class fails. If there is no test class, create it:
 
 ```java
 package <base package>.service;
@@ -1027,6 +1028,8 @@ class CouponServiceTest {
   the service then loads in the same transaction. For a creation, verify
   with what the service returned:
   `var coupon = service.issue(…); then(events).should().issued(coupon, NOW);`.
+  With `cqrs` it returns only the id: match the object by its content, as
+  *The handler test* of section 4 does.
 - Leave out `FixedClock` only if the service takes no clock.
 - The second test is for an operation that can refuse: assert the
   exception it really throws (`InvalidValueException`, or a plain
