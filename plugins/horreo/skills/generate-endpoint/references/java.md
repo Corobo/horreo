@@ -168,7 +168,8 @@ asks for pages (*A list in pages*, section 2).
 a `DELETE` needs the filter that `add-rest-api` turns off: remove
 `spring.mvc.formcontent.filter.enabled: false` from `application.yaml`,
 and `aBrokenFormOfAPutReachesTheOperation` from
-`UnreadableParametersTest`. Without the filter the fields do not arrive.
+`UnreadableParametersTest`. Without the filter the fields do not arrive;
+with it, a form that cannot be decoded is a `500` again, on any path.
 No operation with a form was built with this skill.
 
 **A removal** answers `204` without a body when the resource existed and
