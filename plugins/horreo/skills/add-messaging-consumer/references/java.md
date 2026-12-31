@@ -30,8 +30,9 @@ On a new project, do every step except the source-specific ones.
 Built: applying this split with Kafka to a copy of
 `java-hexagonal-orders`, cold, and then the saga of `add-saga` as its
 first listener; the same split again, cold, with `generate-event-handler`
-adding the pieces left out and the first listener; and with Kafka in two
-new `vertical-slice` projects, one of them cold, with a projection of
+adding the pieces left out and the first listener; once more, cold, with
+a projection of `add-projections` as the first listener; and with Kafka
+in two new `vertical-slice` projects, one of them cold, with a projection of
 `add-projections` as the first listener. With RabbitMQ, in one new
 `vertical-slice` project, cold, also with a projection as the first
 listener; before it, only `ArchitectureTest` and `EventReaderTest` were
