@@ -34,12 +34,14 @@ Built:
   event that only fed a projection;
 - in `hexagonal` with RabbitMQ and `cqrs`, a listener for a new source, a
   second event of it and a listener for a second source, also cold; and,
-  cold, the reaction to an event that only fed a projection;
+  cold, the reaction to an event that only fed a projection and the first
+  listener of a project that had nothing to consume before;
 - in `vertical-slice`, with Kafka and, cold, with RabbitMQ (a second
   feature with its own queue, on a source the project did not read yet);
 - in `layered` with RabbitMQ, cold, a second event of a source the
   listener already read and, with `cqrs`, the reaction to an event that
-  only fed a projection;
+  only fed a projection and the first listener of a project that had
+  nothing to consume before;
 - in `layered` with Kafka and `cqrs`, the first listener of a project that
   had nothing to consume before, in a project that publishes and in one
   that does not; and, in one that publishes, a listener for a second
@@ -51,9 +53,10 @@ Built:
 - a listener of another module's public event in a hexagonal module.
 
 **Not built yet:** in `hexagonal` without `cqrs`, anything with RabbitMQ;
-in `layered`, a listener for a new source with RabbitMQ and, with Kafka, a
-second event of a source and anything without `cqrs`
-(`add-messaging-consumer` built the first listener there); in
+in `layered`, a listener for a second source with RabbitMQ, a second
+event of a source with Kafka, and, without `cqrs`, a listener for a new
+source with either and anything else with Kafka (`add-messaging-consumer`
+built the first listener there); in
 `vertical-slice` with RabbitMQ, a second feature on a source another
 feature already reads; an event from another service in a layered module,
 and with RabbitMQ in any module.
@@ -203,8 +206,9 @@ destination.
 If this is the project's first listener of all, `add-messaging-consumer`
 was applied with nothing to consume and left some pieces out. Create the
 ones that are missing now; a project that publishes has most of them
-(built with Kafka on `hexagonal` and on `layered` with `cqrs`; **not
-built yet** on another base, on `layered` without `cqrs` or with
+(built with Kafka on `hexagonal` and on `layered` with `cqrs`, and with
+RabbitMQ on both with `cqrs`, in projects that do not publish; **not
+built yet** on another base, or without `cqrs` on `layered` or with
 RabbitMQ):
 
 - `Destinations`, a final class with a private constructor, in the
@@ -332,9 +336,14 @@ Binding orderEventsDeadLetterBinding(Queue orderEventsDeadLetterQueue, DirectExc
 ```
 
 The types are in `org.springframework.amqp.core`. Declaring the
-publisher's exchange too is harmless and lets this service start before
-the publisher ever ran. Bind with the narrowest routing key that covers
-the handled types; a later event with another prefix needs another
+publisher's exchange too lets this service start before the publisher
+ever ran. It must have the type and the durability that the publisher
+gives it: with others RabbitMQ refuses the declaration
+(`PRECONDITION_FAILED`), and no test shows it, because in the tests this
+service creates the exchange. When the contract does not say them, ask.
+Bind with the publisher's prefix and `#`, as above, for a listener per
+source, and with the exact type for a feature's listener in
+`vertical-slice`; a later event with another prefix needs another
 binding.
 
 **In `vertical-slice` the queue belongs to the feature**, not to the
@@ -832,7 +841,8 @@ there and [java/messaging.md](java/messaging.md):
   string as its `name` and a `summary` of what this service does with
   it;
 - a payload schema with only the fields this service reads, with the
-  types of [java/messaging.md](java/messaging.md);
+  types of [java/messaging.md](java/messaging.md), and the shared
+  `envelope` schema of that file if the document does not have it;
 - a reference to the message in the channel and in the `receive`
   operation of that channel. Each channel has its own operation: create
   `receive<Source>Events` with `action: receive` if the channel is new;

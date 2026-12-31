@@ -338,6 +338,16 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `cqrs` on `layered` and `hexagonal`: the consumer with nothing to
   consume, the first projection and a reaction to its event; and on
   `layered`, the publisher with no events and then its first event.
+- `generate-event-handler` writes the `envelope` schema in an
+  `asyncapi.yaml` that does not have it, which is the case of the first
+  listener of a project: its messages refer to that schema, and no build
+  shows that it is missing. Its text and its listing now agree on the
+  routing key of the binding.
+- `generate-event-handler` and `add-messaging-consumer` no longer say that
+  declaring the exchange of another service is always harmless: RabbitMQ
+  refuses it when the type or the durability is not the one it has. The
+  first listener of a project was built with RabbitMQ through
+  `generate-event-handler`, cold, on `layered` and `hexagonal` with `cqrs`.
 
 ## [0.6.0] - 2026-12-26
 
