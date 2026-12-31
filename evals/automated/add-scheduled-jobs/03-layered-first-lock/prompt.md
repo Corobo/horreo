@@ -23,5 +23,5 @@ whose price is 0; running it twice is harmless. Cron schedule, the lock
 held for at most 10 minutes, and the default lock (ShedLock).
 
 I approve in advance the changes to existing files (pom.xml,
-application.yaml, ProductService, ProductRepository and
+application.yaml, the application.yaml of the tests, ProductService, ProductRepository and
 ArchitectureTest). Go ahead without asking me to confirm.
