@@ -46,8 +46,8 @@ split on `layered` without `cqrs`, and with RabbitMQ on `layered` or
 
 Create: the broker starter, the inbox table, `Inbox`, `EventReader`,
 `InvalidEventException`, the envelope, the retry configuration, the
-Jackson setting of section 4, an
-`asyncapi.yaml` with empty `channels` and `operations` if none exists,
+Jackson setting of section 4, with Kafka the `spring.properties` of
+section 12, an `asyncapi.yaml` with empty `channels` and `operations` if none exists,
 and the `EventReaderTest` of section 12, whose payload is a small record
 declared in the test.
 
@@ -58,8 +58,8 @@ Testcontainers module, Awaitility, the broker container in
 them. In a project that already publishes, `Destinations`, the module, the
 container and Awaitility are there: leave them as they are.
 `generate-event-handler` adds what is missing with the first listener and
-its test; so does `add-projections` on `vertical-slice` and `layered`,
-when the first listener is the one of a projection.
+its test; so does `add-projections` on `vertical-slice`, `layered` and
+`hexagonal`, when the first listener is the one of a projection.
 
 For RabbitMQ, add the retry settings and the `MessageRecoverer` bean
 now; they apply as soon as the first listener exists. For Kafka, add the
@@ -1472,6 +1472,16 @@ class OrderEventsConsumingIntegrationTest {
   creates it: declare it as a `NewTopic` bean of one partition in
   `TestcontainersConfiguration`, or the listener starts against a
   missing topic and the client logs warnings until the first send.
+- Kafka: put `spring.test.context.cache.pause=never` in
+  `src/test/resources/spring.properties` (create the file, or add the
+  line to it). Without it Spring stops the listeners of a context while
+  the tests of another one run. If they were still joining their consumer
+  group, they get no partition when they start again until the broker
+  gives up the old members, 45 seconds later, and a test that waits 30
+  fails, only sometimes. It was seen with three listeners in one group: 6
+  of 69 contexts waited between 35 and 45 seconds, and none of 72 with
+  the property. The listeners of every context then run until the build
+  ends.
 
 To check "once", send the event id twice, the second time with other
 data, and check that the second has no effect. Two equal messages prove

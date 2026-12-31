@@ -274,8 +274,8 @@ there is one. To move it, when its tests run out of memory for example:
 
 A project that still runs out of memory can put
 `spring.test.context.cache.maxSize=4` in
-`src/test/resources/spring.properties`: fewer contexts stay open, and the
-build takes longer. The move was built on the seven examples of the
+`src/test/resources/spring.properties`, next to what the file already
+has: fewer contexts stay open, and the build takes longer. The move was built on the seven examples of the
 repository and on a `vertical-slice` project with Kafka and a
 `ScratchSchema`, each with the same tests before and after.
 
