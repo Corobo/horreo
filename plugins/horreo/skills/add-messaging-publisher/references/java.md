@@ -48,7 +48,8 @@ bean.
 The state without events, with the limit of the relay and the test of the
 Kafka sender, was built on `layered` without `cqrs`, with Kafka, and then
 the first event on top of it. Also on `layered` with `cqrs` and
-`rest-api`, with Kafka; there no event was added afterwards.
+`rest-api`, with Kafka: in one project no event was added afterwards, and
+in another, with `auth` and a consumer, the first event was.
 
 ## 1. Dependencies
 

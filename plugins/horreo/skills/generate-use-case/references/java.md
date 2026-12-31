@@ -53,7 +53,7 @@ without `cqrs` (the last three with the `ports-and-adapters` naming);
 command that creates and refuses a duplicate, also a simultaneous one,
 one that creates unless the thing exists, two that change, a query that
 returns one thing, the ids for a job, a removal that no rule refuses, a
-list in pages with a required filter, and, with `auth`, a command that
+list with a required argument, a list in pages with a required filter, and, with `auth`, a command that
 refuses the thing of somebody else; with `auth`, in `hexagonal`
 with `cqrs`, a query of one thing over a view and a list, both by owner
 (also cold), and a command that refuses the thing of somebody else; for
@@ -68,14 +68,14 @@ a keyword.
 **Not built yet:** a use case left unregistered because its port has no
 adapter (no `persistence`); `cqrs` on `layered` and on `vertical-slice`
 for every other kind of use case (a command that returns a result of its
-own; on `layered`, a list that is not in pages, one in pages with
+own; on `layered`, a list without arguments, one in pages with
 optional filters, and a removal that a rule refuses; on `vertical-slice`,
 removals, lists in pages, and a command that refuses a duplicate);
 removals, and
 queries that return a list, inside a module of a
 `modular-monolith`, in pages or not; a list that is not paged without
 arguments in `hexagonal` with `cqrs`, and with an argument in `layered`
-and `vertical-slice`; a query that returns one thing inside a hexagonal
+without `cqrs` and in `vertical-slice`; a query that returns one thing inside a hexagonal
 module of a `modular-monolith`; a removal that records a domain event;
 the total of a list in pages; a list in pages over a projection of
 `add-projections`; the `onion` naming; a command that creates
@@ -1719,7 +1719,7 @@ public class CouponService {
   }
   ```
 
-**Test**, in the `service` test package. With `persistence` it runs the
+**Test**, in the test package of the service. With `persistence` it runs the
 service against the container database, because the repository is a
 Spring Data interface and a fake of it would test nothing:
 
@@ -1820,6 +1820,9 @@ void listsTheCouponsByCode() {
     assertThat(service.list()).extracting(Coupon::getCode).containsExactly("AUTUMN", "WELCOME");
 }
 ```
+
+The test of a list with an argument also saves a row that does not match
+it, and there is one more for an argument that matches nothing.
 
 `entityManager` is the `TestEntityManager` of the listing above,
 described next. These tests have a database of their own and roll back,

@@ -60,8 +60,9 @@ that no rule refuses. On `layered` with `cqrs` and `auth`: a creation
 that answers with what the read returns and has two `409`, one of them
 with a `type` and a field of its own; a read of one resource, with
 any valid token; a `PUT` that only the owner of the resource can use; a
-removal with a role, that no rule refuses; and a list in pages with a
-required filter, open to everybody. For an aggregate named with a Java
+removal with a role, that no rule refuses; a list in pages with a
+required filter, open to everybody; and a list answered as an array, with
+a required query parameter and any valid token. For an aggregate named with a Java
 keyword, an action and a read of one resource on `hexagonal` with `cqrs`
 and the default naming; and those
 two and a creation on `hexagonal` without `cqrs`, with the default and
@@ -80,7 +81,7 @@ module; inside a module of a `modular-monolith`, lists, in
 pages or not, removals, and in a hexagonal one a read of one resource;
 the total of a list in pages; a removal answered `204` when the resource
 does not exist; `cqrs` on `layered` without `auth`, and with it any
-operation but the five of the list above; a list in pages with a required filter
+operation but the six of the list above; a list in pages with a required filter
 anywhere else; removals and lists in pages with `cqrs` on
 `vertical-slice`; the `onion` naming; `cqrs` in a module
 whose base is `vertical-slice`; creating the first error handler of a
@@ -1560,8 +1561,9 @@ void answersNotFoundWhenTheCouponToDeleteDoesNotExist() {
 }
 ```
 
-`then` and `willThrow` are in `org.mockito.BDDMockito`. Add the test of
-the empty list from section 4 as well.
+`then` and `willThrow` are in `org.mockito.BDDMockito`. Add the tests
+of section 4 for the empty list and, when it has a required parameter,
+for a request without it.
 
 A list in pages passes its parameters on
 (`coupons.list(percentOff, page, size)`) and has the tests of section 4

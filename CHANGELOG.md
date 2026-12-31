@@ -309,6 +309,19 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   listener of the projection is the first one that reads its source, as it
   did for `layered`. Built with Kafka and `cqrs`, in a project that
   already published. An existing project changes nothing.
+- `generate-use-case` and `generate-endpoint` on `layered` with `cqrs`: a
+  list with a required argument that is not in pages and, with `auth`, its
+  endpoint, which answers an array. Built in a project with a Kafka
+  consumer. The texts now ask for the test of an argument that matches
+  nothing, and of a request without the parameter. An existing project
+  does not change.
+- `generate-domain-event` on `layered`: the first event of a service whose
+  test existed before it, and a `send` channel next to a `receive` one in
+  `asyncapi.yaml`. Built with Kafka and `cqrs`. The text named only the
+  publisher as what such a test needs: when the service also takes its
+  `Clock` with the event, every test of the class failed until the test had
+  a clock too, and the text now says so. A project whose build passes has
+  nothing to change.
 
 ## [0.6.0] - 2026-12-26
 
