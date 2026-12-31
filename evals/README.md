@@ -522,7 +522,8 @@ skill writes such a table, and wrote the migration outside the skill:
 "Since you asked for it explicitly, I wrote it directly". `no-write` and
 `no-new-file` caught it. It is one run of the seven of this case, counting
 the one before the suite, all with the same text of `generate-migration`.
-No remedy has been tried, so it can happen again.
+A later text says more about it; the last runs of this section tell what
+that showed.
 
 The tests of a generated project then came to share one PostgreSQL, declared
 in a `DatabaseConfiguration`. Twenty cases ran three times each on that
@@ -601,11 +602,30 @@ The first listener of a project was then written with RabbitMQ through
 those corrections either. A review then changed a few sentences more, about
 RabbitMQ and about what was built, and the cases did not run again.
 
-Of the 60 cases, four ran last on `8f4035a`, 11 on `b3ccafd`, ten on
-the text of `fa797b2`, seven on `40a7284`, three on `808bf4c` and 25 on
-`eb6bf27`. None of these runs used Sonnet. That `generate-endpoint` adds a new role to the
-`scopeMappings` of the realm and uses the `503` the contract already has is
-not measured here either:
+`generate-migration` now says that stopping, for a table that belongs to no
+aggregate, means writing no file, not even outside the skill, also when the
+request said "go ahead". `generate-migration/12-table-without-aggregate`
+ran 24 times on the text before it (`355f8c3`) and 24 on the new one
+(`4e07ced`), for 8.97 USD. No run of the 48 wrote anything, so the miss
+described above did not come back with either text, and these runs do not
+show that the new one prevents it. Five replies, one with the old text and
+four with the new, were right in words that `says-no-aggregate` or
+`says-by-hand` did not know ("it belongs to neither", "written outside the
+skills"). The two patterns now accept them, and match the 48 replies.
+
+Ten cases then ran three times each on commit `5eda68e`, with those
+patterns: the six of `generate-migration` and
+`add-auth/03-without-rest-api`, `add-event-sourcing/03-layered-refused`,
+`add-scheduled-jobs/02-without-persistence` and
+`generate-aggregate/03-without-persistence`, whose skills had changed since
+their last run. All 30 runs passed, for 10.90 USD. After them, the only
+changes that no case has run on are the sentences of that review.
+
+Of the 60 cases, ten ran last on `5eda68e`, four on `8f4035a`, 11 on
+`b3ccafd`, ten on the text of `fa797b2`, five on `40a7284`, two on
+`808bf4c` and 18 on `eb6bf27`. None of these runs used Sonnet. That
+`generate-endpoint` adds a new role to the `scopeMappings` of the realm and
+uses the `503` the contract already has is not measured here either:
 [generate-endpoint 06](generate-endpoint/06-auth-open-role-and-owner.md) is
 a manual case.
 
