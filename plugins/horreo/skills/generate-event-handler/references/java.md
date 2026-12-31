@@ -35,13 +35,14 @@ Built:
 - in `hexagonal` with RabbitMQ and `cqrs`, a listener for a new source, a
   second event of it and a listener for a second source, also cold; and,
   cold, the reaction to an event that only fed a projection and the first
-  listener of a project that had nothing to consume before;
+  listener of a project that had nothing to consume before and does not
+  publish;
 - in `vertical-slice`, with Kafka and, cold, with RabbitMQ (a second
   feature with its own queue, on a source the project did not read yet);
 - in `layered` with RabbitMQ, cold, a second event of a source the
   listener already read and, with `cqrs`, the reaction to an event that
   only fed a projection and the first listener of a project that had
-  nothing to consume before;
+  nothing to consume before and does not publish;
 - in `layered` with Kafka and `cqrs`, the first listener of a project that
   had nothing to consume before, in a project that publishes and in one
   that does not; and, in one that publishes, a listener for a second
@@ -56,7 +57,8 @@ Built:
 in `layered`, a listener for a second source with RabbitMQ, a second
 event of a source with Kafka, and, without `cqrs`, a listener for a new
 source with either and anything else with Kafka (`add-messaging-consumer`
-built the first listener there); in
+built the first listener there); with RabbitMQ, the first listener of a
+project that publishes and had nothing to consume before; in
 `vertical-slice` with RabbitMQ, a second feature on a source another
 feature already reads; an event from another service in a layered module,
 and with RabbitMQ in any module.
@@ -343,8 +345,8 @@ gives it: with others RabbitMQ refuses the declaration
 service creates the exchange. When the contract does not say them, ask.
 Bind with the publisher's prefix and `#`, as above, for a listener per
 source, and with the exact type for a feature's listener in
-`vertical-slice`; a later event with another prefix needs another
-binding.
+`vertical-slice`. Types that share no prefix ending in a dot, and a later
+event with another prefix, need a binding each.
 
 **In `vertical-slice` the queue belongs to the feature**, not to the
 source: `<service>.<feature>`, with its dead-letter queue
@@ -560,7 +562,7 @@ With RabbitMQ, the rows that differ:
 |---|---|
 | `Inbox` and its table, `EventReader`, `InvalidEventException`, the recoverer, `application.yaml`, `DEAD_LETTER_EXCHANGE` and its bean | Shared, unchanged |
 | `Destinations` | Three more constants: the exchange, the queue and its dead letters |
-| `MessagingConfiguration` | Five more beans: the exchange, the queue, its binding, the dead-letter queue and its binding, as section 2 lists them; the key of the queue's binding is either the publisher's prefix and `#` or the exact type, as section 2 says for the first |
+| `MessagingConfiguration` | Five more beans: the exchange, the queue, its binding, the dead-letter queue and its binding, as section 2 lists them; the key of the queue's binding is the publisher's prefix and `#`, as section 2 says |
 | `TestcontainersConfiguration` | Nothing: the service declares the exchange |
 
 `CONSUMER` and, with Kafka, the group id are written as the first listener
