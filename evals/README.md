@@ -569,10 +569,10 @@ got new ones and ran again on the same text of the skills:
   was not kept, so the cause is not known, and the skill has not changed for
   it: it can happen again.
 
-These cases do not measure the other changes of that text: a reaction to an
-event that only feeds a projection, the first listener of a projection on
+These cases do not measure other changes of that text, among them a
+reaction to an event that only feeds a projection, the first listener of a projection on
 `hexagonal`, a list with an argument on `layered` with `cqrs`, and a service
-test that existed before the first event. They were built by hand.
+test that existed before the first event. Those four were built by hand.
 
 Of the 60 cases, 39 have not run on `fa797b2`: nine ran last on `40a7284`,
 five on `808bf4c` and 25 on `eb6bf27`. None of these runs used Sonnet. That
