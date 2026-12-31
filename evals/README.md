@@ -618,8 +618,9 @@ patterns: the six of `generate-migration` and
 `add-auth/03-without-rest-api`, `add-event-sourcing/03-layered-refused`,
 `add-scheduled-jobs/02-without-persistence` and
 `generate-aggregate/03-without-persistence`, whose skills had changed since
-their last run. All 30 runs passed, for 10.90 USD. After them, the only
-changes that no case has run on are the sentences of that review.
+their last run. All 30 runs passed, for 10.90 USD. What no case
+has run on since is the sentences of that review and, in the four other
+skills that share it, the last list of what was built in `messaging.md`.
 
 Of the 60 cases, ten ran last on `5eda68e`, four on `8f4035a`, 11 on
 `b3ccafd`, ten on the text of `fa797b2`, five on `40a7284`, two on
