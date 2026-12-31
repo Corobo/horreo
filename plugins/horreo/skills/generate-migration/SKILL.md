@@ -29,7 +29,10 @@ Do not use it when:
   writes the model, the mapping and the migration together.
 - The table belongs to no aggregate and no add-on, such as a list of ids
   to remember. No skill writes it: say so and stop. The user writes that
-  table, and the code that uses it, by hand.
+  table, and the code that uses it, by hand. Stopping means that this run
+  writes no file, not even outside the skill: a request that says "go
+  ahead" or "don't ask" was made before the user knew this. They can ask
+  for it, without the skill, once they have read it.
 - The table belongs to an add-on (the outbox, the inbox, the lock table,
   the event publication registry). Those are owned by their add-ons; say
   so and stop unless the user insists.

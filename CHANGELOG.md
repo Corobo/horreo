@@ -107,7 +107,9 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 - `generate-migration` says that it does not write a table that belongs to
   no aggregate and no add-on, such as a list of ids to remember: that
   table is written by hand. Before, it sometimes wrote it and sometimes
-  refused.
+  refused. It writes no file in that run, not even outside the skill, also
+  when the request says to go ahead; the user can then ask for it without
+  the skill.
 - `generate-use-case` says that a list in pages over a projection of
   `add-projections` is not built. It said that such a list worked on every
   base, whatever was listed.
