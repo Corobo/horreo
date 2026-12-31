@@ -154,7 +154,9 @@ In `Destinations`, the exchange a service publishes to is the constant
 `<other service>.events` is that service's short name in the singular
 followed by `-events`: `order-events` for `orders.events`,
 `supplier-events` for `suppliers.events`, `warehouse-events` for
-`warehouse.events`. It gives the constant prefix, the queue
+`warehouse.events`. An exchange with another name gives it as a topic
+does, without the producer's prefix: `order-events` for
+`orders.order-events`. It gives the constant prefix, the queue
 (`shipping.order-events`), the listener (`OrderEventsListener`) and the
 channel (`orderEvents`).
 
@@ -271,16 +273,16 @@ Built, with events without a field sent through the broker, with the mark
 and without it: with Kafka, in `layered` with `cqrs` (a listener of
 `generate-event-handler` and a projection) and in `vertical-slice` with
 `cqrs` (a projection); with RabbitMQ, in `hexagonal` without `cqrs`, with
-a field inside the elements of a list.
+a field inside the elements of a list, and, with the mark only, in
+`hexagonal` with `cqrs` (a projection and a listener of
+`generate-event-handler`) and in `layered` with `cqrs` (a projection).
 In the listener of a saga, with Kafka in `hexagonal`, a reply without the
 id was sent through the broker too. With Kafka in `hexagonal` with
 `cqrs`, a projection was added to two events that a saga already handled:
 without a mark, a reply without the added field moved the saga on and
 left a `null` in the projection; with the mark, or with a primitive, it
 went to the dead letters and the saga stopped. **Not built yet:** in a
-module; with RabbitMQ, in a projection or in a listener of
-`generate-event-handler`; and, on `hexagonal`, in a projection of a new
-event.
+module; and, on `hexagonal` with Kafka, in a projection of a new event.
 
 ## A field that older events do not carry
 

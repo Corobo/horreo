@@ -254,6 +254,7 @@ listener at all. On this base:
 | A feature reads the source | A listener of the service reads it |
 | `TrackOrderSummaryListener`, with its payload records in the feature | The same class (its listing is in section 6) named after the source, `OrderEventsListener`, with its payload records in `<inbound adapters>.messaging`. Its last constructor parameter is the port `OrderSummaryProjection` |
 | `CONSUMER` is the feature, `track-order-summary` | The source and `-listener`, `order-events-listener`, in the listener and in the test |
+| With RabbitMQ, the constants `TRACK_ORDER_SUMMARY_…`, the queue `shipping.track-order-summary` and the beans named after the feature | Named after the source: `ORDER_EVENTS_QUEUE` and `ORDER_EVENTS_DEAD_LETTERS`, `shipping.order-events`, `orderEventsQueue` |
 | The group `"${spring.application.name}." + CONSUMER` | `"${spring.application.name}"`, one for all the listeners of the service. If another listener has another form, follow it |
 | The test reads the store with `findById` | It reads the query port with `find` |
 
@@ -263,8 +264,9 @@ the new topic, whatever the table of section 6 says. Reword the
 `info.description` of `asyncapi.yaml`, and the `package-info.java` of the
 packages that gain the sub-packages above, if what they say stops being
 true. Built with Kafka, cold, in a project that already published and
-where `messaging-consumer` had been applied with nothing to consume. Not
-built: the same with RabbitMQ.
+where `messaging-consumer` had been applied with nothing to consume; and
+with RabbitMQ, cold, in one that did not publish. Not built: with
+RabbitMQ, a project that already publishes.
 
 **Tests.**
 
@@ -318,7 +320,11 @@ a source that nothing read, with the first listener of the project (once
 in a project that publishes, with a query by id, and once in one that
 does not, without that query, and again cold) and with a listener next
 to the one of another source; and from a source a listener already read,
-without a query by id. **Not built yet:** RabbitMQ.
+without a query by id. With RabbitMQ and `cqrs`, cold, in a project that
+does not publish: from a source that nothing read, with the first
+listener of the project and a query by id. **Not built yet** with
+RabbitMQ: a project that publishes, one without `cqrs`, and a source that
+a listener already reads.
 
 | Piece | Package |
 |---|---|
@@ -574,6 +580,7 @@ listener at all. On this base:
 | A feature reads the source | A listener of the service reads it |
 | `TrackOrderSummaryListener`, with its payload records in the feature | The same class (its listing is in section 6) named after the source, `OrderEventsListener`, with its payload records in `messaging.listener`. Its last constructor parameter is `OrderSummaryProjector` |
 | `CONSUMER` is the feature, `track-order-summary` | The source and `-listener`, `order-events-listener`, in the listener and in the test |
+| With RabbitMQ, the constants `TRACK_ORDER_SUMMARY_…`, the queue `shipping.track-order-summary` and the beans named after the feature | Named after the source: `ORDER_EVENTS_QUEUE` and `ORDER_EVENTS_DEAD_LETTERS`, `shipping.order-events`, `orderEventsQueue` |
 | The group `"${spring.application.name}." + CONSUMER` | `"${spring.application.name}"`, one for all the listeners of the service. If another listener has another form, follow it |
 | The test reads the store with `findById` | It reads the query service with `find`; the store without a query by id, as *Tests* says |
 

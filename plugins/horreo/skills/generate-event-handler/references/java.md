@@ -33,11 +33,13 @@ Built:
   service, a command that decides with it, and, cold, the reaction to an
   event that only fed a projection;
 - in `hexagonal` with RabbitMQ and `cqrs`, a listener for a new source, a
-  second event of it and a listener for a second source, also cold;
+  second event of it and a listener for a second source, also cold; and,
+  cold, the reaction to an event that only fed a projection;
 - in `vertical-slice`, with Kafka and, cold, with RabbitMQ (a second
   feature with its own queue, on a source the project did not read yet);
 - in `layered` with RabbitMQ, cold, a second event of a source the
-  listener already read;
+  listener already read and, with `cqrs`, the reaction to an event that
+  only fed a projection;
 - in `layered` with Kafka and `cqrs`, the first listener of a project that
   had nothing to consume before, in a project that publishes and in one
   that does not; and, in one that publishes, a listener for a second
@@ -585,6 +587,13 @@ a source the listener already reads is the type constant, the payload
 record and the `case`; the queue's binding covers it if it was made with
 the publisher's prefix and `#`, and otherwise needs a second `Binding`
 bean for the new type.
+
+An event that already feeds a projection has its `case`: call the service
+in it, before the projector. When the service refuses the event, the
+projection does not get it either, and the event ends in the dead
+letters: tell the user. The tests that send this event may need what the
+service works on to be there first (seen: the test of the projection
+failed until it created the product).
 
 ## 5. Base `vertical-slice`
 

@@ -322,6 +322,20 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `Clock` with the event, every test of the class failed until the test had
   a clock too, and the text now says so. A project whose build passes has
   nothing to change.
+- `generate-event-handler` on `layered` says what happens when an event
+  that already feeds a projection gets a reaction, as it did on
+  `hexagonal`: an event that the service refuses does not reach the
+  projection either, and the tests that send it may need more data.
+- With RabbitMQ, `add-projections` names the queue, the constants and the
+  beans after the source on `layered` and `hexagonal`; it gave the names
+  of `vertical-slice` only. The shared messaging rules say how to name the
+  source of an exchange that is not called `<service>.events`.
+- `add-messaging-publisher` no longer says that a build with RabbitMQ has
+  no warnings (the tests of a listener have some), nor that it creates the
+  files that `add-messaging-consumer` left. RabbitMQ was built, cold, with
+  `cqrs` on `layered` and `hexagonal`: the consumer with nothing to
+  consume, the first projection and a reaction to its event; and on
+  `layered`, the publisher with no events and then its first event.
 
 ## [0.6.0] - 2026-12-26
 

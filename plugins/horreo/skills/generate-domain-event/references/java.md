@@ -63,7 +63,8 @@ public event of a module; section 5 says what was seen when it was added
 by hand.
 
 Built with RabbitMQ: in `layered`, the first event of the service (a
-change), which creates the exchange, cold; in `vertical-slice`, a
+change), which creates the exchange, cold, and again with `cqrs` and a
+consumer, for an operation whose service test existed before it; in `vertical-slice`, a
 second event from a second feature, entered through a listener, which
 moves the publisher to `shared`, cold, and the first event of the
 service from a feature with an endpoint, in a spike. Together with the
@@ -90,7 +91,7 @@ feature that owns the publisher and a feature entered through a job.
 Creating `MessagingConfiguration` and the first event on a contract
 document without channels ran on `layered`, and with Kafka on
 `vertical-slice`; a `send` channel next to a `receive` one ran on
-`vertical-slice` and, with Kafka, on `layered`.
+`vertical-slice` and on `layered`.
 
 ## Before you start
 
