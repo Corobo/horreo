@@ -31,4 +31,6 @@ and maps errors to problem details.
       one and not `IllegalArgumentException`. A test shows that an
       `IllegalArgumentException` of the service is not answered as a 400.
 - [ ] A name with the character U+0000 answers 400, in a test.
+- [ ] `application.yaml` turns off `spring.mvc.formcontent.filter`, and
+      `aBrokenFormOfAPutReachesTheOperation` passes.
 - [ ] `./mvnw -B verify` passes with no generator warnings.

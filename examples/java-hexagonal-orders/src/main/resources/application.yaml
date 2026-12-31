@@ -4,6 +4,10 @@ spring:
   jackson:
     deserialization:
       accept-float-as-int: false # 12.99 for an integer is a 400, not 12
+  mvc:
+    formcontent:
+      filter:
+        enabled: false # needed only by a PUT, PATCH or DELETE that takes a form
   jpa:
     open-in-view: false
     hibernate:

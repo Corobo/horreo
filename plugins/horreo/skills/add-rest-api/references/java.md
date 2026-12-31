@@ -411,6 +411,27 @@ is written, so `12.0` and `1e3` are refused too, and it also holds for
 the messages a consumer of the project reads. If the user has clients
 that send whole numbers that way, show them the choice.
 
+**The form of a `PUT`, a `PATCH` or a `DELETE`.** Spring Boot adds a
+filter that reads it before the security and before any operation. A form
+that it cannot decode (`a=%zz`) is then a `500` with an `ERROR` and its
+stack trace, on any path and without a token, and no method of
+`ProblemDetailsHandler` can catch it. An API that takes JSON does not use
+that filter: turn it off in the same block.
+
+```yaml
+spring:
+  mvc:
+    formcontent:
+      filter:
+        enabled: false # needed only by a PUT, PATCH or DELETE that takes a form
+```
+
+Leave it on, and leave out `aBrokenFormOfAPutReachesTheOperation` of the
+test below, if the contract has a `PUT`, a `PATCH` or a `DELETE` that
+takes `application/x-www-form-urlencoded`: without the filter its fields
+do not arrive (a correct form went from `200` to `400`). A `POST` with a
+form does not need it.
+
 **The character U+0000.** Java and JSON accept it in a text and
 PostgreSQL does not, not even to compare: without this class, a request
 with one is a 500. Create it next to `ProblemDetailsHandler`:
@@ -567,6 +588,14 @@ class UnreadableParametersTest {
     }
 
     @Test
+    void aBrokenFormOfAPutReachesTheOperation() throws Exception {
+        var answer = send(request("/echo").header("Content-Type", "application/x-www-form-urlencoded")
+                .PUT(BodyPublishers.ofString("text=%zz")));
+
+        assertThat(answer.statusCode()).isEqualTo(200);
+    }
+
+    @Test
     void aMultipartWithoutABoundaryIsAProblem() throws Exception {
         assertIsAnUnreadableMultipart(send(multipart("multipart/form-data", "text")));
     }
@@ -619,7 +648,8 @@ class UnreadableParametersTest {
 
         @Bean
         RouterFunction<ServerResponse> echo() {
-            return RouterFunctions.route().GET("/echo", Echo::text).POST("/echo", Echo::text).build();
+            return RouterFunctions.route().GET("/echo", Echo::text).POST("/echo", Echo::text)
+                    .PUT("/echo", Echo::text).build();
         }
 
         private static ServerResponse text(ServerRequest request) {

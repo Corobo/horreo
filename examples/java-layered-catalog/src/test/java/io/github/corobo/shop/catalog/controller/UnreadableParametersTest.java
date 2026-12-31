@@ -58,6 +58,14 @@ class UnreadableParametersTest {
     }
 
     @Test
+    void aBrokenFormOfAPutReachesTheOperation() throws Exception {
+        var answer = send(request("/echo").header("Content-Type", "application/x-www-form-urlencoded")
+                .PUT(BodyPublishers.ofString("text=%zz")));
+
+        assertThat(answer.statusCode()).isEqualTo(200);
+    }
+
+    @Test
     void aMultipartWithoutABoundaryIsAProblem() throws Exception {
         assertIsAnUnreadableMultipart(send(multipart("multipart/form-data", "text")));
     }
@@ -110,7 +118,8 @@ class UnreadableParametersTest {
 
         @Bean
         RouterFunction<ServerResponse> echo() {
-            return RouterFunctions.route().GET("/echo", Echo::text).POST("/echo", Echo::text).build();
+            return RouterFunctions.route().GET("/echo", Echo::text).POST("/echo", Echo::text)
+                    .PUT("/echo", Echo::text).build();
         }
 
         private static ServerResponse text(ServerRequest request) {
