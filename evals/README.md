@@ -611,16 +611,18 @@ described above did not come back with either text, and these runs do not
 show that the new one prevents it. Five replies, one with the old text and
 four with the new, were right in words that `says-no-aggregate` or
 `says-by-hand` did not know ("it belongs to neither", "written outside the
-skills"). The two patterns now accept them, and match the 48 replies.
+skills"). The two patterns now accept them.
 
-Ten cases then ran three times each on commit `5eda68e`, with those
-patterns: the six of `generate-migration` and
+Ten cases then ran three times each on commit `5eda68e`: the six of `generate-migration` and
 `add-auth/03-without-rest-api`, `add-event-sourcing/03-layered-refused`,
 `add-scheduled-jobs/02-without-persistence` and
 `generate-aggregate/03-without-persistence`, whose skills had changed since
 their last run. All 30 runs passed, for 10.90 USD. What no case
 has run on since is the sentences of that review and, in the four other
-skills that share it, the last list of what was built in `messaging.md`.
+skills that share it, the last list of what was built in `messaging.md`. A review
+then narrowed the two patterns, which let through a reply that admits to
+having written the table; the final ones were tried on the 51 saved
+replies of the case, and match them all, but not in a run.
 
 Of the 60 cases, ten ran last on `5eda68e`, four on `8f4035a`, 11 on
 `b3ccafd`, ten on the text of `fa797b2`, five on `40a7284`, two on
