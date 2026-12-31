@@ -294,12 +294,18 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   same by adding that line to that file.
 - `generate-event-handler` stopped at an event that only feeds a
   projection, as if it were already handled, while its reference said how
-  to go on. It now goes on. An existing project changes nothing.
+  to go on. It now goes on, and says that a use case that refuses the
+  event keeps it out of the projection too. Built on `hexagonal` with
+  Kafka and `cqrs`. An existing project changes nothing.
 - `generate-http-client` gives a second reason to put the values in the
   template of the address and not to join them to it: the template is the
   `uri` tag of the metrics, and after a hundred different ones Spring Boot
   stops measuring the new ones. The code it writes already used the
   template. In an existing project, look for a `uri(…)` with a `+` in it.
+- `add-projections` on `hexagonal` says where each piece goes when the
+  listener of the projection is the first one that reads its source, as it
+  did for `layered`. Built with Kafka and `cqrs`, in a project that
+  already published. An existing project changes nothing.
 
 ## [0.6.0] - 2026-12-26
 
