@@ -1482,7 +1482,10 @@ class OrderEventsConsumingIntegrationTest {
   fails, only sometimes. It was seen with three listeners in one group: 6
   of 69 contexts waited between 35 and 45 seconds, and none of 72 with
   the property. The listeners of every context then run until the build
-  ends.
+  ends, so each context needs a broker of its own, as
+  `TestcontainersConfiguration` gives it. In a project whose test
+  contexts share one broker, leave the property out and say so: an idle
+  context could take the events of a test.
 
 To check "once", send the event id twice, the second time with other
 data, and check that the second has no effect. Two equal messages prove

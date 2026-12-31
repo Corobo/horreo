@@ -212,9 +212,9 @@ with an embedded database". The folder matters: a
 
 The contexts do not share one database, because some tests commit: a test
 of another context that asserts a whole table would find their rows. Nor
-do they share a broker: only the pause that Spring puts on the contexts
-it is not using would keep their listeners from taking the events of a
-test.
+do they share a broker: the listeners of a context that is not in use
+could take the events of a test. Spring pauses such a context, but with
+Kafka `add-messaging-consumer` turns that pause off.
 
 Built from this section in a new `layered` project without a broker, and
 with one broker or the other added to it afterwards. The examples of the

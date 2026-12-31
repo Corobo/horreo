@@ -42,4 +42,6 @@ be reached, or whose disk is full, is retried without a limit.
       are retried without a limit.
 - [ ] `spring.kafka.consumer.auto-offset-reset` is `earliest`, and
       `spring.jackson.deserialization.accept-float-as-int` is `false`.
+- [ ] `src/test/resources/spring.properties` has
+      `spring.test.context.cache.pause=never`.
 - [ ] `./mvnw -B verify` passes.

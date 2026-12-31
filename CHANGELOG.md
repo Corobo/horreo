@@ -291,7 +291,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   listeners in one group: 6 of 69 contexts waited between 35 and 45
   seconds, and none of 72 with the property. The two examples that consume
   from Kafka have it. An existing project does not change; it gets the
-  same by adding that line to that file.
+  same by adding that line to that file, unless its test contexts share
+  one broker.
 - `generate-event-handler` stopped at an event that only feeds a
   projection, as if it were already handled, while its reference said how
   to go on. It now goes on, and says that a use case that refuses the

@@ -427,8 +427,9 @@ spring:
 ```
 
 Leave it on, and leave out `aBrokenFormOfAPutReachesTheOperation` of the
-test below, if the contract has a `PUT`, a `PATCH` or a `DELETE` that
-takes `application/x-www-form-urlencoded`: without the filter its fields
+test below, if the contract, or a controller that the project already
+has, has a `PUT`, a `PATCH` or a `DELETE` that takes
+`application/x-www-form-urlencoded`: without the filter its fields
 do not arrive (a correct form went from `200` to `400`). A `POST` with a
 form does not need it.
 
@@ -1023,8 +1024,8 @@ has one web layer. See [java/layouts.md](java/layouts.md).
    `UnreadableParametersTest` in the same package of the test sources.
    The handler also turns malformed requests, failed validation and
    unknown paths into problem details for every module.
-4. The `spring.jackson` setting at the end of section 4, in
-   `application.yaml`.
+4. The `spring.jackson` and `spring.mvc.formcontent` settings of
+   section 4, in `application.yaml`.
 
 **For each module the add-on is applied to:**
 
