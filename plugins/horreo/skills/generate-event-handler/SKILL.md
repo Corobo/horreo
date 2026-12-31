@@ -107,7 +107,11 @@ contract does not give.
 | Module | none | Only when the base is modular: the module that reacts |
 | The reaction | none | The existing use case to call, and how the payload maps to its input |
 
-Stop if the event is already handled for this consumer: say where.
+Stop if the event is already handled for this consumer: say where. An
+event that only feeds a projection is not handled yet. On a base with one
+listener for each source, call the use case in the `case` that feeds the
+projection, and add to the payload record the fields it lacks. On
+`vertical-slice` the reaction is a feature with a listener of its own.
 
 If the reaction has no use case yet, stop and offer `generate-use-case`
 for it (and `generate-aggregate` if what it works on does not exist),
