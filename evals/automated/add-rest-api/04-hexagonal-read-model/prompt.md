@@ -24,5 +24,6 @@ none: for that the controller raises a new
 OrderSummaryNotFoundException, kept in the REST adapter package and
 mapped by ProblemDetailsHandler.
 
-I approve in advance the changes to existing files (pom.xml and
-ArchitectureTest). Go ahead without asking me to confirm.
+I approve in advance the changes to existing files (pom.xml,
+application.yaml, README.md and ArchitectureTest). Go ahead without
+asking me to confirm.
