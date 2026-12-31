@@ -275,15 +275,14 @@ and without it: with Kafka, in `layered` with `cqrs` (a listener of
 `cqrs` (a projection); with RabbitMQ, in `hexagonal` without `cqrs`, with
 a field inside the elements of a list, and, with the mark only, in
 `hexagonal` with `cqrs` (a projection and a listener of
-`generate-event-handler`) and in `layered` with `cqrs` (a projection).
+`generate-event-handler`) and in `layered` with `cqrs` (the same two).
 In the listener of a saga, with Kafka in `hexagonal`, a reply without the
 id was sent through the broker too. With Kafka in `hexagonal` with
 `cqrs`, a projection was added to two events that a saga already handled:
 without a mark, a reply without the added field moved the saga on and
 left a `null` in the projection; with the mark, or with a primitive, it
 went to the dead letters and the saga stopped. **Not built yet:** in a
-module; with RabbitMQ, in `vertical-slice` and in a listener of
-`generate-event-handler` on `layered`; and, on `hexagonal` with Kafka, in
+module; with RabbitMQ, in `vertical-slice`; and, on `hexagonal` with Kafka, in
 a projection of a new event.
 
 ## A field that older events do not carry

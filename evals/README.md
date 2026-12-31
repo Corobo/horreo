@@ -593,9 +593,17 @@ reaction on `layered` to an event that feeds a projection, the names of the
 queue with RabbitMQ, the source of an exchange with another name): the runs
 only show that nothing the cases look at got worse.
 
-Of the 60 cases, 15 ran last on `b3ccafd`, ten on the text of `fa797b2`,
-seven on `40a7284`, three on `808bf4c` and 25 on `eb6bf27`. None of these
-runs used Sonnet. That `generate-endpoint` adds a new role to the
+The first listener of a project was then written with RabbitMQ through
+`generate-event-handler`, which corrected its text and the one of
+`add-messaging-consumer`. Their four cases ran three times each on commit
+`8f4035a`, with the same version and model, and all 12 runs passed, for
+8.32 USD. They use Kafka or stop with a refusal, so they do not measure
+those corrections either. A review then changed a few sentences more, about
+RabbitMQ and about what was built, and the cases did not run again.
+
+Of the 60 cases, four ran last on `8f4035a`, 11 on `b3ccafd`, ten on
+the text of `fa797b2`, seven on `40a7284`, three on `808bf4c` and 25 on
+`eb6bf27`. None of these runs used Sonnet. That `generate-endpoint` adds a new role to the
 `scopeMappings` of the realm and uses the `503` the contract already has is
 not measured here either:
 [generate-endpoint 06](generate-endpoint/06-auth-open-role-and-owner.md) is

@@ -120,8 +120,10 @@ rest under **Not built yet**. The largest gaps:
   `vertical-slice` without it and in a hexagonal or a vertical-slice
   module; a field of an answer that only the view of `cqrs` lacks, which
   no skill adds to the view yet; on `layered`, through
-  `generate-event-handler`, a listener for a new source with RabbitMQ or
-  without `cqrs`; and through
+  `generate-event-handler`, a listener for a second source with RabbitMQ
+  and one for a new source without `cqrs`; with RabbitMQ, through that
+  skill, the first listener of a project that publishes and had nothing
+  to consume; and through
   `generate-migration`, dropping a table, narrowing a type, renaming a
   table under a rolling release, changing stored values or replacing a
   `unique` or a `check` while the previous release runs, the

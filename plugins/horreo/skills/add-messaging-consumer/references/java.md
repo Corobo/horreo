@@ -41,11 +41,12 @@ run, and the application was not started. With Kafka, on `layered` with
 in one that does not publish, and in each of them, on top of it, the first
 listener, once with `generate-event-handler` and once with a projection of
 `add-projections`. With RabbitMQ and `cqrs`, on `layered` and on
-`hexagonal`, cold, in projects that did not publish, with a projection of
-`add-projections` as the first listener. **Not built yet:** adding the pieces left out with
-`generate-event-handler` on `vertical-slice` or with RabbitMQ, and this
-split on `layered` without `cqrs`, and with RabbitMQ on `hexagonal`
-without it.
+`hexagonal`, cold, in projects that did not publish, once with a
+projection of `add-projections` as the first listener and once with one
+of `generate-event-handler`. **Not built yet:** adding the pieces left
+out with `generate-event-handler` on `vertical-slice` or, with RabbitMQ,
+in a project that publishes; and this split on `layered` without `cqrs`,
+and with RabbitMQ on `hexagonal` without it.
 
 Create: the broker starter, the inbox table, `Inbox`, `EventReader`,
 `InvalidEventException`, the envelope, the retry configuration, the
@@ -639,9 +640,11 @@ Binding orderEventsDeadLetterBinding(Queue orderEventsDeadLetterQueue, DirectExc
 
 The types are in `org.springframework.amqp.core`, and `RabbitListener`
 is `org.springframework.amqp.rabbit.annotation.RabbitListener`.
-Declaring the producer's exchange too is harmless (declarations are
-idempotent) and lets the service start before the producer has ever
-run. Bind with the narrowest routing key that covers the handled types:
+Declaring the producer's exchange too lets the service start before the
+producer has ever run. It must have the type and the durability that the
+producer gives it: with others RabbitMQ refuses the declaration
+(`PRECONDITION_FAILED`). Bind with the narrowest routing key that covers
+the handled types:
 the producer's prefix (its event types up to the event name:
 `io.github.corobo.shop.orders.`) and `#` for a listener that handles, or is going
 to handle, several types of a source (one listener per source), the
@@ -773,9 +776,9 @@ that already published with RabbitMQ, calling a service method that
 publishes an event of its own. Built with Kafka too: a first listener for
 one source, in a project with `cqrs` that does not publish, and in one
 without `cqrs` that already published with Kafka. **Not built yet** on
-this base: with RabbitMQ, a first listener that calls a service in a
-project that does not publish. With RabbitMQ an event whose work fails (a
-product that does not exist) was dead-lettered and replayed in a project
+this base: with RabbitMQ, a project that does not publish (with `cqrs`,
+`generate-event-handler` wrote the first listener of one). With RabbitMQ
+an event whose work fails (a product that does not exist) was dead-lettered and replayed in a project
 with `cqrs`, whose listener `add-projections` and
 `generate-event-handler` wrote.
 
