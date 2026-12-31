@@ -573,7 +573,7 @@ got new ones and ran again on the same text of the skills:
   pass, for 6.15 USD. No skill changed. Of the other cases that
   approve files by name, only `add-scheduled-jobs/03-layered-first-lock`
   lacked one that a grader expects to change, the `application.yaml` of the
-  tests, and now names it. None names `horreo.toml`, which every add-on
+  tests, and now names it: three runs of three, for 2.12 USD. None names `horreo.toml`, which every add-on
   changes.
 
 These cases do not measure other changes of that text, among them a
