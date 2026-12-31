@@ -44,7 +44,9 @@ of the service, from a feature with a handler and no entry point. And in another
 hand: one request with two events of one model class, the first of the
 service, from two features with an endpoint (a creation and a change),
 with the publisher in `shared` from the first event. In `layered`, the
-event of an operation whose model method takes the time. From a hexagonal
+event of an operation whose model method takes the time and, with `cqrs`,
+`auth` and a consumer, the first event of the service, for an operation
+whose service test existed before it. From a hexagonal
 module of a `modular-monolith` without `cqrs`, an integration event, next
 to the module's public event of the same name.
 
@@ -80,16 +82,14 @@ vertical-slice module; one that may be null and one in the elements of a
 list, anywhere but on `hexagonal` with `cqrs` and on `vertical-slice`
 without it, both with Kafka; and one in an event with more than one
 version, anywhere but on `hexagonal` with `cqrs` and Kafka. On `layered`:
-a service test that existed before the first event (the example had none,
-so the test was created), an event published only sometimes, and a
-project without `rest-api`. On `vertical-slice`: a project without
+an event published only sometimes, and a project without `rest-api`. On `vertical-slice`: a project without
 `rest-api` with RabbitMQ or without `cqrs`, stopping because the project
 has no `messaging-publisher`, and, with RabbitMQ, a second event from the
 feature that owns the publisher and a feature entered through a job.
 Creating `MessagingConfiguration` and the first event on a contract
 document without channels ran on `layered`, and with Kafka on
 `vertical-slice`; a `send` channel next to a `receive` one ran on
-`vertical-slice` only.
+`vertical-slice` and, with Kafka, on `layered`.
 
 ## Before you start
 
@@ -944,12 +944,14 @@ not affected by the new constructor.
 
 ### The service test
 
-In the `service` test package, against the container database: the
+In the test package of the service, against the container database: the
 repository is real and the publisher is a `@MockitoBean`, because a
-`@DataJpaTest` does not load the outbox. If the test class exists, add
-the `@MockitoBean` field (without it the context no longer starts once
-the service takes the publisher) and the test methods; otherwise create
-it:
+`@DataJpaTest` does not load the outbox. If the test class exists, keep
+its tests and add the `@MockitoBean` field and the test methods. If the
+service takes its `Clock` with this event, add `NOW`, the nested
+`FixedClock` and its entry in `@Import` too: a `@DataJpaTest` has no
+clock, and without either bean the context no longer starts and every
+test of the class fails. Otherwise create it:
 
 ```java
 package <base package>.service;
@@ -1380,7 +1382,7 @@ In the feature's test package, as the service test of section 3, with
 the handler in the `@Import` and the publisher as a `@MockitoBean`. A
 handler that loads the object the test saved is verified with that
 object, as there. A test class that already exists keeps its tests and
-gains the `@MockitoBean` field and the test methods; with `cqrs`, a
+gains what the service test of section 3 gains; with `cqrs`, a
 handler that returns nothing has no result to assert. A handler that
 builds the object itself, or saves a new one with an id it was given,
 hands over an instance the test never held: match it by its content
