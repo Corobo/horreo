@@ -143,7 +143,7 @@ to the supported stack. The decisions are in ADR 0017 and ADR 0018.
   upgrade works without one.
 - What can be detected is deterministic and lives in
   `shared/scripts/horreo_detect.py` (base, modules, add-ons, drift) and
-  `horreo_diagram.py` (the Mermaid diagram). Their tests read the five
+  `horreo_diagram.py` (the Mermaid diagram). Their tests read the
   examples: each must give its own manifest back with no drift.
 - **An add-on's fingerprint is part of its contract.** If an add-on
   changes the dependencies, files, classes or packages it writes, update

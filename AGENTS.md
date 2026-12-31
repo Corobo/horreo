@@ -94,6 +94,7 @@ CI runs the same script. It covers:
 | Example manifests | `python3 shared/scripts/horreo_manifest.py validate --manifest examples/<name>/horreo.toml` |
 | Catalog tables in docs | `python3 tools/catalog_tables.py --check` |
 | Markdown links | `python3 tools/check_links.py` |
+| JSON files | `python3 -m json.tool <file>` |
 | Commit attribution | `tools/check_no_ai_attribution.sh` |
 
 One check is **not** part of `tools/check.sh`, because it needs the network

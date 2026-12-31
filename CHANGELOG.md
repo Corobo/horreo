@@ -168,8 +168,10 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   imports (`InvalidParameterException`, `HttpStatusCode`) into its
   `ProblemDetailsHandler`, in a `modular-monolith` only into the one in
   `shared.web`, and `UnreadableParametersTest` into the test package of
-  that class. That test also needs the method of the next entry: without
-  it, it does not compile. Tried with Spring Boot 4.2.0, which brings
+  that class. That test also needs the method of the next entry (without
+  it, it does not compile) and, for its case of a form in a `PUT`, the
+  property `spring.mvc.formcontent.filter.enabled: false`, which has its
+  own entry below. Tried with Spring Boot 4.2.0, which brings
   Tomcat 11.0.27: the exception does not exist in Tomcat 10.
 - `add-rest-api`: three kinds of `multipart` request that Tomcat cannot
   read are answered `400` with a problem detail. They were a `500` with
@@ -192,7 +194,7 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `MalformedStreamException`, `MultipartException`) into the same
   `ProblemDetailsHandler` as `unreadableParameters`. The test is the one
   of the previous entry, `UnreadableParametersTest`, and needs both
-  methods. In a project that takes files, those three requests are now a
+  methods and that property. In a project that takes files, those three requests are now a
   `400` that leaves nothing in the log; a correct upload does not change
   (tried with one operation of the contract, on `layered`).
 - The realm that `add-auth` writes no longer makes Keycloak log a `WARN`
@@ -322,6 +324,20 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   `Clock` with the event, every test of the class failed until the test had
   a clock too, and the text now says so. A project whose build passes has
   nothing to change.
+- `generate-event-handler` on `layered` says what happens when an event
+  that already feeds a projection gets a reaction, as it did on
+  `hexagonal`: an event that the service refuses does not reach the
+  projection either, and the tests that send it may need more data.
+- With RabbitMQ, `add-projections` names the queue, the constants and the
+  beans after the source on `layered` and `hexagonal`; it gave the names
+  of `vertical-slice` only. The shared messaging rules say how to name the
+  source of an exchange that is not called `<service>.events`.
+- `add-messaging-publisher` no longer says that a build with RabbitMQ has
+  no warnings (the tests of a listener have some), nor that it creates the
+  files that `add-messaging-consumer` left. RabbitMQ was built, cold, with
+  `cqrs` on `layered` and `hexagonal`: the consumer with nothing to
+  consume, the first projection and a reaction to its event; and on
+  `layered`, the publisher with no events and then its first event.
 
 ## [0.6.0] - 2026-12-26
 

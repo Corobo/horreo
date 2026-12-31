@@ -28,8 +28,9 @@ On a new project (for example when `scaffold-project` applies this
 add-on), do every step except the event-specific ones: no outbound port,
 no adapter, no payload records, no topic or exchange bean and, of
 section 11, only the test of the outbox and, with Kafka, the one of its
-sender. Create the envelope, `Destinations` with a private constructor
-only, the outbox, the relay and the sender, and an `asyncapi.yaml` with
+sender. Create the outbox, the relay and the sender and, if they do not
+exist (`add-messaging-consumer` creates them too), the envelope,
+`Destinations` with a private constructor only, and an `asyncapi.yaml` with
 the `asyncapi`, `info` and `defaultContentType` lines of the example in
 [java/messaging.md](java/messaging.md), and empty `channels` and
 `operations` (`{}`). The relay then runs and finds nothing to send.
@@ -49,7 +50,9 @@ The state without events, with the limit of the relay and the test of the
 Kafka sender, was built on `layered` without `cqrs`, with Kafka, and then
 the first event on top of it. Also on `layered` with `cqrs` and
 `rest-api`, with Kafka: in one project no event was added afterwards, and
-in another, with `auth` and a consumer, the first event was.
+in another, with `auth` and a consumer, the first event was. With
+RabbitMQ, on `layered` with `cqrs`, cold, in a project with a consumer,
+and then the first event on top of it.
 
 ## 1. Dependencies
 
@@ -1364,10 +1367,11 @@ class OrderEventsPublishingIntegrationTest {
 ```
 
 Expected: the build passes; the integration test starts PostgreSQL and
-the broker, and the event arrives in its envelope. With RabbitMQ the
-output has no warnings. With Kafka its only warnings are the two
-`WARN` lines of `KafkaMessageSenderTest`, and it has one `ERROR` line
-with a stack trace, the one of `MessagingConfigurationTest`.
+the broker, and the event arrives in its envelope. With RabbitMQ this
+add-on adds no warnings (the tests of a listener have their own). With
+Kafka the only ones it adds are the two `WARN` lines of
+`KafkaMessageSenderTest`, and it adds one `ERROR` line with a stack
+trace, the one of `MessagingConfigurationTest`.
 
 ## Without Python
 

@@ -5,7 +5,7 @@ as another agent would. Every example carries its `horreo.toml` and is
 built in CI with `./mvnw -B verify`, Testcontainers included.
 
 They share one domain, a small shop, so the same concepts can be compared
-across architectures. In the first five the domain code (models, ports
+across architectures. In five of them the domain code (models, ports
 and use cases) was written by hand following the conventions, before
 the generator skills existed; everything else comes from the skills.
 `java-clean-billing` and `java-hexagonal-checkout` came later and were

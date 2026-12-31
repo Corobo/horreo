@@ -206,10 +206,9 @@ Every skill has test cases, with a checklist that can be run, in
 
 ## Examples
 
-Seven services of one small shop, built by following the skills (in
-the first five the domain code was written by hand before the
-generators existed; the billing and checkout services came entirely
-from the skills), each
+Seven services of one small shop, built by following the skills (the
+billing and checkout services came entirely from them; in the other five
+the domain code was written by hand before the generators existed), each
 with its `horreo.toml`. CI builds every one with `./mvnw -B verify`,
 Testcontainers included.
 

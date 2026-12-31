@@ -40,10 +40,12 @@ run, and the application was not started. With Kafka, on `layered` with
 `cqrs` too: in a new project that already published (with `rest-api`) and
 in one that does not publish, and in each of them, on top of it, the first
 listener, once with `generate-event-handler` and once with a projection of
-`add-projections`. **Not built yet:** adding the pieces left out with
+`add-projections`. With RabbitMQ and `cqrs`, on `layered` and on
+`hexagonal`, cold, in projects that did not publish, with a projection of
+`add-projections` as the first listener. **Not built yet:** adding the pieces left out with
 `generate-event-handler` on `vertical-slice` or with RabbitMQ, and this
-split on `layered` without `cqrs`, and with RabbitMQ on `layered` or
-`hexagonal`.
+split on `layered` without `cqrs`, and with RabbitMQ on `hexagonal`
+without it.
 
 Create: the broker starter, the inbox table, `Inbox`, `EventReader`,
 `InvalidEventException`, the envelope, the retry configuration, the
@@ -771,9 +773,11 @@ that already published with RabbitMQ, calling a service method that
 publishes an event of its own. Built with Kafka too: a first listener for
 one source, in a project with `cqrs` that does not publish, and in one
 without `cqrs` that already published with Kafka. **Not built yet** on
-this base: with RabbitMQ, a project that does not publish. With RabbitMQ
-no test dead-lettered an event whose work fails (a product that does not
-exist): the dead-letter test sends an unreadable message.
+this base: with RabbitMQ, a first listener that calls a service in a
+project that does not publish. With RabbitMQ an event whose work fails (a
+product that does not exist) was dead-lettered and replayed in a project
+with `cqrs`, whose listener `add-projections` and
+`generate-event-handler` wrote.
 
 | Piece | Package |
 |---|---|
