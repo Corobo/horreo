@@ -580,13 +580,24 @@ got new ones and ran again on the same text of the skills:
 These cases do not measure other changes of that text, among them a
 reaction to an event that only feeds a projection, the first listener of a
 projection on `hexagonal`, a list with an argument on `layered` with
-`cqrs`, and a service test that existed before the first event. Those four were built by hand.
+`cqrs`, and a service test that existed before the first event. Those four
+were built by hand.
 
-Of the 60 cases, 38 have not run on the text of `fa797b2`: eight ran last
-on `40a7284`, five on `808bf4c` and 25 on `eb6bf27`. No case has run on
-the corrections made after it, from the builds with RabbitMQ. None of these runs used Sonnet. That
-`generate-endpoint` adds a new role to the `scopeMappings` of the realm and
-uses the `503` the contract already has is not measured here either:
+The builds with RabbitMQ then led to corrections in the text of
+`add-messaging-consumer`, `add-messaging-publisher`, `add-projections`,
+`generate-domain-event` and `generate-event-handler`, and in a reference
+that `add-saga` has too. The 15 cases of these six skills ran three times
+each on commit `b3ccafd`, with the same version and model, and all 45 runs
+passed, for 33.28 USD. No case measures what those corrections say (the
+reaction on `layered` to an event that feeds a projection, the names of the
+queue with RabbitMQ, the source of an exchange with another name): the runs
+only show that nothing the cases look at got worse.
+
+Of the 60 cases, 15 ran last on `b3ccafd`, ten on the text of `fa797b2`,
+seven on `40a7284`, three on `808bf4c` and 25 on `eb6bf27`. None of these
+runs used Sonnet. That `generate-endpoint` adds a new role to the
+`scopeMappings` of the realm and uses the `503` the contract already has is
+not measured here either:
 [generate-endpoint 06](generate-endpoint/06-auth-open-role-and-owner.md) is
 a manual case.
 
