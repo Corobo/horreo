@@ -8,6 +8,8 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-01
+
 ### Added
 
 - `add-auth` and `add-container-setup` say what to change by hand when
@@ -1734,7 +1736,8 @@ First release. Java 25 and Spring Boot 4.2 only.
   that must agree, re-syncs the skill copies and lists mentions in prose
   left to review.
 
-[Unreleased]: https://github.com/Corobo/horreo/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/Corobo/horreo/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Corobo/horreo/releases/tag/v0.7.0
 [0.6.0]: https://github.com/Corobo/horreo/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Corobo/horreo/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Corobo/horreo/releases/tag/v0.4.0
