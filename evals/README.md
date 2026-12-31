@@ -549,8 +549,33 @@ Not measured: no case starts from a generated project without
 writes or starts a container, so these evals do not say that one PostgreSQL
 is enough for a whole build: the examples and their CI do.
 
-Of the 60 cases, 40 have not run on `40a7284`: eight of them ran last on
-`808bf4c` and 32 on `eb6bf27`. None of these runs used Sonnet. That
+On 2026-12-31, with Claude Code 2.1.358 and the default model
+(`claude-opus-5-6`), the 21 cases of the ten skills whose text had changed
+since then ran three times each on commit `fa797b2`: those of
+`add-messaging-consumer`, `add-messaging-publisher`, `add-persistence`,
+`add-projections`, `add-rest-api`, `generate-domain-event`,
+`generate-endpoint`, `generate-event-handler`, `generate-http-client` and
+`generate-use-case`. All 63 runs passed, for 34.61 USD.
+
+No grader looked at the two properties that those changes add, so two cases
+got new ones and ran again on the same text of the skills:
+
+- `add-messaging-consumer/05-hexagonal-kafka`, with
+  `test-listeners-not-paused`: the three runs write
+  `spring.test.context.cache.pause=never`, for 3.88 USD.
+- `add-rest-api/04-hexagonal-read-model`, with `form-filter-off` and
+  `broken-form-test`: five runs of six, for 6.13 USD. The miss wrote neither
+  the property nor its test case, and the two graders caught it. Its trace
+  was not kept, so the cause is not known, and the skill has not changed for
+  it: it can happen again.
+
+These cases do not measure other changes of that text, among them a
+reaction to an event that only feeds a projection, the first listener of a projection on
+`hexagonal`, a list with an argument on `layered` with `cqrs`, and a service
+test that existed before the first event. Those four were built by hand.
+
+Of the 60 cases, 39 have not run on `fa797b2`: nine ran last on `40a7284`,
+five on `808bf4c` and 25 on `eb6bf27`. None of these runs used Sonnet. That
 `generate-endpoint` adds a new role to the `scopeMappings` of the realm and
 uses the `503` the contract already has is not measured here either:
 [generate-endpoint 06](generate-endpoint/06-auth-open-role-and-owner.md) is
