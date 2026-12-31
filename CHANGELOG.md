@@ -273,9 +273,11 @@ version at the top must match `plugins/horreo/.claude-plugin/plugin.json`;
   any path and, with `auth`, without a token. Spring Boot reads that form
   in a filter, before the security and before `ProblemDetailsHandler`. The
   skill now turns the filter off
-  (`spring.mvc.formcontent.filter.enabled: false`), unless the contract
-  has one of those operations that takes a form: without the filter, a
-  correct form in a `PUT` went from `200` to `400`. The request now gets
+  (`spring.mvc.formcontent.filter.enabled: false`), unless the contract,
+  or a controller that the project already has, has one of those
+  operations that takes a form: without the filter, a correct form in a
+  `PUT` went from `200` to `400`. `generate-endpoint` says to remove the
+  property when it adds such an operation. The request now gets
   what any other of the wrong type gets: `401` without a token, `415` with
   one. `UnreadableParametersTest` has one more case, which fails with the
   filter on, and the six examples with an API have both. An existing
